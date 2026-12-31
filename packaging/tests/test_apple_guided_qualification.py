@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
+import json
+import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -91,6 +93,19 @@ class AppleGuidedQualification(unittest.TestCase):
         self.assertIn('[[ -s $receipt ]]',script)
         workflow=(ROOT/'.github/workflows/apple-guided-native-host-proof.yml').read_text()
         self.assertIn('test -s "$RUNNER_TEMP/ocf-guided-apple-host-receipt.json"',workflow)
+
+    def test_webkit_offline_filter_avoids_unsupported_disjunction(self):
+        source=(ROOT/MODULE.HOST).read_text()
+        raw=re.search(r'let encoded = #"(\[.*?\])"#',source).group(1)
+        rules=json.loads(raw)
+        self.assertEqual({r['trigger']['url-filter'] for r in rules}, {'^http:', '^https:', '^ftp:', '^file:', '^ws:', '^wss:'})
+        self.assertTrue(all(r['action']=={'type':'block'} for r in rules))
+        old=r'^(https?|ftp|file|ws|wss):'
+        for url in ['http://example.invalid','HTTPS://example.invalid','ftp://example.invalid','file:///private','ws://example.invalid','wss://example.invalid','ocf-guided://document','data:image/png;base64,AA==']:
+            self.assertEqual(bool(re.match(old,url,re.I)),any(re.match(r['trigger']['url-filter'],url,re.I) for r in rules))
+        self.assertIn('OCF-Guided-Offline-v2',source)
+        self.assertIn('self.rule = error == nil ? list : nil',source)
+        self.assertIn('GUIDED_APPLE_CHECK native capability and offline rule-list availability',(ROOT/'packaging/apple/apple_guided_host_test.dart.template').read_text())
 
     def test_platform_sources_and_typed_bridge_wired(self):
         for target in ('ios','macos'):

@@ -90,8 +90,10 @@ private final class GuidedOfflineRules {
     func load(_ completion: @escaping (WKContentRuleList?) -> Void) {
         if attempted { completion(rule); return }
         waiting.append(completion); if loading { return }; loading = true
-        let encoded = #"[{"trigger":{"url-filter":"^(https?|ftp|file|ws|wss):"},"action":{"type":"block"}}]"#
-        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "OCF-Guided-Offline-v1", encodedContentRuleList: encoded) { [weak self] list, error in
+        // WebKit content-extension filters reject regex disjunction. Keep
+        // the same six denied schemes in separate anchored block rules.
+        let encoded = #"[{"trigger":{"url-filter":"^http:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^https:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ftp:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^file:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ws:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss:"},"action":{"type":"block"}}]"#
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "OCF-Guided-Offline-v2", encodedContentRuleList: encoded) { [weak self] list, error in
             DispatchQueue.main.async {
                 guard let self = self else { return }; self.attempted = true; self.loading = false
                 self.rule = error == nil ? list : nil
