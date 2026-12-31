@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,6 +107,37 @@ void main() {
       }
     },
   );
+
+  testWidgets('TV focus outline does not paint over the selected control left edge', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(960,540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const frame = Key('tv-edge-frame');
+    final focus = FocusNode(debugLabel: 'Unpadded control');
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(RepaintBoundary(key: frame, child: MaterialApp(
+      builder: (_, child) => TelevisionPresentation(child: child!),
+      home: Scaffold(body: Center(child: Focus(focusNode: focus,
+        child: const SizedBox(width: 220, height: 48,
+          child: ColoredBox(color: Color(0xff00c080))))),
+      ),
+    )));
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(frame));
+    final rect = focus.rect.shift(-boundary.localToGlobal(Offset.zero));
+    final pixels = await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 1);
+      try {
+        final data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+        List<int> pixel(int x,int y) => List.generate(4,(i) => data.getUint8((y*image.width+x)*4+i));
+        final y = rect.center.dy.floor();
+        return [pixel(rect.left.ceil()+1,y), pixel(rect.left.ceil()-4,y)];
+      } finally {image.dispose();}
+    });
+    expect(pixels![0], [0,192,128,255], reason: 'Keep unpadded labels and content unobscured');
+    expect(pixels[1], [255,255,255,255], reason: 'The visible high-contrast ring remains outside the content');
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('TV has overscan-safe controls and never shrinks larger text', (
     tester,

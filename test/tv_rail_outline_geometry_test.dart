@@ -26,9 +26,10 @@ Future<({int left, int right, int count})> _outlineEdge(
         format: ui.ImageByteFormat.rawRgba,
       ))!;
       var left = image.width, right = -1, count = 0;
-      final startY = bottom ? local.bottom.floor() - 5 : local.top.ceil();
-      for (var y = startY; y < startY + 5; y++) {
+      final startY = bottom ? local.bottom.ceil() : local.top.ceil() - 7;
+      for (var y = startY; y < startY + 7; y++) {
         for (var x = local.left.ceil(); x < local.right.floor(); x++) {
+          if (y < 0 || y >= image.height || x < 0 || x >= image.width) continue;
           final offset = (y * image.width + x) * 4;
           if (bytes.getUint8(offset) >= 254 &&
               bytes.getUint8(offset + 1) >= 254 &&
