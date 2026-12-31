@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Representative production-mode guided UI of the installed held DEB.
+
+Uses the existing owned-window/native accessibility and real pixel driver.
+No proof-only compositor markers, screenshots, or installer uploads. If
+production accessibility cannot identify the exact viewport, report failure.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+
+sys.dont_write_bytecode=True
+HERE=Path(__file__).resolve().parent
+P=runpy.run_path(str(HERE/'linux-guided-ordinary-ui.py'))
+M=runpy.run_path(str(HERE.parent/'guided-desktop-production.py'))
+
+class Candidate(P['Driver']):
+    def sample(self):
+        # Existing strict owned native bounds, never proof-only geometry.
+        _,(x,y,w,h)=self.viewport_geometry()
+        self.control_stage('viewport-crop-check')
+        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid)
+                     and w>=160 and h>=90 and 0<=x and 0<=y and x+w<=1440 and y+h<=1700)
+        l,t=x+w//5,y+h//5;r,b=x+w*4//5,y+h*4//5
+        image=self.grab.grab(bbox=(l,t,r,b),xdisplay=os.environ['DISPLAY']).convert('RGB')
+        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        pixels=[image.getpixel((i*(image.width-1)//63,j*(image.height-1)//35)) for j in range(36) for i in range(64)]
+        self.control_stage('viewport-sampled')
+        return pixels
+
+    def run(self):
+        self.library.mkdir(parents=True,exist_ok=False)
+        appearance=self.library/'stillwater-appearance-v1.json'
+        appearance.write_text(json.dumps(P['SEED'])+'\n')
+        self.checkpoint('start');self.start_sink();self.app_start()
+        self.checkpoint('home');self.home()
+        self.checkpoint('stillwater');self.click('Detailed 3D');self.renderer_start()
+        first=self.save_appearance(appearance.stat().st_mtime_ns);self.r['appearanceSaved']=True
+        self.click('Hide imagery');self.discover_visible('Show imagery');self.click('Show imagery');self.discover_visible('Hide imagery')
+        self.add('stillwater',self.witness(False));self.back()
+        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.renderer_start()
+        self.click('Settings');self.click('5 Minutes',False);self.click('Done')
+        path=self.library/'labs-paths-v1.json'
+        def saved():
+            if not path.is_file():return None
+            value,digest=P['saved_json'](path)
+            return digest if value.get('schema')=='ocf-paths-private-v1' and value.get('map',{}).get('duration')==300 else None
+        paths_digest=self.until(saved);self.r['pathsOptionsSaved']=True
+        self.click('Play visuals');p=self.witness(True);self.observe_silent_visuals();self.click('Pause visuals')
+        before=self.clock();self.seek_slider();self.until(lambda:self.clock()!=before)
+        self.click('Restart visuals');self.until(lambda:self.clock()=='0:00 / 5:00')
+        self.click('Reset camera');self.add('paths',p);self.back()
+        self.stop();self.checkpoint('cold-start');self.app_start();self.home()
+        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.renderer_start()
+        P['require'](self.save_appearance(appearance.stat().st_mtime_ns)==first and P['valid_pixels'](self.witness(False),False))
+        self.r['coldAppearanceSaved']=True;self.back()
+        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.renderer_start()
+        self.until(lambda:self.clock()=='0:00 / 5:00')
+        P['require'](saved()==paths_digest and P['valid_pixels'](self.witness(False),False))
+        self.r['coldPathsOptionObserved']=True;self.stop();self.r['passed']=True;self.checkpoint('complete')
+
+def main():
+    temp=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+    out=temp/'ocf-held-guided-package-linux';work=temp/'ocf-held-guided-installed-linux'
+    source=os.environ['REVIEWED_SOURCE']
+    P['require'](all(os.environ.get(k)==v for k,v in {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'pull_request','GITHUB_RUN_ATTEMPT':'1','GITHUB_JOB':'linux-package'}.items())
+                 and os.geteuid()!=0 and not os.environ.get('OCF_DESKTOP_GUIDED_HOST_PROOF') and re.fullmatch('[0-9a-f]{40}',source)
+                 and P['isolated_network'](Path('/proc/net/dev').read_text()))
+    P['profile_scope'](work,os.environ,os.geteuid())
+    build=json.loads((out/'package-build-result.json').read_text());review=json.loads((out/'build-review.json').read_text())
+    P['require'](build['source']==review['source']==source and build['distributionAuthorized'] is False and build['packageBuilt'] is True)
+    package=out/f"ocf-held-guided_{build['version']}_linux_amd64.deb"
+    P['require'](M['hash_file'](package)==build['artifacts']['deb']['sha256'] and M['hash_file'](out/'build-review.json')==build['build_review_sha256'])
+    installed=Path('/usr/lib/ocf-preview')
+    P['require'](subprocess.check_output(['dpkg-query','-W','-f=${Version}','ocf-preview'],text=True).strip()==build['version'].replace('-','~')+'-1')
+    M['verify_candidate_bundle'](installed,review)
+    extracted=out/'extracted/usr/lib/ocf-preview'
+    def inventory(root):
+        files={}
+        for p in root.rglob('*'):
+            P['require'](not p.is_symlink())
+            if p.is_file():files[p.relative_to(root).as_posix()]=M['hash_file'](p)
+        return files
+    P['require'](inventory(installed)==inventory(extracted))
+    r=P['empty_receipt'](source);driver=None
+    try:
+        driver=Candidate(work,installed/'ocf_preview',work/'runtime-local-checkpoint.json',r);driver.run()
+    except Exception:
+        r['passed']=False
+    finally:
+        if driver:driver.stop();driver.stop_sink()
+    receipt={'schema':1,'kind':'held-linux-installed-guided-representative','source':source,
+             'package_sha256':build['artifacts']['deb']['sha256'],'actualInstalledBytesVerified':True,
+             'scenes':r['scenes'],'phase':r['phase'],'coldAppearanceSaved':r['coldAppearanceSaved'],
+             'coldPathsOptionObserved':r['coldPathsOptionObserved'],'silentVisualMonitor':r['silentVisualMonitor'],
+             'passed':r['passed'],'productionAdmission':False,'distributionAuthorized':False}
+    # Copy only bounded fixed schema and pixel counters from actual witnessed scenes.
+    for row in receipt['scenes']:P['require'](row['scene'] in ('stillwater','paths') and P['valid_pixels'](row['pixels'],row['scene']=='paths'))
+    raw=json.dumps(receipt,sort_keys=True).encode();P['require'](len(raw)<8192)
+    with (out/'package-runtime-result.json').open('xb') as f:f.write(raw)
+    return 0 if receipt['passed'] else 1
+if __name__=='__main__':raise SystemExit(main())

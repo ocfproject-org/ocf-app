@@ -520,7 +520,7 @@ jobs:
           set -euo pipefail
           notes="$RUNNER_TEMP/held-guided-notes.md"
           # Synthetic held target; no tag/release or production promotion.
-          python3 packaging/render-github-prerelease-notes.py --previous 548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2 --source "$REVIEWED_SOURCE" --version 0.1.0-alpha.9000 --bundled --output "$notes"
+          python3 packaging/render-github-prerelease-notes.py --previous "$(git rev-parse "$REVIEWED_SOURCE^1")" --source "$REVIEWED_SOURCE" --version 0.1.0-alpha.9000 --bundled --output "$notes"
           python3 packaging/with-ordinary-desktop-source.py --repo "$PWD" --scratch "$RUNNER_TEMP" --source "$REVIEWED_SOURCE" --channel github-linux-deb --version 0.1.0-alpha.9000 --build 9000 --notes "$notes" --notes-sha "$(sha256sum "$notes" | cut -d' ' -f1)" -- python3 packaging/run-held-guided-desktop-build.py --channel github-linux-deb --output "$RUNNER_TEMP/ocf-held-guided-package-linux"
       - name: Retain bounded held Linux package build receipt only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -528,6 +528,32 @@ jobs:
           name: ocf-guided-linux-package-build-held-${{ needs.route.outputs.source }}
           path: ${{ runner.temp }}/ocf-held-guided-package-linux/package-build-result.json
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Install exact held DEB and exercise representative production renderer
+        id: installed_linux
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ocf-held-guided-package-linux"
+          package="$out/ocf-held-guided_0.1.0-alpha.9000_linux_amd64.deb"
+          test "$(sha256sum "$package" | cut -d' ' -f1)" = "$(jq -r '.artifacts.deb.sha256' "$out/package-build-result.json")"
+          if dpkg-query -W -f='${db:Status-Status}' ocf-preview 2>/dev/null | grep -qx installed; then exit 1; fi
+          sudo -n apt-get install -y -- "$package"
+          work="$RUNNER_TEMP/ocf-held-guided-installed-linux"
+          mkdir -m700 "$work"
+          mkdir -m700 "$work/profile"
+          mkdir -m700 "$work/profile/"{home,config,data,cache,runtime}
+          export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
+          xvfb-run -a -s '-screen 0 1440x1700x24' sudo -n --preserve-env=DISPLAY,XAUTHORITY,RUNNER_TEMP,RUNNER_ENVIRONMENT,GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_EVENT_NAME,GITHUB_JOB,GITHUB_RUN_ATTEMPT,REVIEWED_SOURCE,LANG,LC_MESSAGES,GDK_BACKEND,LIBGL_ALWAYS_SOFTWARE,NO_AT_BRIDGE,GTK_A11Y,GTK_MODULES unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- /usr/bin/env \
+            HOME="$work/profile/home" XDG_CONFIG_HOME="$work/profile/config" XDG_DATA_HOME="$work/profile/data" XDG_CACHE_HOME="$work/profile/cache" XDG_RUNTIME_DIR="$work/profile/runtime" \
+            timeout 300 dbus-run-session -- /usr/bin/python3 "$PWD/packaging/test/linux-guided-held-package-ui.py"
+      - name: Retain bounded installed Linux UI receipt only
+        if: always() && (steps.installed_linux.outcome == 'success' || steps.installed_linux.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-linux-package-runtime-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-linux/package-runtime-result.json
+          if-no-files-found: warn
           retention-days: 7
 
   windows-package:
@@ -578,7 +604,7 @@ jobs:
         run: |
           $notes=Join-Path $env:RUNNER_TEMP held-guided-notes.md
           $receipt=Join-Path $env:RUNNER_TEMP ocf-guided-webview2-sdk-signature-receipt.json
-          python packaging/render-github-prerelease-notes.py --previous 548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2 --source $env:REVIEWED_SOURCE --version 0.1.0-alpha.9000 --bundled --output $notes
+          python packaging/render-github-prerelease-notes.py --previous (git rev-parse "$env:REVIEWED_SOURCE^1") --source $env:REVIEWED_SOURCE --version 0.1.0-alpha.9000 --bundled --output $notes
           if ($LASTEXITCODE -ne 0) { throw 'Held frozen notes failed' }
           $digest=(Get-FileHash -LiteralPath $notes -Algorithm SHA256).Hash.ToLowerInvariant()
           python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:REVIEWED_SOURCE --channel github-windows-preview --version 0.1.0-alpha.9000 --build 9000 --notes $notes --notes-sha $digest -- python packaging/run-held-guided-desktop-build.py --channel github-windows-preview --output (Join-Path $env:RUNNER_TEMP ocf-held-guided-package-windows) --sdk-receipt $receipt
@@ -589,4 +615,18 @@ jobs:
           name: ocf-guided-windows-package-build-held-${{ needs.route.outputs.source }}
           path: ${{ runner.temp }}/ocf-held-guided-package-windows/package-build-result.json
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Install exact held Setup and exercise representative production renderer
+        id: installed_windows
+        shell: pwsh
+        run: |
+          & packaging/test/windows-guided-held-package-ui.ps1
+      - name: Retain bounded installed Windows UI receipt only
+        if: always() && (steps.installed_windows.outcome == 'success' || steps.installed_windows.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-package-runtime-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-windows/package-runtime-result.json
+          if-no-files-found: warn
           retention-days: 7

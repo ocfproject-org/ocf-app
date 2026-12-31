@@ -38,6 +38,9 @@ def build(channel,out,sdk_receipt):
     review_path.write_bytes(M['canonical'](review))
     (out/'dependency-receipt').write_bytes(dep)
     env={**os.environ,'OCF_DESKTOP_GUIDED_BUILD_REVIEW':str(review_path),'PYTHONDONTWRITEBYTECODE':'1'}
+    # Workflow-level proof mark is explicitly empty for this held candidate.
+    # Pass no proof marker at all to the production-mode CMake scope.
+    env.pop('OCF_DESKTOP_GUIDED_HOST_PROOF',None)
     artifacts={}
     if platform=='linux':
         package=out/f'ocf-held-guided_{version}_linux_amd64.deb'

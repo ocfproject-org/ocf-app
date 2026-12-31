@@ -290,6 +290,16 @@
         "fr": "Améliore le diagnostic des échecs de démarrage des visualisations détaillées sous Linux tout en conservant le comportement du moteur de rendu natif existant.",
         "zh-Hans": "改进 Linux 精细可视化启动失败的诊断，同时保留原生渲染器的现有行为。"
       }
+    },
+    "install-held-guided-desktop-package-candidate.txt": {
+      "source_sha256": "8ac8dd7285da9e189af2a7679202c63fc7737604e47613f7e8ac1b2bbae9f6cc",
+      "text": "Held qualification of ordinary Linux and Windows guided desktop installers uses the production renderer, existing app identity and display wake lifecycle. This candidate is for private QA only; no installer is authorized for release.",
+      "locales": {
+        "es": "La validación reservada de los instaladores de escritorio guiados normales de Linux y Windows utiliza el renderizador de producción, la identidad existente de la aplicación y el ciclo de activación de pantalla. Este candidato es solo para pruebas privadas; ningún instalador está autorizado para su publicación.",
+        "pt-BR": "A qualificação reservada dos instaladores de desktop guiados normais do Linux e Windows usa o renderizador de produção, a identidade existente do aplicativo e o ciclo de ativação da tela. Este candidato é apenas para testes privados; nenhum instalador está autorizado para publicação.",
+        "fr": "La qualification réservée des installateurs de bureau guidés ordinaires Linux et Windows utilise le moteur de rendu de production, l’identité existante de l’application et le cycle de maintien de l’écran actif. Ce candidat est réservé aux tests privés ; aucun installateur n’est autorisé à être publié.",
+        "zh-Hans": "Linux 和 Windows 常规引导式桌面安装程序的保留验证使用生产渲染器、现有应用标识以及屏幕唤醒生命周期。此候选版本仅用于私有测试；未授权发布任何安装程序。"
+      }
     }
   }
 }
