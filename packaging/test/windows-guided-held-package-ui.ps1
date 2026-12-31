@@ -17,8 +17,25 @@ if (!$vs -or $LASTEXITCODE -ne 0) { throw 'Cannot locate exact app-local CRT inp
 $crt=Get-ChildItem -LiteralPath (Join-Path $vs 'VC\Redist\MSVC') -Directory | Where-Object {$_.Name -match '^\d+\.\d+\.\d+$'} | Sort-Object { [version]$_.Name } -Descending | ForEach-Object {Join-Path $_.FullName 'x64\Microsoft.VC143.CRT'} | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
 if (!$crt) {throw 'Exact CRT input missing'}
 try {
-    $proc=Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru -Wait
-    if ($proc.ExitCode -ne 0 -or !(Test-Path -LiteralPath (Join-Path $location 'ocf_preview.exe'))) { throw 'Actual held Setup install failed' }
+    # Retain the real installer exit/path observation without uploading its
+    # raw log or any installer bytes. Never retry or weaken the install gate.
+    $os=[Environment]::OSVersion.Version
+    if ($os -lt [version]'10.0.22000' -or [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') { throw 'Hosted Windows OS does not meet actual Setup minimum' }
+    $installLog=Join-Path $out 'setup-install-local.log'
+    $installObservation=Join-Path $out 'setup-install-result.json'
+    if ((Test-Path -LiteralPath $installLog) -or (Test-Path -LiteralPath $installObservation)) { throw 'Expected fresh Setup observation' }
+    $proc=Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="'+$installLog+'"')) -PassThru -Wait
+    $exePresent=Test-Path -LiteralPath (Join-Path $location 'ocf_preview.exe') -PathType Leaf
+    $observation=[ordered]@{
+        schema=1; kind='held-windows-actual-setup-install-observation'; source=$build.source
+        setup_sha256=$build.artifacts.setup.sha256; osBuild=[int]$os.Build
+        exitCode=[int]$proc.ExitCode; expectedExecutablePresent=[bool]$exePresent
+        localSetupLogPresent=[bool](Test-Path -LiteralPath $installLog -PathType Leaf)
+        installStepPassed=($proc.ExitCode -eq 0 -and $exePresent)
+        actualInstalledBytesVerified=$false; productionAdmission=$false; distributionAuthorized=$false
+    }
+    $observation | ConvertTo-Json -Compress | Set-Content -LiteralPath $installObservation -Encoding utf8NoBOM
+    if ($proc.ExitCode -ne 0 -or !$exePresent) { throw "Actual held Setup install failed (exit $($proc.ExitCode); expected executable present: $exePresent)" }
     python (Join-Path $PSScriptRoot 'verify-windows-guided-held-package.py') installed $out $location $crt
     if ($LASTEXITCODE -ne 0) { throw 'Actual installed Setup bytes differ' }
     & powershell.exe -NoLogo -NoProfile -File (Join-Path $PSScriptRoot 'windows-guided-ordinary-ui.ps1') -Bundle $location -Work $work -Source $env:REVIEWED_SOURCE -HeldPackage

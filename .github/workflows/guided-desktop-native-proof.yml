@@ -570,7 +570,9 @@ jobs:
     concurrency:
       group: ocf-guided-native-host-serial-${{ github.repository }}
       cancel-in-progress: false
-    runs-on: windows-2022
+    # Production Setup requires Windows build 22000 or later. Server 2022
+    # is build 20348 and cannot run the unchanged installer.
+    runs-on: windows-2025
     timeout-minutes: 55
     env:
       OCF_DESKTOP_GUIDED_HOST_PROOF: ''
@@ -616,6 +618,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
           python -c "import runpy,pathlib; runpy.run_path('packaging/prepare-held-guided-desktop-review.py')['reviewed_inputs'](pathlib.Path.cwd(),'windows',__import__('os').environ['REVIEWED_SOURCE'])"
           if ($LASTEXITCODE -ne 0) { throw 'Independent held source review absent' }
+      - name: Verify actual hosted OS meets unchanged Setup minimum
+        shell: pwsh
+        run: |
+          $os = [Environment]::OSVersion.Version
+          $minimum = [version]'10.0.22000'
+          $configured = @(Get-Content -LiteralPath packaging/windows/preview.iss | Where-Object { $_ -match '^MinVersion=' })
+          if ($configured.Count -ne 1 -or $configured[0] -cne "MinVersion=$minimum") { throw 'Reviewed Setup OS minimum changed' }
+          Write-Host "Hosted Windows build: $($os.Major).$($os.Minor).$($os.Build)"
+          if ($os -lt $minimum -or [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') { throw 'Hosted Windows OS does not meet actual Setup minimum' }
       - name: Verify fresh official Windows SDK and pinned Flutter
         shell: pwsh
         env:
@@ -663,6 +674,14 @@ jobs:
         shell: pwsh
         run: |
           & packaging/test/windows-guided-held-package-ui.ps1
+      - name: Retain bounded actual Setup install result only
+        if: always() && (steps.installed_windows.outcome == 'success' || steps.installed_windows.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-package-install-observation-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-windows/setup-install-result.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Retain bounded installed Windows UI receipt only
         if: always() && (steps.installed_windows.outcome == 'success' || steps.installed_windows.outcome == 'failure')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
