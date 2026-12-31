@@ -27,12 +27,13 @@ internal object AndroidRegularLocaleAdmission {
         val source = BuildConfig.OCF_REGULAR_LOCALE_APP_REVISION
         val identity = when (channel) {
             "github-preview" -> preview
-            "play" -> play
+            "play", "fdroid" -> play
             else -> return null
         }
         if (BuildConfig.DEBUG || BuildConfig.OCF_PRIVATE_LABS ||
             BuildConfig.APPLICATION_ID != identity || context.packageName != identity ||
             (channel == "github-preview") != BuildConfig.OCF_DIRECT_GITHUB_PREVIEW ||
+            (channel == "fdroid") != BuildConfig.OCF_FDROID_GUIDED_QUALIFICATION ||
             !expectedReceipt.matches(Regex("[a-f0-9]{64}")) ||
             !source.matches(Regex("[a-f0-9]{40}"))) return null
         return try {
@@ -40,14 +41,19 @@ internal object AndroidRegularLocaleAdmission {
             // The private Preview proof already requires the real distribution
             // certificate. Play's signer is verified by the separate delivery
             // gate; never reuse the Preview or upload certificate for Play.
-            if (channel == "github-preview") {
+            if (channel == "github-preview" || channel == "fdroid") {
+                // F-Droid shares the store app ID, not the Play signer or
+                // the Preview identity. The draft pin is only checked on the
+                // separate held qualification route; it grants no delivery.
+                val expectedSigner = if (channel == "fdroid") BuildConfig.OCF_FDROID_EXPECTED_SIGNER_SHA256 else previewSigner
+                if (!expectedSigner.matches(Regex("[a-f0-9]{64}"))) return null
                 val signers = if (Build.VERSION.SDK_INT >= 28) {
                     context.packageManager.getPackageInfo(identity, PackageManager.GET_SIGNING_CERTIFICATES)
                         .signingInfo?.apkContentsSigners
                 } else {
                     context.packageManager.getPackageInfo(identity, PackageManager.GET_SIGNATURES).signatures
                 }
-                if (signers?.size != 1 || hexDigest(signers.single().toByteArray()) != previewSigner) return null
+                if (signers?.size != 1 || hexDigest(signers.single().toByteArray()) != expectedSigner) return null
             }
             if (context.assets.open(receipt).use(::boundedDigest) != expectedReceipt) return null
             val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()

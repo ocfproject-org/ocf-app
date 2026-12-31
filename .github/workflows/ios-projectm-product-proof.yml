@@ -6,6 +6,13 @@ on:
       - 'ios/Runner/OcfProjectM*'
       - 'ios/Runner/OcfOriginalPack.swift'
       - 'ios/Runner/AppDelegate.swift'
+      - 'ios/Flutter/**'
+      - 'native/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'assets/visualizer/**'
+      - 'assets/presets/**'
+      - 'assets/milkdrop/**'
       - 'ios/Runner.xcodeproj/project.pbxproj'
       - 'lib/labs_projectm_session.dart'
       - 'lib/labs_projectm_viewer.dart'
@@ -43,10 +50,19 @@ jobs:
       - name: Verify exact source and pinned toolchain
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPLICIT_EXHAUSTIVE: >-
+            ${{ contains(github.event.pull_request.body, '<!-- ocf-ios-projectm-exhaustive: queue -->') }}
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          [[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]]
+          # One exact read-only git fetch when needed; no changed-file API fan-out.
+          git cat-file -e "$EXPECTED_BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$EXPECTED_BASE"
+          scope=$(python3 packaging/ios-projectm-proof/catalog_sample.py scope "$PWD" "$EXPECTED_HEAD" "$EXPECTED_BASE" --explicit "$EXPLICIT_EXHAUSTIVE")
+          echo "OCF_CATALOG_SCOPE=$scope" >> "$GITHUB_ENV"
+          echo "Native catalog scope: $scope (representative is not exhaustive qualification)."
           test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
           test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
           sdk="$RUNNER_TEMP/flutter"
@@ -65,6 +81,7 @@ jobs:
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
           flutter analyze --no-pub
+          python3 -m unittest discover -s packaging/ios-projectm-proof -p 'test_catalog_sample.py'
           python3 -m unittest discover -s packaging/ios-projectm-proof -p 'test_bounded_drive.py'
           flutter build ios --debug --simulator --no-codesign --no-pub
           app=build/ios/iphonesimulator/Runner.app
@@ -75,7 +92,7 @@ jobs:
             echo 'Unmarked ordinary iOS exported optional renderer tap' >&2
             exit 1
           fi
-      - name: Actual ordinary-app route, exact native pixels and complete original catalog
+      - name: Actual ordinary-app route, native pixels and scoped original catalog
         shell: bash
         run: |
           set -euo pipefail
@@ -97,6 +114,8 @@ jobs:
           flutter build ios --debug --simulator --no-codesign --no-pub \
             --target=integration_test/ios_projectm_product_test.dart \
             --dart-define=OCF_IOS_PROJECTM_PROOF=true \
+            --dart-define="OCF_IOS_PROJECTM_CATALOG_SCOPE=$OCF_CATALOG_SCOPE" \
+            --dart-define="OCF_IOS_PROJECTM_CATALOG_ORDINALS=$(python3 packaging/ios-projectm-proof/catalog_sample.py ordinals "$OCF_CATALOG_SCOPE")" \
             --dart-define=OCF_IOS_PROJECTM_ANALYSIS_PROOF=true \
             --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
             --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
@@ -143,6 +162,7 @@ jobs:
             if python3 packaging/ios-projectm-proof/bounded-drive.py \
               --log "$RUNNER_TEMP/projectm-$phase-drive.log" \
               --catalog-evidence "$RUNNER_TEMP/projectm-$phase-catalog-witness.json" \
+              --catalog-scope "$OCF_CATALOG_SCOPE" \
               --source "$(git rev-parse HEAD)" --phase "$phase" -- \
               flutter --verbose drive --debug --no-pub --keep-app-running -d "$udid" \
               --use-existing-app="http://127.0.0.1:$port/" --timeout=900 \
@@ -155,6 +175,7 @@ jobs:
             # The existing post-success container identity check remains.
             python3 packaging/ios-projectm-proof/capture-proof-progress.py \
               --container "$container" --source "$(git rev-parse HEAD)" --phase "$phase" \
+              --catalog-scope "$OCF_CATALOG_SCOPE" \
               --driver-exit "$drive_status" --output "$RUNNER_TEMP/projectm-$phase-app-progress.json"
             if [[ "$drive_status" != 0 ]]; then exit "$drive_status"; fi
             test -n "$container"
@@ -166,16 +187,10 @@ jobs:
               if test "$phase" = first; then test "$(cat "$stage")" = cold; else test "$(cat "$stage")" = corrupt; fi
             fi
             cat "$OCF_PARITY_RECEIPT"
-            python3 - "$phase" "$OCF_PARITY_RECEIPT" <<'PY'
-          import json,sys
-          expected = {
-              "first": {"stage":"first","nativeUI":True,"consent":True,"sources":5,"presetsRendered":552,"preservedPlayback":True,"removeRedownload":True},
-              "cold": {"stage":"cold","presets":552,"textures":67,"downloadStarts":0,"settingsPreserved":True},
-              "corrupt": {"stage":"corrupt","rejected":True,"downloadStarts":0,"consentRetained":True},
-          }
-          assert json.load(open(sys.argv[2])) == expected[sys.argv[1]]
-          print("Exact", sys.argv[1], "Simulator route receipt passed.")
-          PY
+            python3 packaging/ios-projectm-proof/catalog_sample.py verify-receipt "$phase" "$OCF_CATALOG_SCOPE" "$OCF_PARITY_RECEIPT" --output "$RUNNER_TEMP/projectm-$phase-verified-scope.json"
+            if test "$phase" = first; then
+              python3 packaging/ios-projectm-proof/catalog_sample.py verify-cache "$container" "$RUNNER_TEMP/projectm-pack-static-inventory.json"
+            fi
           done
           app=build/ios/iphonesimulator/Runner.app
           test -f "$app/Frameworks/projectM.framework/projectM"
@@ -203,5 +218,7 @@ jobs:
           path: |
             ${{ runner.temp }}/projectm-*-catalog-witness.json
             ${{ runner.temp }}/projectm-*-app-progress.json
+            ${{ runner.temp }}/projectm-pack-static-inventory.json
+            ${{ runner.temp }}/projectm-*-verified-scope.json
           retention-days: 7
           if-no-files-found: ignore

@@ -35,7 +35,7 @@ class BlurFramebufferContractTest(unittest.TestCase):
         self.assertIn('const GLenum error = glGetError();',renderer)
         self.assertIn('frame-gl-error-%u',renderer)
         route=(HERE/'product-route.dart.in').read_text()
-        for marker in ('expect(rendered, 552)',"expect(verifiedPack['proofTextureCount'], 67)","expect(catalogSelected, isTrue)","greaterThan(selectedSequence)","greaterThan(beforePCM)"):
+        for marker in ('expect(rendered, catalogOrder.length)',"expect(verifiedPack['proofTextureCount'], 67)","expect(catalogSelected, isTrue)","greaterThan(selectedSequence)","greaterThan(beforePCM)"):
             self.assertIn(marker,route)
 
 if __name__=='__main__':unittest.main()

@@ -25,6 +25,26 @@ import '../test/support/projectm_proof_progress.dart';
 
 // Test-only, off by default; only the separately marked Intel continuous job.
 const continuousIntelProof=bool.fromEnvironment('OCF_IOS_PROJECTM_CONTINUOUS_INTEL');
+const catalogScope=String.fromEnvironment('OCF_IOS_PROJECTM_CATALOG_SCOPE',defaultValue:'exhaustive');
+const catalogOrdinalCSV=String.fromEnvironment('OCF_IOS_PROJECTM_CATALOG_ORDINALS');
+List<int> plannedCatalogOrdinals() {
+  if (catalogScope == 'exhaustive') {
+    final expected=List<int>.generate(552,(i)=>i);
+    if (catalogOrdinalCSV.isNotEmpty && catalogOrdinalCSV != expected.join(',')) {
+      throw StateError('Exhaustive catalog order mismatch');
+    }
+    return expected;
+  }
+  if (catalogScope != 'representative' || continuousIntelProof || catalogOrdinalCSV.isEmpty) {
+    throw StateError('Explicit representative catalog plan required');
+  }
+  final order=catalogOrdinalCSV.split(',').map(int.parse).toList();
+  if (order.length != 21 || order.first != 0 || order.last != 551 ||
+      !List.generate(order.length-1,(i)=>order[i]<order[i+1]).every((v)=>v)) {
+    throw StateError('Representative catalog plan invalid');
+  }
+  return order;
+}
 
 const renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
@@ -68,8 +88,9 @@ Future<int> pcmFrames() async => (await frame())['acceptedPCMFrames']! as int;
 void main() {
   // Only this marked integration target writes its own disposable tmp file.
   if (!Platform.isIOS || !iosProjectMProofEnabled) throw StateError('Marked iOS proof target required');
+  final catalogOrder=plannedCatalogOrdinals();
   final progress = ProjectMProofProgress(Directory.systemTemp,
-      const String.fromEnvironment('OCF_IOS_PROJECTM_PROOF_SOURCE'));
+      const String.fromEnvironment('OCF_IOS_PROJECTM_PROOF_SOURCE'),catalogOrdinals:catalogOrder);
   progress.mark('dart-entry');
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   progress.mark('binding-ready');
@@ -550,7 +571,7 @@ void main() {
     print('PASS: actual Now Playing consent, full pack, native texture/PCM, five sources, gallery/rotation, fullscreen, pause/resume and close preserve audio');
 
     progress.mark('catalog-open');
-    print('OCF proof stage: complete native catalog probe');
+    print('OCF proof stage: $catalogScope native catalog probe (${catalogOrder.length}/552)');
     // Distinct exact renderer-catalog probe after ordinary playback stops.
     // Hard cuts ensure every actual selected preset renders its own frames;
     // the real user UI above exercised normal animated transitions.
@@ -588,7 +609,7 @@ void main() {
       expect(verifiedPack['proofPresetPackSha'], presetPackSha);
       expect(verifiedPack['proofTexturePackSha'], texturePackSha);
       expect((verifiedPack['names']! as List).cast<String>(), names);
-      for (var index = 0; index < names.length; index++) {
+      for (final index in catalogOrder) {
         ordinal = index; catalogPhase = 'before'; catalogSelected = null;
         beforeSequence = null; beforePCM = null; selectedSequence = null;
         checkpoint();
@@ -621,9 +642,9 @@ void main() {
         rendered++;
       }
       catalogPhase = 'complete'; checkpoint();
-      expect(rendered, 552);
+      expect(rendered, catalogOrder.length);
       progress.mark('catalog-complete');
-      print('PASS: actual pinned original catalog 552/552 accepted and rendered with exact texture cache');
+      print('PASS: $catalogScope actual pinned original catalog $rendered/552 accepted and rendered with exact texture cache');
     } catch (error) {
       catalogFailed = true;
       final failureElapsedMs=catalogPhaseClock.elapsedMilliseconds;
@@ -689,6 +710,8 @@ void main() {
     await stage.writeAsString('cold', flush: true);
     progress.mark('first-receipt');
     binding.reportData = {'stage': 'first', 'nativeUI': true, 'consent': true, 'sources': 5,
-      'presetsRendered': 552, 'preservedPlayback': true, 'removeRedownload': true};
+      'presetsRendered': rendered, 'catalogScope': catalogScope, 'catalogOrdinals': catalogOrder,
+      'allPresetsRendered': catalogScope == 'exhaustive', 'presetsAvailable': 552, 'texturesAvailable':67,
+      'preservedPlayback': true, 'removeRedownload': true};
   }, timeout: const Timeout(Duration(minutes: continuousIntelProof ? 85 : 35)));
 }

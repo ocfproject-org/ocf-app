@@ -66,3 +66,21 @@ endif()
 
 include("${CMAKE_SOURCE_DIR}/../native/desktop_locale_evidence.cmake")
 ocf_desktop_locale_evidence(${BINARY_NAME} "github-linux-deb" "ocf-preview")
+
+
+if(OCF_GUIDED_DESKTOP_ENABLED)
+  # Required system dependency; no network fetch or implicit platform enable.
+  pkg_check_modules(OCF_GUIDED_WEBKIT REQUIRED IMPORTED_TARGET "webkit2gtk-4.1>=2.40")
+  target_compile_features(${BINARY_NAME} PRIVATE cxx_std_17)
+  target_compile_definitions(${BINARY_NAME} PRIVATE OCF_DESKTOP_GUIDED_HOST)
+  if(OCF_GUIDED_DESKTOP_MODE STREQUAL "proof")
+    target_compile_definitions(${BINARY_NAME} PRIVATE OCF_DESKTOP_GUIDED_HOST_PROOF)
+  elseif(OCF_GUIDED_DESKTOP_MODE STREQUAL "production")
+    target_compile_definitions(${BINARY_NAME} PRIVATE OCF_DESKTOP_GUIDED_HOST_PRODUCTION)
+  else()
+    message(FATAL_ERROR "Unknown guided desktop host mode")
+  endif()
+  target_sources(${BINARY_NAME} PRIVATE ocf_linux_guided_host.cc)
+  target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::OCF_GUIDED_WEBKIT)
+  ocf_guided_desktop_assets(${BINARY_NAME})
+endif()

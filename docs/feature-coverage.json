@@ -370,5 +370,15 @@
       "docs/screenshots/focus-bed-audition-playing.png"
     ],
     "capture": "Actual isolated Pop!_OS Flutter production-route widgets, source based on ed9846c, 490×950 dark theme with readable local fonts, checksum-pinned one-minute synthetic stereo FLAC and paced-null native engine. Verified independent preview play/pause/resume, selected source without primary engine or new Library file, and separate main playback start/stop. Not signed installer or physical-device evidence."
+  },
+  "feature-guided-visual-qualification.txt": {
+    "name": "Guided visual meditation",
+    "help_id": "app-guided-visual-practice",
+    "screenshots": [
+      "docs/screenshots/guided-visual-play-source.png",
+      "docs/screenshots/guided-visual-modules-source.png",
+      "docs/screenshots/guided-visual-energy-ball-source.png"
+    ],
+    "capture": "Actual ordinary OCF Preview production Flutter widgets, source 20f97a09b816f167647a574cba9b3d7e72f18d5f plus guide and localized playback metadata follow-up, Flutter 3.50.1 on isolated Pop!_OS with exact bundled fonts, 490×950 dark theme and paced-null native engine. Play to Visual practice to Energy Ball via actual controls; shared lightweight scene and debug banner visible. Source-only capture, not installed Android detailed WebView, physical TV, or release evidence."
   }
 }

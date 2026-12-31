@@ -24,6 +24,12 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    - assets/labs/cosmos/lightTunnel.webp
+    - assets/labs/cosmos/nebula.webp
+    - assets/labs/cosmos/stars.webp
+    - assets/labs/poses/seated.webp
+    - assets/labs/poses/standing.webp
+    - assets/labs/poses/supine.webp
     - CHANGELOG.md
     - assets/help/release-notes-es.json
     - assets/help/release-notes-pt-BR.json

@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 import stat
+from catalog_sample import order, valid_checkpoint
 
 NAME='ocf-ios-projectm-proof-progress-v1.json'
 STAGES={'dart-entry','binding-ready','test-entry','capability-probe','capability-ready',
@@ -52,10 +53,11 @@ def unique(pairs):
     return row
 
 
-def validate(row,source,phase,*,continuous_intel=False):
-    if continuous_intel and phase!='first':raise ValueError('long budget first phase only')
+def validate(row,source,phase,*,continuous_intel=False,catalog_scope='exhaustive'):
+    if continuous_intel and (phase!='first' or catalog_scope!='exhaustive'):raise ValueError('long budget exhaustive first phase only')
     keys={'schema','source','mode','stage','step','elapsedMs','ordinal','accepted','catalogPhase','runtimeQualified','catalogTiming'}
-    if type(row) is not dict or set(row)!=keys or type(row['schema']) is not int or row['schema']!=2 or row['source']!=source or row['runtimeQualified'] is not False:
+    if catalog_scope=='representative':keys.add('catalogScope')
+    if type(row) is not dict or set(row)!=keys or (catalog_scope=='representative' and row.get('catalogScope')!='representative') or type(row['schema']) is not int or row['schema']!=2 or row['source']!=source or row['runtimeQualified'] is not False:
         raise ValueError('wrong scope')
     stage=row['stage']; mode=row['mode']
     if stage not in STAGES or not (mode==phase or mode=='unknown' and stage in EARLY):raise ValueError('wrong phase')
@@ -67,7 +69,7 @@ def validate(row,source,phase,*,continuous_intel=False):
     validate_timing(row['catalogTiming'],row['elapsedMs'],mode)
     o,a,c=row['ordinal'],row['accepted'],row['catalogPhase']
     if stage=='catalog':
-        if type(o) is not int or type(a) is not int or not -1<=o<552 or not 0<=a<=552 or c not in PHASES or not (c=='complete' and a==552 and o==551 or c!='complete' and (a==o or c=='before' and o==-1 and a==0)):
+        if not valid_checkpoint(o,a,c,catalog_scope):
             raise ValueError('invalid catalog checkpoint')
     elif o is not None or a is not None or c is not None:raise ValueError('unexpected catalog data')
     # At the existing persisted checkpoints every completed call is known.
@@ -80,12 +82,13 @@ def validate(row,source,phase,*,continuous_intel=False):
             expected['selection']+=1;expected['selectionState']+=1;expected['frame']+=1
         if c=='frame':expected['pcm']+=8
     elif stage in {'catalog-complete','second-playback','cache-remove','redownload','first-receipt'}:
-        expected=TIMING_CAPS
+        expected={'selection':len(order(catalog_scope)),'pcm':len(order(catalog_scope))*8,
+                  'frame':len(order(catalog_scope))*3,'selectionState':len(order(catalog_scope))}
     if any(row['catalogTiming'][k][0]!=v for k,v in expected.items()):raise ValueError('timing checkpoint counts')
     return row
 
 
-def capture(container,source,phase,exitcode,*,continuous_intel=False):
+def capture(container,source,phase,exitcode,*,continuous_intel=False,catalog_scope='exhaustive'):
     result={'schema':1,'source':source,'driver_phase':phase,'driver_exit':exitcode,'state':'absent','checkpoint':None,'native_runtime_qualified':False}
     tmp=container/'tmp'; path=tmp/NAME
     # Only this exact disposable tmp entry, never arbitrary tree traversal or
@@ -99,7 +102,7 @@ def capture(container,source,phase,exitcode,*,continuous_intel=False):
         if not 0<path.stat().st_size<=2048:raise ValueError('bounds')
         with path.open('rb') as f: raw=f.read(2049)
         if len(raw)>2048:raise ValueError('bounds')
-        row=validate(json.loads(raw,object_pairs_hook=unique),source,phase,continuous_intel=continuous_intel)
+        row=validate(json.loads(raw,object_pairs_hook=unique),source,phase,continuous_intel=continuous_intel,catalog_scope=catalog_scope)
         result.update(state='verified-diagnostic',checkpoint=row)
     except (ValueError,TypeError,KeyError,OSError):result['state']='invalid'
     # Remove only this owned regular diagnostic before the next disposable
@@ -113,11 +116,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--container',type=Path,required=True);p.add_argument('--source',required=True)
     p.add_argument('--phase',choices=('first','cold','corrupt'),required=True);p.add_argument('--driver-exit',type=int,required=True)
-    p.add_argument('--output',type=Path,required=True);p.add_argument('--budget',choices=('standard','continuous-intel'),default='standard');a=p.parse_args()
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--budget',choices=('standard','continuous-intel'),default='standard')
+    p.add_argument('--catalog-scope',choices=('representative','exhaustive'),default='exhaustive');a=p.parse_args()
     long_budget=a.budget=='continuous-intel'
-    if long_budget and a.phase!='first':p.error('long budget first phase only')
+    if long_budget and (a.phase!='first' or a.catalog_scope!='exhaustive'):p.error('long budget exhaustive first phase only')
     if not re.fullmatch(r'[0-9a-f]{40}',a.source) or not 0<=a.driver_exit<=255:p.error('invalid exact proof arguments')
-    result=capture(a.container,a.source,a.phase,a.driver_exit,continuous_intel=long_budget)
+    result=capture(a.container,a.source,a.phase,a.driver_exit,continuous_intel=long_budget,catalog_scope=a.catalog_scope)
     with a.output.open('x') as f:json.dump(result,f,sort_keys=True,indent=2);f.write('\n')
     print('OCF app progress witness: '+json.dumps(result,sort_keys=True))
     # A successful driver must also leave its exact final-stage diagnostic;

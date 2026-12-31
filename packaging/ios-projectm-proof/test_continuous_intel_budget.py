@@ -29,14 +29,14 @@ class ContinuousBudget(unittest.TestCase):
         for marker in ('wrapper_seconds=1140','wrapper_seconds=5520','cli_seconds=900',
                        'cli_seconds=5400','OCF_IOS_PROJECTM_RESPONSE_SECONDS=1200',
                        'OCF_IOS_PROJECTM_RESPONSE_SECONDS=5220','for phase in first cold corrupt',
-                       'git rev-parse HEAD','"presetsRendered":552','"textures":67',
+                       'git rev-parse HEAD','OCF_CATALOG_SCOPE: exhaustive','verify-receipt',
                        'if [[ "$drive_status" != 0 ]]; then exit "$drive_status"; fi'):
             self.assertIn(marker,wf)
         arm=(ROOT/'.github/workflows/ios-projectm-product-proof.yml').read_text()
         self.assertNotIn('CONTINUOUS_INTEL',arm)
         route=(HERE/'product-route.dart.in').read_text()
-        for marker in ('continuousIntelProof ? 85 : 35','for (var index = 0; index < names.length; index++)',
-                       'for (var i = 0; i < 8; i++)','expect(rendered, 552)',
+        for marker in ('continuousIntelProof ? 85 : 35','for (final index in catalogOrder) {',
+                       'for (var i = 0; i < 8; i++)','expect(rendered, catalogOrder.length)',
                        "expect(verifiedPack['proofTextureCount'], 67)",
                        'greaterThan(selectedSequence)','greaterThan(beforePCM)'):
             self.assertIn(marker,route)

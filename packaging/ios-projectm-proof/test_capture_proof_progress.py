@@ -65,6 +65,19 @@ class CaptureProgressTest(unittest.TestCase):
         final['catalogTiming']['pcm']=[0]*9
         with self.assertRaises(ValueError):M.validate(final,SOURCE,'first')
 
+    def test_sample_checkpoint_requires_exact_scope_and_timing_counts(self):
+        row=fixture(ordinal=21,accepted=2,phase='pcm')
+        row['catalogScope']='representative'
+        self.assertEqual(M.validate(row,SOURCE,'first',catalog_scope='representative'),row)
+        with self.assertRaises(ValueError):M.validate(row,SOURCE,'first')
+        with self.assertRaises(ValueError):M.validate({**row,'ordinal':22},SOURCE,'first',catalog_scope='representative')
+        final=fixture(stage='first-receipt',ordinal=None,accepted=None,phase=None)
+        final['catalogScope']='representative'
+        for k,v in {'selection':21,'pcm':168,'frame':63,'selectionState':21}.items():
+            final['catalogTiming'][k]=[v,0,v,0,0,0,0,0,0]
+        self.assertEqual(M.validate(final,SOURCE,'first',catalog_scope='representative'),final)
+        with self.assertRaises(ValueError):M.validate(final,SOURCE,'first',continuous_intel=True,catalog_scope='representative')
+
     def test_long_first_capture_bound_does_not_apply_to_default_or_other_phases(self):
         row=fixture(ordinal=131,accepted=131,phase='pcm')
         row['elapsedMs']=4000000
@@ -90,7 +103,7 @@ class CaptureProgressTest(unittest.TestCase):
         self.assertEqual(set(re.findall(r"'([a-z-]+)'",stages)),M.STAGES)
         self.assertIn(M.NAME,writer)
         route=(HERE/'product-route.dart.in').read_text()
-        for marker in ('expect(rendered, 552)',"expect(verifiedPack['proofTextureCount'], 67)",
+        for marker in ('expect(rendered, catalogOrder.length)',"expect(verifiedPack['proofTextureCount'], 67)",
                        'greaterThan(selectedSequence)','greaterThan(beforePCM)',
                        'real changing presented native pixels','cold exact 552/67 cache'):
             self.assertIn(marker,route)

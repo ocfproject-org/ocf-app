@@ -11,6 +11,9 @@
 		0CF000000000000000200011 /* OcfOriginalPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100011 /* OcfOriginalPack.swift */; };
 		0CF000000000000000200012 /* OcfProjectMBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF000000000000000100012 /* OcfProjectMBridge.swift */; };
 		F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B010 /* OfficialExport.swift */; };
+		F185E13A2F27000D00C0D000 /* GuidedVisualContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00C0D001 /* GuidedVisualContract.swift */; };
+		F185E13A2F27000D00C0D002 /* GuidedVisualDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00C0D003 /* GuidedVisualDocuments.swift */; };
+		F185E13A2F27000D00C0D004 /* GuidedVisualHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00C0D005 /* GuidedVisualHost.swift */; };
 		F185E13A2F27000D00A0B00D /* BackupChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00E /* BackupChannel.swift */; };
 		F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00C /* BackupTransfer.swift */; };
 		F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B00A /* PortableTransfer.swift */; };
@@ -60,6 +63,9 @@
 		0CF000000000000000100012 /* OcfProjectMBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OcfProjectMBridge.swift; sourceTree = "<group>"; };
 		0CF000000000000000100013 /* OcfProjectMRenderer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OcfProjectMRenderer.h; sourceTree = "<group>"; };
 		F185E13A2F27000D00A0B010 /* OfficialExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/OfficialExport.swift"; sourceTree = SOURCE_ROOT; };
+		F185E13A2F27000D00C0D001 /* GuidedVisualContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/GuidedVisualContract.swift"; sourceTree = SOURCE_ROOT; };
+		F185E13A2F27000D00C0D003 /* GuidedVisualDocuments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/GuidedVisualDocuments.swift"; sourceTree = SOURCE_ROOT; };
+		F185E13A2F27000D00C0D005 /* GuidedVisualHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/GuidedVisualHost.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00E /* BackupChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupChannel.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00C /* BackupTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/BackupTransfer.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B00A /* PortableTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/PortableTransfer.swift"; sourceTree = SOURCE_ROOT; };
@@ -153,6 +159,9 @@
 				F185E13A2F27000D00A0B002 /* PrivacyInfo.xcprivacy */,
 				F185E13A2F27000D00A0B00A /* PortableTransfer.swift */,
 				F185E13A2F27000D00A0B00C /* BackupTransfer.swift */,
+				F185E13A2F27000D00C0D001 /* GuidedVisualContract.swift */,
+				F185E13A2F27000D00C0D003 /* GuidedVisualDocuments.swift */,
+				F185E13A2F27000D00C0D005 /* GuidedVisualHost.swift */,
 				F185E13A2F27000D00A0B00E /* BackupChannel.swift */,
 				F185E13A2F27000D00A0B010 /* OfficialExport.swift */,
 				F185E13A2F27000D00A0B003 /* InfoPlist.strings */,
@@ -352,6 +361,9 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */,
 				F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */,
+				F185E13A2F27000D00C0D000 /* GuidedVisualContract.swift in Sources */,
+				F185E13A2F27000D00C0D002 /* GuidedVisualDocuments.swift in Sources */,
+				F185E13A2F27000D00C0D004 /* GuidedVisualHost.swift in Sources */,
 				F185E13A2F27000D00A0B00D /* BackupChannel.swift in Sources */,
 				F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */,
 				0CF000000000000000200001 /* OcfReminderChannel.swift in Sources */,

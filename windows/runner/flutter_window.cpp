@@ -36,6 +36,10 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+#ifdef OCF_DESKTOP_GUIDED_HOST
+  guided_host_=std::make_unique<ocf::guided::WindowsHost>();
+  if(!guided_host_->Attach(flutter_controller_->engine()))guided_host_.reset();
+#endif
   reminders_->Attach(flutter_controller_->engine()->messenger());
   flutter::MethodChannel<flutter::EncodableValue> locale_channel(
       flutter_controller_->engine()->messenger(), "org.ocfproject.ocf/desktop-locale",
@@ -156,6 +160,9 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+#ifdef OCF_DESKTOP_GUIDED_HOST
+  guided_host_.reset();
+#endif
   reminders_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

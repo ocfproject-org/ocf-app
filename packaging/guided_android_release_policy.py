@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Exact product-source gate for guided ordinary Android unsigned candidates.
+
+Held/unmarked history keeps ordinary outputs. A qualified source is not final
+signing or provider authorization. Review references bind sanitized receipts;
+this tool cannot attest physical observations merely because hashes exist.
+"""
+import argparse
+import hashlib
+import gzip
+import io
+import importlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import tempfile
+from zipfile import ZipFile
+
+ROOT=Path(__file__).resolve().parents[1]
+MARKER='packaging/guided-android-release-policy.json'
+EVIDENCE='packaging/guided-android-release-evidence/'
+PLAY_LOG_SNAPSHOT=EVIDENCE+'reviewed-public-play-job.log.gz'
+ARCHIVE_ROOT='android/app/src/guidedRelease/assets'
+PACKAGE_MARK='ocf-guided-release-policy.json'
+NOTICE_ROOT='ocf-guided-source-notices/'
+REPO='ocfproject-org/ocf-app'
+HOST_WORKFLOW='.github/workflows/guided-android-runtime-qualification.yml'
+HOST_ARTIFACT='held-guided-android-runtime-observations'
+PROFILE='armv7-arm64-x64'
+ORDINARY='ordinary'
+GUIDED='guided-candidate'
+PENDING='guided-existing-preview-alpha-candidate'
+PENDING_ACTIVATION='preview-alpha-pending-store'
+import guided_android_alpha_sequence as sequence
+GUIDED_MODES=(GUIDED,PENDING)
+# Reviewed release-control changes may accompany the ordinary guided activation
+# without rerendering identical application code. The activation receipt must
+# bind every old/new blob exactly; normal protected-main CI still applies.
+PENDING_CONTROL_PATHS=frozenset({
+    PLAY_LOG_SNAPSHOT,
+    'release-notes/fragments/install-play-compact-release-notes.txt',
+    'release-notes/play-cumulative-compact/55c365cb216476c65ff1c060b0a2cac92ccdc0670bf32ff82a809e30d2d577d6.json',
+    'release-notes/play-cumulative-compact/75ce7fdc246a41683a59375c0e69dc07c9a901b50f6296c6df10595e2d1c3b7a.json',
+    'release-notes/play-cumulative-compact/ecf2fab32c35d61705c2b7d7d35037cca4ee510023cedecafb9d545f814083ba.json',
+    'release-notes/play-cumulative-compact/1ffd0f211e73423a1b3d35fb37cf895eb992f2fdbffa6aa2db6d4450fed67c28.json',
+    'release-notes/play-cumulative-compact/fc2e54a592a14d15aaac0693054e748d593df2bbf8af64304b5b288d2829a516.json',
+    'release-notes/play-cumulative-compact/07bcf7ba3402b2f90b406123ad556a45959515570399c5dbc7c3624f35a122e0.json',
+    'release-notes/play-cumulative-compact/60ec03b3fc5f6b945df499434ddd401b83b50508249d10f69e3add502e04f63e.json',
+    'release-notes/play-cumulative-compact/52831e8222504192247c8096d29191019af3ec2e0cbedaea2b05571ecbc6ab0c.json',
+    'release-notes/play-cumulative-compact/b1b405df1205bcf6220bc3c42590fb21860d27aff2d2c15b2596ec865da9b96b.json',
+    'release-notes/play-cumulative-compact/0afdfc717bdc108a9287db98d2cf2130c9e5d49711ca4982e3d98582af15cc26.json',
+    'release-notes/play-cumulative-compact/8a1973753bc1b2db2cd9ab2f86792b56e6ada358516da1d8d44e91f459b58e7f.json',
+    'release-notes/play-cumulative-compact/5b0cc9f1a535a00298169bfc390831c436c5956514f15f21f7bcfb03a29cd750.json',
+    'release-notes/play-cumulative-compact/f2ec70bb121195212a96d0f3682a42894e0ce8dfbcd375a21b9d7b26bb0365b3.json',
+    'release-notes/play-cumulative-compact/556cb22e393deb8fd64b6cc88be92b0bf7428fa02d3be5b53fa392fa1052e8b4.json',
+    'release-notes/play-cumulative-compact/1d45f491d5071367113dd3f3bb3dff997dfff84e3d115e6b22d900b740257665.json',
+    'packaging/tests/test_android_preview_only_routing.py',
+    'docs/milestones/STORE_READINESS.md',
+    'packaging/provision-pinned-android-sdk.sh','packaging/tests/test_android_sdk_provision_retry.py','release-notes/fragments/install-pinned-android-sdk-download-retry.txt',
+    'release-notes/localized-fragments.json','release-notes/fragments/install-guided-release-evidence-transport.txt',
+    '.github/workflows/app-release-candidates.yml','android/app/build.gradle.kts',
+    'packaging/android_release_abi.py','packaging/guided_android_alpha_sequence.py',
+    'packaging/guided_android_postcandidate.py','packaging/guided_android_release_policy.py',
+    'packaging/play/admission.py','packaging/play/test_admission.py','packaging/play/verify_signed.sh',
+    'packaging/prepare-local-preview-pair.py','packaging/validate-repository-changelog-candidate.py',
+    'packaging/verify-armv7-public-readback.py','packaging/tests/test_android_local_preview_pair.py',
+    'packaging/tests/test_guided_android_alpha_pending_policy.py','packaging/tests/test_guided_android_alpha_sequence.py',
+    'packaging/tests/test_guided_android_release_policy.py','packaging/tests/test_android_release_abi_policy.py',
+})
+SHA=re.compile(r'[a-f0-9]{40}\Z')
+HEX=re.compile(r'[a-f0-9]{64}\Z')
+MAX_RECEIPT=32768
+MAX_HOSTED_ARCHIVE=32<<20
+REQUIRED={
+    'hosted_android': {'exact_source','actual_native_webview','synthetic_three_lane_audio','phase_seek_pause_saved_options'},
+    'device_armv7': {'actual_abi_runtime','full_guided_scenes','real_audio','playback_seek_pause_resume','reduced_motion_saved_preferences'},
+    'device_arm64': {'actual_abi_runtime','full_guided_scenes','real_audio','playback_seek_pause_resume','reduced_motion_saved_preferences'},
+    'device_x64': {'actual_abi_runtime','full_guided_scenes','real_audio','playback_seek_pause_resume','reduced_motion_saved_preferences'},
+    'tv_remote': {'physical_32bit_tv','physical_64bit_tv','remote_search_focus_back','detailed_scene_remote_controls','hdmi_audio_saved_state'},
+    'preview_upgrade': {'all_three_abis','private_same_certificate_install','update_and_rollback_data_preserved','separate_armv7_receipt_transport','legacy_pair_unchanged'},
+    'play_runtime': {'all_three_abis','api24_and_api36_generated_splits','actual_store_identity_split_runtime','upgrade_rollback_data_preserved','no_direct_installer'},
+    'locale_assets': {'full_detailed_runtime','approved_source_and_license_notices','exact_cues_both_encodings','all_advertised_inner_locales_or_approved_explicit_fallback','unchanged_english','frozen_reviewed_notes','native_mixer'},
+    'required_ci': {'exact_proven_source','all_required_checks_success','reviewed_native_capability'},
+    'activation_review': {'independent_receipts_reviewed','product_scope_unchanged','explicit_preview_and_play_candidate_authorization','final_artifact_delivery_separately_held'},
+}
+SCOPE={k:'android-all' for k in REQUIRED}
+SCOPE.update(hosted_android='hosted-x64',device_armv7='armeabi-v7a',device_arm64='arm64-v8a',device_x64='x86_64',preview_upgrade='github-preview',play_runtime='play',play_pre_delivery='existing-closed-alpha')
+
+def requirement_set(q):return sequence.CHECKS if q.get('scope')==sequence.SCOPE else REQUIRED
+def is_pending(q):return q.get('scope')==sequence.SCOPE
+
+
+def require(ok,msg):
+    if not ok: raise ValueError(msg)
+
+
+def sha(data): return hashlib.sha256(data).hexdigest()
+
+
+def digest(value): return isinstance(value,str) and HEX.fullmatch(value) and value!='0'*64
+
+
+def unique(pairs):
+    out={}
+    for key,value in pairs:
+        require(key not in out,'Duplicate guided Android policy field');out[key]=value
+    return out
+
+
+def decode(raw):
+    require(0<len(raw)<=MAX_RECEIPT,'Invalid guided Android receipt bounds')
+    return json.loads(raw,object_pairs_hook=unique)
+
+
+def command(repo,*args):
+    return subprocess.check_output(['git','--no-replace-objects','-C',str(repo),*args],stderr=subprocess.DEVNULL)
+
+
+def blob(repo,source,path):
+    require(isinstance(source,str) and SHA.fullmatch(source),'Exact Android product source SHA required')
+    row=command(repo,'ls-tree','-z',source,'--',path)
+    if not row:return None
+    match=re.fullmatch(rb'100(?:644|755) blob ([a-f0-9]{40})\t'+re.escape(path.encode())+b'\0',row)
+    require(match is not None,'Unsafe guided Android policy or receipt Git entry')
+    return command(repo,'cat-file','blob',match[1].decode())
+
+
+def parse_marker(raw):
+    if raw is None:return None
+    data=decode(raw)
+    require(isinstance(data,dict) and set(data)=={'schema','activation','qualification'} and type(data['schema']) is int and data['schema']==1,'Unexpected guided Android policy schema')
+    if data['activation']=='held':
+        require(data['qualification'] is None,'Held guided Android policy cannot contain qualification claims');return None
+    q=data['qualification']
+    pending=data['activation']==PENDING_ACTIVATION
+    fields={'source','abi_profile','receipts'}|({'scope','store_proof'} if pending else set())
+    require(data['activation'] in ('qualified',PENDING_ACTIVATION) and isinstance(q,dict) and set(q)==fields and isinstance(q['source'],str) and SHA.fullmatch(q['source']) and q['abi_profile']==PROFILE,'Full Android source and independent triple ABI qualification required')
+    if pending:require(q['scope']==sequence.SCOPE and q['store_proof']=='pending-after-existing-alpha','Pending delivery must remain existing Preview/closed Alpha only')
+    required=requirement_set(q)
+    refs=q['receipts'];require(isinstance(refs,dict) and set(refs)==set(required) and all(digest(x) for x in refs.values()) and len(set(refs.values()))==len(refs),'Missing or repeated independent guided Android qualification receipt')
+    return q
+
+
+def receipt(raw,kind,q):
+    r=decode(raw); keys={'schema','kind','source','scope','abi_profile','checks','evidence_sha256'}
+    if kind=='hosted_android':keys.add('hosted')
+    if kind=='play_pre_delivery':keys.add('hosted_play')
+    if kind=='activation_review':
+        keys.add('reviewed_receipts')
+        if is_pending(q):keys.add('control_changes')
+    require(isinstance(r,dict) and set(r)==keys and type(r['schema']) is int and r['schema']==1 and r['kind']==kind and r['source']==q['source'] and r['scope']==SCOPE[kind] and r['abi_profile']==PROFILE,'Qualification receipt identity mismatch: '+kind)
+    require(isinstance(r['checks'],dict) and set(r['checks'])==requirement_set(q)[kind] and all(v is True for v in r['checks'].values()),'Incomplete independently reviewed qualification: '+kind)
+    ev=r['evidence_sha256'];require(isinstance(ev,list) and 1<=len(ev)<=16 and all(digest(x) for x in ev) and len(set(ev))==len(ev),'Missing exact external reviewed evidence digests: '+kind)
+    if kind=='hosted_android':
+        h=r['hosted'];require(isinstance(h,dict) and set(h)=={'run_id','job_id','artifact_id','artifact_sha256','package_receipt_sha256','runtime_receipt_sha256'} and all(type(h[k]) is int and h[k]>0 for k in ('run_id','job_id','artifact_id')) and all(digest(h[k]) for k in ('artifact_sha256','package_receipt_sha256','runtime_receipt_sha256')),'Missing actual hosted Android proof binding')
+        require({h['artifact_sha256'],h['package_receipt_sha256'],h['runtime_receipt_sha256']}<=set(ev),'Hosted witness digest omitted from reviewed receipt')
+    if kind=='play_pre_delivery':
+        h=r['hosted_play'];fields={'run_id','job_id','artifact_id','artifact_sha256'}
+        require(is_pending(q) and isinstance(h,dict) and set(h) in (fields,fields|{'supplemental_ui_capture_failure_sha256'}) and all(type(h[k]) is int and h[k]>0 for k in ('run_id','job_id','artifact_id')) and digest(h['artifact_sha256']) and h['artifact_sha256'] in ev,'Missing exact original Play-shaped hosted proof binding')
+        if 'supplemental_ui_capture_failure_sha256' in h:
+            require(digest(h['supplemental_ui_capture_failure_sha256']) and h['supplemental_ui_capture_failure_sha256'] in ev,'Reviewed supplemental UI failure log digest absent')
+    if kind=='activation_review':
+        require(r['reviewed_receipts']=={k:v for k,v in q['receipts'].items() if k!=kind},'Activation review does not bind every other receipt')
+        if is_pending(q):
+            changes=r['control_changes']
+            require(isinstance(changes,dict) and set(changes)<=PENDING_CONTROL_PATHS and all(
+                isinstance(row,dict) and set(row)=={'before','after'} and (row['before'] is None or digest(row['before']))
+                and digest(row['after']) and row['before']!=row['after'] for row in changes.values()),
+                'Reviewed ordinary release-control blob scope differs')
+    return r
+
+
+def selected(repo,source):
+    raw=blob(repo,source,MARKER);q=parse_marker(raw)
+    if q is None:return ORDINARY,None,{}
+    # No product/renderer/locale/ABI code may change between the exact proved
+    # source and activation, avoiding stale claims or circular source hashes.
+    required=requirement_set(q)
+    allowed={MARKER,*[EVIDENCE+k+'.json' for k in required]}
+    # The same evidence-only activation also selects the three existing ABI
+    # installers. No application, renderer or unrelated source may change.
+    if is_pending(q):allowed.add('packaging/android-release-abi-policy.json')
+    prior=q['source'];require(prior!=source and subprocess.run(['git','--no-replace-objects','-C',str(repo),'merge-base','--is-ancestor',prior,source],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0,'Qualification source must be an exact ancestor')
+    changed=set(command(repo,'diff','--no-renames','--name-only','-z',prior,source).decode().strip('\0').split('\0'))
+    if is_pending(q):
+        require(allowed<=changed<=allowed|PENDING_CONTROL_PATHS,'Activation must change only exact policy, receipt and reviewed release-control files')
+    else:require(changed==allowed,'Activation must change only the exact policy and independent receipt files')
+    prior_marker=blob(repo,prior,MARKER)
+    require(prior_marker is not None and parse_marker(prior_marker) is None,'Prove from explicitly held source before activation')
+    try: abi=importlib.import_module('android_release_abi')
+    except ImportError as exc: raise ValueError('Merge and independently qualify ARMv7 source policy first') from exc
+    require(blob(repo,source,'packaging/android_release_abi.py')==Path(abi.__file__).read_bytes(),'ABI policy verifier differs from exact source')
+    require((abi.from_git(repo,source,'preview-alpha-candidates') if is_pending(q) else abi.from_git(repo,source))==PROFILE,'All Android ABIs must be independently qualified before guided candidate preparation')
+    records={}
+    for kind,expected in q['receipts'].items():
+        raw_receipt=blob(repo,source,EVIDENCE+kind+'.json')
+        require(raw_receipt is not None and sha(raw_receipt)==expected,'Exact receipt bytes unavailable: '+kind)
+        records[kind]=receipt(raw_receipt,kind,q)
+    if is_pending(q):
+        changes=records['activation_review']['control_changes']
+        require(set(changes)==changed-allowed,'Ordinary control changes not exactly reviewed')
+        for path,row in changes.items():
+            old=blob(repo,prior,path);new=blob(repo,source,path)
+            require(new is not None and row=={'before':None if old is None else sha(old),'after':sha(new)},
+                    'Exact old/new reviewed release-control bytes differ: '+path)
+        abi_marker=decode(blob(repo,source,'packaging/android-release-abi-policy.json'))
+        refs=q['receipts']
+        required_abi={'tv_package_and_regression_review':refs['tv_remote'],'play_shaped_split_pre_delivery':refs['play_pre_delivery'],
+                      'existing_backup_and_cert_compatibility':refs['preview_upgrade'],'required_ci':refs['required_ci'],
+                      'reviewed_preview_alpha_activation':refs['activation_review']}
+        require(abi_marker=={'schema':1,'activation':PENDING_ACTIVATION,'qualification':required_abi},
+                'Exact ordinary guided and triple ABI review must share the same checked receipt bytes')
+    # Evidence identities belong to independent reviewed lanes; repeating one
+    # synthetic or physical proof in multiple fields must fail.
+    proof=[h for r in records.values() for h in r['evidence_sha256']]
+    require(len(proof)==len(set(proof)),'Repeated external evidence across independent qualification lanes')
+    return (PENDING if is_pending(q) else GUIDED),raw,records
+
+
+def gh(path):
+    # Use the existing authenticated read-only GitHub client on fixed public
+    # metadata paths. The protected plan has Actions read only; native builds
+    # never receive this token. Avoid shared anonymous runner-rate exhaustion.
+    require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*)',path), 'Unexpected hosted metadata path')
+    raw=subprocess.check_output(['gh','api','--hostname','github.com',f'repos/{REPO}/{path}'],stderr=subprocess.DEVNULL,timeout=30)
+    require(0<len(raw)<=2<<20,'Unexpected hosted proof metadata bounds')
+    return json.loads(raw,object_pairs_hook=unique)
+
+
+def hosted_metadata(r,read=gh):
+    h=r['hosted'];run=h['run_id']; source=r['source']
+    info=read(f'actions/runs/{run}/attempts/1')
+    require((info.get('id'),info.get('run_attempt'),info.get('path'),info.get('event'),info.get('head_sha'),info.get('status'),info.get('conclusion'))==(run,1,HOST_WORKFLOW,'pull_request',source,'completed','success') and info.get('repository',{}).get('full_name')==REPO and info.get('head_repository',{}).get('full_name')==REPO,'Actual original exact hosted native Android proof not successful')
+    jobs=read(f'actions/runs/{run}/attempts/1/jobs?per_page=100');rows=jobs['jobs']
+    require(jobs['total_count']==len(rows)<=100,'Incomplete hosted proof jobs')
+    exact=[j for j in rows if j.get('name')=='runtime-qa'];require(len(exact)==1 and exact[0].get('id')==h['job_id'] and exact[0].get('head_sha')==source and exact[0].get('run_id')==run and exact[0].get('run_attempt')==1 and exact[0].get('conclusion')=='success','Exact hosted runtime job absent or unsuccessful')
+    # The immutable observation digest is reviewed and retained in the source
+    # receipt. The original job/attempt must be real, not a local QA flag.
+    # Expired hosted artifacts require re-proof/review, never hash-only fallback.
+    art=read(f'actions/artifacts/{h["artifact_id"]}')
+    wf=art.get('workflow_run',{})
+    require(art.get('name')==HOST_ARTIFACT and art.get('id')==h['artifact_id'] and art.get('expired') is False and art.get('digest')=='sha256:'+h['artifact_sha256'] and wf.get('id')==run and wf.get('head_sha')==source,'Hosted native observation artifact unavailable or differs')
+    require(type(art.get('size_in_bytes')) is int and 0<art['size_in_bytes']<=MAX_HOSTED_ARCHIVE,'Hosted observation archive bounds changed')
+    return art
+
+
+def hosted_archive(r,metadata,read_archive=None):
+    """Read the actual original public Actions observation archive, not just its digest.
+
+    Only future qualified protected plan uses the existing read-only gh client
+    which already reads exact release metadata. No key or token handling, no
+    artifact download while the marker is held. No extraction/private output.
+    """
+    h=r['hosted']
+    if read_archive is None:
+        argv=['gh','api','--hostname','github.com',f'repos/{REPO}/actions/artifacts/{h["artifact_id"]}/zip']
+        with subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
+            try: raw=proc.stdout.read(MAX_HOSTED_ARCHIVE+1)
+            finally: proc.stdout.close()
+            require(proc.wait()==0,'Original hosted observation archive unavailable')
+    else: raw=read_archive(h['artifact_id'])
+    require(len(raw)==metadata['size_in_bytes'] and len(raw)<=MAX_HOSTED_ARCHIVE and sha(raw)==h['artifact_sha256'],'Original hosted observation archive bytes differ')
+    with ZipFile(io.BytesIO(raw)) as z:
+        rows=z.infolist();require(len(rows)==len({x.filename for x in rows}),'Duplicate hosted evidence member')
+        for name,expected in (('package-receipt.txt',h['package_receipt_sha256']),('runtime-receipt.txt',h['runtime_receipt_sha256'])):
+            item=z.getinfo(name)
+            require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and not item.is_dir() and 0<item.file_size<=MAX_RECEIPT,'Unsafe hosted proof receipt member')
+            value=z.read(item);require(sha(value)==expected,'Hosted native receipt bytes differ: '+name)
+            if name=='package-receipt.txt':
+                require(value.splitlines()[0]==b'Exact source '+r['source'].encode(),'Hosted QA actually targeted another source')
+            else:
+                require(value.startswith(b'Actual installed disposable API35 x64 Android. Native WebView phase pixel delta ') and b'Self-paced visual phase binding and synthetic three-lane shared audio clock tested;' in value,'Hosted runtime witness is absent or not the agreed native QA')
+
+
+
+def reviewed_play_log(repo,source,identity,read_live):
+    """Exact reviewed public job log; allow a byte-identical retained snapshot
+    when GitHub's scoped workflow token cannot download the original log.
+    Provider job and artifact metadata and the original artifact remain live.
+    A successful but different live response is never replaced by the snapshot.
+    """
+    live=read_live(identity['job_id'])
+    if live is not None:
+        return live
+    compressed=blob(repo,source,PLAY_LOG_SNAPSHOT)
+    require(compressed is not None and 0<len(compressed)<=MAX_HOSTED_ARCHIVE,'Original Play job log and reviewed snapshot unavailable')
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as f:
+        raw=f.read(MAX_HOSTED_ARCHIVE+1)
+    require(0<len(raw)<=MAX_HOSTED_ARCHIVE and sha(raw)==identity['supplemental_ui_capture_failure_sha256'],'Reviewed Play job log snapshot bytes differ')
+    return raw
+
+
+def play_pre_delivery_archive(repo,source,records,read=gh,read_archive=None):
+    r=records['play_pre_delivery'];h=r['hosted_play']
+    if read_archive is None:
+        def read_archive(artifact_id):
+            require(type(artifact_id) is int and artifact_id==h['artifact_id'],'Wrong reviewed Play artifact ID')
+            argv=['gh','api','--hostname','github.com',f'repos/{REPO}/actions/artifacts/{artifact_id}/zip']
+            with subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
+                try:raw=proc.stdout.read(MAX_HOSTED_ARCHIVE+1)
+                finally:proc.stdout.close()
+                require(proc.wait()==0,'Original held Play observation archive unavailable')
+            return raw
+    def read_log(job_id):
+        require(type(job_id) is int and job_id==h['job_id'],'Wrong reviewed Play job log ID')
+        with subprocess.Popen(['gh','api','--hostname','github.com',f'repos/{REPO}/actions/jobs/{job_id}/logs'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
+            try:raw=proc.stdout.read(MAX_HOSTED_ARCHIVE+1)
+            finally:proc.stdout.close()
+            return raw if proc.wait()==0 else None
+    return sequence.verify_play_shaped_artifact(r['source'],h,read,read_archive,lambda _:reviewed_play_log(repo,source,h,read_log))
+
+def protected_env(source,env=None):
+    if env is None:env=os.environ
+    require(all(env.get(k)==v for k,v in {'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':REPO,'GITHUB_EVENT_NAME':'push','GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':source}.items()),'Guided production candidate requires original protected main push; no manual/rehearsal downgrade')
+
+
+def verified_release_plan(source,mode,env=None):
+    """Reuse the successful exact protected plan's already validated provider proof.
+
+    This is only the existing Android job dependency, not a user/runner flag
+    admitting other sources. Independent local signer and Play writer lack
+    these job outputs and recheck original provider metadata normally.
+    """
+    if env is None:env=os.environ
+    if 'OCF_GUIDED_PLAN_RESULT' not in env:return False
+    protected_env(source,env)
+    require(mode in GUIDED_MODES and env.get('OCF_GUIDED_PLAN_RESULT')=='success'
+            and env.get('SOURCE')==source and env.get('GUIDED_ANDROID_MODE')==mode,
+            'Exact protected Android release plan proof absent or differs')
+    return True
+
+
+def notice_files(root):
+    dirs=('stillwater','stillwater-light-box','stillwater-paths')
+    names=[f'docs/third-party/{d}/{n}' for d in dirs for n in ('INTEGRATION.md','runtime-receipt.json')]
+    names += [f'docs/third-party/{d}/{n}' for d in dirs[1:] for n in ('OFL-Cormorant.txt','OFL-DM-Sans.txt')]
+    names += ['docs/third-party/opal/receipt.json','docs/third-party/mpfb-humanoid/ATTRIBUTION.md','docs/third-party/mpfb-humanoid/LICENSE.ASSETS.md','docs/third-party/mpfb-humanoid/LICENSE.md']
+    content=importlib.import_module('regular-locale-payload')
+    return {NOTICE_ROOT+n.removeprefix('docs/third-party/'):content.read_regular(root,n,128<<10) for n in names}
+
+
+def archive_binding(repo,source,product,mode,marker):
+    expected=blob(repo,source,MARKER)
+    p=product/MARKER
+    require(not p.is_symlink() and ((not p.exists() and expected is None) or (p.is_file() and p.read_bytes()==expected)),'Product archive guided policy differs')
+    if mode in GUIDED_MODES:
+        require(marker==expected,'Exact guided production marker differs')
+        for kind in requirement_set(parse_marker(marker)):
+            p=product/(EVIDENCE+kind+'.json')
+            require(p.is_file() and not p.is_symlink() and p.read_bytes()==blob(repo,source,EVIDENCE+kind+'.json'),'Product archive qualification differs')
+        # The exact same source verifier and content/localized-note algorithms
+        # must run on the protected control and archived product.
+        verifiers=('guided_android_release_policy.py','check-guided-release-content.py','check-guided-android-assets.py','prepare-apple-guided-visual.py','regular-locale-payload.py','regular-locale-pins.json','stage-localized-release-notes.py','sync-repository-changelog.py','check-localized-release-notes.py','bundled_changelog.py')
+        if mode==PENDING:verifiers+=('guided_android_alpha_sequence.py',)
+        for rel in verifiers:
+            require((repo/'packaging'/rel).read_bytes()==(product/'packaging'/rel).read_bytes(),'Control/product guided content verifier differs: '+rel)
+
+
+def stage(repo,source,product,channel):
+    require(channel in ('github-preview','play'),'Unexpected guided production route')
+    mode,marker,records=selected(repo,source);require(mode in GUIDED_MODES,'Held source cannot stage a guided candidate')
+    protected_env(source)
+    require(command(repo,'rev-parse','HEAD').decode().strip()==source and not command(repo,'status','--porcelain','--untracked-files=no'),'Clean exact protected product checkout required')
+    require(not (product/'.git').exists(),'Use an exact fresh product archive')
+    archive_binding(repo,source,product,mode,marker)
+    # The original protected plan already fetched and verified the actual
+    # provider proof once. Do not pass its read token into native builds.
+    if not verified_release_plan(source,mode):
+        hosted_metadata(records['hosted_android'])
+        if mode==PENDING:play_pre_delivery_archive(repo,source,records)
+    out=product/ARCHIVE_ROOT
+    cursor=product
+    for part in ARCHIVE_ROOT.split('/'):
+        cursor=cursor/part;require(not cursor.is_symlink(),'Redirected guided release source stage')
+    require(not out.exists(),'Refusing prior guided release stage')
+    contents={PACKAGE_MARK:marker,**notice_files(product)}
+    for name,data in contents.items():
+        p=out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+    return sha(marker)
+
+
+def verify_package(repo,source,product,package,channel,version,build,frozen,arch=None):
+    require(channel in ('github-preview','play'),'Unexpected guided Android package channel')
+    mode,marker,records=selected(repo,source);archive_binding(repo,source,product,mode,marker)
+    if blob(repo,source,MARKER) is None:return mode
+    if mode in GUIDED_MODES and not verified_release_plan(source,mode):
+        hosted_metadata(records['hosted_android'])
+        if mode==PENDING:play_pre_delivery_archive(repo,source,records)
+    kind='apk' if channel=='github-preview' else 'aab';prefix='assets/' if kind=='apk' else 'base/assets/'
+    guided_assets=importlib.import_module('check-guided-android-assets')
+    # Bound all expected data before the existing closed-set asset validator
+    # reads it; a malformed package must not inflate unbounded members.
+    expected_guided=guided_assets.expected_assets(product)
+    with ZipFile(package) as archive:
+        names=archive.namelist();require(len(names)==len(set(names)),'Duplicate guided APK/AAB member')
+        for name,value in expected_guided.items():
+            if mode in GUIDED_MODES or name.startswith('flutter_assets/'):
+                item=archive.getinfo(prefix+name)
+                require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and item.file_size==len(value),'Unsafe guided package asset size or type: '+name)
+    guided_assets.verify(product,package,kind,mode in GUIDED_MODES)
+    with ZipFile(package) as archive:
+        members={n for n in archive.namelist() if n.startswith(prefix+NOTICE_ROOT) or n==prefix+PACKAGE_MARK}
+        if mode==ORDINARY:
+            require(not members,'Held package unexpectedly contains guided production policy or notices');return mode
+        expected={PACKAGE_MARK:marker,**notice_files(product)}
+        require(members=={prefix+n for n in expected},'Missing or unexpected guided production source notices')
+        for name,value in expected.items():
+            item=archive.getinfo(prefix+name)
+            require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and item.file_size==len(value) and archive.read(item)==value,'Guided production source notice differs: '+name)
+        lib='lib/' if kind=='apk' else 'base/lib/'
+        abis={'arm64':'arm64-v8a','x64':'x86_64','armv7':'armeabi-v7a'}
+        expected_abis={abis[arch]} if kind=='apk' else set(abis.values())
+        libs={name[len(lib):].split('/')[0]:name for name in archive.namelist() if re.fullmatch(re.escape(lib)+r'[^/]+/libocf_engine\.so',name)}
+        require(set(libs)==expected_abis,'Guided native engine ABI inventory differs')
+        with tempfile.TemporaryDirectory(prefix='ocf-guided-exports-') as tmp:
+            for abi,name in libs.items():
+                require(0<archive.getinfo(name).file_size<=128<<20,'Unexpected guided engine member size')
+                path=Path(tmp)/(abi+'.so');path.write_bytes(archive.read(name))
+                symbols=subprocess.check_output(['readelf','--wide','--dyn-syms',str(path)],text=True)
+                for symbol in ('ocf_play_guided_visual_mix_v1','ocf_guided_visual_mix_gain_v1'):
+                    require(any(re.search(r'\bFUNC\s+(?:GLOBAL|WEAK)\s+DEFAULT\s+(?!UND\b)\S+\s+'+symbol+r'$',line) for line in symbols.splitlines()),'Missing guided engine dynamic export '+symbol)
+    content=importlib.import_module('check-guided-release-content')
+    checked=content.check(product,source,channel,version,build,frozen,sha(frozen),package=package)
+    require(checked['exact_content_bytes_verified'] and not checked['publication_authorized'],'Guided candidate content check failed')
+    return mode
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',required=True);p.add_argument('--protected-build',action='store_true');p.add_argument('--prepare-archive',type=Path);p.add_argument('--channel',choices=('github-preview','play'));p.add_argument('--verify-package',type=Path);p.add_argument('--product',type=Path);p.add_argument('--version');p.add_argument('--build',type=int);p.add_argument('--frozen',type=Path);p.add_argument('--arch',choices=('arm64','x64','armv7'))
+    a=p.parse_args()
+    try:
+        if a.prepare_archive:
+            require(a.protected_build and a.channel is not None and a.verify_package is None,'Protected production staging only')
+            print(stage(ROOT,a.source,a.prepare_archive,a.channel))
+        elif a.verify_package:
+            require(a.product and a.channel and a.version and a.build and a.frozen,'Exact package verification inputs required')
+            mode=verify_package(ROOT,a.source,a.product,a.verify_package,a.channel,a.version,a.build,a.frozen.read_bytes(),a.arch)
+            print(mode)
+        else:
+            mode,_,records=selected(ROOT,a.source)
+            if mode in GUIDED_MODES:
+                require(a.protected_build,'Qualified source must use protected original production route')
+                protected_env(a.source);hosted=records['hosted_android'];hosted_archive(hosted,hosted_metadata(hosted))
+                if mode==PENDING:play_pre_delivery_archive(ROOT,a.source,records)
+            print(mode)
+    except (ValueError,OSError,KeyError,subprocess.CalledProcessError) as exc:p.error(str(exc))
+
+if __name__=='__main__':main()

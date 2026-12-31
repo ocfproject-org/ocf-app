@@ -77,6 +77,7 @@ internal object PreviewApkArchive {
             return false
         }
         val architecture = when (abi) {
+            "armeabi-v7a" -> "armv7"
             "arm64-v8a" -> "arm64"
             "x86_64" -> "x64"
             else -> return false

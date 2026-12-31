@@ -1,0 +1,6 @@
+# Exact reviewed renderer documents and native bridge are byte-addressed.
+# Preserve the Git blob bytes on every platform, including CRLF checkouts.
+/android/app/src/stillwater/assets/stillwater/index.html -text
+/android/app/src/stillwater/assets/stillwater-light-box/index.html -text
+/android/app/src/stillwater/assets/stillwater-paths/index.html -text
+/native/guided_desktop/protocol.js -text

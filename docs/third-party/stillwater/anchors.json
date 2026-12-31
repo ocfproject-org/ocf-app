@@ -1,0 +1,2155 @@
+{
+  "version": 1,
+  "units": "m",
+  "bodyMap": {
+    "nerves": "#409eff",
+    "circulation": "#ff374e",
+    "muscles-bones": "#ff8424",
+    "organs-glands": "#ffd949",
+    "combined": "#edfbff"
+  },
+  "poses": {
+    "seated": {
+      "frame": {
+        "pose": "seated",
+        "unit": "m",
+        "upBody": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "frontBody": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "leftBody": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "originBody": [
+          0.0,
+          -0.792937,
+          0.0
+        ],
+        "fieldRadius": 0.81,
+        "sphereRadius": 0.637,
+        "loopSeconds": 12
+      },
+      "points": {
+        "chakra-root": {
+          "kind": "chakra",
+          "label": "Root",
+          "position": [
+            0.0,
+            0.119063,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "display": [
+            0.0,
+            0.119063,
+            0.097
+          ],
+          "color": "#ff3854",
+          "ocfColor": "#EE9299",
+          "ocfZ": -0.6
+        },
+        "chakra-sacral": {
+          "kind": "chakra",
+          "label": "Sacral",
+          "position": [
+            0.0,
+            0.227063,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            0.227063,
+            0.11
+          ],
+          "color": "#ff8126",
+          "ocfColor": "#FFB48C",
+          "ocfZ": -0.36
+        },
+        "chakra-solar-plexus": {
+          "kind": "chakra",
+          "label": "Solar plexus",
+          "position": [
+            0.0,
+            0.358063,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            0.358063,
+            0.112
+          ],
+          "color": "#ffcf24",
+          "ocfColor": "#FFDC9B",
+          "ocfZ": -0.08
+        },
+        "chakra-heart": {
+          "kind": "chakra",
+          "label": "Heart",
+          "position": [
+            0.0,
+            0.509063,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            0.509063,
+            0.124
+          ],
+          "color": "#32ee9d",
+          "ocfColor": "#97DBB7",
+          "ocfZ": 0.22
+        },
+        "chakra-throat": {
+          "kind": "chakra",
+          "label": "Throat",
+          "position": [
+            0.0,
+            0.665063,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            0.665063,
+            0.062
+          ],
+          "color": "#38caff",
+          "ocfColor": "#92C8F2",
+          "ocfZ": 0.48
+        },
+        "chakra-third-eye": {
+          "kind": "chakra",
+          "label": "Third eye",
+          "position": [
+            0.0,
+            0.860063,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            0.860063,
+            0.101
+          ],
+          "color": "#756cff",
+          "ocfColor": "#ACA5F6",
+          "ocfZ": 0.78
+        },
+        "chakra-crown": {
+          "kind": "chakra",
+          "label": "Crown",
+          "position": [
+            0.0,
+            0.976063,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "display": [
+            0.0,
+            0.976063,
+            -0.011
+          ],
+          "color": "#cc7dff",
+          "ocfColor": "#D4A8E9",
+          "ocfZ": 1
+        },
+        "body-left-hip": {
+          "kind": "body",
+          "label": "Left hip",
+          "position": [
+            0.086,
+            0.119063,
+            -0.012
+          ]
+        },
+        "body-left-knee": {
+          "kind": "body",
+          "label": "Left knee",
+          "position": [
+            0.382,
+            0.141063,
+            0.326
+          ]
+        },
+        "body-left-ankle": {
+          "kind": "body",
+          "label": "Left ankle",
+          "position": [
+            -0.046,
+            0.070063,
+            0.399
+          ]
+        },
+        "body-left-foot": {
+          "kind": "body",
+          "label": "Left foot",
+          "position": [
+            -0.146683,
+            0.057122,
+            0.309421
+          ]
+        },
+        "body-left-thigh": {
+          "kind": "body",
+          "label": "Left thigh",
+          "position": [
+            0.22808,
+            0.129623,
+            0.15024
+          ]
+        },
+        "body-left-calf": {
+          "kind": "body",
+          "label": "Left calf",
+          "position": [
+            0.21936,
+            0.114083,
+            0.35374
+          ]
+        },
+        "body-left-shoulder": {
+          "kind": "body",
+          "label": "Left shoulder",
+          "position": [
+            0.17,
+            0.584063,
+            -0.01
+          ]
+        },
+        "body-left-elbow": {
+          "kind": "body",
+          "label": "Left elbow",
+          "position": [
+            0.236,
+            0.301063,
+            0.025
+          ]
+        },
+        "body-left-wrist": {
+          "kind": "body",
+          "label": "Left wrist",
+          "position": [
+            0.338,
+            0.211063,
+            0.246
+          ]
+        },
+        "body-left-palm": {
+          "kind": "body",
+          "label": "Left palm",
+          "position": [
+            0.362435,
+            0.218558,
+            0.309802
+          ]
+        },
+        "body-left-upper-arm": {
+          "kind": "body",
+          "label": "Left upper arm",
+          "position": [
+            0.20168,
+            0.448223,
+            0.0068
+          ]
+        },
+        "body-left-forearm": {
+          "kind": "body",
+          "label": "Left forearm",
+          "position": [
+            0.29006,
+            0.253363,
+            0.14213
+          ]
+        },
+        "body-right-hip": {
+          "kind": "body",
+          "label": "Right hip",
+          "position": [
+            -0.086,
+            0.119063,
+            -0.012
+          ]
+        },
+        "body-right-knee": {
+          "kind": "body",
+          "label": "Right knee",
+          "position": [
+            -0.382,
+            0.141063,
+            0.274
+          ]
+        },
+        "body-right-ankle": {
+          "kind": "body",
+          "label": "Right ankle",
+          "position": [
+            0.046,
+            0.070063,
+            0.285
+          ]
+        },
+        "body-right-foot": {
+          "kind": "body",
+          "label": "Right foot",
+          "position": [
+            0.146912,
+            0.05971,
+            0.195342
+          ]
+        },
+        "body-right-thigh": {
+          "kind": "body",
+          "label": "Right thigh",
+          "position": [
+            -0.22808,
+            0.129623,
+            0.12528
+          ]
+        },
+        "body-right-calf": {
+          "kind": "body",
+          "label": "Right calf",
+          "position": [
+            -0.21936,
+            0.114083,
+            0.27818
+          ]
+        },
+        "body-right-shoulder": {
+          "kind": "body",
+          "label": "Right shoulder",
+          "position": [
+            -0.17,
+            0.584063,
+            -0.01
+          ]
+        },
+        "body-right-elbow": {
+          "kind": "body",
+          "label": "Right elbow",
+          "position": [
+            -0.236,
+            0.301063,
+            0.025
+          ]
+        },
+        "body-right-wrist": {
+          "kind": "body",
+          "label": "Right wrist",
+          "position": [
+            -0.338,
+            0.211063,
+            0.246
+          ]
+        },
+        "body-right-palm": {
+          "kind": "body",
+          "label": "Right palm",
+          "position": [
+            -0.362435,
+            0.218558,
+            0.309802
+          ]
+        },
+        "body-right-upper-arm": {
+          "kind": "body",
+          "label": "Right upper arm",
+          "position": [
+            -0.20168,
+            0.448223,
+            0.0068
+          ]
+        },
+        "body-right-forearm": {
+          "kind": "body",
+          "label": "Right forearm",
+          "position": [
+            -0.29006,
+            0.253363,
+            0.14213
+          ]
+        },
+        "body-brain": {
+          "kind": "body",
+          "label": "Brain",
+          "position": [
+            0.0,
+            0.896063,
+            -0.008
+          ]
+        },
+        "body-brow": {
+          "kind": "body",
+          "label": "Brow",
+          "position": [
+            0.0,
+            0.857063,
+            0.082
+          ]
+        },
+        "body-jaw": {
+          "kind": "body",
+          "label": "Jaw",
+          "position": [
+            0.0,
+            0.776063,
+            0.051
+          ]
+        },
+        "body-neck": {
+          "kind": "body",
+          "label": "Neck",
+          "position": [
+            0.0,
+            0.698063,
+            -0.012
+          ]
+        },
+        "body-thyroid": {
+          "kind": "body",
+          "label": "Thyroid",
+          "position": [
+            0.0,
+            0.660063,
+            0.026
+          ]
+        },
+        "body-sternum": {
+          "kind": "body",
+          "label": "Sternum",
+          "position": [
+            0.0,
+            0.528063,
+            0.077
+          ]
+        },
+        "body-heart": {
+          "kind": "body",
+          "label": "Heart",
+          "position": [
+            0.035,
+            0.505063,
+            0.03
+          ]
+        },
+        "body-upper-spine": {
+          "kind": "body",
+          "label": "Upper spine",
+          "position": [
+            0.0,
+            0.573063,
+            -0.066
+          ]
+        },
+        "body-mid-spine": {
+          "kind": "body",
+          "label": "Mid spine",
+          "position": [
+            0.0,
+            0.428063,
+            -0.067
+          ]
+        },
+        "body-lower-spine": {
+          "kind": "body",
+          "label": "Lower spine",
+          "position": [
+            0.0,
+            0.253063,
+            -0.056
+          ]
+        },
+        "body-navel": {
+          "kind": "body",
+          "label": "Navel",
+          "position": [
+            0.0,
+            0.272063,
+            0.09
+          ]
+        },
+        "body-pelvis": {
+          "kind": "body",
+          "label": "Pelvis",
+          "position": [
+            0.0,
+            0.145063,
+            -0.015
+          ]
+        },
+        "body-abdomen": {
+          "kind": "body",
+          "label": "Abdomen",
+          "position": [
+            0.0,
+            0.270063,
+            0.019
+          ]
+        },
+        "body-liver": {
+          "kind": "body",
+          "label": "Liver",
+          "position": [
+            -0.049,
+            0.397063,
+            0.029
+          ]
+        },
+        "body-stomach": {
+          "kind": "body",
+          "label": "Stomach",
+          "position": [
+            0.05,
+            0.376063,
+            0.037
+          ]
+        },
+        "body-intestines": {
+          "kind": "body",
+          "label": "Intestines",
+          "position": [
+            0.0,
+            0.253063,
+            0.024
+          ]
+        },
+        "body-pituitary": {
+          "kind": "body",
+          "label": "Pituitary",
+          "position": [
+            0.0,
+            0.845063,
+            0.012
+          ]
+        },
+        "body-left-lung": {
+          "kind": "body",
+          "label": "Left lung",
+          "position": [
+            0.079,
+            0.527063,
+            0.008
+          ]
+        },
+        "body-left-kidney": {
+          "kind": "body",
+          "label": "Left kidney",
+          "position": [
+            0.065,
+            0.349063,
+            -0.033
+          ]
+        },
+        "body-left-adrenal": {
+          "kind": "body",
+          "label": "Left adrenal",
+          "position": [
+            0.065,
+            0.382063,
+            -0.028
+          ]
+        },
+        "body-left-temple": {
+          "kind": "body",
+          "label": "Left temple",
+          "position": [
+            0.066,
+            0.844063,
+            0.032
+          ]
+        },
+        "body-left-ear": {
+          "kind": "body",
+          "label": "Left ear",
+          "position": [
+            0.081,
+            0.839063,
+            -0.004
+          ]
+        },
+        "body-right-lung": {
+          "kind": "body",
+          "label": "Right lung",
+          "position": [
+            -0.079,
+            0.527063,
+            0.008
+          ]
+        },
+        "body-right-kidney": {
+          "kind": "body",
+          "label": "Right kidney",
+          "position": [
+            -0.065,
+            0.349063,
+            -0.033
+          ]
+        },
+        "body-right-adrenal": {
+          "kind": "body",
+          "label": "Right adrenal",
+          "position": [
+            -0.065,
+            0.382063,
+            -0.028
+          ]
+        },
+        "body-right-temple": {
+          "kind": "body",
+          "label": "Right temple",
+          "position": [
+            -0.066,
+            0.844063,
+            0.032
+          ]
+        },
+        "body-right-ear": {
+          "kind": "body",
+          "label": "Right ear",
+          "position": [
+            -0.081,
+            0.839063,
+            -0.004
+          ]
+        },
+        "rebal-crown": {
+          "kind": "field",
+          "label": "Rebal Crown",
+          "position": [
+            0.0,
+            0.977063,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "rebal-return": {
+          "kind": "field",
+          "label": "Rebal Return",
+          "position": [
+            0.0,
+            0.002063,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "rebal-center": {
+          "kind": "field",
+          "label": "Rebal Center",
+          "position": [
+            0.0,
+            0.489563,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "energy-ball-seed": {
+          "kind": "field",
+          "label": "Energy Ball Seed",
+          "position": [
+            0.0,
+            0.509063,
+            0.036
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "energy-ball-center": {
+          "kind": "field",
+          "label": "Energy Ball Center",
+          "position": [
+            0.0,
+            0.489563,
+            0.084
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "standing": {
+      "frame": {
+        "pose": "standing",
+        "unit": "m",
+        "upBody": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "frontBody": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "leftBody": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "originBody": [
+          0.0,
+          0.000247,
+          0.0
+        ],
+        "fieldRadius": 0.86,
+        "sphereRadius": 0.993,
+        "loopSeconds": 12
+      },
+      "points": {
+        "chakra-root": {
+          "kind": "chakra",
+          "label": "Root",
+          "position": [
+            0.0,
+            0.912247,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "display": [
+            0.0,
+            0.912247,
+            0.097
+          ],
+          "color": "#ff3854",
+          "ocfColor": "#EE9299",
+          "ocfZ": -0.6
+        },
+        "chakra-sacral": {
+          "kind": "chakra",
+          "label": "Sacral",
+          "position": [
+            0.0,
+            1.020247,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            1.020247,
+            0.11
+          ],
+          "color": "#ff8126",
+          "ocfColor": "#FFB48C",
+          "ocfZ": -0.36
+        },
+        "chakra-solar-plexus": {
+          "kind": "chakra",
+          "label": "Solar plexus",
+          "position": [
+            0.0,
+            1.151247,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            1.151247,
+            0.112
+          ],
+          "color": "#ffcf24",
+          "ocfColor": "#FFDC9B",
+          "ocfZ": -0.08
+        },
+        "chakra-heart": {
+          "kind": "chakra",
+          "label": "Heart",
+          "position": [
+            0.0,
+            1.302247,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            1.302247,
+            0.124
+          ],
+          "color": "#32ee9d",
+          "ocfColor": "#97DBB7",
+          "ocfZ": 0.22
+        },
+        "chakra-throat": {
+          "kind": "chakra",
+          "label": "Throat",
+          "position": [
+            0.0,
+            1.458247,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            1.458247,
+            0.062
+          ],
+          "color": "#38caff",
+          "ocfColor": "#92C8F2",
+          "ocfZ": 0.48
+        },
+        "chakra-third-eye": {
+          "kind": "chakra",
+          "label": "Third eye",
+          "position": [
+            0.0,
+            1.653247,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "display": [
+            0.0,
+            1.653247,
+            0.101
+          ],
+          "color": "#756cff",
+          "ocfColor": "#ACA5F6",
+          "ocfZ": 0.78
+        },
+        "chakra-crown": {
+          "kind": "chakra",
+          "label": "Crown",
+          "position": [
+            0.0,
+            1.769247,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "display": [
+            0.0,
+            1.769247,
+            -0.011
+          ],
+          "color": "#cc7dff",
+          "ocfColor": "#D4A8E9",
+          "ocfZ": 1
+        },
+        "body-left-hip": {
+          "kind": "body",
+          "label": "Left hip",
+          "position": [
+            0.086,
+            0.912247,
+            -0.012
+          ]
+        },
+        "body-left-knee": {
+          "kind": "body",
+          "label": "Left knee",
+          "position": [
+            0.11,
+            0.508247,
+            0.007
+          ]
+        },
+        "body-left-ankle": {
+          "kind": "body",
+          "label": "Left ankle",
+          "position": [
+            0.133,
+            0.079247,
+            -0.006
+          ]
+        },
+        "body-left-foot": {
+          "kind": "body",
+          "label": "Left foot",
+          "position": [
+            0.151556,
+            0.027247,
+            0.117615
+          ]
+        },
+        "body-left-thigh": {
+          "kind": "body",
+          "label": "Left thigh",
+          "position": [
+            0.09752,
+            0.718327,
+            -0.00288
+          ]
+        },
+        "body-left-calf": {
+          "kind": "body",
+          "label": "Left calf",
+          "position": [
+            0.11874,
+            0.345227,
+            0.00206
+          ]
+        },
+        "body-left-shoulder": {
+          "kind": "body",
+          "label": "Left shoulder",
+          "position": [
+            0.17,
+            1.377247,
+            -0.01
+          ]
+        },
+        "body-left-elbow": {
+          "kind": "body",
+          "label": "Left elbow",
+          "position": [
+            0.239,
+            1.092247,
+            -0.029
+          ]
+        },
+        "body-left-wrist": {
+          "kind": "body",
+          "label": "Left wrist",
+          "position": [
+            0.32,
+            0.842247,
+            0.037
+          ]
+        },
+        "body-left-palm": {
+          "kind": "body",
+          "label": "Left palm",
+          "position": [
+            0.341128,
+            0.779524,
+            0.055532
+          ]
+        },
+        "body-left-upper-arm": {
+          "kind": "body",
+          "label": "Left upper arm",
+          "position": [
+            0.20312,
+            1.240447,
+            -0.01912
+          ]
+        },
+        "body-left-forearm": {
+          "kind": "body",
+          "label": "Left forearm",
+          "position": [
+            0.28193,
+            0.959747,
+            0.00598
+          ]
+        },
+        "body-right-hip": {
+          "kind": "body",
+          "label": "Right hip",
+          "position": [
+            -0.086,
+            0.912247,
+            -0.012
+          ]
+        },
+        "body-right-knee": {
+          "kind": "body",
+          "label": "Right knee",
+          "position": [
+            -0.11,
+            0.508247,
+            0.007
+          ]
+        },
+        "body-right-ankle": {
+          "kind": "body",
+          "label": "Right ankle",
+          "position": [
+            -0.133,
+            0.079247,
+            -0.006
+          ]
+        },
+        "body-right-foot": {
+          "kind": "body",
+          "label": "Right foot",
+          "position": [
+            -0.151556,
+            0.027247,
+            0.117615
+          ]
+        },
+        "body-right-thigh": {
+          "kind": "body",
+          "label": "Right thigh",
+          "position": [
+            -0.09752,
+            0.718327,
+            -0.00288
+          ]
+        },
+        "body-right-calf": {
+          "kind": "body",
+          "label": "Right calf",
+          "position": [
+            -0.11874,
+            0.345227,
+            0.00206
+          ]
+        },
+        "body-right-shoulder": {
+          "kind": "body",
+          "label": "Right shoulder",
+          "position": [
+            -0.17,
+            1.377247,
+            -0.01
+          ]
+        },
+        "body-right-elbow": {
+          "kind": "body",
+          "label": "Right elbow",
+          "position": [
+            -0.239,
+            1.092247,
+            -0.029
+          ]
+        },
+        "body-right-wrist": {
+          "kind": "body",
+          "label": "Right wrist",
+          "position": [
+            -0.32,
+            0.842247,
+            0.037
+          ]
+        },
+        "body-right-palm": {
+          "kind": "body",
+          "label": "Right palm",
+          "position": [
+            -0.341128,
+            0.779524,
+            0.055532
+          ]
+        },
+        "body-right-upper-arm": {
+          "kind": "body",
+          "label": "Right upper arm",
+          "position": [
+            -0.20312,
+            1.240447,
+            -0.01912
+          ]
+        },
+        "body-right-forearm": {
+          "kind": "body",
+          "label": "Right forearm",
+          "position": [
+            -0.28193,
+            0.959747,
+            0.00598
+          ]
+        },
+        "body-brain": {
+          "kind": "body",
+          "label": "Brain",
+          "position": [
+            0.0,
+            1.689247,
+            -0.008
+          ]
+        },
+        "body-brow": {
+          "kind": "body",
+          "label": "Brow",
+          "position": [
+            0.0,
+            1.650247,
+            0.082
+          ]
+        },
+        "body-jaw": {
+          "kind": "body",
+          "label": "Jaw",
+          "position": [
+            0.0,
+            1.569247,
+            0.051
+          ]
+        },
+        "body-neck": {
+          "kind": "body",
+          "label": "Neck",
+          "position": [
+            0.0,
+            1.491247,
+            -0.012
+          ]
+        },
+        "body-thyroid": {
+          "kind": "body",
+          "label": "Thyroid",
+          "position": [
+            0.0,
+            1.453247,
+            0.026
+          ]
+        },
+        "body-sternum": {
+          "kind": "body",
+          "label": "Sternum",
+          "position": [
+            0.0,
+            1.321247,
+            0.077
+          ]
+        },
+        "body-heart": {
+          "kind": "body",
+          "label": "Heart",
+          "position": [
+            0.035,
+            1.298247,
+            0.03
+          ]
+        },
+        "body-upper-spine": {
+          "kind": "body",
+          "label": "Upper spine",
+          "position": [
+            0.0,
+            1.366247,
+            -0.066
+          ]
+        },
+        "body-mid-spine": {
+          "kind": "body",
+          "label": "Mid spine",
+          "position": [
+            0.0,
+            1.221247,
+            -0.067
+          ]
+        },
+        "body-lower-spine": {
+          "kind": "body",
+          "label": "Lower spine",
+          "position": [
+            0.0,
+            1.046247,
+            -0.056
+          ]
+        },
+        "body-navel": {
+          "kind": "body",
+          "label": "Navel",
+          "position": [
+            0.0,
+            1.065247,
+            0.09
+          ]
+        },
+        "body-pelvis": {
+          "kind": "body",
+          "label": "Pelvis",
+          "position": [
+            0.0,
+            0.938247,
+            -0.015
+          ]
+        },
+        "body-abdomen": {
+          "kind": "body",
+          "label": "Abdomen",
+          "position": [
+            0.0,
+            1.063247,
+            0.019
+          ]
+        },
+        "body-liver": {
+          "kind": "body",
+          "label": "Liver",
+          "position": [
+            -0.049,
+            1.190247,
+            0.029
+          ]
+        },
+        "body-stomach": {
+          "kind": "body",
+          "label": "Stomach",
+          "position": [
+            0.05,
+            1.169247,
+            0.037
+          ]
+        },
+        "body-intestines": {
+          "kind": "body",
+          "label": "Intestines",
+          "position": [
+            0.0,
+            1.046247,
+            0.024
+          ]
+        },
+        "body-pituitary": {
+          "kind": "body",
+          "label": "Pituitary",
+          "position": [
+            0.0,
+            1.638247,
+            0.012
+          ]
+        },
+        "body-left-lung": {
+          "kind": "body",
+          "label": "Left lung",
+          "position": [
+            0.079,
+            1.320247,
+            0.008
+          ]
+        },
+        "body-left-kidney": {
+          "kind": "body",
+          "label": "Left kidney",
+          "position": [
+            0.065,
+            1.142247,
+            -0.033
+          ]
+        },
+        "body-left-adrenal": {
+          "kind": "body",
+          "label": "Left adrenal",
+          "position": [
+            0.065,
+            1.175247,
+            -0.028
+          ]
+        },
+        "body-left-temple": {
+          "kind": "body",
+          "label": "Left temple",
+          "position": [
+            0.066,
+            1.637247,
+            0.032
+          ]
+        },
+        "body-left-ear": {
+          "kind": "body",
+          "label": "Left ear",
+          "position": [
+            0.081,
+            1.632247,
+            -0.004
+          ]
+        },
+        "body-right-lung": {
+          "kind": "body",
+          "label": "Right lung",
+          "position": [
+            -0.079,
+            1.320247,
+            0.008
+          ]
+        },
+        "body-right-kidney": {
+          "kind": "body",
+          "label": "Right kidney",
+          "position": [
+            -0.065,
+            1.142247,
+            -0.033
+          ]
+        },
+        "body-right-adrenal": {
+          "kind": "body",
+          "label": "Right adrenal",
+          "position": [
+            -0.065,
+            1.175247,
+            -0.028
+          ]
+        },
+        "body-right-temple": {
+          "kind": "body",
+          "label": "Right temple",
+          "position": [
+            -0.066,
+            1.637247,
+            0.032
+          ]
+        },
+        "body-right-ear": {
+          "kind": "body",
+          "label": "Right ear",
+          "position": [
+            -0.081,
+            1.632247,
+            -0.004
+          ]
+        },
+        "rebal-crown": {
+          "kind": "field",
+          "label": "Rebal Crown",
+          "position": [
+            0.0,
+            1.770247,
+            -0.011
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "rebal-return": {
+          "kind": "field",
+          "label": "Rebal Return",
+          "position": [
+            0.0,
+            0.006247,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "rebal-center": {
+          "kind": "field",
+          "label": "Rebal Center",
+          "position": [
+            0.0,
+            0.888247,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "energy-ball-seed": {
+          "kind": "field",
+          "label": "Energy Ball Seed",
+          "position": [
+            0.0,
+            1.302247,
+            0.036
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "energy-ball-center": {
+          "kind": "field",
+          "label": "Energy Ball Center",
+          "position": [
+            0.0,
+            0.888247,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "supine": {
+      "frame": {
+        "pose": "supine",
+        "unit": "m",
+        "upBody": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "frontBody": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "leftBody": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "originBody": [
+          0.848282,
+          0.116343,
+          0.0
+        ],
+        "fieldRadius": 0.86,
+        "sphereRadius": 0.993,
+        "loopSeconds": 12
+      },
+      "points": {
+        "chakra-root": {
+          "kind": "chakra",
+          "label": "Root",
+          "position": [
+            -0.063718,
+            0.116343,
+            0.0
+          ],
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "display": [
+            -0.063718,
+            0.213343,
+            0.0
+          ],
+          "color": "#ff3854",
+          "ocfColor": "#EE9299",
+          "ocfZ": -0.6
+        },
+        "chakra-sacral": {
+          "kind": "chakra",
+          "label": "Sacral",
+          "position": [
+            -0.171718,
+            0.116343,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "display": [
+            -0.171718,
+            0.226343,
+            0.0
+          ],
+          "color": "#ff8126",
+          "ocfColor": "#FFB48C",
+          "ocfZ": -0.36
+        },
+        "chakra-solar-plexus": {
+          "kind": "chakra",
+          "label": "Solar plexus",
+          "position": [
+            -0.302718,
+            0.116343,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "display": [
+            -0.302718,
+            0.228343,
+            0.0
+          ],
+          "color": "#ffcf24",
+          "ocfColor": "#FFDC9B",
+          "ocfZ": -0.08
+        },
+        "chakra-heart": {
+          "kind": "chakra",
+          "label": "Heart",
+          "position": [
+            -0.453718,
+            0.116343,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "display": [
+            -0.453718,
+            0.240343,
+            0.0
+          ],
+          "color": "#32ee9d",
+          "ocfColor": "#97DBB7",
+          "ocfZ": 0.22
+        },
+        "chakra-throat": {
+          "kind": "chakra",
+          "label": "Throat",
+          "position": [
+            -0.609718,
+            0.105343,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "display": [
+            -0.609718,
+            0.178343,
+            0.0
+          ],
+          "color": "#38caff",
+          "ocfColor": "#92C8F2",
+          "ocfZ": 0.48
+        },
+        "chakra-third-eye": {
+          "kind": "chakra",
+          "label": "Third eye",
+          "position": [
+            -0.804718,
+            0.105343,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "display": [
+            -0.804718,
+            0.217343,
+            0.0
+          ],
+          "color": "#756cff",
+          "ocfColor": "#ACA5F6",
+          "ocfZ": 0.78
+        },
+        "chakra-crown": {
+          "kind": "chakra",
+          "label": "Crown",
+          "position": [
+            -0.920718,
+            0.105343,
+            0.0
+          ],
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "display": [
+            -0.920718,
+            0.105343,
+            0.0
+          ],
+          "color": "#cc7dff",
+          "ocfColor": "#D4A8E9",
+          "ocfZ": 1
+        },
+        "body-left-hip": {
+          "kind": "body",
+          "label": "Left hip",
+          "position": [
+            -0.063718,
+            0.104343,
+            -0.086
+          ]
+        },
+        "body-left-knee": {
+          "kind": "body",
+          "label": "Left knee",
+          "position": [
+            0.340282,
+            0.148343,
+            -0.134
+          ]
+        },
+        "body-left-ankle": {
+          "kind": "body",
+          "label": "Left ankle",
+          "position": [
+            0.769282,
+            0.078343,
+            -0.177
+          ]
+        },
+        "body-left-foot": {
+          "kind": "body",
+          "label": "Left foot",
+          "position": [
+            0.871371,
+            0.157623,
+            -0.217271
+          ]
+        },
+        "body-left-thigh": {
+          "kind": "body",
+          "label": "Left thigh",
+          "position": [
+            0.130202,
+            0.125463,
+            -0.10904
+          ]
+        },
+        "body-left-calf": {
+          "kind": "body",
+          "label": "Left calf",
+          "position": [
+            0.503302,
+            0.121743,
+            -0.15034
+          ]
+        },
+        "body-left-shoulder": {
+          "kind": "body",
+          "label": "Left shoulder",
+          "position": [
+            -0.528718,
+            0.106343,
+            -0.17
+          ]
+        },
+        "body-left-elbow": {
+          "kind": "body",
+          "label": "Left elbow",
+          "position": [
+            -0.243718,
+            0.048343,
+            -0.253
+          ]
+        },
+        "body-left-wrist": {
+          "kind": "body",
+          "label": "Left wrist",
+          "position": [
+            0.006282,
+            0.028343,
+            -0.349
+          ]
+        },
+        "body-left-palm": {
+          "kind": "body",
+          "label": "Left palm",
+          "position": [
+            0.070941,
+            0.036645,
+            -0.37078
+          ]
+        },
+        "body-left-upper-arm": {
+          "kind": "body",
+          "label": "Left upper arm",
+          "position": [
+            -0.391918,
+            0.078503,
+            -0.20984
+          ]
+        },
+        "body-left-forearm": {
+          "kind": "body",
+          "label": "Left forearm",
+          "position": [
+            -0.111218,
+            0.037743,
+            -0.30388
+          ]
+        },
+        "body-right-hip": {
+          "kind": "body",
+          "label": "Right hip",
+          "position": [
+            -0.063718,
+            0.104343,
+            0.086
+          ]
+        },
+        "body-right-knee": {
+          "kind": "body",
+          "label": "Right knee",
+          "position": [
+            0.340282,
+            0.148343,
+            0.134
+          ]
+        },
+        "body-right-ankle": {
+          "kind": "body",
+          "label": "Right ankle",
+          "position": [
+            0.769282,
+            0.078343,
+            0.177
+          ]
+        },
+        "body-right-foot": {
+          "kind": "body",
+          "label": "Right foot",
+          "position": [
+            0.871371,
+            0.157623,
+            0.217271
+          ]
+        },
+        "body-right-thigh": {
+          "kind": "body",
+          "label": "Right thigh",
+          "position": [
+            0.130202,
+            0.125463,
+            0.10904
+          ]
+        },
+        "body-right-calf": {
+          "kind": "body",
+          "label": "Right calf",
+          "position": [
+            0.503302,
+            0.121743,
+            0.15034
+          ]
+        },
+        "body-right-shoulder": {
+          "kind": "body",
+          "label": "Right shoulder",
+          "position": [
+            -0.528718,
+            0.106343,
+            0.17
+          ]
+        },
+        "body-right-elbow": {
+          "kind": "body",
+          "label": "Right elbow",
+          "position": [
+            -0.243718,
+            0.048343,
+            0.253
+          ]
+        },
+        "body-right-wrist": {
+          "kind": "body",
+          "label": "Right wrist",
+          "position": [
+            0.006282,
+            0.028343,
+            0.349
+          ]
+        },
+        "body-right-palm": {
+          "kind": "body",
+          "label": "Right palm",
+          "position": [
+            0.070941,
+            0.036645,
+            0.37078
+          ]
+        },
+        "body-right-upper-arm": {
+          "kind": "body",
+          "label": "Right upper arm",
+          "position": [
+            -0.391918,
+            0.078503,
+            0.20984
+          ]
+        },
+        "body-right-forearm": {
+          "kind": "body",
+          "label": "Right forearm",
+          "position": [
+            -0.111218,
+            0.037743,
+            0.30388
+          ]
+        },
+        "body-brain": {
+          "kind": "body",
+          "label": "Brain",
+          "position": [
+            -0.840718,
+            0.108343,
+            0.0
+          ]
+        },
+        "body-brow": {
+          "kind": "body",
+          "label": "Brow",
+          "position": [
+            -0.801718,
+            0.198343,
+            0.0
+          ]
+        },
+        "body-jaw": {
+          "kind": "body",
+          "label": "Jaw",
+          "position": [
+            -0.720718,
+            0.167343,
+            0.0
+          ]
+        },
+        "body-neck": {
+          "kind": "body",
+          "label": "Neck",
+          "position": [
+            -0.642718,
+            0.104343,
+            0.0
+          ]
+        },
+        "body-thyroid": {
+          "kind": "body",
+          "label": "Thyroid",
+          "position": [
+            -0.604718,
+            0.142343,
+            0.0
+          ]
+        },
+        "body-sternum": {
+          "kind": "body",
+          "label": "Sternum",
+          "position": [
+            -0.472718,
+            0.193343,
+            0.0
+          ]
+        },
+        "body-heart": {
+          "kind": "body",
+          "label": "Heart",
+          "position": [
+            -0.449718,
+            0.146343,
+            -0.035
+          ]
+        },
+        "body-upper-spine": {
+          "kind": "body",
+          "label": "Upper spine",
+          "position": [
+            -0.517718,
+            0.050343,
+            0.0
+          ]
+        },
+        "body-mid-spine": {
+          "kind": "body",
+          "label": "Mid spine",
+          "position": [
+            -0.372718,
+            0.049343,
+            0.0
+          ]
+        },
+        "body-lower-spine": {
+          "kind": "body",
+          "label": "Lower spine",
+          "position": [
+            -0.197718,
+            0.060343,
+            0.0
+          ]
+        },
+        "body-navel": {
+          "kind": "body",
+          "label": "Navel",
+          "position": [
+            -0.216718,
+            0.206343,
+            0.0
+          ]
+        },
+        "body-pelvis": {
+          "kind": "body",
+          "label": "Pelvis",
+          "position": [
+            -0.089718,
+            0.101343,
+            0.0
+          ]
+        },
+        "body-abdomen": {
+          "kind": "body",
+          "label": "Abdomen",
+          "position": [
+            -0.214718,
+            0.135343,
+            0.0
+          ]
+        },
+        "body-liver": {
+          "kind": "body",
+          "label": "Liver",
+          "position": [
+            -0.341718,
+            0.145343,
+            0.049
+          ]
+        },
+        "body-stomach": {
+          "kind": "body",
+          "label": "Stomach",
+          "position": [
+            -0.320718,
+            0.153343,
+            -0.05
+          ]
+        },
+        "body-intestines": {
+          "kind": "body",
+          "label": "Intestines",
+          "position": [
+            -0.197718,
+            0.140343,
+            0.0
+          ]
+        },
+        "body-pituitary": {
+          "kind": "body",
+          "label": "Pituitary",
+          "position": [
+            -0.789718,
+            0.128343,
+            0.0
+          ]
+        },
+        "body-left-lung": {
+          "kind": "body",
+          "label": "Left lung",
+          "position": [
+            -0.471718,
+            0.124343,
+            -0.079
+          ]
+        },
+        "body-left-kidney": {
+          "kind": "body",
+          "label": "Left kidney",
+          "position": [
+            -0.293718,
+            0.083343,
+            -0.065
+          ]
+        },
+        "body-left-adrenal": {
+          "kind": "body",
+          "label": "Left adrenal",
+          "position": [
+            -0.326718,
+            0.088343,
+            -0.065
+          ]
+        },
+        "body-left-temple": {
+          "kind": "body",
+          "label": "Left temple",
+          "position": [
+            -0.788718,
+            0.148343,
+            -0.066
+          ]
+        },
+        "body-left-ear": {
+          "kind": "body",
+          "label": "Left ear",
+          "position": [
+            -0.783718,
+            0.112343,
+            -0.081
+          ]
+        },
+        "body-right-lung": {
+          "kind": "body",
+          "label": "Right lung",
+          "position": [
+            -0.471718,
+            0.124343,
+            0.079
+          ]
+        },
+        "body-right-kidney": {
+          "kind": "body",
+          "label": "Right kidney",
+          "position": [
+            -0.293718,
+            0.083343,
+            0.065
+          ]
+        },
+        "body-right-adrenal": {
+          "kind": "body",
+          "label": "Right adrenal",
+          "position": [
+            -0.326718,
+            0.088343,
+            0.065
+          ]
+        },
+        "body-right-temple": {
+          "kind": "body",
+          "label": "Right temple",
+          "position": [
+            -0.788718,
+            0.148343,
+            0.066
+          ]
+        },
+        "body-right-ear": {
+          "kind": "body",
+          "label": "Right ear",
+          "position": [
+            -0.783718,
+            0.112343,
+            0.081
+          ]
+        },
+        "rebal-crown": {
+          "kind": "field",
+          "label": "Rebal Crown",
+          "position": [
+            -0.921718,
+            0.105343,
+            0.0
+          ],
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rebal-return": {
+          "kind": "field",
+          "label": "Rebal Return",
+          "position": [
+            0.891282,
+            0.116343,
+            0.0
+          ],
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rebal-center": {
+          "kind": "field",
+          "label": "Rebal Center",
+          "position": [
+            -0.015218,
+            0.116343,
+            0.0
+          ],
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "energy-ball-seed": {
+          "kind": "field",
+          "label": "Energy Ball Seed",
+          "position": [
+            -0.453718,
+            0.152343,
+            0.0
+          ],
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "energy-ball-center": {
+          "kind": "field",
+          "label": "Energy Ball Center",
+          "position": [
+            -0.015218,
+            0.116343,
+            0.0
+          ],
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  }
+}

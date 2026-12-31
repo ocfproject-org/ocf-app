@@ -22,10 +22,13 @@ const projectmTimingBoundsUs = [10000,100000,500000,1000000,2000000,5000000];
 const projectmTimingCallCaps = {'selection':552,'pcm':4416,'frame':1656,'selectionState':552};
 
 class ProjectMProofProgress {
-  ProjectMProofProgress(Directory directory, this.source)
-      : _file = File('${directory.path}/$projectmProgressName'),
+  ProjectMProofProgress(Directory directory, this.source, {List<int>? catalogOrdinals})
+      : _ordinals=List<int>.unmodifiable(catalogOrdinals??List<int>.generate(552,(i)=>i)),
+        _file = File('${directory.path}/$projectmProgressName'),
         _next = File('${directory.path}/$projectmProgressName.next') {
-    if (!RegExp(r'^[0-9a-f]{40}$').hasMatch(source) ||
+    if (!{21,552}.contains(_ordinals.length) || _ordinals.first!=0 || _ordinals.last!=551 ||
+        !List.generate(_ordinals.length-1,(i)=>_ordinals[i]<_ordinals[i+1]).every((v)=>v) ||
+        !RegExp(r'^[0-9a-f]{40}$').hasMatch(source) ||
         !directory.existsSync() ||
         FileSystemEntity.typeSync(_file.path,followLinks:false) != FileSystemEntityType.notFound ||
         FileSystemEntity.typeSync(_next.path,followLinks:false) != FileSystemEntityType.notFound) {
@@ -33,6 +36,7 @@ class ProjectMProofProgress {
     }
   }
   final String source;
+  final List<int> _ordinals;
   final File _file, _next;
   final Stopwatch _clock = Stopwatch()..start();
   String _mode = 'unknown';
@@ -63,8 +67,8 @@ class ProjectMProofProgress {
       if (ordinal == null || accepted == null || catalogPhase == null ||
           ordinal < -1 || ordinal > 551 || accepted < 0 || accepted > 552 ||
           !_catalogPhases.contains(catalogPhase) ||
-          !(catalogPhase == 'complete' && accepted == 552 && ordinal == 551 ||
-            catalogPhase != 'complete' && (accepted == ordinal ||
+          !(catalogPhase == 'complete' && accepted == _ordinals.length && ordinal == _ordinals.last ||
+            catalogPhase != 'complete' && (accepted < _ordinals.length && ordinal == _ordinals[accepted] ||
              catalogPhase == 'before' && ordinal == -1 && accepted == 0))) {
         throw StateError('Invalid catalog checkpoint');
       }
@@ -79,7 +83,8 @@ class ProjectMProofProgress {
     final row = {'schema':2,'source':source,'mode':_mode,'stage':stage,
       'step':++_step,'elapsedMs':_clock.elapsedMilliseconds,
       'ordinal':ordinal,'accepted':accepted,'catalogPhase':catalogPhase,
-      'runtimeQualified':false,'catalogTiming':_timing};
+      'runtimeQualified':false,'catalogTiming':_timing,
+      if (_ordinals.length!=552) 'catalogScope':'representative'};
     // Atomic replacement makes the last complete bounded record available to
     // the host even if the driver times out. No fsync per frame: this is an
     // in-run diagnostic, not an approval or durable user setting.

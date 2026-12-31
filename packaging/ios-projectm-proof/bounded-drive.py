@@ -82,11 +82,12 @@ _CATALOG_HASHES = {'presetPackSha':'4479bbd10e4f4a005d636f7b0ed26004042541a62a92
 
 
 def catalog_record(line, evidence):
+    from catalog_sample import valid_checkpoint
     text = _VERBOSE_PREFIX.sub('', line.strip(), count=1)
     cp = _CHECKPOINT.fullmatch(text)
     if cp:
         ordinal, accepted, phase = int(cp[1]), int(cp[2]), cp[3]
-        if -1 <= ordinal < 552 and 0 <= accepted <= 552 and (accepted == ordinal or phase == 'before' and ordinal == -1 and accepted == 0 or phase == 'complete' and accepted == 552 and ordinal == 551):
+        if valid_checkpoint(ordinal,accepted,phase,evidence.get('catalogScope','exhaustive')):
             evidence['checkpoint'] = {'ordinal':ordinal,'accepted':accepted,'phase':phase}
             return True
         return False
@@ -177,9 +178,9 @@ def shard_watchdog(config,source,run_id,shard):
     return ShardProgressWatchdog(lambda:failure_checkpoint(Path('/dev/null'),source,run_id,shard,'driver',path)['checkpoint'])
 
 
-def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, source=None, phase=None, progress_watchdog=None):
+def run(command, startup_seconds, total_seconds, log, *, catalog_path=None, source=None, phase=None, progress_watchdog=None, catalog_scope='exhaustive'):
     started = time.monotonic()
-    catalog = {'schema':1,'source':source,'driver_phase':phase,'checkpoint':None,'terminal':{},'driver_finished':False,'driver_success':False,'native_catalog_qualified':False,'expected_manifest_sha256':dict(_CATALOG_HASHES),
+    catalog = {'schema':1,'source':source,'driver_phase':phase,'catalogScope':catalog_scope,'checkpoint':None,'terminal':{},'driver_finished':False,'driver_success':False,'native_catalog_qualified':False,'expected_manifest_sha256':dict(_CATALOG_HASHES),
                'vm_service_discovered':False,'driver_health_connected':False,'integration_response_observed':False}
     def save_catalog():
         if catalog_path is not None:
@@ -327,6 +328,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--log', type=Path, required=True)
     parser.add_argument('--catalog-evidence', type=Path)
+    parser.add_argument('--catalog-scope', choices=('representative','exhaustive'), default='exhaustive')
     parser.add_argument('--source')
     parser.add_argument('--phase', choices=('first','cold','corrupt'))
     parser.add_argument('--budget',choices=('standard','continuous-intel'),default='standard')
@@ -343,6 +345,8 @@ def main():
         command = command[1:]
     if (not command or not 0 < args.startup_seconds < args.total_seconds):
         parser.error('Require a command and positive ordered startup/total deadlines')
+    if args.catalog_scope=='representative' and (args.budget!='standard' or args.catalog_evidence is None):
+        parser.error('Representative catalog scope requires the ordinary bounded evidence route')
     if args.catalog_evidence is not None and (not args.source or not re.fullmatch(r'[0-9a-f]{40}',args.source) or not args.phase):
         parser.error('Catalog evidence requires exact source and driver phase')
     watchdog=None
@@ -362,7 +366,7 @@ def main():
             parser.error('Shard progress requires exact standard budget and source-bound owned config')
         watchdog=shard_watchdog(args.shard_config,args.source,args.shard_run,args.shard_index)
     raise SystemExit(run(command, args.startup_seconds, args.total_seconds, args.log,
-        catalog_path=args.catalog_evidence,source=args.source,phase=args.phase,progress_watchdog=watchdog))
+        catalog_path=args.catalog_evidence,source=args.source,phase=args.phase,progress_watchdog=watchdog,catalog_scope=args.catalog_scope))
 
 
 if __name__ == '__main__':

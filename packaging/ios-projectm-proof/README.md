@@ -543,3 +543,47 @@ paths, media, payload or unbounded timing fields are retained. The old
 remain unchanged. A future exact allowed native run can determine which
 substage/actual exception blocks the original; do not skip ordinal 487,
 substitute a fallback, or claim a repair from these source diagnostics.
+
+## Routine native catalog sampling versus explicit renderer qualification
+
+A routine ordinary product proof does **not** render 552 visualizer presets.
+Its exact checked-out tree is compared locally with the pinned PR base tree;
+renderer, original-pack, native audio/rendering code, native build/toolchain
+and relevant dependencies select exhaustive scope, as does an explicit
+`<!-- ocf-ios-projectm-exhaustive: queue -->` marker. Unavailable base/source
+holds instead of guessing. The separately marked Intel diagnostic and held
+8-shard catalog workflow retain their exhaustive scope and all original
+bounds/admission constraints; do not launch both exhaustive routes merely
+because a routine app change occurs. Existing started jobs are not canceled.
+
+The ordinary representative scope selects 21 canonical ASCII ordinals from
+the exact pinned pack (the sample plan's manifest digest agrees with the
+previous independently verified native manifest). It includes beginning,
+intermediate catalog ranges, adjacent middle/end switches, equation-only,
+shader-only, parameter-only, textures backed by real named assets,
+multi-texture, random-texture references, and the previously troublesome
+486→487 transition. Eight real serial PCM calls, exact hard-cut selection,
+non-stale native texture/frame/PCM evidence and negative invalid-preset probe
+remain mandatory per chosen ordinal. The original ordinary app consent,
+5 source modes, live gallery/rotation, fullscreen, pause/resume, playback,
+cache removal/redownload, cold restore, corrupt-cache rejection and exact
+unmarked/marked build/exports remain mandatory in either mode.
+
+The actual owned cache is separately validated after first-route success:
+outer lengths and SHA-256 of both pinned ZIPs, 552 distinct preset names and
+67 texture names, bounded member reads with CRC and SHA-256 for every member,
+canonical manifest hash, and exact representative member identities and
+texture stems. Only aggregate digests and counts are reported; inventory is
+not proof a preset rendered. A representative first-phase receipt requires
+exact selected ordinal list, `presetsRendered: 21`, `catalogScope:
+representative`, `allPresetsRendered: false`; exhaustive means exact 0–551
+and `allPresetsRendered: true`. Progress validation likewise checks actual
+planned ordinal rather than a fabricated sequential checkpoint. Failed or
+missing receipts hold. Neither scope proves physical Apple device,
+installer, signing, App Store or wider release qualification.
+
+Based on the previously observed ~5 s serial native selection+PCM per
+finished preset, 21 routine visits versus 552 remove 531 visits (96.2% of
+catalog-only work), reducing an estimated 46 minutes of serial native catalog
+progress to ~1m45s. Actual setup, build, download, product UI and cold/corrupt
+phase timing is separate. Do not report this estimate as measured hosted CI.

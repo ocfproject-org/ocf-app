@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'tv_presentation.dart';
+
 import 'listening_help.dart';
 
 const _bridge = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
@@ -456,7 +458,7 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: TextField(
+          child: TelevisionSearchField(
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
               labelText: copy.search,

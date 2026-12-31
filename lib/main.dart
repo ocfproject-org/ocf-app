@@ -16,8 +16,15 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'app_identity.dart';
+import 'visual_practice_labs.dart';
+import 'visual_guided_pacing.dart';
+import 'guided_playback.dart';
+import 'visual_recording_cues.dart';
+import 'visual_practice_modules.dart';
+import 'energy_bar_audio.dart';
 import 'app_shell_issue.dart';
 
 import 'about.dart';
@@ -51,6 +58,7 @@ import 'saved_sessions_page.dart';
 import 'play_favorites_page.dart';
 import 'download_completion_notice.dart';
 import 'adaptive_shell.dart';
+import 'foldable_presentation.dart';
 import 'appearance.dart';
 import 'clip_page.dart';
 import 'custom_presentation.dart';
@@ -114,6 +122,7 @@ import 'personal_takes.dart';
 import 'session_page.dart';
 import 'transport_platform.dart';
 import 'tv_presentation.dart';
+import 'tv_route_focus.dart';
 import 'timeline.dart';
 import 'timeline_page.dart';
 import 'welcome.dart';
@@ -166,10 +175,13 @@ Future<void> main() async {
   }
   final iosVisualizerProof =
       Platform.isIOS && await detectIOSProjectMProof();
+  final visualLabs = await installedVisualPracticeLabs();
   final appleProduction = (Platform.isMacOS || Platform.isIOS) &&
       const bool.fromEnvironment('OCF_APPLE_PRODUCTION');
   final localeChannel = Platform.isAndroid
-      ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
+      ? (const bool.fromEnvironment('OCF_FDROID_GUIDED_QUALIFICATION')
+          ? 'fdroid'
+          : (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview'))
       : Platform.isLinux
       ? 'github-linux-deb'
       : Platform.isWindows
@@ -192,8 +204,9 @@ Future<void> main() async {
       isWeb: kIsWeb,
       expectedChannel: localeChannel,
     ).then((admitted) {
-      runApp(admitted == null ? OcfPreview(television: television, iosVisualizerProof: iosVisualizerProof) : OcfPreview(
+      runApp(admitted == null ? OcfPreview(television: television, visualPracticeLabs: visualLabs, iosVisualizerProof: iosVisualizerProof) : OcfPreview(
         television: television,
+        visualPracticeLabs: visualLabs,
         iosVisualizerProof: iosVisualizerProof,
         languageChoices: admitted.languageChoices,
         personalDraftLoader: admitted.personal,
@@ -203,7 +216,7 @@ Future<void> main() async {
     }));
     return;
   }
-  runApp(OcfPreview(television: television, iosVisualizerProof: iosVisualizerProof));
+  runApp(OcfPreview(television: television, visualPracticeLabs: visualLabs, iosVisualizerProof: iosVisualizerProof));
   startLinuxStallPulse();
 }
 
@@ -212,6 +225,7 @@ class OcfPreview extends StatefulWidget {
     super.key,
     this.createEngine,
     this.television = false,
+    this.visualPracticeLabs = false,
     this.iosVisualizerProof = false,
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
@@ -223,6 +237,7 @@ class OcfPreview extends StatefulWidget {
 
   final NativeEngine Function()? createEngine;
   final bool television;
+  final bool visualPracticeLabs;
   final bool iosVisualizerProof;
   final AppearanceStore appearance;
   final LanguageStore language;
@@ -238,6 +253,7 @@ class OcfPreview extends StatefulWidget {
 
 class _OcfPreviewState extends State<OcfPreview> {
   final _downloadCompletion = DownloadCompletionNotice();
+  final _televisionRouteFocus = TelevisionRouteFocus();
   static const _languageStartupTimeout = Duration(seconds: 2);
   ThemeMode _themeMode = ThemeMode.system;
   bool _appearanceBusy = true;
@@ -349,8 +365,17 @@ class _OcfPreviewState extends State<OcfPreview> {
   }
 
   @override
+  void dispose() {
+    _televisionRouteFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
-    navigatorObservers: [_downloadCompletion],
+    navigatorObservers: [
+      _downloadCompletion,
+      if (widget.television) _televisionRouteFocus,
+    ],
     title: ocfAppName,
     locale: _language.locale,
     supportedLocales: widget.languageChoices
@@ -366,7 +391,7 @@ class _OcfPreviewState extends State<OcfPreview> {
     darkTheme: ocfTheme(Brightness.dark, television: widget.television),
     builder: widget.television
         ? (_, child) => TelevisionPresentation(child: child!)
-        : null,
+        : (_, child) => FoldablePresentation(child: child!),
     themeMode: _themeMode,
     // Do not expose an interactive surface in the device locale before a
     // saved override is known. Keep the initial surface language-neutral.
@@ -377,6 +402,7 @@ class _OcfPreviewState extends State<OcfPreview> {
         : ListeningPage(
             downloadCompletion: _downloadCompletion,
             createEngine: widget.createEngine,
+            visualPracticeLabs: widget.visualPracticeLabs,
             iosVisualizerProof: widget.iosVisualizerProof,
             themeMode: _themeMode,
             onThemeChanged: _appearanceBusy ? null : _chooseTheme,
@@ -411,6 +437,7 @@ class ListeningPage extends StatefulWidget {
     this.openLibrary,
     this.pickLocalAudio,
     this.nativeReminderBridge,
+    this.visualPracticeLabs = false,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -432,6 +459,7 @@ class ListeningPage extends StatefulWidget {
   // The production adapter is the same operation-scoped picker as Quick Play.
   final Future<QuickPlayFileLease?> Function()? pickLocalAudio;
   final NativeReminderPlatform? nativeReminderBridge;
+  final bool visualPracticeLabs;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -626,6 +654,8 @@ class _ListeningPageState extends State<ListeningPage>
   OfficialTransfer? _artworkTransfer;
   Uint8List? _playingArtwork;
   CustomPresentation? _playingCustom;
+  GuidedPlaybackPlan? _playingGuidedTimeline;
+  GuidedSceneChoice _guidedSceneChoice = GuidedSceneChoice.automatic;
   Future<Uint8List?>? _generatedCover;
 
   OfficialFocusBed? _playingQuickFocusBed;
@@ -645,6 +675,8 @@ class _ListeningPageState extends State<ListeningPage>
     _artworkTransfer = null;
     _playingArtwork = null;
     _playingCustom = null;
+    _playingGuidedTimeline = null;
+    _guidedSceneChoice = GuidedSceneChoice.automatic;
     _generatedCover = null;
   }
 
@@ -768,6 +800,7 @@ class _ListeningPageState extends State<ListeningPage>
     File? temporary,
     int? metadataToken,
     String? localizedTitle,
+    OfficialRecordingFormat? originalFormat,
   }) {
     _temporaryOfficialAudio = temporary;
     if (!mounted) return;
@@ -780,6 +813,10 @@ class _ListeningPageState extends State<ListeningPage>
           : asset.title;
       _playingMode = mode;
       _playingOfficial = true;
+      if (widget.visualPracticeLabs && originalFormat != null) {
+        final cues = reviewedRecordingCuesFor(asset, originalFormat);
+        if (cues != null) _playingGuidedTimeline = GuidedPlaybackPlan.fromRecording(cues);
+      }
     });
     _read();
     if (_state == PlaybackState.playing || _state == PlaybackState.paused) {
@@ -1890,6 +1927,73 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  /// The Labs lesson shares the normal engine, audio-focus guard and platform
+  /// metadata. It never opens a second output or starts audio implicitly.
+  Future<bool> _startEnergyBarAudio(
+    EnergyBarAudioPreferences settings,
+    double duration,
+    VisualAudioScene scene,
+  ) async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null || engine == null || !mounted || _preparing ||
+        _importing || _hasPlayback(engine.state) || !settings.hasAudio) {
+      return false;
+    }
+    setState(() => _preparing = true);
+    _signalPlayer();
+    try {
+      final media = await library.list();
+      final resolved = await resolveVisualAudioForPlayback(
+        settings, library, media, await _readTemplateKeys(library),
+        await visualOfficialBeds(),
+      );
+      final plan = energyBarAudioBlock(
+        settings: settings,
+        duration: duration,
+        scene: scene,
+        bedPath: resolved.bed == null ? null : library.pathOf(resolved.bed!),
+        narrationPath: resolved.narration == null
+            ? null : library.pathOf(resolved.narration!),
+      );
+      if (!mounted || !await playbackEffects.allow(context) || !mounted ||
+          _hasPlayback(engine.state)) return false;
+      final title = switch (scene) { VisualAudioScene.stillwater => pacingCopy(context, '3D visual practice', 'Práctica visual 3D', 'Prática visual 3D', 'Pratique visuelle 3D', '3D 视觉练习'), VisualAudioScene.focusFlight => 'Focus 15 → 21', VisualAudioScene.paths => pacingCopy(context,'Paths · Guided backgrounds','Caminos · Fondos guiados','Caminhos · Fundos guiados','Chemins · Arrière-plans guidés','路径 · 引导背景'), VisualAudioScene.conversionBox3D => pacingCopy(context,'Energy Conversion Box · 3D', 'Caja de conversión de energía · 3D', 'Caixa de conversão de energia · 3D', 'Boîte de conversion d’énergie · 3D','能量转换盒 · 3D'), VisualAudioScene.energyBar => VisualPracticeCopy.of(context).t(
+        'Learn Energy Bar Tool', 'Aprende la barra de energía',
+        'Aprenda a barra de energia', 'Apprendre la barre d’énergie',
+      ) };
+      final visualMode = scene != VisualAudioScene.energyBar ? 'Visual practice' : 'Focus 10';
+      await preparePlayback(title: title, subtitle: PlaybackCopy(ocfStrings(context)).playbackMode(visualMode));
+      if (!mounted || _hasPlayback(engine.state)) return false;
+      _collectPractice(engine);
+      _collectPersonalFunction(engine);
+      _pendingPractice = null;
+      _pendingPersonalFunction = null;
+      // Recall only an explicitly saved overall practice level at explicit
+      // audio start, never on mere entry to the visual practice settings.
+      if (settings.masterGain case final volume?) {
+        engine.setVolume(volume);
+        _volume = volume;
+      }
+      engine.playVisualPracticeMix(plan,
+        ambiencePath: resolved.ambience == null ? null : library.pathOf(resolved.ambience!),
+        ambienceGain: settings.ambienceGain,
+      );
+      _clearArtwork();
+      _playingOfficial = false;
+      _playingTitle = title;
+      _playingMode = visualMode;
+      setState(() => _media = media);
+      _read();
+      return true;
+    } finally {
+      if (mounted) {
+        setState(() => _preparing = false);
+        _signalPlayer();
+      }
+    }
+  }
+
   Future<void> _openQuickPlay({QuickPlayFavorite? favorite}) async {
     final library = _library;
     final engine = _engine;
@@ -1919,14 +2023,13 @@ class _ListeningPageState extends State<ListeningPage>
             downloads: _quickPresetDownloads,
             showResult: true,
           ),
-          focusPicker: (choose) => OfficialFocusBedButton(
-            library: library,
-            load: loadQuickPlayFocusBeds,
-            quickDownloads: _quickPresetDownloads,
-            pickerLabel: l10n.quickPresetPicker,
-            searchable: true,
-            onSelected: (bed, item) => choose(item, bed: bed),
-          ),
+          chooseFocus: (context) async {
+            final picked = await pickOfficialFocusBed(context,
+              library: library, load: loadQuickPlayFocusBeds,
+              quickDownloads: _quickPresetDownloads, searchable: true,
+            );
+            return picked == null ? null : (audio: picked.$2, bed: picked.$1);
+          },
           importReminderAudio:()=>library.pickAndImport(MediaRole.ambience),
           pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
               ? library.pickQuickPlayFile
@@ -2169,6 +2272,11 @@ class _ListeningPageState extends State<ListeningPage>
       _playingBackgroundTitle = backgroundTitle;
       final custom = CustomPresentation.fromTimeline(chosen, plan.durations);
       _playingCustom = custom;
+      if (widget.visualPracticeLabs) {
+        _playingGuidedTimeline = GuidedPlaybackPlan.fromTimeline(
+          chosen, plan.durations, plan.stop,
+        );
+      }
       _playingArtwork = selection.artwork;
       if (_playingArtwork == null) {
         _generatedCover = custom
@@ -2344,7 +2452,7 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (context) => AlertDialog(
         scrollable: true,
         title: Text(copy.timelineSaveNamed),
-        content: TextFormField(
+        content: televisionTextFormField(
           initialValue: input,
           maxLength: 120,
           decoration: InputDecoration(labelText: copy.savedMixName),
@@ -2738,6 +2846,10 @@ class _ListeningPageState extends State<ListeningPage>
         engine: engine,
         onStarted: _officialStarted,
         onPresented: _officialStarted,
+        onOriginalPresented: (asset, mode, format, {temporary, metadataToken, localizedTitle}) =>
+            _officialStarted(asset, mode, temporary: temporary,
+                metadataToken: metadataToken, localizedTitle: localizedTitle,
+                originalFormat: format),
         playVerifiedOfficial: _playVerifiedOfficial,
         practiceChanges: _practiceChanges,
         onCustomize: (template) =>
@@ -3301,6 +3413,57 @@ class _ListeningPageState extends State<ListeningPage>
             icon: const Icon(Icons.timer_outlined),
             label: Text(l10n.quickPlay),
           ),
+          if (widget.visualPracticeLabs)
+            OutlinedButton.icon(
+              // Silent schematic study needs only its local preference
+              // store, not an available native audio engine.
+              onPressed: !active && !_importing && !_preparing && _library != null
+                  ? () {
+                      final library = _library;
+                      if (library == null) return;
+                      unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            settings: const RouteSettings(name: 'play/visual-practice-labs'),
+                            builder: (_) => VisualPracticeModulesHome(
+                              root: library.root,
+                              energyBarAudio: _engine == null || !_engine!.supportsGuidedVisualMix
+                                  ? null
+                                  : EnergyBarAudioAccess(
+                                      library: library,
+                                      engine: _engine!,
+                                      acceptedTakeKeys: _templateKeys,
+                                      start: _startEnergyBarAudio,
+                                      changed: _read,
+                                      masterVolume: () => _volume,
+                                      setMasterVolume: (value) {
+                                        if (!mounted) return;
+                                        _engine?.setVolume(value);
+                                        setState(() => _volume = value);
+                                        _signalPlayer();
+                                      },
+                                      resume: () async {
+                                        await preparePlayback();
+                                        _engine?.resume();
+                                        _read();
+                                      },
+                                      chooseFocus: (context) async {
+                                        final picked = await pickOfficialFocusBed(context,
+                                          library: library, load: loadQuickPlayFocusBeds,
+                                          quickDownloads: _quickPresetDownloads, searchable: true,
+                                        );
+                                        return picked?.$2;
+                                      },
+                                    ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                  : null,
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: Text(VisualPracticeCopy.of(context).title),
+            ),
           const SizedBox(height: 20),
           Text(l10n.playTabPaths),
           if (_showWelcome) ...[
@@ -3904,6 +4067,42 @@ class _ListeningPageState extends State<ListeningPage>
     });
   }
 
+  Future<void> _openGuidedPlayback() async {
+    final library = _library;
+    final engine = _engine;
+    if (!widget.visualPracticeLabs || library == null || engine == null ||
+        !_hasPlayback(engine.state)) return;
+    final plan = _playingGuidedTimeline ??= GuidedPlaybackPlan.withoutVerifiedCues(engine.playbackDuration);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'now-playing/guided-visualization'),
+        builder: (_) => GuidedPlaybackPage(
+          root: library.root,
+          plan: plan,
+          initialChoice: _guidedSceneChoice,
+          onChoice: (choice) {
+            if (identical(_playingGuidedTimeline, plan)) _guidedSceneChoice = choice;
+          },
+          readTransport: () {
+            final same = identical(_playingGuidedTimeline, plan) && identical(_engine, engine);
+            final active = same && _hasPlayback(engine.state);
+            return (
+              seconds: active ? (plan.recording != null ? engine.trackElapsed : plan.trackClock && engine.trackElapsed >= 0 ? engine.trackElapsed : engine.timelineElapsed) : 0.0,
+              active: active,
+              playing: active && engine.state == PlaybackState.playing,
+            );
+          },
+          onToggle: () {
+            if (identical(_playingGuidedTimeline, plan) &&
+                identical(_engine, engine) && _hasPlayback(engine.state)) {
+              _toggleActive();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
     final mode = PlaybackCopy(l10n).playbackMode(_playingMode);
@@ -3923,6 +4122,14 @@ class _ListeningPageState extends State<ListeningPage>
     final timer = timerSeconds <= 0
         ? null
         : '${timerSeconds ~/ 60}:${(timerSeconds % 60).toString().padLeft(2, '0')}';
+    final showGuided = widget.visualPracticeLabs && _hasPlayback(_state);
+    final showEyesOpen = canShowEyesOpen(
+      isAndroid: Platform.isAndroid,
+      hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
+      hasIOSBackend: Platform.isIOS && widget.iosVisualizerProof,
+      hasAudioEngine: _engine != null,
+      hasPlayback: _hasPlayback(_state),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.nowPlaying),
@@ -3969,14 +4176,18 @@ class _ListeningPageState extends State<ListeningPage>
                     : (v) => _changeQuickLevel(v, primary: false),
               )
             : null,
-        extraControls: canShowEyesOpen(
-          isAndroid: Platform.isAndroid,
-          hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
-          hasIOSBackend: Platform.isIOS && widget.iosVisualizerProof,
-          hasAudioEngine: _engine != null,
-          hasPlayback: _hasPlayback(_state),
-        )
-            ? Padding(
+        extraControls: !showGuided && !showEyesOpen ? null : Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showGuided)
+              OutlinedButton.icon(
+                key: const Key('now-playing-guided-visualization'),
+                onPressed: _preparing ? null : _openGuidedPlayback,
+                icon: const Icon(Icons.auto_awesome),
+                label: Text(guidedPlaybackTitle(context)),
+              ),
+            if (showEyesOpen)
+              Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: LabsProjectMInline(
                   audioPlaying: _state == PlaybackState.playing,
@@ -4000,8 +4211,9 @@ class _ListeningPageState extends State<ListeningPage>
                     );
                   },
                 ),
-              )
-            : null,
+              ),
+          ],
+        ),
         timerLabel: wallTimer ??
             (timer == null
                 ? null
@@ -4409,7 +4621,7 @@ class _RenameLibraryAudioState extends State<_RenameLibraryAudio> {
     return AlertDialog(
       title: Text(copy.libraryRenameTitle),
       scrollable: true,
-      content: TextField(
+      content: televisionTextField(
         controller: _name,
         scrollController: _scroll,
         autofocus: true,

@@ -48,3 +48,40 @@ add_dependencies(${BINARY_NAME} flutter_assemble)
 
 include("${CMAKE_SOURCE_DIR}/../native/desktop_locale_evidence.cmake")
 ocf_desktop_locale_evidence(${BINARY_NAME} "github-windows-preview" "ocf_preview.exe")
+
+
+if(OCF_GUIDED_DESKTOP_ENABLED)
+  # Explicitly supplied, independently signature-reviewed official SDK package.
+  # No auto-restore, network fetch or browser/runtime installation.
+  if(NOT DEFINED ENV{OCF_GUIDED_WEBVIEW2_NUPKG} OR NOT DEFINED ENV{OCF_GUIDED_WEBVIEW2_NUPKG_SHA256})
+    message(FATAL_ERROR "Desktop guided proof requires reviewed WebView2 SDK archive and SHA256")
+  endif()
+  if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR NOT CMAKE_GENERATOR_PLATFORM MATCHES "^(x64|X64)$")
+    message(FATAL_ERROR "Current desktop guided WebView2 proof stages x64 only")
+  endif()
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(webview_sdk "${CMAKE_CURRENT_BINARY_DIR}/guided-webview2-sdk")
+  execute_process(COMMAND "${Python3_EXECUTABLE}" "${OCF_GUIDED_ROOT}/packaging/stage-windows-guided-webview2.py"
+    "$ENV{OCF_GUIDED_WEBVIEW2_NUPKG}" "$ENV{OCF_GUIDED_WEBVIEW2_NUPKG_SHA256}" "${webview_sdk}"
+    RESULT_VARIABLE staged)
+  if(NOT staged EQUAL 0)
+    message(FATAL_ERROR "Reviewed WebView2 SDK staging failed")
+  endif()
+  target_compile_features(${BINARY_NAME} PRIVATE cxx_std_20)
+  target_compile_definitions(${BINARY_NAME} PRIVATE OCF_DESKTOP_GUIDED_HOST)
+  if(OCF_GUIDED_DESKTOP_MODE STREQUAL "proof")
+    target_compile_definitions(${BINARY_NAME} PRIVATE OCF_DESKTOP_GUIDED_HOST_PROOF)
+  elseif(OCF_GUIDED_DESKTOP_MODE STREQUAL "production")
+    target_compile_definitions(${BINARY_NAME} PRIVATE OCF_DESKTOP_GUIDED_HOST_PRODUCTION)
+  else()
+    message(FATAL_ERROR "Unknown guided desktop host mode")
+  endif()
+  target_sources(${BINARY_NAME} PRIVATE guided_desktop_host.cpp)
+  # The host owns a public PluginRegistrar. Flutter's plugin wrapper supplies
+  # its implementation (plugin_registrar.cc); the app wrapper alone does not.
+  target_link_libraries(${BINARY_NAME} PRIVATE flutter_wrapper_plugin)
+  target_include_directories(${BINARY_NAME} PRIVATE "${webview_sdk}/include")
+  target_link_libraries(${BINARY_NAME} PRIVATE
+    "${webview_sdk}/lib/WebView2LoaderStatic.lib" bcrypt.lib shlwapi.lib windowscodecs.lib runtimeobject.lib windowsapp.lib version.lib)
+  ocf_guided_desktop_assets(${BINARY_NAME})
+endif()

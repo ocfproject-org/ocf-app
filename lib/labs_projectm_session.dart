@@ -97,6 +97,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   final _menuOpen = ValueNotifier(false);
   final _textureKey = const ValueKey('labs-projectm-texture');
   final _inlineBounds = GlobalKey(debugLabel: 'Eyes Open inline viewport');
+  final _fullscreenEntryFocus = FocusNode(debugLabel: 'TV Visualizer fullscreen entry');
   ScrollPosition? _scroll;
   bool _inlineVisible = true, _visibilityQueued = false;
   Route<void>? _fullScreen;
@@ -837,12 +838,20 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     _fullScreen = null;
     _sync();
     _changed();
+    if (MediaQuery.navigationModeOf(context) == NavigationMode.directional) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _fullscreenEntryFocus.context != null) {
+          _fullscreenEntryFocus.requestFocus();
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scroll?.removeListener(_scheduleVisibility);
+    _fullscreenEntryFocus.dispose();
     _close();
     _frames?.cancel();
     _rotation?.cancel();
@@ -916,12 +925,32 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       backgroundColor: colors.secondaryContainer,
       foregroundColor: colors.onSecondaryContainer,
     );
+    final television = MediaQuery.navigationModeOf(context) == NavigationMode.directional;
+    Widget withTvCue(Widget child) {
+      if (!full || !television) return child;
+      final label = switch (child) {
+        IconButton() => child.tooltip,
+        PopupMenuButton<String>() => child.tooltip,
+        PopupMenuButton<int>() => child.tooltip,
+        TextButton() => words.labsMeasuredChooseLayer,
+        _ => null,
+      };
+      return label == null ? child : VisualizerTvControl(
+        key: ValueKey(child is IconButton &&
+            (label == words.labsPauseVisuals || label == words.labsResumeVisuals)
+            ? 'visualizer-pause-toggle' : label),
+        label: label,
+        showLabel: child is! TextButton,
+        child: child,
+      );
+    }
     return Wrap(
       spacing: 8,
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         IconButton.filledTonal(
+          focusNode: !full && television ? _fullscreenEntryFocus : null,
           tooltip: full ? words.labsExitFullScreen : words.labsEnterFullScreen,
           onPressed: full ? () => Navigator.of(context).pop() : _showFullScreen,
           icon: Icon(
@@ -1035,6 +1064,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
               (_measurement!.reliablePair == null ||
                   _selectedMeasuredPair != null))
             TextButton(
+              style: full && television ? TextButton.styleFrom(foregroundColor: Colors.white) : null,
               onPressed: _chooseMeasuredLayer,
               child: Text(words.labsMeasuredChooseLayer),
             ),
@@ -1054,7 +1084,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             icon: Icon(Icons.close, semanticLabel: words.labsCloseVisual),
           ),
         ],
-      ],
+      ].map(withTvCue).toList(growable: false),
     );
   }
 
