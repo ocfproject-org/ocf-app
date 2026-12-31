@@ -7,10 +7,21 @@ on:
         description: Exact separately reviewed published protected-main product source
         type: string
         required: true
+      reviewed_control_sha:
+        description: Exact approved protected-main control; required for the public 1.0 rehearsal
+        type: string
+        required: false
+        default: ''
       build:
         description: Exact published ordinary alpha number
         type: string
         required: true
+      marketing_version:
+        description: Exact native marketing version; 1.0 for the current public Store draft
+        type: choice
+        options: ['0.1.0', '1.0']
+        required: true
+        default: '0.1.0'
       runner:
         description: Qualified hosted Mac runner
         type: choice
@@ -28,6 +39,12 @@ env:
   SOURCE: ${{ inputs.source }}
   BUILD: ${{ inputs.build }}
   RUNNER_LABEL: ${{ inputs.runner }}
+  MARKETING_VERSION: ${{ inputs.marketing_version }}
+  OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_control_sha }}
+  OCF_REVIEWED_SHA: ${{ inputs.source }}
+  OCF_APPLE_BUILD_NUMBER: ${{ inputs.build }}
+  OCF_APPLE_VERSION: ${{ inputs.marketing_version }}
+  OCF_APPLE_PUBLIC_STORE_VERSION: ${{ inputs.marketing_version == '1.0' && '1.0' || '' }}
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   FLUTTER_VERSION: '3.50.1'
@@ -36,7 +53,7 @@ env:
 
 jobs:
   public-stage:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && ((inputs.marketing_version == '0.1.0' && inputs.source == github.sha) || (inputs.marketing_version == '1.0' && inputs.reviewed_control_sha == github.sha))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,12 +67,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ && "$BUILD" =~ ^[1-9][0-9]{0,3}$ && "$SOURCE" == "$(git rev-parse HEAD)" && "$BUILD" -gt 295 ]]
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ && "$BUILD" =~ ^[1-9][0-9]{0,3}$ && "$BUILD" -gt 295 ]]
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            python3 packaging/apple/public-store-source-admission.py
+          else
+            test "$SOURCE" = "$(git rev-parse HEAD)"
+          fi
           python3 -m venv "$RUNNER_TEMP/ocf-mac-public-python"
           "$RUNNER_TEMP/ocf-mac-public-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
           export PATH="$RUNNER_TEMP/ocf-mac-public-python/bin:$PATH"
           export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-mac-public-python/bin/python"
-          bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-mac-public-stage"
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            bash packaging/apple/public-store-stage.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-mac-public-stage"
+          else
+            bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-mac-public-stage"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mac-store-native-rehearsal-v2-public-stage
@@ -65,7 +91,7 @@ jobs:
 
   native-archive:
     needs: public-stage
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && ((inputs.marketing_version == '0.1.0' && inputs.source == github.sha) || (inputs.marketing_version == '1.0' && inputs.reviewed_control_sha == github.sha))
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 45
     steps:
@@ -98,7 +124,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$SOURCE" = "$(git rev-parse HEAD)"
-          bash packaging/apple/mac-app-store-native-rehearsal-v2.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/ocf-mac-public-stage" "$SOURCE" "$BUILD"
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            python3 packaging/apple/public-store-source-admission.py
+          else
+            test "$SOURCE" = "$(git rev-parse HEAD)"
+          fi
+          bash packaging/apple/mac-app-store-native-rehearsal-v2.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/ocf-mac-public-stage" "$SOURCE" "$BUILD" "$MARKETING_VERSION"
       - name: Verify actual unsigned package terminal witness
-        run: grep -Fxq "MAC_STORE_NATIVE_UNSIGNED_PACKAGE_V2_PASS $SOURCE $BUILD $RUNNER_LABEL" "$RUNNER_TEMP/ocf-mac-native-witness"
+        run: |
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            grep -Fxq "MAC_STORE_NATIVE_UNSIGNED_PACKAGE_V2_PASS $SOURCE $BUILD $RUNNER_LABEL 1.0" "$RUNNER_TEMP/ocf-mac-native-witness"
+          else
+            test "$MARKETING_VERSION" = 0.1.0
+            grep -Fxq "MAC_STORE_NATIVE_UNSIGNED_PACKAGE_V2_PASS $SOURCE $BUILD $RUNNER_LABEL" "$RUNNER_TEMP/ocf-mac-native-witness"
+          fi

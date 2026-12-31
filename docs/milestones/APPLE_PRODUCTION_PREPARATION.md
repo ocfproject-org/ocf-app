@@ -12,14 +12,28 @@ native marker, exact canonical receipt, explicit Dart flag, and package ID.
 
 ## Protected delivery lanes
 
-Both lanes must be canonical-repository protected main dispatches at an exact
-reviewed SHA, with a separately approved GitHub environment. No flags should
-be enabled yet. Their public preparation derives the matching official alpha
-number and frozen changelog from the exact already-published Preview tag and
-source; it reproduces all 25 localized and 5 English pinned files (English
-unchanged). Build number must equal that positive alpha number (1–9999) and the
-marketing version is 0.1.0. Any mismatch rejects; do not reuse a submitted
-build number.
+Both lanes must be canonical-repository protected main dispatches with the
+exact `reviewed_control_sha` and separate `reviewed_sha` (published product),
+with a separately approved GitHub environment. No flags should be enabled yet.
+The current control is not relabeled as a published product. Its source gate
+requires the exact direct Preview tag on protected main first-parent history,
+and allows only the explicitly reviewed Apple control and copyright-only
+metadata paths to differ. The existing credential-free stage executes inside
+a detached product checkout and replays the actual published tag and frozen
+changelog; the signed archive is produced from the same exact product SHA.
+Source/control separation alone never admits signing or upload. The stage
+reproduces all 25 localized and 5 English pinned files (English unchanged). Build number must equal that positive alpha number (1–9999) and the
+marketing version for the standard iOS and Mac Store candidates is `1.0`,
+matching the existing editable versions in App Store Connect. The exact published
+release tag, localized payload and in-app version remain `0.1.0-alpha.<build>`.
+Legacy internal/owner/direct-download routes retain their `0.1.0` marketing
+series, and cannot use the explicit public Store version marker. The iOS public
+export explicitly disallows the Xcode internal-only option. Both signed
+candidate verifiers reject an internal-only marker, and actual App Store Connect
+processing and eligible audience must still be observed independently; export
+settings alone do not establish eligibility. Any mismatch rejects; do not reuse
+a submitted build number. Production-readiness and the distinct Mac Store hold
+remain unchanged by this version separation.
 
 | Environment | Environment variables | Environment secrets |
 | --- | --- | --- |

@@ -1,0 +1,1 @@
+Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.
