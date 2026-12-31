@@ -122,7 +122,8 @@ PY
     xcrun altool --help > "$state/altool-help.log" 2>&1
     grep -Ei '\btvos\b' "$state/altool-help.log" >/dev/null || fail
     xcrun altool --validate-app --type tvos -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$state/validation.log" 2>&1 || fail
-    python3 "$helper/provider.py" "$key" preflight-reserved; python3 "$helper/admission.py" reserved; verify_hash
+    # Validation may create the upload record itself. Re-reading pending history here can mistake our own attempt for a competing one. The immutable run-bound reservation and exact validated IPA still must match.
+    python3 "$helper/admission.py" reserved; verify_hash
     xcrun altool --upload-app --type tvos -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$state/upload.log" 2>&1 || fail
     python3 "$helper/provider.py" "$key" reconcile
     ;;

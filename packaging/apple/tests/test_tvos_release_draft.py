@@ -62,6 +62,15 @@ def upload(n,platform=a.PLATFORM):return {'attributes':{'platform':platform,'cfB
 class TVSource(unittest.TestCase):
     def test_actual_policy_private_proof_only(self):
         d=a.read_policy();c=a.check_policy(d)
+        if d.get('proof_only') is False:
+            self.assertTrue(d['upload_admitted']);self.assertEqual(d['pending_upload_history_policy'],'OPTIONAL_EXACT_SCOPE_MISMATCH')
+            self.assertEqual(a.check_policy(d,True),c)
+            self.assertEqual((ROOT/a.WORKFLOW).read_bytes(),(DRAFT/'apple-tvos-store-autonomous.yml.in').read_bytes())
+            review=(DRAFT/'activation-review.json').read_bytes();self.assertEqual(a.sha(review),d['proof_activation_review_sha256'])
+            self.assertEqual(json.loads(review)['after'],{k:a.sha((ROOT/k).read_bytes()) for k in a.SIGNED_CONTROL_FILES})
+            with patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=(ROOT/'tvos/distribution/PrivacyInfo.xcprivacy').read_bytes())):
+                a.policy_receipts(d,c)
+            return
         self.assertTrue(d['proof_only']);self.assertFalse(d['upload_admitted'])
         self.assertIsNone(d['final_privacy_review_sha256'])
         self.assertTrue((ROOT/a.WORKFLOW).is_file());self.assertTrue((ROOT/a.CANDIDATE_PROOF).is_file())
@@ -145,6 +154,29 @@ class TVSource(unittest.TestCase):
         with self.assertRaises(ValueError):p.preflight(None,'17',lambda *_: (_ for _ in ()).throw(p.asc.ScopeMismatch('fixture denial')))
         with self.assertRaises(ValueError):p.scope_entry('/v1/apps/123/buildUploads')
         self.assertTrue(p.scope_entry(f'/v1/apps/{a.APP}/buildUploads',{'filter[platform]':'TV_OS'}).startswith('GET '))
+    def test_optional_pending_scope_mismatch_is_not_empty_or_generic_permission_bypass(self):
+        def denied(base, target='/buildUploads', exc=p.asc.ScopeMismatch):
+            def read(key,path,params):
+                if path.endswith(target): raise exc('fixture denial')
+                return base(key,path,params)
+            return read
+        opt={'allow_pending_scope_mismatch': True}
+        fixture=denied(history(builds=[build('16')]))
+        with self.assertRaises(p.asc.ScopeMismatch):p.preflight(None,'17',fixture)
+        self.assertEqual(p.preflight(None,'17',fixture,prior={'16'},**opt),'EXACT_SCOPE_UNAVAILABLE')
+        self.assertIsNone(p.records(None,fixture,**opt)[1])
+        self.assertEqual(p.preflight(None,'17',history(),**opt),'API_VERIFIED')
+        for bad in (denied(history(),exc=ValueError),denied(history(),target='/v1/builds'),
+                    denied(history(),target='/betaGroups'),denied(history(),target='/appStoreVersions'),
+                    denied(history(builds=[build('17')])) ,history(uploads=[upload('17')])):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):p.preflight(None,'17',bad,**opt)
+        with self.assertRaises(ValueError):p.preflight(None,'17',denied(history()),prior={'16'},**opt)
+        self.assertFalse(p.reconcile(None,'17',denied(history()),**opt))
+        self.assertFalse(p.reconcile(None,'17',denied(history(builds=[build('17','PROCESSING')])),**opt))
+        self.assertTrue(p.reconcile(None,'17',denied(history(builds=[build('17')])),**opt))
+        for bad in (build('17','FAILED'),build('17','VALID','INTERNAL_ONLY')):
+            with self.assertRaises(ValueError):p.reconcile(None,'17',denied(history(builds=[bad])),**opt)
+        with self.assertRaises(ValueError):a.check_policy({**admitted(),'pending_upload_history_policy':'IGNORE_ALL_ERRORS'},True)
     def test_provider_reconcile_only_valid_correct_audience(self):
         self.assertFalse(p.reconcile(None,'17',history(uploads=[upload('17')])))
         self.assertFalse(p.reconcile(None,'17',history(builds=[build('17','PROCESSING')])))
@@ -189,6 +221,41 @@ class TVSource(unittest.TestCase):
         self.assertEqual(proof.count('persist-credentials: false'),3);self.assertEqual(proof.count('needs: source-checks'),2)
         self.assertIn('tvos-product-rehearsal.sh',proof);self.assertIn('tvos-distribution-archive-proof.sh',proof)
         self.assertIn('tvos-product-offline-audio.py',proof)
+    def test_exact_reviewed_upload_activation_without_repeating_unchanged_signed_proof(self):
+        proof=admitted()['signed_proof'];files=a.SIGNED_CONTROL_FILES
+        before={k:b'unchanged' for k in files};after=dict(before)
+        before[files[0]]=b'OCF_TVOS_MODE: proof'
+        before[files[1]]=b'set -e\n  source)\nsource\n  upload)\nold upload\n  cleanup)\ncleanup'
+        after[files[0]]=b'active reviewed upload template';after[files[1]]=before[files[1]].replace(b'old upload',b'new upload')
+        after[files[3]]=b'optional pending observation';after[files[4]]=b'exact activation admission'
+        def receipt(bf,af):
+            row={'status':'REVIEWED_UPLOAD_ONLY_ACTIVATION','source':proof['source'],'proof_workflow':proof['workflow'],
+                 'proof_run':proof['run'],'proof_job':proof['job'],'build':proof['build'],
+                 'before':{k:a.sha(v) for k,v in bf.items()},'after':{k:a.sha(v) for k,v in af.items()}}
+            raw=a.canonical(row);return {'proof_activation_review_sha256':a.sha(raw)},raw
+        def run(bf,af,policy=None,raw=None,template=None):
+            if policy is None:policy,raw=receipt(bf,af)
+            def read(*args,**kwargs):
+                ref,path=args[1].split(':',1)
+                if path==a.ACTIVATION_REVIEW: value=raw
+                elif path==a.UPLOAD_TEMPLATE: value=af[files[0]] if template is None else template
+                else: value=(bf if ref==proof['workflow'] else af)[path]
+                return subprocess.CompletedProcess([],0,stdout=value)
+            with patch.object(a,'git',side_effect=read):a.verify_signed_control(policy,proof,'new')
+        run(before,after)
+        with self.assertRaises(ValueError):run(before,after,policy={},raw=b'{}')
+        policy,raw=receipt(before,after)
+        with self.assertRaises(ValueError):run(before,{**after,files[3]:b'unreviewed'},policy,raw)
+        with self.assertRaises(ValueError):run(before,{**after,files[2]:b'changed payload verifier'})
+        with self.assertRaises(ValueError):run(before,{**after,files[1]:after[files[1]].replace(b'source\n',b'changed construction\n')})
+        with self.assertRaises(ValueError):run(before,after,template=b'not reviewed template')
+        with self.assertRaises(ValueError):run({**before,files[0]:b'not proof mode'},after)
+        # Provider validation must precede the one send; only reservation/IPA
+        # match is repeated after validation may create its own pending record.
+        shell=(DRAFT/'signing.sh').read_text().split('  upload)')[1].split('  cleanup)')[0]
+        middle=shell.split('altool --validate-app')[1].split('altool --upload-app')[0]
+        self.assertNotIn('provider.py',middle);self.assertIn('admission.py',middle);self.assertIn('verify_hash',middle)
+
     def test_exact_native_candidate_pair(self):
         for k,v in [('native_product_head','f'*40),('unsigned_head','d'*40),('native_product_run',7),('native_product_job',2),('native_product_artifact',3)]:
             d=admitted();d['candidate'][k]=v

@@ -1,0 +1,22 @@
+{
+  "after": {
+    ".github/workflows/apple-tvos-store-autonomous.yml": "e3672c8d67b4cd4a14c426933280bd2ec17cb21a197e1ded5d6198085a0f7226",
+    "packaging/apple/tvos-release-draft/admission.py": "f83082a25a1d879f51903a0fa0791c1620c536423ab83a4cefa7fac5912cea17",
+    "packaging/apple/tvos-release-draft/payload.py": "ca3b87430d3e83fe287adc247f71482a16559adce1b3ee83ecbbb416c6c5dac9",
+    "packaging/apple/tvos-release-draft/provider.py": "ee331cbf8cd1b15e33e37fb7ba8b3be3e04df7ca8b2c2ff72a3527ad73169d6b",
+    "packaging/apple/tvos-release-draft/signing.sh": "3eefdbedcdb29dcfc326df3ca602b73638bb379e6d01afb9110c0bd475f9a47d"
+  },
+  "before": {
+    ".github/workflows/apple-tvos-store-autonomous.yml": "64b00467c377d5e7b70c30c38a6f8647c90b4f4810fa5a03fb849af468f176b1",
+    "packaging/apple/tvos-release-draft/admission.py": "5508af96a74219eaa66b48bbf0daf9bba0fbd311163b49594238ba5a4f37dc82",
+    "packaging/apple/tvos-release-draft/payload.py": "ca3b87430d3e83fe287adc247f71482a16559adce1b3ee83ecbbb416c6c5dac9",
+    "packaging/apple/tvos-release-draft/provider.py": "4fde9dbb723ab380ae1ba3a3741c472d9b73bff06910908243b86230091e38c0",
+    "packaging/apple/tvos-release-draft/signing.sh": "1f0c9a524ef9206805893a24282acbd974f193b080cf94e873e8027ca498baa2"
+  },
+  "build": "362",
+  "proof_job": 164157618073,
+  "proof_run": 53016062898,
+  "proof_workflow": "cfcaddbbbf91ebaf638917367a260ba891faa230",
+  "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+  "status": "REVIEWED_UPLOAD_ONLY_ACTIVATION"
+}

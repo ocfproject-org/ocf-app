@@ -1,13 +1,9 @@
 # Draft: automated verified Apple TV Store distribution
 
-**Private signed proof only; upload remains unadmitted.** The active
-workflow has no upload or reservation jobs and no provider API secrets. Its
+**Verified Store delivery, once per build number.** The protected workflow now permits only the reviewed 1.0/362 candidate, and only with the explicit upload switch. Future verified builds must use fresh build identities and exact evidence through the same supported workflow; the one-use reservation is not a one-time feature. The completed private signed proof remains immutable evidence. Its
 source, native Simulator/device evidence, exact environment and profile receipt
 are pinned together. A first-attempt protected-main dispatch must match the
-reviewed control and product commits; no PR can use signing credentials. The
-separate upload template remains inactive. Actual signed proof and physical
-device testing are still outstanding. This change neither creates credentials,
-sets repository variables nor grants Store upload or publication authority. The distinct
+reviewed control and product commits; no PR can use signing credentials. The active workflow matches the reviewed upload template. Actual signed proof passed; physical TV testing is separate and this change neither creates credentials nor submits the app for review or public release. The distinct
 `OCFTVDistribution` unsigned proof and `OCFTVProduct` development target are
 unchanged. `OCFTVSigned` is a separate archive-only project, referencing the
 same Swift code, resources, icon assets and native audio engine, and includes
@@ -20,12 +16,10 @@ Current intended app record `6852250373`, bundle `org.ocfproject.ocf`, team
 `PREPARE_FOR_SUBMISSION` and `AFTER_APPROVAL` have been reported as independently
 read back by the supervisor. The supervisor independently verified the exact version record and
 processed TV build history; pending upload GET returned HTTP 403 and is
-unknown, never empty. The signed-only proof is version 1.0/build 342, with
-no reservation or upload authority. The exact version record and source-only
-privacy review are pinned; final privacy approval is absent.
+unknown, never empty. Private signing proof run 53016062898 verified the actual archive and exported IPA for build 362. The separately reviewed internal signed-payload privacy evidence is pinned; this is not approval of a Store privacy questionnaire or review submission. No upload reservation yet.
 No new app record or platform may be created by this lane. A build number is
-not allocated until authoritative TV history plus the immutable ledger have
-been checked; the previous unsigned proof's `0.0.2/2` is synthetic and never
+not allocated until authoritative processed TV build history plus the immutable one-use ledger have
+been checked; available pending history is checked for conflicts, and a specific scope mismatch is recorded as unknown. The previous unsigned proof's `0.0.2/2` is synthetic and never
 an upload candidate. No iOS or Mac build number is substituted.
 
 Required, owner-approved, main-only dedicated environment:
@@ -48,7 +42,7 @@ Required secrets *names* only (no values accessed here):
 |---|---|
 | `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_DISTRIBUTION_P12_PASSWORD` | Potentially reuse existing **Apple Distribution** certificate/private key only if authorized transfer to dedicated TV environment and its exact valid certificate is in the actual TV profile. No Mac installer or Developer ID cert is applicable. |
 | `APPLE_TVOS_APP_STORE_PROVISIONING_PROFILE_BASE64` | **TV-specific** Apple-issued active `TVOS_APP_STORE` profile, exact explicit app ID/team/cert; do not assume an iOS profile or development/ad-hoc profile works. Account Holder/Admin may need to create it using the existing App ID and approved distribution certificate. Do not generate/revoke certs automatically. |
-| `APPLE_UPLOAD_KEY_ID`, `APPLE_UPLOAD_ISSUER_ID`, `APPLE_UPLOAD_P8` | Potentially reusable existing authorized Developer team upload key, only if its actual permitted scope and exact TV readbacks succeed. If scoped GET is denied, operator must obtain proper provider role/scopes or stop; **never** infer history absent from a 403. No new key requested without necessity. |
+| `APPLE_UPLOAD_KEY_ID`, `APPLE_UPLOAD_ISSUER_ID`, `APPLE_UPLOAD_P8` | Existing authorized Developer or App Manager team upload key, with exact app/version/group/processed-build reads. A typed scope mismatch on only pending uploads is supplemental unknown evidence, not a missing key or an empty list. All other permission failures stop. No additional key requested without demonstrated need. |
 
 In the separately reviewed control commit, pin `profile-provider-receipt.json`
 using the actual independently verified provider receipt fields `profile_type`,
@@ -58,9 +52,7 @@ using the actual independently verified provider receipt fields `profile_type`,
 certificate or private key into source. Match `provider_profile_id` in policy
 and hash the exact nonsecret receipt bytes. Pin `privacy-review.json` (reviewed exact candidate
 source, version resource, app/platform/version and privacy-manifest digest,
-status APPROVED) only in a future upload review. For this proof the
-separate source privacy receipt explicitly denies final approval, and the
-build receipt preserves unknown pending history. Both are hash-pinned.
+status APPROVED) in the upload review. The historical source-only privacy and build receipts are preserved, while the actual signed-payload review is pinned for upload only; unknown pending history is not empty.
 The CMS profile is decoded and checked for expiry, exact app/team/UUID,
 platform, App Store rather than development/ad hoc, cert byte digest and
 expected authorization. The actual archive and exported IPA signature leaf,
@@ -94,18 +86,11 @@ an authorized TestFlight flow for the physical device gate later.
    number, and inspect exported IPA again. A nonsecret digest receipt only
    is kept, never `.ipa`, `.xcarchive`, private logs, certificates or profile.
    Private credentials and temporary state are removed even on failure.
-   **Actual native signed target has not yet been executed.** Verify Xcode's
-   export-options support, actual `Platform` spelling in the Apple-issued
-   CMS, actual exported entitlement set, `altool --help` tvOS support and
-   exact IPA contents in the real native proof. If these differ, inspect the
-   actual evidence, revise conservative gates in a reviewed change, never
-   silently weaken them. CMS platform is intentionally strict `['tvOS']`
-   until real provider and native evidence verifies it.
+   **Actual native signing and IPA export passed** in protected run 53016062898; the exact private receipt verifies archive, exported payload and profile. The upload workflow still verifies actual `altool` tvOS support and validation before one transmission.
 3. Upload mode requires a separately reviewed exact private signed proof
    success, run/job/step identities, artifact and receipt digest. Reconcile
    GET exact app, `TV_OS 1.0` version ID/state, tester-group auto-assignment
-   policy, complete processed builds and complete pending upload history.
-   No fallback treating denied/paginated/incomplete history as empty. The
+   policy, complete processed builds and available pending upload history. The separately reviewed upload policy may select `OPTIONAL_EXACT_SCOPE_MISMATCH` in the existing exclusive-uploader lane. Only the exact typed scope denial becomes `EXACT_SCOPE_UNAVAILABLE`; do not treat it as empty or override any known collision, malformed data, unrelated denial or unresolved immutable burn. The
    current shared-record iOS/Mac groups may require separate review if they
    have automatic access to all builds. No group modification by this lane.
 4. Reserve build once via exact immutable `refs/tags/ocf-apple-ledger/v1/tv-upload-app-6852250373-1.0-<build>`
@@ -118,7 +103,7 @@ an authorized TestFlight flow for the physical device gate later.
    number. Never retry consumed build or delete ledger entries.
 5. Rebuild, sign, export and verify exact reviewed product again; only then
    actual provider validation. Recheck exact immutable reservation, IPA
-   digest and complete provider history immediately before one transmission.
+   digest immediately before one transmission. Provider history is checked immediately before actual validation; do not mistake a new provider validation-created pending row for a competing upload. Apple validation must actually succeed; a known duplicate or ambiguous result consumes the one-use reservation and stops.
    Accept upload success only after GET confirms exact build, `VALID`, actual
    `APP_STORE_ELIGIBLE` audience and not expired. Timeout/denial/nonzero/unknown
    is unresolved, never a reason to repeat upload. No tester assignment, Store
@@ -128,9 +113,7 @@ an authorized TestFlight flow for the physical device gate later.
    focus/parallax, five-language screenshots/metadata and final regulatory
    gates, not infer them from a signed upload.
 
-The proof workflow cannot run from a PR. Keep upload disabled. Any future
-upload activation requires a separate reviewed workflow change, authoritative
-complete provider history, final privacy review, and actual signed proof. Do not bypass the separate final public Store
+The workflow cannot run from a PR. The exact activation review pins the previous private proof and the current controls; only after protected-main review may the upload flag be enabled for the exact candidate. Complete processed history, available pending history, final signed-payload review and one-shot provider validation remain required. Do not bypass the separate final public Store
 submission gates or alter other platform lanes.
 
 ## Credential-free candidate proof dispatch (after protected-main merge)

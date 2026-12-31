@@ -270,6 +270,16 @@
         "fr": "Préparation Apple TV : inclure une procédure isolée et protégée de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible.",
         "zh-Hans": "Apple TV 发布准备：加入隔离且受保护的签名安装包验证流程。目前仍未提供 Apple TV 安装程序或商店上传。"
       }
+    },
+    "install-tvos-store-upload-362.txt": {
+      "text": "Prepare verified Apple TV builds for App Store Connect delivery, once per build number, without publishing an unrelated Android or desktop release.",
+      "source_sha256": "87d206c055374a9b9eda4769b4b6129f2119a145189808b326970bb2fdb4d964",
+      "locales": {
+        "es": "Preparar las compilaciones verificadas de Apple TV para su entrega a App Store Connect, una vez por número de compilación, sin publicar otra versión de Android o escritorio.",
+        "pt-BR": "Preparar as compilações verificadas do Apple TV para envio ao App Store Connect, uma vez por número de compilação, sem publicar outra versão para Android ou desktop.",
+        "fr": "Préparer les versions Apple TV vérifiées pour App Store Connect, une fois par numéro de build, sans publier de version Android ou de bureau sans rapport.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本，每个构建编号仅上传一次到 App Store Connect，而不发布无关的 Android 或桌面版本。"
+      }
     }
   }
 }

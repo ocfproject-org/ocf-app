@@ -80,6 +80,7 @@ def check_policy(p, upload=False):
             isinstance(prof.get('provider_profile_id'),str) and
             bool(re.fullmatch(r'[A-Za-z0-9-]{1,128}',prof['provider_profile_id'])), 'Actual TVOS_APP_STORE profile receipt missing')
     if upload:
+        require(p.get('pending_upload_history_policy','REQUIRED') in ('REQUIRED','OPTIONAL_EXACT_SCOPE_MISMATCH'), 'Unknown pending upload history policy')
         proof=p.get('signed_proof')
         require(p.get('upload_admitted') is True and isinstance(proof,dict) and
                 hexvalue(proof.get('source'),40) and proof['source']==c['source'] and proof.get('build')==c['build'] and
@@ -306,8 +307,7 @@ def metadata(p,c,env,upload=False,read=api):
         signed=artifact_receipt(proof['artifact'],proof['artifact_sha256'],'signed-receipt.json',proof['receipt_sha256'])
         require(all(signed.get(k)==v for k,v in {'source':c['source'],'workflow':proof['workflow'],'run':proof['run'],'mode':'proof','app':APP,'platform':PLATFORM,'version':VERSION,'build':c['build'],'signed_archive_verified':True,'signed_payload_verified':True,'provider_upload_verified':False}.items()) and hexvalue(signed.get('ipa_sha256'),64),'Private signed receipt mismatch')
         git('merge-base','--is-ancestor',proof['workflow'],control)
-        for path in (WORKFLOW,'packaging/apple/tvos-release-draft/signing.sh','packaging/apple/tvos-release-draft/payload.py','packaging/apple/tvos-release-draft/provider.py','packaging/apple/tvos-release-draft/admission.py'):
-            require(git('rev-parse',proof['workflow']+':'+path).stdout==git('rev-parse',control+':'+path).stdout,'Signing/upload code changed after private proof; repeat actual private proof')
+        verify_signed_control(p,proof,control)
     require(git('rev-parse','HEAD').stdout.decode().strip()==control,'Control checkout mismatch')
     git('merge-base','--is-ancestor',c['source'],control)
     git('merge-base','--is-ancestor',c['unsigned_head'],c['source'])
@@ -321,6 +321,54 @@ def metadata(p,c,env,upload=False,read=api):
         for path in ('tvos','native','assets/ambience/rain.flac','assets/starter/stereo-check-left.wav','assets/starter/stereo-check-right.wav','assets/branding/ocf-app-icon-full-1024.png'):
             require(git('rev-parse',c['source']+':'+path).stdout==git('rev-parse',control+':'+path).stdout,'Reviewed product differs from protected control; repeat proof')
     require(git('remote','get-url','origin').stdout.decode().strip() in ('https://github.com/'+REPO,'https://github.com/'+REPO+'.git'),'Unexpected origin')
+
+SIGNED_CONTROL_FILES=(WORKFLOW,'packaging/apple/tvos-release-draft/signing.sh',
+                      'packaging/apple/tvos-release-draft/payload.py',
+                      'packaging/apple/tvos-release-draft/provider.py',
+                      'packaging/apple/tvos-release-draft/admission.py')
+ACTIVATION_REVIEW='packaging/apple/tvos-release-draft/activation-review.json'
+UPLOAD_TEMPLATE='packaging/apple/tvos-release-draft/apple-tvos-store-autonomous.yml.in'
+
+
+def nonupload_signing_bytes(script):
+    # Only a uniquely delimited upload case may differ. All actual source,
+    # provisioning, archive, export, signature inspection and cleanup bytes
+    # must be those executed successfully in the exact private proof.
+    start=b'\n  upload)\n';end=b'\n  cleanup)\n'
+    require(script.count(start)==script.count(end)==1,'Unexpected signing case structure')
+    before,rest=script.split(start);_,after=rest.split(end)
+    return before+start+end+after
+
+
+def verify_signed_control(p,proof,control):
+    # Identical code remains admitted without a transition receipt. Activating
+    # a dormant upload template necessarily changes an unused proof workflow
+    # and provider code. Bind that exact protected review, not a blanket waiver.
+    before={x:git('show',proof['workflow']+':'+x).stdout for x in SIGNED_CONTROL_FILES}
+    after={x:git('show',control+':'+x).stdout for x in SIGNED_CONTROL_FILES}
+    if before==after:return
+    expected=p.get('proof_activation_review_sha256')
+    raw=git('show',control+':'+ACTIVATION_REVIEW).stdout
+    require(hexvalue(expected,64) and sha(raw)==expected,'Exact upload activation review absent')
+    review=json.loads(raw)
+    exact={'status':'REVIEWED_UPLOAD_ONLY_ACTIVATION','source':proof['source'],
+           'proof_workflow':proof['workflow'],'proof_run':proof['run'],
+           'proof_job':proof['job'],'build':proof['build'],
+           'before':{k:sha(v) for k,v in before.items()},
+           'after':{k:sha(v) for k,v in after.items()}}
+    require(review==exact,'Reviewed proof-to-upload control bytes changed')
+    signing=SIGNED_CONTROL_FILES[1];payload=SIGNED_CONTROL_FILES[2]
+    require(before[payload]==after[payload] and
+            nonupload_signing_bytes(before[signing])==nonupload_signing_bytes(after[signing]),
+            'Actual signed-package construction or verification changed; repeat proof')
+    require(after[WORKFLOW]==git('show',control+':'+UPLOAD_TEMPLATE).stdout,
+            'Active upload workflow differs from reviewed template')
+    require(b'OCF_TVOS_MODE: proof' in before[WORKFLOW] and
+            b'signing.sh upload' not in before[WORKFLOW] and b'secrets.APPLE_UPLOAD_' not in before[WORKFLOW],
+            'Prior receipt was not from the private signing-only workflow')
+    # The exact workflow and admission policy are protected-reviewed; actual
+    # upload mode independently rebuilds and checks the signed payload again.
+
 
 def row(env,p):
     c=context(env,p,True)
