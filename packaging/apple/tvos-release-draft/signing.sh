@@ -119,12 +119,26 @@ PY
     trap 'rm -f -- "$key"' EXIT; printf '%s\n' "$OCF_APPLE_API_P8" > "$key"; unset OCF_APPLE_API_P8
     cd "$state"
     python3 "$helper/provider.py" "$key" preflight-reserved
-    xcrun altool --help > "$state/altool-help.log" 2>&1
-    grep -Ei '\btvos\b' "$state/altool-help.log" >/dev/null || fail
-    xcrun altool --validate-app --type tvos -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$state/validation.log" 2>&1 || fail
+    # --help may return usage status; inspect the actual installed public
+    # help/man type declaration rather than guessing tvOS vs appletvos.
+    if xcrun altool --help > "$state/altool-help.log" 2>&1; then help_rc=0; else help_rc=$?; fi
+    if MANPAGER=cat man -P cat altool > "$state/altool-man.log" 2>&1; then :; else :; fi
+    capability=$(python3 "$helper/altool-diagnostic.py" help "$state/altool-help.log" "$state/altool-man.log" "$help_rc") || fail
+    read -r platform format <<< "$capability"
+    [[ "$platform" == appletvos || "$platform" == tvos ]] || fail
+    fmt=(); [[ "$format" != xml ]] || fmt=(--output-format xml)
+    echo "TVOS_ALTOOL_VALIDATION_START platform=$platform"
+    if xcrun altool --validate-app --type "$platform" -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" "${fmt[@]}" > "$state/validation.log" 2>&1; then validation_rc=0; else validation_rc=$?; fi
+    python3 "$helper/altool-diagnostic.py" result validation "$state/validation.log" "$validation_rc" || :
+    [[ "$validation_rc" == 0 ]] || fail
+    echo 'TVOS_ALTOOL_VALIDATION_ACCEPTED'
     # Validation may create the upload record itself. Re-reading pending history here can mistake our own attempt for a competing one. The immutable run-bound reservation and exact validated IPA still must match.
     python3 "$helper/admission.py" reserved; verify_hash
-    xcrun altool --upload-app --type tvos -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$state/upload.log" 2>&1 || fail
+    echo "TVOS_ALTOOL_UPLOAD_START platform=$platform"
+    if xcrun altool --upload-app --type "$platform" -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" "${fmt[@]}" > "$state/upload.log" 2>&1; then upload_rc=0; else upload_rc=$?; fi
+    python3 "$helper/altool-diagnostic.py" result upload "$state/upload.log" "$upload_rc" || :
+    [[ "$upload_rc" == 0 ]] || fail
+    echo 'TVOS_ALTOOL_UPLOAD_COMMAND_ACCEPTED'
     python3 "$helper/provider.py" "$key" reconcile
     ;;
   cleanup)
