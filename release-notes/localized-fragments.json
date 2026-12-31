@@ -231,15 +231,15 @@
         "zh-Hans": "在应用内及 GitHub 保留完整的本地化更新说明；Google Play 受字数限制时使用经过审核的简明说明。"
       }
     },
-      "install-apple-guided-native-proof.txt": {
-        "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
-        "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",
-        "locales": {
-          "es": "Actualiza la verificación de la visualización guiada en iOS y macOS para utilizar un enrutamiento de pruebas coherente con el código fuente exacto; no incluye la distribución de la app ni en las tiendas.",
-          "pt-BR": "Atualiza a verificação da visualização guiada no iOS e macOS para usar um roteamento de testes consistente com o código-fonte exato; não inclui distribuição do app nem nas lojas.",
-          "fr": "Actualise la vérification de la visualisation guidée sur iOS et macOS avec un routage des tests cohérent sur la source exacte, sans déploiement de l’application ni sur les boutiques.",
-          "zh-Hans": "更新 iOS 和 macOS 引导可视化的验证流程，统一使用精确源码的测试路由；不包含应用或商店发布。"
-        }
+    "install-apple-guided-native-proof.txt": {
+      "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
+      "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",
+      "locales": {
+        "es": "Actualiza la verificación de la visualización guiada en iOS y macOS para utilizar un enrutamiento de pruebas coherente con el código fuente exacto; no incluye la distribución de la app ni en las tiendas.",
+        "pt-BR": "Atualiza a verificação da visualização guiada no iOS e macOS para usar um roteamento de testes consistente com o código-fonte exato; não inclui distribuição do app nem nas lojas.",
+        "fr": "Actualise la vérification de la visualisation guidée sur iOS et macOS avec un routage des tests cohérent sur la source exacte, sans déploiement de l’application ni sur les boutiques.",
+        "zh-Hans": "更新 iOS 和 macOS 引导可视化的验证流程，统一使用精确源码的测试路由；不包含应用或商店发布。"
       }
+    }
   }
 }

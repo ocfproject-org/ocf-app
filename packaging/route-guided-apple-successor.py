@@ -12,9 +12,9 @@ import urllib.error
 _spec = importlib.util.spec_from_file_location('ocf_held_apple_route', Path(__file__).with_name('route-guided-native-proof.py'))
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
-R.PR = 0  # Replaced only with the verified existing draft number before dispatch.
+R.PR = 604
 R.BRANCH = 'supervisor/guided-apple-native-successor-20261231'
-R.URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/0'
+R.URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/604'
 PLATFORMS = frozenset(('ios', 'macos'))
 R.PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (ios|macos):([0-9a-f]{40}) -->$', re.M)
 

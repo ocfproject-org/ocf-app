@@ -60,7 +60,7 @@ class AppleGuidedQualification(unittest.TestCase):
         self.assertNotIn('push:',workflow)
         self.assertIn('github.event.pull_request.draft == true',workflow)
         self.assertIn('github.event.pull_request.head.repo.full_name == github.repository',workflow)
-        self.assertIn('github.event.pull_request.number == 0',workflow)
+        self.assertIn('github.event.pull_request.number == 604',workflow)
         self.assertIn("github.event.pull_request.head.ref == 'supervisor/guided-apple-native-successor-20261231'",workflow)
         self.assertIn("needs.route.outputs.platform == 'ios' || needs.route.outputs.platform == 'macos'",workflow)
         self.assertIn('ref: ${{ needs.route.outputs.source }}',workflow)

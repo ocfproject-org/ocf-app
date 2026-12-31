@@ -13,11 +13,11 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
   route:
-    # Only edited same-repository exact draft #0 (disabled until exact draft assignment) can allocate this small
+    # Only edited same-repository exact draft #604 can allocate this small
     # metadata gate. The parser is authoritative and rejects stale markers.
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
-      github.event.pull_request.number == 0 &&
+      github.event.pull_request.number == 604 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/guided-apple-native-successor-20261231' &&
       github.event.pull_request.draft == true &&
