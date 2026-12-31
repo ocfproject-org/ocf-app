@@ -310,6 +310,16 @@
         "fr": "Utiliser les dépendances épinglées du projecteur de langues pour compiler les installateurs guidés Linux et Windows en qualification, afin de vérifier le véritable paquet localisé.",
         "zh-Hans": "构建待验证的 Linux 和 Windows 引导安装程序时使用已有的固定语言资源生成依赖，以验证实际的本地化安装包。"
       }
+    },
+    "install-apple-copyright-draft.txt": {
+      "source_sha256": "d031bcac763d924faeac8a1defa6d70fd9d2fe964d33bef3260369b10cacbf39",
+      "text": "Apple listing maintenance adds a copyright-only correction for the existing iOS, macOS and tvOS review drafts, without changing linked builds or submitting the app.",
+      "locales": {
+        "es": "El mantenimiento de las fichas de Apple añade una corrección exclusiva del aviso de derechos de autor en los borradores de revisión existentes de iOS, macOS y tvOS, sin cambiar las compilaciones vinculadas ni enviar la app a revisión.",
+        "pt-BR": "A manutenção das páginas da Apple adiciona uma correção exclusiva dos direitos autorais nos rascunhos de revisão existentes do iOS, macOS e tvOS, sem alterar as compilações vinculadas nem enviar o app para revisão.",
+        "fr": "La maintenance des fiches Apple ajoute une correction limitée au copyright des brouillons de validation existants pour iOS, macOS et tvOS, sans modifier les builds associés ni soumettre l’application.",
+        "zh-Hans": "Apple 商店信息维护新增仅针对现有 iOS、macOS 和 tvOS 审核草稿的版权信息修正，不更改关联构建，也不提交应用审核。"
+      }
     }
   }
 }

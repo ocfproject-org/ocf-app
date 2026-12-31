@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&
-            [[ "$(python3 packaging/sync-repository-changelog.py --is-reconciliation "$PUSH_BEFORE" "$GITHUB_SHA")" == true ]]; then
+            [[ "$(python3 packaging/sync-repository-changelog.py --is-no-release "$PUSH_BEFORE" "$GITHUB_SHA")" == true ]]; then
             echo 'changelog-only=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
