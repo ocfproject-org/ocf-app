@@ -349,6 +349,8 @@ jobs:
           Add-Type -AssemblyName Accessibility
           Add-Type -Path (Join-Path $PWD packaging/test/windows-guided-owned-msaa.cs) -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
           if (![OcfOwnedMsaa]::MatchesCaption('Save appearance. Save appearance','Save appearance') -or ![OcfOwnedMsaa]::MatchesCaption('Save appearance','Save appearance') -or [OcfOwnedMsaa]::MatchesCaption('Save appearance. Other control','Save appearance') -or [OcfOwnedMsaa]::MatchesCaption('Not Save appearance','Save appearance')) { throw 'Exact Flutter MSAA name contract failed' }
+          $points = [OcfOwnedMsaa]::SamplePoints(10,20,30,40)
+          if ($points.Count -ne 5 -or (($points | ForEach-Object { '{0},{1}' -f $_.X,$_.Y }) -join ';') -cne '10,20;39,20;10,59;39,59;25,40') { throw 'Exact viewport points contract failed' }
       - name: Official WebView2 SDK, independently pinned and signature verified
         id: verify_windows_sdk_input
         shell: pwsh

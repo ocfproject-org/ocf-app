@@ -37,6 +37,24 @@ public static class OcfOwnedMsaa {
         return false;
     }
 
+    public struct SamplePoint {
+        public readonly int X, Y;
+        public SamplePoint(int x, int y) { X = x; Y = y; }
+    }
+    // Avoid PowerShell comma/arithmetic precedence in the five owned-point
+    // checks. All points must be inside the exact sampled rectangle.
+    public static SamplePoint[] SamplePoints(int x, int y, int width, int height) {
+        if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException("viewport");
+        checked {
+            int right = x + width - 1, bottom = y + height - 1;
+            return new SamplePoint[] {
+                new SamplePoint(x, y), new SamplePoint(right, y),
+                new SamplePoint(x, bottom), new SamplePoint(right, bottom),
+                new SamplePoint(x + width/2, y + height/2)
+            };
+        }
+    }
+
     private static bool Owned(IntPtr hwnd, IntPtr root, int pid) {
         uint actual;
         return hwnd != IntPtr.Zero && GetWindowThreadProcessId(hwnd, out actual) != 0 &&
