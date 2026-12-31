@@ -189,7 +189,7 @@ public static class OcfOwnedMsaa {
         public IAccessible Acc; public object Child;
         public Pending(IAccessible a, object c) { Acc = a; Child = c; }
     }
-    private static List<Node> ReadTree(IntPtr hwnd, IntPtr root, int pid) {
+    private static List<Node> ReadTree(IntPtr hwnd, IntPtr root, int pid, bool directChildren=false) {
         AssertOwned(root, pid);
         if (!Owned(hwnd, root, pid)) throw new InvalidOperationException("Owned foreground window lost");
         Guid iid = typeof(IAccessible).GUID;
@@ -209,6 +209,21 @@ public static class OcfOwnedMsaa {
             int count = p.Acc.accChildCount;
             if (count < 0 || count > Limit - nodes.Count - pending.Count) throw new InvalidOperationException("Bounded owned tree exceeded");
             if (count == 0) continue;
+            if (directChildren) {
+                // Pinned Flutter AXPlatformNodeWin::GetTargetFromChildID
+                // defines positive IDs as the 1-based immediate child index.
+                // Enumerate the *entire* fresh subtree by that actual MSAA
+                // method when AccessibleChildren repeatedly returns invalid
+                // arguments. Reject missing or changing children, never use
+                // a partial read or replay a user action.
+                for (int index = 1; index <= count; index++) {
+                    IAccessible child = p.Acc.get_accChild(index) as IAccessible;
+                    if (child == null) Marshal.ThrowExceptionForHR(unchecked((int)0x80070057));
+                    pending.Enqueue(new Pending(child, 0));
+                }
+                if (p.Acc.accChildCount != count) Marshal.ThrowExceptionForHR(unchecked((int)0x80070057));
+                continue;
+            }
             object[] children = new object[count];
             int obtained;
             int result = AccessibleChildren(p.Acc, 0, count, children, out obtained);
@@ -227,6 +242,7 @@ public static class OcfOwnedMsaa {
         public Node[] Nodes { get; internal set; }
         public int OwnedWindows { get; internal set; }
         public int ReadHresult { get; internal set; }
+        public bool DirectChildRead { get; internal set; }
     }
     public static Snapshot Observe(IntPtr root, int pid) {
         AssertOwned(root, pid);
@@ -250,6 +266,7 @@ public static class OcfOwnedMsaa {
         if (views.Count > 1) throw new InvalidOperationException("Ambiguous exact control");
         List<Node> best = new List<Node>();
         int readHresult = 0;
+        bool directChildRead = false;
         if (views.Count == 1) {
             // A route change can invalidate a COM accessible object between
             // child-count and traversal. Discard the entire read, never use
@@ -265,8 +282,19 @@ public static class OcfOwnedMsaa {
                 if (err.HResult != unchecked((int)0x80070057)) throw;
                 readHresult = err.HResult;
             }
+            if (readHresult == unchecked((int)0x80070057)) {
+                // The first tree was discarded. The alternate method obtains
+                // fresh root identity and every child from the actual same
+                // owned provider, not the invalid prior tree.
+                try { best = ReadTree(views[0], root, pid, true); directChildRead = true; }
+                catch (COMException err) { readHresult = err.ErrorCode; }
+                catch (ArgumentException err) {
+                    if (err.HResult != unchecked((int)0x80070057)) throw;
+                    readHresult = err.HResult;
+                }
+            }
         }
         AssertOwned(root, pid);
-        return new Snapshot { Nodes = best.ToArray(), OwnedWindows = views.Count, ReadHresult = readHresult };
+        return new Snapshot { Nodes = best.ToArray(), OwnedWindows = views.Count, ReadHresult = readHresult, DirectChildRead = directChildRead };
     }
 }

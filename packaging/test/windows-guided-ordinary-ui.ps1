@@ -42,7 +42,7 @@ public static class OcfOwnedWindow {
 '@
 # Physical MSAA bounding rectangles and screen coordinates use the same DPI scope.
 if ([OcfOwnedWindow]::SetThreadDpiAwarenessContext([IntPtr](-4)) -eq [IntPtr]::Zero) { throw 'DPI-safe observation unavailable' }
-$script:proc=$null;$script:window=[IntPtr]::Zero
+$script:proc=$null;$script:window=[IntPtr]::Zero;$script:directReadReported=$false
 function Assert-Owner {if (!$script:proc -or $script:proc.HasExited -or ![OcfOwnedWindow]::Owns($script:window,$script:proc.Id) -or [OcfOwnedWindow]::GetForegroundWindow() -ne $script:window){throw 'Owned foreground window lost'}}
 function Wait-Observed([scriptblock]$Probe,[int]$Seconds=25){$clock=[Diagnostics.Stopwatch]::StartNew();while($clock.Elapsed.TotalSeconds -lt $Seconds){$v=& $Probe;if($v){return $v};Start-Sleep -Milliseconds 180};throw 'Observation deadline'}
 function Start-App { $i=New-Object Diagnostics.ProcessStartInfo; $i.FileName=$exe;$i.WorkingDirectory=$bundleRoot;$i.UseShellExecute=$false;$i.EnvironmentVariables['LOCALAPPDATA']=$local;$i.EnvironmentVariables['APPDATA']=$roaming;$i.EnvironmentVariables['TEMP']=$temp;$i.EnvironmentVariables['TMP']=$temp;$script:proc=[Diagnostics.Process]::Start($i);$script:window=Wait-Observed { $script:proc.Refresh();if($script:proc.HasExited){throw 'App exited'};if($script:proc.MainWindowHandle -ne [IntPtr]::Zero -and [OcfOwnedWindow]::Owns($script:proc.MainWindowHandle,$script:proc.Id)){return $script:proc.MainWindowHandle}} 45;[OcfOwnedWindow]::ShowWindow($script:window,3)|Out-Null;[OcfOwnedWindow]::SetForegroundWindow($script:window)|Out-Null;Wait-Observed { [OcfOwnedWindow]::GetForegroundWindow() -eq $script:window }|Out-Null;Assert-Owner }
@@ -51,6 +51,7 @@ function Get-OwnedSnapshot {
  Assert-Owner
  $snapshot=[OcfOwnedMsaa]::Observe($script:window,$script:proc.Id)
  if($snapshot.ReadHresult -ne 0){$r.readFailures++;$r.lastReadHresult=$snapshot.ReadHresult;Save-Checkpoint $r.phase}
+ if($snapshot.DirectChildRead -and !$script:directReadReported){Write-Host 'OCF_GUIDED_MSAA direct-child-complete';$script:directReadReported=$true}
  Assert-Owner
  return $snapshot
 }
