@@ -97,12 +97,27 @@ class MacSignedOnlyProofTest(unittest.TestCase):
         self.assertIn("mac-app-store-readiness.py",production)
         self.assertIn("  upload)\n    gate\n",production)
         self.assertNotIn("OCF_MAC_SIGNED_PROOF_ENABLED",production)
-        # Existing public gate and complete upload body are byte-identical
-        # to the actual .295 production source; proof cannot select them.
+        # The private signed-only proof remains unchanged and cannot select
+        # the ordinary public Store route. The reviewed 1.0 production path
+        # deliberately replaces .295's upload CLI and exact source check with
+        # a protected control/product binding and immutable reservation.
+        # Keep both exact current pins and explicit no-publication controls.
         gate=production[production.index("gate() {"):production.index('case "${1:-}" in')]
         upload=production[production.index("  upload)\n"):production.index("  cleanup)\n")]
-        self.assertEqual(hashlib.sha256(gate.encode()).hexdigest(),'fa488760eb2a891852cd214c13affdb2aee6c790486c194258970f8edd3f9076')
-        self.assertEqual(hashlib.sha256(upload.encode()).hexdigest(),'2b77198befb2d9532353594a458072bb56cb1bae0a71366147524c3c0a3680f6')
+        self.assertEqual(hashlib.sha256(gate.encode()).hexdigest(),'2c978652e82bd48c25ca67dd4441037537180bb0c176059ce1e5b5fbb2138d8c')
+        self.assertEqual(hashlib.sha256(upload.encode()).hexdigest(),'4752c80da5cb00d99f026a672c887a374ba9c505cc96d2d8941fdd7e47b97322')
+        self.assertIn('production-readiness.py macos',gate)
+        self.assertIn('mac-app-store-readiness.py',gate)
+        self.assertIn('public-store-source-admission.py',gate)
+        self.assertIn('OCF_MAC_STORE_SIGNING_ENABLED',gate)
+        self.assertIn('OCF_MAC_STORE_UPLOAD_REQUESTED',upload)
+        self.assertIn('OCF_MAC_STORE_UPLOAD_ENABLED',upload)
+        self.assertLess(upload.index('public-store-upload-reservation.py'),upload.index('--validate-app'))
+        self.assertLess(upload.index('--validate-app'),upload.index('Package changed after provider validation.'))
+        self.assertLess(upload.index('Package changed after provider validation.'),upload.index('--upload-app'))
+        self.assertLess(upload.index('--upload-app'),upload.index('await-eligible MAC_OS'))
+        self.assertNotIn('public-store-upload-reservation.py',proof_shell)
+        self.assertNotIn('public-store-build-asc.py',proof_shell)
         self.assertIn("mac_store_build()",core)
         self.assertIn("pkgutil --check-signature",core)
         self.assertIn("mac-app-store-runtime-check.sh",core)
