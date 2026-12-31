@@ -1,6 +1,6 @@
 {
   "after": {
-    ".github/workflows/apple-tvos-store-autonomous.yml": "e3672c8d67b4cd4a14c426933280bd2ec17cb21a197e1ded5d6198085a0f7226",
+    ".github/workflows/apple-tvos-store-autonomous.yml": "b0ec8fa4b93c3a82727e48faf00c43bb5697af98dd70b4968b432f81a8610e48",
     "packaging/apple/tvos-release-draft/admission.py": "1cacb06deceb37f59dcbe7503a08d616f5f78a49c9044a584c2be02128592a9a",
     "packaging/apple/tvos-release-draft/payload.py": "ca3b87430d3e83fe287adc247f71482a16559adce1b3ee83ecbbb416c6c5dac9",
     "packaging/apple/tvos-release-draft/provider.py": "2830c5629e38298abe96416bf7a8c65c98cb8be24609b08373213af3576ed696",

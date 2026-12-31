@@ -60,6 +60,18 @@ def build(n,state='VALID',audience=a.AUDIENCE):return {'attributes':{'version':n
 def upload(n,platform=a.PLATFORM):return {'attributes':{'platform':platform,'cfBundleShortVersionString':a.VERSION,'cfBundleVersion':n,'state':{'state':'PROCESSING'}}}
 
 class TVSource(unittest.TestCase):
+    def test_prior_no_send_provider_preflight_has_existing_read_token(self):
+        # The provider helper now rechecks actual prior GitHub metadata and
+        # immutable reservation *inside* this read-only step. The token from
+        # the earlier admission step does not carry over.
+        template=(DRAFT/'apple-tvos-store-autonomous.yml.in').read_text()
+        history=template.split('      - name: Authoritative TV provider GET history, never infer absence from denial\n')[1].split('  reserve-once:')[0]
+        self.assertIn('GH_TOKEN: ${{ github.token }}',history)
+        job=template.split('  provider-preflight:\n')[1].split('  reserve-once:')[0]
+        self.assertIn('contents: read',job);self.assertIn('actions: read',job)
+        self.assertNotIn('contents: write',job)
+        if a.read_policy().get('proof_only') is False:
+            self.assertEqual((ROOT/a.WORKFLOW).read_text(),template)
     def test_actual_policy_private_proof_only(self):
         d=a.read_policy();c=a.check_policy(d)
         if d.get('proof_only') is False:
