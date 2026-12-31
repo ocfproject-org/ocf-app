@@ -20,7 +20,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/guided-desktop-ordinary-20261230' &&
       github.event.pull_request.draft == true &&
-      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-sdk:'))
+      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-sdk:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-app:'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -315,6 +315,103 @@ jobs:
           path: ${{ runner.temp }}/guided-windows-proof-result.json
           if-no-files-found: error
           retention-days: 7
+  windows-app:
+    needs: route
+    if: needs.route.outputs.platform == 'windows-app' && needs.route.outputs.webview2_sha256 != ''
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          persist-credentials: false
+      - name: Verify reviewed revision
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
+          python packaging/route-guided-desktop-successor.py --expect-platform windows-app
+          if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
+      - name: Official WebView2 SDK, independently pinned and signature verified
+        id: verify_windows_sdk_input
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          REVIEWED_SDK_HASH: ${{ needs.route.outputs.webview2_sha256 }}
+        run: |
+          if ($env:REVIEWED_SDK_HASH -cnotmatch '^[a-f0-9]{64}$') { throw 'Missing reviewed SDK hash' }
+          $archive = Join-Path $env:RUNNER_TEMP microsoft.web.webview2.1.0.2903.40.nupkg
+          $receipt = Join-Path $env:RUNNER_TEMP ocf-guided-webview2-sdk-signature-receipt.json
+          # Repeat the actual independently qualified full signature proof on
+          # fresh official bytes. Only its exact verified archive is retained.
+          python packaging/verify-guided-webview2-sdk-signature.py $env:REVIEWED_SOURCE $receipt --held-native-archive $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Held SDK signature verification failed' }
+          if ((Get-Item -LiteralPath $archive).Length -ne 8769233 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:REVIEWED_SDK_HASH) { throw 'Held exact SDK identity differs' }
+          "OCF_GUIDED_WEBVIEW2_NUPKG=$archive" >> $env:GITHUB_ENV
+          "OCF_GUIDED_WEBVIEW2_NUPKG_SHA256=$env:REVIEWED_SDK_HASH" >> $env:GITHUB_ENV
+      - name: Retain only bounded held Windows SDK input proof receipt
+        if: always() && (steps.verify_windows_sdk_input.outcome == 'success' || steps.verify_windows_sdk_input.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-app-sdk-input-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-guided-webview2-sdk-signature-receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exact Flutter SDK and dependencies
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP flutter
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ((git -C $sdk rev-parse HEAD) -cne $env:FLUTTER_REVISION) { throw 'SDK revision mismatch' }
+          "$sdk/bin" >> $env:GITHUB_PATH
+          & "$sdk/bin/flutter.bat" pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed' }
+          git diff --exit-code -- pubspec.lock
+      - name: Verify exact renderer checkout and archive bytes before configure
+        shell: pwsh
+        run: |
+          python native/guided_desktop/source_test.py SourceTests.test_exact_runtime_checkout_bytes SourceTests.test_windows_json_collection_projection_headers SourceTests.test_windows_pointer_button_mask_lossless_json_conversion SourceTests.test_windows_guided_registrar_links_supported_plugin_wrapper
+          if ($LASTEXITCODE -ne 0) { throw 'Reviewed renderer checkout bytes differ' }
+      - name: Build exact ordinary app entry with held native Guided host
+        run: flutter build windows --release --no-pub --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true
+      - name: Run actual ordinary Windows app guided routes in disposable hosted scope
+        id: native_windows_app
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+        run: |
+          $bundle = Join-Path $env:RUNNER_TEMP ocf-guided-windows-ordinary-bundle
+          if (Test-Path -LiteralPath $bundle) { throw 'Fresh ordinary bundle required' }
+          Copy-Item -LiteralPath build/windows/x64/runner/Release -Destination $bundle -Recurse
+          $work = Join-Path $env:RUNNER_TEMP ocf-guided-windows-ordinary-ui
+          & powershell.exe -NoLogo -NoProfile -File packaging/test/windows-guided-ordinary-ui.ps1 -Bundle $bundle -Work $work -Source $env:REVIEWED_SOURCE
+          $exit = $LASTEXITCODE
+          "exit_code=$exit" >> $env:GITHUB_OUTPUT
+          if ($exit -ne 0) { throw 'Held ordinary Windows UI failed' }
+      - name: Validate bounded ordinary Windows UI receipt
+        if: always() && (steps.native_windows_app.outcome == 'success' || steps.native_windows_app.outcome == 'failure')
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          NATIVE_EXIT: ${{ steps.native_windows_app.outputs.exit_code }}
+        run: |
+          python packaging/test/check-windows-guided-ordinary-ui.py "$env:RUNNER_TEMP/ocf-guided-windows-ordinary-ui/ordinary-ui-result.json" $env:REVIEWED_SOURCE $env:NATIVE_EXIT
+          if ($LASTEXITCODE -ne 0) { throw 'Held ordinary Windows UI not verified' }
+      - name: Retain bounded ordinary Windows UI observations only
+        if: always() && (steps.native_windows_app.outcome == 'success' || steps.native_windows_app.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-ordinary-ui-proof-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-guided-windows-ordinary-ui/ordinary-ui-result.json
+          if-no-files-found: error
+          retention-days: 7
+
+
   windows-sdk:
     # Diagnostic only: separate from held native Windows proof and production admission.
     needs: route

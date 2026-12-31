@@ -15,11 +15,20 @@ _spec.loader.exec_module(R)
 R.PR = 601
 R.BRANCH = 'supervisor/guided-desktop-ordinary-20261230'
 R.URL = 'https://api.github.com/repos/ocfproject-org/ocf-app/pulls/601'
-PLATFORMS = frozenset(('linux', 'linux-app', 'windows', 'windows-sdk'))
+PLATFORMS = frozenset(('linux', 'linux-app', 'windows', 'windows-sdk', 'windows-app'))
+# This override belongs only to this exact desktop successor's private module.
+R.PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (linux|linux-app|windows|windows-sdk|windows-app):([0-9a-f]{40}) -->$', re.M)
 
 def select(event, attempt):
     result = R.route(event, attempt)
-    return result if result and result['platform'] in PLATFORMS else None
+    if not result or result['platform'] not in PLATFORMS:
+        return None
+    if result['platform'] == 'windows-app':
+        digest = R.WINDOWS_WEBVIEW2_SHA256
+        if not isinstance(digest, str) or re.fullmatch(r'[0-9a-f]{64}', digest) is None:
+            return None
+        result['webview2_sha256'] = digest
+    return result
 
 def metadata_token(env):
     token = env.pop(R.JOB_PR_TOKEN_ENV, None)
