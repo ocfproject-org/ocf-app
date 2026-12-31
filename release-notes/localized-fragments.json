@@ -171,6 +171,16 @@
         "zh-Hans": "移除被动全屏画面上的焦点轮廓，保留电视可见控件的焦点轮廓，并使导航栏轮廓围绕图标和文字居中，不更改选中的标签页。"
       }
     },
+    "fix-tv-update-dialog-focus.txt": {
+      "source_sha256": "66871f77f4305580e2945b8227f91d02b380ebdcee804711b4679e706f5ea5ac",
+      "text": "Android TV update dialogs now keep remote focus inside the dialog and select the available update action after checking Android permission.",
+      "locales": {
+        "es": "Los diálogos de actualización de Android TV mantienen ahora el foco del mando dentro del diálogo y enfocan la acción de actualización disponible después de comprobar el permiso de Android.",
+        "pt-BR": "As caixas de diálogo de atualização do Android TV agora mantêm o foco do controle remoto dentro da caixa e focam a ação de atualização disponível após verificar a permissão do Android.",
+        "fr": "Les boîtes de dialogue de mise à jour Android TV conservent désormais le focus de la télécommande et sélectionnent l’action de mise à jour disponible après la vérification de l’autorisation Android.",
+        "zh-Hans": "Android TV 更新对话框现在会将遥控器焦点保留在对话框内，并在检查 Android 权限后聚焦可用的更新操作。"
+      }
+    },
     "fix-tv-initial-menu-focus.txt": {
       "source_sha256": "02c5c9bbdedaf1ea45e43b65221035e4f4a9b59f7dddc4d70fa7ebc42070fa8f",
       "text": "Android TV menus now immediately focus the first visible control, preserving explicit focus and Back navigation without opening a text editor.",
