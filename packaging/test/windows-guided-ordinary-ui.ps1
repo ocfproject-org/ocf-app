@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+﻿# SPDX-License-Identifier: Apache-2.0
 #Requires -Version 5.1
 # Draft held hosted test of the ordinary app entry. No installer, signing, upload,
 # arbitrary desktop search, stored screen captures, or production authority.
