@@ -582,6 +582,18 @@ jobs:
           ref: ${{ needs.route.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Restore byte-exact reviewed Windows checkout
+        shell: pwsh
+        run: |
+          # The independent source packets hash committed LF bytes. Windows
+          # checkout defaults may expand LF to CRLF; restage exact Git bytes
+          # in this disposable runner, not by normalizing or weakening review hashes.
+          git config --local core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Exact checkout config failed' }
+          git config --local core.eol lf
+          if ($LASTEXITCODE -ne 0) { throw 'Exact checkout config failed' }
+          git checkout-index --all --force
+          if ($LASTEXITCODE -ne 0) { throw 'Exact checkout extraction failed' }
       - name: Verify exact live held package authorization
         shell: pwsh
         env:
