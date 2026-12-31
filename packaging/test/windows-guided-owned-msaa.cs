@@ -60,6 +60,9 @@ public static class OcfOwnedMsaa {
                 Left = x; Top = y; Width = width; Height = height;
                 IsOffscreen = (state & (Invisible | Offscreen)) != 0 || width <= 0 || height <= 0;
             } catch (COMException) { IsOffscreen = true; IsEnabled = false; }
+            catch (InvalidCastException) { IsOffscreen = true; IsEnabled = false; }
+            catch (FormatException) { IsOffscreen = true; IsEnabled = false; }
+            catch (OverflowException) { IsOffscreen = true; IsEnabled = false; }
         }
         public bool Activate() {
             AssertOwned(root, pid);
@@ -121,6 +124,7 @@ public static class OcfOwnedMsaa {
     public sealed class Snapshot {
         public Node[] Nodes { get; internal set; }
         public int OwnedWindows { get; internal set; }
+        public int ReadHresult { get; internal set; }
     }
     public static Snapshot Observe(IntPtr root, int pid) {
         AssertOwned(root, pid);
@@ -142,8 +146,17 @@ public static class OcfOwnedMsaa {
             return GetClassName(hwnd, name, name.Capacity) > 0 && name.ToString() == "FLUTTERVIEW";
         });
         if (views.Count > 1) throw new InvalidOperationException("Ambiguous exact control");
-        List<Node> best = views.Count == 1 ? ReadTree(views[0], root, pid) : new List<Node>();
+        List<Node> best = new List<Node>();
+        int readHresult = 0;
+        if (views.Count == 1) {
+            // A route change can invalidate a COM accessible object between
+            // child-count and traversal. Discard the entire read, never use
+            // partial nodes, and allow the caller's existing bounded deadline
+            // to collect a fresh snapshot without repeating any action.
+            try { best = ReadTree(views[0], root, pid); }
+            catch (COMException err) { readHresult = err.ErrorCode; }
+        }
         AssertOwned(root, pid);
-        return new Snapshot { Nodes = best.ToArray(), OwnedWindows = views.Count };
+        return new Snapshot { Nodes = best.ToArray(), OwnedWindows = views.Count, ReadHresult = readHresult };
     }
 }

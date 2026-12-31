@@ -20,7 +20,8 @@ def valid():
                                        screen={x: 0 for x in ("OCF Preview", "Play", "Listen", "Library",
                                                                "Create", "Settings", "Visual practice",
                                                                "Detailed 3D", "3D unavailable on this device.")}),
-                nativeActions=40, errorKind=None,
+                nativeActions=40, readFailures=0, lastReadHresult=0, errorKind=None,
+                errorType=None, errorHresult=None, errorLine=None,
                 scenes=[dict(scene=name, pixels=dict(samples=2304, lit=200, varied=200,
                                                      distinct=30, changed=100),
                              actions=receipt.ACTIONS[name]) for name in receipt.SCENES],
@@ -32,6 +33,14 @@ class WindowsOrdinaryProof(unittest.TestCase):
     def test_valid_full_native_receipt(self):
         self.assertTrue(receipt.check(valid(), "a"*40, 0))
 
+    def test_discarded_read_still_requires_complete_route(self):
+        row = valid()
+        row.update(readFailures=1, lastReadHresult=-2147467259)
+        self.assertTrue(receipt.check(row, "a"*40, 0))
+        row["nativeActions"] = 2
+        with self.assertRaises(ValueError):
+            receipt.check(row, "a"*40, 0)
+
     def test_terminal_failed_observation_stays_failed(self):
         row = valid()
         row.update(phase="home", passed=False, scenes=[], coldAppearanceSaved=False,
@@ -40,6 +49,7 @@ class WindowsOrdinaryProof(unittest.TestCase):
 
     def test_fail_closed(self):
         for key, value in (("nativeActions", 39), ("nativeActions", 0), ("scenes", []),
+                           ("readFailures", -1), ("lastReadHresult", -1), ("errorType", "COMException"),
                            ("coldAppearanceSaved", False), ("controlDiagnostic", None),
                            ("productionAdmission", True), ("distributionAuthorized", True)):
             with self.subTest(key=key, value=value):
@@ -72,6 +82,7 @@ class WindowsOrdinaryProof(unittest.TestCase):
         self.assertNotIn("GetDesktopWindow", helper)
         self.assertNotIn("accessible.get_accDefaultAction(child)", helper)
         self.assertIn("get_accDefaultAction returns S_FALSE", helper)
+        self.assertIn("catch (COMException err) { readHresult = err.ErrorCode; }", helper)
         self.assertIn("OwnsPoint($script:window", script)
         self.assertIn("$n.Activate()", script)
         self.assertNotIn("AutomationElement]::RootElement", script)
