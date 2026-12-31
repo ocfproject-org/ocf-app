@@ -4,6 +4,7 @@ on:
     types: [edited]
 permissions:
   contents: read
+  pull-requests: read
 env:
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
@@ -12,13 +13,13 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
   route:
-    # Only edited same-repository exact draft #591 can allocate this small
+    # Only edited same-repository exact draft #0 (disabled until exact draft assignment) can allocate this small
     # metadata gate. The parser is authoritative and rejects stale markers.
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
-      github.event.pull_request.number == 591 &&
+      github.event.pull_request.number == 0 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
+      github.event.pull_request.head.ref == 'supervisor/guided-apple-native-successor-20261231' &&
       github.event.pull_request.draft == true &&
       (contains(github.event.pull_request.body, 'ocf-guided-native-proof: ios:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: macos:'))
     runs-on: ubuntu-24.04
@@ -35,11 +36,12 @@ jobs:
       - name: Select one newly authorized exact live draft marker
         id: select
         env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
           EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
-          python3 packaging/route-guided-native-proof.py --route-lane apple
+          python3 packaging/route-guided-apple-successor.py --route-lane apple
   host-proof:
     needs: route
     if: needs.route.outputs.platform == 'ios' || needs.route.outputs.platform == 'macos'
@@ -56,12 +58,11 @@ jobs:
         with:
           ref: ${{ needs.route.outputs.source }}
           persist-credentials: false
-      - name: Verify exact source and pinned native SDK
+      - name: Prepare pinned native SDK
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          python3 packaging/route-guided-native-proof.py --expect-platform "$PLATFORM"
           test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
           test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
           if [[ "$PLATFORM" == ios ]]; then
@@ -75,6 +76,11 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Recheck live exact source immediately before native proof
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: python3 packaging/route-guided-apple-successor.py --expect-platform "$PLATFORM"
       - name: Run marked and unmarked actual host proof, no signing identity or publishing
         shell: bash
         run: bash packaging/apple/apple-guided-native-host-proof.sh

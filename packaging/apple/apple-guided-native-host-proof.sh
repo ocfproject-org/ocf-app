@@ -8,15 +8,17 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 [[ $(git -C "$root" rev-parse HEAD) == "$EXPECTED_HEAD" ]]
 # Verify exact held body marker on this edited event again before allocation.
-python3 - "$GITHUB_EVENT_PATH" "$EXPECTED_HEAD" "$PLATFORM" <<'PY'
-import json,sys
+python3 - "$GITHUB_EVENT_PATH" "$EXPECTED_HEAD" "$PLATFORM" "$root" <<'PYROUTE'
+import importlib.util, json, os, sys
 from pathlib import Path
-row=json.loads(Path(sys.argv[1]).read_text());p=row['pull_request'];head,platform=sys.argv[2:]
-assert row['action']=='edited' and p['draft'] and p['head']['repo']['full_name']=='ocfproject-org/ocf-app'
-assert p['head']['sha']==head and p['head']['ref'].startswith('supervisor/guided-apple-hosts-held')
-assert f'<!-- ocf-guided-apple-host: {platform}:{head} -->' in p['body']
-other='macos' if platform=='ios' else 'ios';assert f'<!-- ocf-guided-apple-host: {other}:{head} -->' not in p['body']
-PY
+path, head, platform, root = sys.argv[1:]
+spec = importlib.util.spec_from_file_location('apple_route', Path(root)/'packaging/route-guided-apple-successor.py')
+route = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(route)
+selection = route.select(json.loads(Path(path).read_text()), os.environ.get('GITHUB_RUN_ATTEMPT'))
+if not selection or selection['source'] != head or selection['platform'] != platform:
+    raise SystemExit('Held: event does not match exact Apple native proof')
+PYROUTE
 [[ $(xcodebuild -version | head -1) == 'Xcode 26.5' && $(xcodebuild -version | tail -1) == 'Build version 17F42' ]]
 if [[ $PLATFORM == ios ]]; then
   [[ $(uname -m) == x86_64 && $(xcrun --sdk iphonesimulator --show-sdk-version) == 26.5 ]]
