@@ -370,6 +370,16 @@
         "fr": "Corriger un avertissement du compilateur Windows dans le gestionnaire des demandes de maintien de l’écran allumé pendant la séance guidée, sans modifier son comportement.",
         "zh-Hans": "修正 Windows 编译器对引导过程中保持屏幕唤醒请求处理程序的警告，不改变其行为。"
       }
+    },
+    "install-windows-guided-awake-review.txt": {
+      "source_sha256": "c3609f71a22b17ad35a9a96e0a2322eeee11c694b1c75c83e5d1db1707b4f8be",
+      "text": "Bind the Windows guided awake compiler fix to its exact independently reviewed source receipt.",
+      "locales": {
+        "es": "Vincular la corrección de compilación del modo de pantalla activa guiado de Windows con su comprobante exacto de revisión independiente.",
+        "pt-BR": "Vincular a correção de compilação de tela ativa guiada do Windows ao recibo exato de revisão independente do código.",
+        "fr": "Lier la correction de compilation du maintien de l’écran actif guidé sous Windows à son justificatif exact de revue indépendante.",
+        "zh-Hans": "将 Windows 引导屏幕常亮编译修正绑定到其精确且经过独立审核的源文件凭证。"
+      }
     }
   }
 }
