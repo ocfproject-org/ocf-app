@@ -8,7 +8,7 @@
     "windows": {
       "license_notice_review": "0f34e8a85193a8b0270006e88ef7a43e18dbd2ab2a95dc381831713bec146906",
       "security_review": "fc4cf635a922a75e6d5364d93ad0e87703ab64fa6dd946adbf01ab117252969f",
-      "wake_lifecycle": "0cc5e434e3c9d8ac99c12c86fca174ff4bb9844be1de910aed30f8ba522b4be4"
+      "wake_lifecycle": "5bd480e3075ae6d2718dcd80ca873eb7c0ae6000e2b4352b2e9260170c0ee052"
     }
   },
   "schema": 1
