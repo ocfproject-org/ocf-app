@@ -33,15 +33,22 @@ MAX_RECEIPT = 32768
 # Only a closed synthetic native readiness line is eligible for the hosted log.
 # Raw app output never leaves the worker (including on timeout/failure).
 READY_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_READY stillwater (?:ready|awaiting-ready|awaiting-appearance) (?:unavailable|-?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
+VIEWPORT_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_VIEWPORT_(?:STAGE (?:layout-no-bounds|layout-too-small|layout-not-current|create-pending|create-start|create-reply|on-created)|FAILURE (?:create|resize|visibility|input)))$')
+HOST_LINE = re.compile(rb'^(OCF_GUIDED_HOST_(?:CREATE (?:request|validated|opened|reply)|LIFECYCLE (?:register-failed|native-fail|close) -?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
 
 def ready_diagnostics(log):
     log.seek(0)
-    found=[]
+    found=[]; ready_count=0; other_count=0
     for n, line in enumerate(log.read(1048576).splitlines()):
-        if n>=10000 or len(found)>=8:break
+        if n>=10000 or len(found)>=24:break
         if len(line)>400:continue
         match=READY_LINE.fullmatch(line)
-        if match:found.append(match.group(1).decode('ascii'))
+        if match:
+            if ready_count<8:found.append(match.group(1).decode('ascii'));ready_count+=1
+            continue
+        match=VIEWPORT_LINE.fullmatch(line) or HOST_LINE.fullmatch(line)
+        if match and other_count<16:
+            found.append(match.group(1).decode('ascii'));other_count+=1
     return found
 SEED = {'pose':'standing','field':'rebal','expansion':1.0,'chakra':'all',
         'system':'off','labels':True,'overlay':False,'clockwise':False,

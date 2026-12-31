@@ -72,6 +72,14 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
   Timer? _poll;
   bool _polling = false;
   final Map<int, int> _buttons = {};
+  final _proofStages = <String>{};
+  void _proofStage(String stage) {
+    if (desktopGuidedHostProof && !desktopGuidedHostProduction &&
+        Platform.isLinux && _proofStages.add(stage)) {
+      debugPrint('OCF_GUIDED_VIEWPORT_STAGE $stage');
+    }
+  }
+
 
   @override
   void initState() {
@@ -111,9 +119,15 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
   Future<void> _layout() async {
     if (_failed || !mounted) return;
     final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return;
+    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) {
+      _proofStage('layout-no-bounds');
+      return;
+    }
     final logical = box.size;
-    if (logical.width < 2 || logical.height < 2) return;
+    if (logical.width < 2 || logical.height < 2) {
+      _proofStage('layout-too-small');
+      return;
+    }
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final scale = math.min(
       dpr,
@@ -125,7 +139,11 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
     );
     final visible = _visible && (ModalRoute.isCurrentOf(context) ?? true);
     if (_id == null) {
-      if (_creating || !visible) return;
+      if (_creating || !visible) {
+        _proofStage(_creating ? 'create-pending' : 'layout-not-current');
+        return;
+      }
+      _proofStage('create-start');
       _creating = true;
       final generation = _generation;
       try {
@@ -136,6 +154,7 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
               'width': size.width.toInt(),
               'height': size.height.toInt(),
             });
+        _proofStage('create-reply');
         final id = result?['id'], texture = result?['textureId'];
         if (id is! int || id < 0 || texture is! int || texture < 0) {
           throw const FormatException('Invalid desktop renderer identity');
@@ -166,6 +185,7 @@ class _DesktopGuidedViewportState extends State<DesktopGuidedViewport>
         }
         if (!mounted) return;
         setState(() => _texture = texture);
+        _proofStage('on-created');
         widget.onCreated(id);
         _scheduleLayout();
       } catch (_) {

@@ -525,6 +525,9 @@ struct Host {
 #endif
     if(!available){Error(call);return;}
     if(method=="create"){
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE request\n");
+#endif
       if(!Keys(args,{"viewType","creationParams","width","height"})||views.size()>=kMaxViews){Error(call);return;}
       auto type=Str(Get(args,"viewType"),80);auto scene=type?ocf::guided::ParseScene(*type):std::nullopt;
       auto w=Int(Get(args,"width")),h=Int(Get(args,"height"));
@@ -535,12 +538,21 @@ struct Host {
       auto json=Json(init);auto script=json?ocf::guided::InitializeScript(*json):std::nullopt;
       auto doc=Document(*scene);
       if(!doc||!script){Error(call);return;}
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE validated\n");
+#endif
       auto v=std::make_shared<View>(++sequence,*scene,*type,std::move(*doc),std::move(*script),*w,*h);
       if(!v->Open(engine)){v->Close();Error(call);return;}
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE opened\n");
+#endif
       views.emplace(v->id,v);
       g_autoptr(FlValue) result=fl_value_new_map();
       fl_value_set_string_take(result,"id",fl_value_new_int(v->id));
       fl_value_set_string_take(result,"textureId",fl_value_new_int(fl_texture_get_id(FL_TEXTURE(v->texture))));
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE reply\n");
+#endif
       fl_method_call_respond_success(call,result,nullptr);return;
     }
     auto id=Int(method=="dispose"?args:Get(args,"id"));

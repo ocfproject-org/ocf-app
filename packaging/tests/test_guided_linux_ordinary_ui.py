@@ -96,6 +96,15 @@ class OrdinaryUIProof(unittest.TestCase):
         self.assertEqual(M.ready_diagnostics(io.BytesIO(raw)),[
             valid.decode().strip().removeprefix('flutter: '),unavailable.decode().strip()])
         self.assertEqual(len(M.ready_diagnostics(io.BytesIO(valid*40))),8)
+        native=b'OCF_GUIDED_HOST_LIFECYCLE native-fail '+b','.join([b'1']*17)+b'\n'
+        viewport=b'flutter: OCF_GUIDED_VIEWPORT_STAGE create-start\n'
+        host=b'OCF_GUIDED_HOST_CREATE opened\n'
+        private=b'OCF_GUIDED_VIEWPORT_STAGE /private/path\n'
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(valid+native+viewport+host+private)),[
+            valid.decode().strip().removeprefix('flutter: '),native.decode().strip(),
+            viewport.decode().strip().removeprefix('flutter: '),host.decode().strip()])
+        self.assertEqual(len(M.ready_diagnostics(io.BytesIO(valid*40+host*40))),24)
+
         self.assertEqual(M.ready_diagnostics(io.BytesIO(b'x'*1048576+b'\n'+valid)),[])
 
     def test_viewport_presence_without_bounds_never_samples_pixels(self):
