@@ -373,6 +373,13 @@ class _TelevisionSearchFieldState extends State<TelevisionSearchField> {
   );
 }
 
+/// Disabled actions remain visible and accessible, but do not become dead
+/// four-way remote stops. Enabled actions and non-TV layouts stay unchanged.
+Widget televisionAction(BuildContext context, {required bool enabled, required Widget child}) =>
+    MediaQuery.navigationModeOf(context) == NavigationMode.directional
+    ? ExcludeFocus(excluding: !enabled, child: child)
+    : child;
+
 /// A TV-only traversal exclusion for read-only selectable prose. Touch
 /// selection may still explicitly request focus; D-pad traversal stays on
 /// the reader and actual buttons rather than entering the text cursor.

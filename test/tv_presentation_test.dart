@@ -12,10 +12,67 @@ import 'package:ocf_preview/l10n/library_copy.dart';
 import 'package:ocf_preview/library_action_issue.dart';
 import 'package:ocf_preview/listening_help.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/level_slider.dart';
 import 'package:ocf_preview/tv_presentation.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('TV disabled action is skipped and becomes focusable when enabled', (tester) async {
+    final before = FocusNode(), action = FocusNode(), after = FocusNode();
+    addTearDown(before.dispose); addTearDown(action.dispose); addTearDown(after.dispose);
+    Widget app(bool enabled) => MaterialApp(
+      home: Builder(builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(navigationMode: NavigationMode.directional),
+        child: Scaffold(body: Builder(builder: (context) => Column(children: [
+          TextButton(focusNode: before, onPressed: () {}, child: const Text('Before')),
+          televisionAction(context, enabled: enabled, child: FilledButton(
+            focusNode: action, onPressed: enabled ? () {} : null,
+            child: const Text('Play lesson with audio'),
+          )),
+          TextButton(focusNode: after, onPressed: () {}, child: const Text('After')),
+        ]))),
+      )),
+    );
+    await tester.pumpWidget(app(false));
+    before.requestFocus(); await tester.pump();
+    expect(action.canRequestFocus, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); await tester.pumpAndSettle();
+    expect(after.hasPrimaryFocus, isTrue);
+    await tester.pumpWidget(app(true));
+    before.requestFocus(); await tester.pump();
+    expect(action.canRequestFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); await tester.pumpAndSettle();
+    expect(action.hasPrimaryFocus, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+
+  testWidgets('TV level slider reserves outside ring clearance for labels', (
+    tester,
+  ) async {
+    for (final tv in [false, true]) {
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            navigationMode: tv
+                ? NavigationMode.directional
+                : NavigationMode.traditional,
+          ),
+          child: Scaffold(body: Column(children: [
+            const Text('Volume label'),
+            LevelSlider(label: 'Volume', value: .4, onChanged: (_) {}),
+            const Text('Volume explanation'),
+          ])),
+        )),
+      ));
+      final slider = tester.getRect(find.byType(Slider));
+      final top = tester.getRect(find.text('Volume label'));
+      final bottom = tester.getRect(find.text('Volume explanation'));
+      expect(slider.top - top.bottom, tv ? greaterThanOrEqualTo(8) : 0);
+      expect(bottom.top - slider.bottom, tv ? greaterThanOrEqualTo(8) : 0);
+    }
+  });
 
   test(
     'TV detection reads the native capability and fails safely if absent',
