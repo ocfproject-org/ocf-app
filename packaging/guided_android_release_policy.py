@@ -37,6 +37,27 @@ PACKAGE_SOURCES='ocf-guided-android-sources-qualification.json'
 SOURCES_ARM64=['github-preview:arm64']
 SOURCES_ALL=['github-preview:arm64','github-preview:armv7','github-preview:x64','play:arm64','play:armv7','play:x64']
 SOURCES_ABIS={'arm64':'arm64-v8a','armv7':'armeabi-v7a','x64':'x86_64'}
+# One independently reviewed same-ABI SDK build repair. Unlike the normal
+# Sources successor regex, this route can accept only the fixed already
+# reviewed source graph. No receipt is installed by this implementation.
+SOURCES_REPAIR='packaging/guided-android-reviewed-sdk-build-repair.json'
+REPAIR_SCOPE='guided-android-reviewed-same-abi-sdk-build-repair'
+REPAIR_PRIOR='96ad3c52daab0d46a57e0e66709d0f7b0248b51b'
+REPAIR_PRIOR_TREE='baff15c6ca9796e287d315a3a4740a1497794467'
+REPAIR_APPLE='a42079fbc6c92a9db13de564ff4b4b5f0543082f'
+REPAIR_APPLE_HEAD='179630a8cfb41086a788f0e9efea2cb325a34f5e'
+REPAIR_APPLE_TREE='3b40d55da69784893b3615b31ec4333e45a57b9c'
+REPAIR_FEATURE='446c154dbaab53d272c366e7d008d4677e3fd238'
+REPAIR_FEATURE_TREE='2e5003e9a5830dea807a2a2a44dadc613e6c2ab2'
+REPAIR_APPLE_DELTA='9f0d46f8f44e2bced4dee7e4fd40d9fc145a73fd5bd903b7eaa91e4a76801710'
+REPAIR_FEATURE_DELTA='c26e230ad1b804083d3a0cf90d1b0e4161b005b60b0e3d84235bdd8089f3f207'
+REPAIR_PR=635
+REPAIR_SCRIPT_PATHS=frozenset({'packaging/audio-sources/build-mega-android-arm64.sh',
+                               'packaging/audio-sources/build-mega-android-sdk.sh'})
+REPAIR_FEATURE_PATHS=REPAIR_SCRIPT_PATHS|{'packaging/tests/test_android_sources_host_prerequisites.py',
+    'release-notes/fragments/fix-android-sources-sdk-utf8.txt','release-notes/localized-fragments.json'}
+REPAIR_CONTROL_PATHS=frozenset({'packaging/guided_android_release_policy.py',
+                                'packaging/tests/test_guided_android_successor_review.py'})
 # The all-ABI integration moves the existing four private source channels
 # into a shared Android source set. These exact byte-identical relocations
 # are the only deletions permitted by the reviewed Sources successor.
@@ -400,8 +421,90 @@ def sources_delta(paths):
 def sources_change_digest(changes):
     return sha(json.dumps(changes,sort_keys=True,separators=(',',':')).encode())
 
+def repair_receipt(raw):
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','prior_anchor','apple_control_merge',
+        'repair_pr','reviewed_feature','expected_platforms','apple_delta_sha256','repair_delta_sha256',
+        'reviewed_control','control_delta_sha256'} and type(r['schema']) is int and r['schema']==1 and
+        r['scope']==REPAIR_SCOPE and r['prior_anchor']==REPAIR_PRIOR and r['apple_control_merge']==REPAIR_APPLE and
+        type(r['repair_pr']) is int and r['repair_pr']==REPAIR_PR and r['reviewed_feature']==REPAIR_FEATURE and
+        r['expected_platforms']==SOURCES_ALL and r['apple_delta_sha256']==REPAIR_APPLE_DELTA and
+        r['repair_delta_sha256']==REPAIR_FEATURE_DELTA,
+        'Exact reviewed same-ABI repair receipt identity differs')
+    require(isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and
+            digest(r['control_delta_sha256']),'Missing separately reviewed repair control commit/digest')
+    return r
+
+def repair_parents(repo,source):
+    row=command(repo,'rev-list','--parents','-n','1',source).decode().split()
+    require(bool(row) and row[0]==source and all(SHA.fullmatch(v) for v in row),
+            'Invalid exact repair commit ancestry')
+    return row[1:]
+
+def repair_tree(repo,source):
+    tree=command(repo,'rev-parse',source+'^{tree}').decode().strip()
+    require(SHA.fullmatch(tree) is not None,'Missing exact repair tree')
+    return tree
+
+def verify_repair_known_graph(repo):
+    # Include the historical control classifier byte itself, not just its
+    # allowed paths. No new blanket release-control exception is introduced.
+    require(repair_tree(repo,REPAIR_PRIOR)==REPAIR_PRIOR_TREE and
+            repair_tree(repo,REPAIR_APPLE)==repair_tree(repo,REPAIR_APPLE_HEAD)==REPAIR_APPLE_TREE and
+            repair_parents(repo,REPAIR_APPLE)==[REPAIR_PRIOR,REPAIR_APPLE_HEAD] and
+            repair_tree(repo,REPAIR_FEATURE)==REPAIR_FEATURE_TREE and
+            repair_parents(repo,REPAIR_FEATURE)==[REPAIR_APPLE],
+            'Exact prior Sources, historical Apple control or reviewed repair graph differs')
+    historical=changed_bytes(repo,REPAIR_PRIOR,REPAIR_APPLE)
+    repair=changed_bytes(repo,REPAIR_APPLE,REPAIR_FEATURE)
+    require(len(historical)==14 and sources_change_digest(historical)==REPAIR_APPLE_DELTA,
+            'Exact prior Apple control delta differs')
+    require(set(repair)==REPAIR_FEATURE_PATHS and sources_change_digest(repair)==REPAIR_FEATURE_DELTA,
+            'Exact reviewed SDK build-repair delta differs')
+
+def selected_sources_repair(repo,source,raw,_depth):
+    require(_depth<32,'Sources review chain exceeds reviewed bound')
+    r=repair_receipt(raw)
+    verify_repair_known_graph(repo)
+    control=r['reviewed_control']
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',SOURCES_REPAIR).decode().strip()
+    require(SHA.fullmatch(anchor) is not None and (anchor==source or ancestor(repo,anchor,source)),
+            'Exact reviewed repair introduction missing')
+    parents=repair_parents(repo,anchor)
+    require(len(parents)==2 and parents[0]==REPAIR_APPLE,
+            'Repair must use the actual normal two-parent reviewed main merge')
+    head=parents[1]
+    require(repair_parents(repo,control)==[REPAIR_FEATURE] and repair_parents(repo,head)==[control] and
+            repair_tree(repo,anchor)==repair_tree(repo,head),'Exact reviewed repair control/head/merge topology differs')
+    control_delta=changed_bytes(repo,REPAIR_FEATURE,control)
+    require(set(control_delta)==REPAIR_CONTROL_PATHS and all(v['before'] is not None and v['after'] is not None and
+            v['before']!=v['after'] for v in control_delta.values()) and
+            sources_change_digest(control_delta)==r['control_delta_sha256'],
+            'Unreviewed or altered repair control changes')
+    receipt_delta=changed_bytes(repo,control,head)
+    require(set(receipt_delta)=={SOURCES_REPAIR} and receipt_delta[SOURCES_REPAIR]=={'before':None,'after':sha(raw)} and
+            blob(repo,anchor,SOURCES_REPAIR)==blob(repo,head,SOURCES_REPAIR)==raw,
+            'Exact repair receipt must be the only change after independent control review')
+    mode,marker,records=selected(repo,REPAIR_PRIOR,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('sources_review',{}).get('anchor')==REPAIR_PRIOR and
+            records['sources_review']['expected_platforms']==SOURCES_ALL,
+            'Exact prior all-six Sources qualification is required')
+    # Keep every original activation, ABI and independent historical proof.
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,'packaging/android-release-abi-policy.json',
+                 'packaging/android_release_abi.py',*[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,REPAIR_PRIOR,name),'Prior reviewed repair activation differs: '+name)
+    # Preserve the original allowed successor scope after a genuine repair
+    # anchor. No SDK, release-control or signing path is added to that scope.
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['sources_repair_review']={**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+    return mode,marker,records
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    repair=blob(repo,source,SOURCES_REPAIR)
+    if repair is not None:return selected_sources_repair(repo,source,repair,_depth)
     raw=blob(repo,source,SOURCES_BOOTSTRAP)
     if raw is None:return selected_rolling(repo,source,_depth)
     require(_depth<32,'Sources review chain exceeds reviewed bound')
@@ -576,6 +679,24 @@ def verify_sources_merge(r,read):
         comparison=read(f'compare/{r["reviewed_feature"]}...{head}')
         require(comparison.get('status')=='ahead' and comparison.get('merge_base_commit',{}).get('sha')==r['reviewed_feature'],'Approved Sources review ancestry differs')
 
+def verify_repair_merge(read,number,base,head,anchor,tree):
+    pr=read(f'pulls/{number}')
+    require(pr.get('number')==number and pr.get('merged') is True and pr.get('state')=='closed' and
+            pr.get('draft') is False and pr.get('merge_commit_sha')==anchor and
+            pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('sha')==base and
+            pr.get('base',{}).get('repo',{}).get('full_name')==REPO and
+            pr.get('head',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('sha')==head,
+            'Actual exact repair/control PR is not the reviewed normal merge')
+    merged=read(f'git/commits/{anchor}');reviewed=read(f'git/commits/{head}')
+    require(merged.get('sha')==anchor and reviewed.get('sha')==head and
+            merged.get('tree',{}).get('sha')==reviewed.get('tree',{}).get('sha')==tree and
+            [p.get('sha') for p in merged.get('parents',[])]==[base,head],
+            'Actual reviewed repair/control head tree or merge ancestry differs')
+
+def verify_sources_repair_review(r,read):
+    verify_repair_merge(read,630,REPAIR_PRIOR,REPAIR_APPLE_HEAD,REPAIR_APPLE,REPAIR_APPLE_TREE)
+    verify_repair_merge(read,REPAIR_PR,REPAIR_APPLE,r['head'],r['anchor'],r['tree'])
+
 def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
     if read is None:read=gh
     if 'successor' in records:
@@ -594,6 +715,13 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
         proof=r['runtime'];pr=read(f'pulls/{proof["pr"]}')
         require(pr.get('merged') is True and pr.get('merge_commit_sha')==r['reviewed_product'] and pr.get('head',{}).get('sha')==proof['source'] and pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('repo',{}).get('full_name')==REPO,'Runtime witness does not bind exact merged reviewed product')
     for r in records.get('sources_reviews',[]):verify_sources_merge(r,read)
+    if 'sources_repair_review' in records:
+        verify_sources_repair_review(records['sources_repair_review'],read)
+        require(records.get('sources_review',{}).get('anchor')==REPAIR_PRIOR and
+                records['sources_review']['expected_platforms']==SOURCES_ALL,
+                'Exact prior all-six Sources repair review required')
+        require(records.get('rolling_native') is not None and records.get('rolling_current') is not None,
+                'Exact current protected repair CI and installed native proof required')
     native=records.get('rolling_native')
     if native is not None:
         deadline=monotonic()+ROLLING_WAIT_SECONDS
@@ -745,6 +873,14 @@ def archive_binding(repo,source,product,mode,marker):
     require(not rp.is_symlink() and ((rolling is None and not rp.exists()) or (rp.is_file() and rp.read_bytes()==rolling)),'Product archive rolling review differs')
     sources=blob(repo,source,SOURCES_BOOTSTRAP); sp=product/SOURCES_BOOTSTRAP
     require(not sp.is_symlink() and ((sources is None and not sp.exists()) or (sp.is_file() and sp.read_bytes()==sources)),'Product archive Sources review differs')
+    repair=blob(repo,source,SOURCES_REPAIR); pp=product/SOURCES_REPAIR
+    require(not pp.is_symlink() and ((repair is None and not pp.exists()) or
+            (pp.is_file() and pp.read_bytes()==repair)),'Product archive repair review differs')
+    if repair is not None:
+        for rel in REPAIR_SCRIPT_PATHS:
+            build=product/rel
+            require(build.is_file() and not build.is_symlink() and build.read_bytes()==blob(repo,source,rel),
+                    'Product archive exact reviewed SDK build script differs: '+rel)
     if sources is not None:
         rel='packaging/audio-sources/verify-mega-android.py' if decode(sources)['expected_platforms']==SOURCES_ALL else 'packaging/audio-sources/verify-mega-android-arm64.py'
         require((repo/rel).read_bytes()==(product/rel).read_bytes(),'Control/product Sources SDK verifier differs')
