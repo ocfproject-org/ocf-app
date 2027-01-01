@@ -1,4 +1,13 @@
 {
+  "feature-farfield-realtime.txt": {
+    "name": "Live Farfield beds",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/farfield-picker-light.png",
+      "docs/screenshots/farfield-picker-dark.png"
+    ],
+    "capture": "macOS arm64 Flutter 3.50.1 widget captures at 6eb0998cb7a5bb0f210f9512b50155c54f92eaae, 490\u00d7960 logical, English light and dark. Production picker with empty Library, app catalogs and the linked native Farfield registry. Physical device verification pending."
+  },
   "feature-quick-play.txt": {
     "name": "Quick Play",
     "help_id": "app-quick-play",

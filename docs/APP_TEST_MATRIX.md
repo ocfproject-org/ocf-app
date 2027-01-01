@@ -79,6 +79,10 @@ On builds with Original presets enabled, consent and start a first download, the
 
 In an ordinary marked Android or Linux Preview, start Quick Play in **Until stopped** mode (no seekable track/timeline clock). Select Independent signal and Smooth flow. Verify the independent control samples and actual smooth-flow frames change while playing, freeze when playback or visuals pause, and resume without jumping through the paused interval. Switch to a manually selected Focus reference, measured stereo and Audio; audio transport, volume, preset and timer remain unchanged. A layered stereo bed can legitimately produce multiple measurement candidates; never drive measured visual control from an arbitrary pair. Check fullscreen and offline preset navigation. `labs_projectm_viewer_test.dart` includes an untimed mixed playback regression in both marked and unmarked widget runs. Actual installed rendering must also be checked.
 
+### Quick Play realtime Farfield builds
+
+Test both the default native build and one linked with Farfield and all 17 compiled beds. In the default build, verify the existing download and cached-file actions with no realtime option. In the optional build, start a missing preset offline through its realtime action. Verify stereo output, pause and resume, timed stop, and continuous playback past 20 minutes in **Until stopped** mode. Check independent background and Focus levels. Confirm no download, Library entry or temporary favorite is created, and that an existing file-backed favorite still reopens. Repeat on a physical device to check output level and uninterrupted playback.
+
 ### Quick Play queued Focus presets
 
 While preset A downloads, play a cached preset without interrupting A. Queue a missing preset twice and confirm it appears once by name, then starts after A finishes or is canceled. Cancel affects the current transfer only; completed presets and partial bytes are preserved. Verify the remaining preset starts once, completion never changes the playback selection, and reopening Quick Play shows the same active queue.
