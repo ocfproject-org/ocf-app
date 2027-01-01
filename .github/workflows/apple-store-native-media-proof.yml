@@ -2,6 +2,7 @@ name: Apple Store native media proof (credential-free)
 on:
   pull_request:
     types: [opened, synchronize]
+    paths: ['packaging/apple/apple-store-native-media-proof.sh', 'packaging/apple/apple_store_native_media_test.dart.template']
 permissions:
   contents: read
 concurrency:
@@ -9,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/apple-store-native-media-proof-20270101' && github.event.pull_request.draft && github.run_attempt == 1
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/apple-store-native-media-proof-20270101' && github.event.pull_request.draft && github.run_attempt == 1 && github.event.pull_request.head.sha == '8ca5969a38966b594f2d712882356c2f2e30c951'
     strategy:
       fail-fast: false
       matrix:
