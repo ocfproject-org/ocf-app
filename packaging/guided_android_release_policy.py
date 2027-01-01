@@ -355,7 +355,7 @@ def selected(repo,source,_depth=0):
     witness=decode(w)
     require(isinstance(witness,dict) and set(witness)=={'source','apk_sha256','target','observed','screenshot_sha256','at'} and witness['source']==proof['source'] and digest(witness['apk_sha256']) and witness['target']=='disposable isolated x86_64 Android TV emulator, not physical hardware' and isinstance(witness['observed'],list) and len(witness['observed'])>=6 and all(isinstance(x,str) and x for x in witness['observed']) and isinstance(witness['screenshot_sha256'],dict) and len(witness['screenshot_sha256'])>=6 and all(digest(x) for x in witness['screenshot_sha256'].values()),'Incomplete reviewed emulator witness')
     control_delta=changed_bytes(repo,product,anchor);control_delta.pop(ROLLING,None)
-    require(proof['path'] in control_delta and set(control_delta)<=(ROLLING_CONTROL_PATHS|{proof['path']}) and control_delta==r['control_changes'],'Unreviewed rolling successor control bytes')
+    require(proof['path'] in control_delta and all(path in (ROLLING_CONTROL_PATHS|{proof['path']}) or routine_delta([path]) for path in control_delta) and control_delta==r['control_changes'],'Unreviewed rolling successor control bytes')
     native=latest_native_source(repo,anchor,source) if anchor!=source else None
     if native is not None:records['rolling_native']=native
     else:records.pop('rolling_native',None)

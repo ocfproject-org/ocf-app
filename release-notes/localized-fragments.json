@@ -400,6 +400,16 @@
         "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
+    },
+    "fix-guided-release-successor-qualification.txt": {
+      "source_sha256": "061de2f2f0c9c5d646d2cc64e5c34b81af69ded706d5a6a9f6fe7e25ce012120",
+      "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+      "locales": {
+        "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "pt-BR": "As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+        "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+      }
     }
   }
 }
