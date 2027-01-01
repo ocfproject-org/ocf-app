@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+import copy
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+M=runpy.run_path(str(Path(__file__).resolve().parents[1]/'guided-desktop-ordinary-review.py'))
+G=M['M'];S='a'*40;V='0.1.0-alpha.999';H='b'*64
+class Review(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.package=Path(self.tmp.name)/'sample';self.package.write_bytes(b'synthetic package')
+    def inputs(self,platform):
+        channel='github-linux-deb' if platform=='linux' else 'github-windows-preview'
+        sdk=None if platform=='linux' else {'package':'Microsoft.Web.WebView2','version':G['WEBVIEW2_VERSION'],'archive_sha256':G['WEBVIEW2_SHA256'],'signature_receipt_sha256':H}
+        review=dict(schema=1,kind='ocf-desktop-guided-build-review',distribution_authorized=False,source=S,channel=channel,platform=platform,version=V,build='999',locale_receipt_sha256=H,frozen_changelog_sha256=H,staged_source_manifest_sha256=H,evidence={k:H for k in G['BUILD_EVIDENCE']},runtime_files={'example':H},sdk=sdk)
+        role='deb' if platform=='linux' else 'zip';art={role:dict(sha256=G['hash_file'](self.package),bytes=self.package.stat().st_size)}
+        if platform=='windows':art['setup']=dict(sha256=H,bytes=40)
+        build=dict(schema=1,kind='held-guided-package-build-only',source=S,platform=platform,version=V,build='999',build_review_sha256=G['digest'](G['canonical'](review)),artifacts=art,packageBuilt=True,actualInstalledGuidedRuntimeVerified=False,productionAdmission=False,distributionAuthorized=False)
+        p=dict(samples=2304,lit=300,varied=300,distinct=40,changed=100)
+        runtime=dict(schema=1,kind=f'held-{platform}-installed-guided-representative',source=S,passed=True,actualInstalledBytesVerified=True,phase='complete',productionAdmission=False,distributionAuthorized=False,coldAppearanceSaved=True,coldPathsOptionObserved=True,scenes=[dict(scene='stillwater',actions=['save-appearance','hide-show'],pixels=p.copy()),dict(scene='paths',actions=['change-duration','play-pause','seek-reset' if platform=='linux' else 'restart','camera-reset'],pixels=p.copy())])
+        if platform=='linux':
+            runtime.update(package_sha256=art['deb']['sha256'],appearanceSaved=True,pathsOptionsSaved=True,failureControlDiagnostic=None,pendingFullscreenPixels=None,fullscreenStage='fullscreen-exited',visibilityLifecycleStage='show-observed',viewportGeometryMethod='owned-fullscreen-client',fullscreenWitnesses=[dict(phase=x,clientWidth=1280,clientHeight=1500,chromeHidden=True,restoredControls=True) for x in ('stillwater','paths','cold-appearance','cold-paths')],silentVisualMonitor=dict(samples=32774,peak=0))
+        else:runtime['artifacts']=copy.deepcopy(art)
+        return build,review,runtime
+    def check(self,b,r,u,p):return M['exact_package_review'](self.package,G['canonical'](b),G['canonical'](r),u,source=S,version=V,platform=p)
+    def test_exact_package_not_authorization(self):
+        for p in ('linux','windows'):
+            self.assertFalse(self.check(*self.inputs(p),p)['distribution_authorized'])
+    def test_reject_old_package_or_wrong_review(self):
+        b,r,u=self.inputs('linux');u['source']='c'*40
+        with self.assertRaises(ValueError):self.check(b,r,u,'linux')
+        b,r,u=self.inputs('windows');u['artifacts']['setup']['sha256']='c'*64
+        with self.assertRaises(ValueError):self.check(b,r,u,'windows')
+        b,r,u=self.inputs('linux');self.package.write_bytes(b'changed')
+        with self.assertRaises(ValueError):self.check(b,r,u,'linux')
+    def test_reject_fake_terminal_and_weak_pixels(self):
+        for key,value in [('passed',False),('actualInstalledBytesVerified',False),('phase','stillwater'),('coldPathsOptionObserved',False),('productionAdmission',True)]:
+            b,r,u=self.inputs('linux');u[key]=value
+            with self.assertRaises(ValueError):self.check(b,r,u,'linux')
+        b,r,u=self.inputs('linux');u['scenes'][1]['pixels']['changed']=0
+        with self.assertRaises(ValueError):self.check(b,r,u,'linux')
+    def test_reject_lifecycle_or_silence_missing(self):
+        b,r,u=self.inputs('linux');u['fullscreenWitnesses'][2]['restoredControls']=False
+        with self.assertRaises(ValueError):self.check(b,r,u,'linux')
+        b,r,u=self.inputs('linux');u['silentVisualMonitor']['peak']=9
+        with self.assertRaises(ValueError):self.check(b,r,u,'linux')
+    def test_reject_wrong_origin(self):
+        row={'expired':False,'digest':'sha256:'+H,'workflow_run':{'id':100},'name':f'ocf-linux-amd64-{S}-100-1'}
+        args=dict(source=S,run=100,attempt=1,platform='linux',digest=H);M['origin'](row,**args)
+        for k,v in [('expired',True),('digest','sha256:'+'c'*64),('workflow_run',{'id':101}),('name','elsewhere')]:
+            bad={**row,k:v}
+            with self.assertRaises(ValueError):M['origin'](bad,**args)
+if __name__=='__main__':unittest.main()
