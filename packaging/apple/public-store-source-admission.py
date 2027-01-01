@@ -40,6 +40,7 @@ CONTROL_PATHS=frozenset(WORKFLOWS | {
     'release-notes/fragments/install-apple-copyright-draft.txt',
     'release-notes/fragments/install-apple-public-store-source-control.txt',
     'release-notes/localized-fragments.json',
+    'packaging/tests/test_public_store_control_no_release.py',
     # Reviewed post-.362 tvOS-only controls and this dormant delivery queue.
     '.github/workflows/apple-tvos-product-rehearsal.yml',
     '.github/workflows/apple-tvos-protected-candidate-proof.yml',
