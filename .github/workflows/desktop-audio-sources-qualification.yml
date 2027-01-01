@@ -20,7 +20,8 @@ jobs:
       # Normal updates run both OS lanes. An exact-head marker is a one-shot
       # successor to a failed Windows build while an older Linux lane is live;
       # a stale marker never restricts later ordinary updates.
-      matrix: ${{ fromJSON(contains(github.event.pull_request.body, format('<!-- ocf-desktop-sources-qualification: windows:{0} -->', github.event.pull_request.head.sha)) && '{"include":[{"os":"windows-2022","platform":"windows"}]}' || '{"include":[{"os":"ubuntu-24.04","platform":"linux"},{"os":"windows-2022","platform":"windows"}]}') }}
+      matrix: >-
+        ${{ fromJSON(contains(github.event.pull_request.body, format('<!-- ocf-desktop-sources-qualification: windows:{0} -->', github.event.pull_request.head.sha)) && '{"include":[{"os":"windows-2022","platform":"windows"}]}' || '{"include":[{"os":"ubuntu-24.04","platform":"linux"},{"os":"windows-2022","platform":"windows"}]}') }}
     concurrency:
       group: held-desktop-sources-${{ github.event.pull_request.number }}-${{ matrix.platform }}
       cancel-in-progress: false
