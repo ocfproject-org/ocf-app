@@ -867,8 +867,19 @@ def is_exact_public_store_marketing_fix(git,before,after):
         return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
+# This exact control-only change cannot publish a fresh product build.
+PUBLIC_STORE_PRIVATE_PROOF_CONTENT = {'.github/workflows/apple-testflight.yml': 'fd987e268b343cfcfdba69090f6c494e7aa61e1f9cc0aec27ca8262779e78c5f', '.github/workflows/apple-mac-app-store.yml': 'c3bf3fac79a8fff3e76dd95b110cf97c2c8df70ef9a237a602c7de8881f18a2f', 'packaging/apple/public-store-source-admission.py': '530ccaa3bfac8398f53a56d18e0b8ee2a96e05a81a5e3bc3ff38a862f9f92f89', 'packaging/apple/public-store-signed-proof-admission.py': '41bf69d441502a86193e27c387c5c798552a703e051b4c5bf0c8db319f6e72ed', 'packaging/apple/tests/test_public_store_signed_proof_admission.py': 'bdc1a43e2bf4c62ba0ff600993b381400257af7fcb57cbbf8e0a1a88407968ab', 'release-notes/fragments/verify-apple-private-signed-proof.txt': '12a50ff1624548cae800361bd08f990e860eb0fbe249756cd9801f9dbe0a5788', 'release-notes/localized-fragments.json': 'b8c80c841c1271d6010abb2b40bc78791fd90f2d0a18167cd8ec9c3cb9195780'}
+PUBLIC_STORE_PRIVATE_PROOF_PATHS=frozenset(PUBLIC_STORE_PRIVATE_PROOF_CONTENT)|{'packaging/sync-repository-changelog.py'}
+
+def is_exact_public_store_private_proof(git,before,after):
+    if before!='140181ea92646c68be09ae7e5a1db38ce5c944f8' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_STORE_PRIVATE_PROOF_PATHS:return False
+        return all(hashlib.sha256(git('show',after+':'+path)).hexdigest()==digest for path,digest in PUBLIC_STORE_PRIVATE_PROOF_CONTENT.items())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_private_proof(git,before,after)
 
 
 def main():

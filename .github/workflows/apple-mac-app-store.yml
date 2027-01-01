@@ -69,11 +69,17 @@ jobs:
           export PATH="$RUNNER_TEMP/ocf-mac-store-public-python/bin:$PATH"
           export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-mac-store-public-python/bin/python"
           bash packaging/apple/public-store-stage.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
-      - name: Hold before access to Mac App Store credentials
+      - name: Check separate private signed proof or full public release admission
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 packaging/apple/production-readiness.py macos
-          python3 packaging/apple/mac-app-store-readiness.py
+          if [[ "$OCF_PUBLIC_UPLOAD_REQUESTED" == false ]]; then
+            python3 packaging/apple/public-store-signed-proof-admission.py macos
+          else
+            python3 packaging/apple/production-readiness.py macos
+            python3 packaging/apple/mac-app-store-readiness.py
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: apple-mac-store-public-stage
@@ -142,11 +148,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Recheck exact production hold, identity and pinned toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 packaging/apple/public-store-source-admission.py
-          python3 packaging/apple/production-readiness.py macos
-          python3 packaging/apple/mac-app-store-readiness.py
+          if [[ "$OCF_PUBLIC_UPLOAD_REQUESTED" == false ]]; then
+            python3 packaging/apple/public-store-signed-proof-admission.py macos
+          else
+            python3 packaging/apple/production-readiness.py macos
+            python3 packaging/apple/mac-app-store-readiness.py
+          fi
           python3 packaging/apple/release.py config
           xcode=$(xcodebuild -version)
           grep -Fxq 'Xcode 26.5' <<< "$xcode"

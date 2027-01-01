@@ -100,8 +100,16 @@ jobs:
           path: ${{ runner.temp }}/ocf-apple-public-stage
           if-no-files-found: error
           retention-days: 1
-      - name: Hold production signing until required Apple runtime and privacy review is complete
-        run: python3 packaging/apple/production-readiness.py ios
+      - name: Check separate private signed proof or full public release admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$OCF_PUBLIC_UPLOAD_REQUESTED" == false ]]; then
+            python3 packaging/apple/public-store-signed-proof-admission.py ios
+          else
+            python3 packaging/apple/production-readiness.py ios
+          fi
 
   reserve-once:
     needs: production-payload
@@ -158,9 +166,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify source, inputs and pinned toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 packaging/apple/public-store-source-admission.py
+          if [[ "$OCF_PUBLIC_UPLOAD_REQUESTED" == false ]]; then
+            python3 packaging/apple/public-store-signed-proof-admission.py ios
+          fi
           python3 packaging/apple/release.py config
           command -v cmake >/dev/null
           cmake --version | head -1
