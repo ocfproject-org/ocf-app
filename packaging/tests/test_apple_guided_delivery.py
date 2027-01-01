@@ -4,6 +4,7 @@ from importlib import import_module
 from pathlib import Path
 import hashlib
 import json
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'packaging/apple'))
 sys.path.insert(0,str(ROOT/'packaging'))
 gate=import_module('guided-delivery-admission')
+ordinary=import_module('public-store-guided')
 
 
 class AppleGuidedDeliveryTest(unittest.TestCase):
@@ -76,11 +78,60 @@ class AppleGuidedDeliveryTest(unittest.TestCase):
             env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'workflow_dispatch',
                  'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_RUN_ATTEMPT':'1',
                  'GITHUB_WORKFLOW_REF':'ocfproject-org/ocf-app/.github/workflows/apple-testflight.yml@refs/heads/main',
-                 'OCF_REVIEWED_SHA':d['source'],'OCF_APPLE_BUILD_NUMBER':'355','OCF_APPLE_VERSION':'0.1.0',
+                 'OCF_REVIEWED_SHA':d['source'],'OCF_APPLE_BUILD_NUMBER':'355','OCF_APPLE_VERSION':'1.0',
                  'OCF_APPROVED_WORKFLOW_SHA':'5'*40,'GITHUB_SHA':'5'*40,'GITHUB_RUN_ID':'9'}
             self.assertEqual(gate.check_context(d,route,env),'5'*40)
             with self.assertRaises(ValueError): gate.check_context(d,'ios-owner-adhoc',env)
             with self.assertRaises(ValueError): gate.check_context(d,route,{**env,'GITHUB_REF_PROTECTED':'false'})
+
+    def test_public_store_paths_exact_marketing_and_held_behavior(self):
+        raw=(ROOT/gate.POLICY).read_bytes()
+        for route in gate.STORE_ROUTES:
+            self.assertEqual(ordinary.run('stage',route,Path('/nonexistent'),raw,{}),[])
+            self.assertEqual(ordinary.run('defines',route,Path('/nonexistent'),raw,{}),[])
+            self.assertFalse(ordinary.run('verify',route,Path('/nonexistent'),raw,{})['guided_admitted'])
+            d={'build':355}
+            self.assertEqual(gate.binding(d,route)['version'],'1.0')
+        self.assertEqual(gate.binding({'build':355},'ios-owner-adhoc')['version'],'0.1.0')
+        bad=json.loads(raw);bad['routes']['ios-testflight']={'unexpected':True}
+        with self.assertRaisesRegex(ValueError,'Held policy contains'):
+            ordinary.run('stage','ios-testflight',Path('/nonexistent'),gate.canonical(bad),{})
+
+    def test_actual_ordinary_entry_with_exact_reviewed_binding_uses_default_defines(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);route='ios-testflight';d,rows=self.fixture(root,route)
+            control='5'*40
+            policy={'schema':1,'admitted':True,'routes':{r:None for r in gate.ROUTES}}
+            policy['routes'][route]=d;raw=gate.canonical(policy)
+            channel='apple-ios-production';bind=gate.binding(d,route)
+            stage=root/'stage';stage.mkdir(); info=stage/'ios/Runner/Info.plist'
+            info.parent.mkdir(parents=True);info.write_bytes(plistlib.dumps({'CFBundleShortVersionString':'1.0'}))
+            with patch.object(gate,'check_context',return_value=control) as context, \
+                 patch.object(gate,'check_control') as check, patch.object(gate,'validate_evidence',return_value=channel) as evidence, \
+                 patch.object(gate,'prepare_stage',return_value={'dart_defines':ordinary.defines(bind)}) as prepare:
+                self.assertEqual(ordinary.run('stage',route,stage,raw,{}),ordinary.defines(bind))
+                check.assert_called_once_with(control,d,raw,route);context.assert_called_once();evidence.assert_called_once();prepare.assert_called_once()
+                # Native marketing mismatch refuses before source asset staging.
+                info.write_bytes(plistlib.dumps({'CFBundleShortVersionString':'0.1.0'}))
+                with self.assertRaisesRegex(ValueError,'marketing version'):
+                    ordinary.run('stage',route,stage,raw,{})
+                self.assertEqual(prepare.call_count,1)
+
+    def test_actual_app_identity_and_both_compiled_digest_witnesses(self):
+        for route in gate.STORE_ROUTES:
+            with self.subTest(route=route), tempfile.TemporaryDirectory() as temp:
+                app=Path(temp)/'OCF.app';p=app if route=='ios-testflight' else app/'Contents';p.mkdir(parents=True)
+                bind=gate.binding({'build':355},route)
+                (p/'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':bind['bundle'],'CFBundleShortVersionString':'1.0','CFBundleVersion':'355','CFBundleExecutable':'OCF'}))
+                native=p/'OCF' if route=='ios-testflight' else p/'MacOS/OCF'
+                dart=p/'Frameworks/App.framework/App' if route=='ios-testflight' else p/'Frameworks/App.framework/Versions/A/App'
+                for binary in (native,dart):
+                    binary.parent.mkdir(parents=True,exist_ok=True);binary.write_bytes(bind['digest'].encode())
+                assets=ordinary.package_identity(app,route,bind)
+                self.assertEqual(assets.name,'flutter_assets')
+                dart.write_bytes(b'wrong binding')
+                with self.assertRaisesRegex(ValueError,'compiled guided delivery binding'):
+                    ordinary.package_identity(app,route,bind)
 
     def test_distinct_marked_source_refuses_host_proof_and_other_binding(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -127,15 +178,29 @@ class AppleGuidedDeliveryTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'Wrong frozen'):gate.prepare_stage(stage,d,route,channel,read_source=lambda p:(ROOT/p).read_bytes())
                 self.assertFalse((stage/gate.assets.ASSET).exists())
                 (stage/'CHANGELOG.md').write_bytes(frozen)
-                result=gate.prepare_stage(stage,d,route,channel,read_source=lambda p:(ROOT/p).read_bytes())
+                info=stage/'ios/Runner/Info.plist';info.parent.mkdir(parents=True)
+                info.write_bytes(plistlib.dumps({'CFBundleShortVersionString':'1.0'}))
                 bind=gate.binding(d,route)
-                self.assertEqual(result['dart_defines'],['--dart-define=OCF_MAIN_GUIDED_VISUALS=true',f'--dart-define=OCF_APPLE_GUIDED_DELIVERY={bind["digest"]}','--dart-define=OCF_APPLE_GUIDED_DELIVERY_PURPOSE=delivery'])
-                self.assertFalse(result['host_proof']);self.assertFalse(result['publication_authorized'])
+                # Use the actual ordinary adapter -> real stage helper -> real
+                # exact 13 public runtime assets, with synthetic qualification.
+                with patch.object(ordinary,'admitted',return_value=(d,channel)), \
+                     patch.object(gate,'git',side_effect=lambda *args:(ROOT/args[1].split(':',1)[1]).read_bytes()):
+                    result=ordinary.run('stage',route,stage,b'synthetic policy',{})
+                    self.assertEqual(result,['--dart-define=OCF_MAIN_GUIDED_VISUALS=true',f'--dart-define=OCF_APPLE_GUIDED_DELIVERY={bind["digest"]}','--dart-define=OCF_APPLE_GUIDED_DELIVERY_PURPOSE=delivery'])
+                    self.assertEqual(ordinary.run('defines',route,stage,b'synthetic policy',{}),result)
                 self.assertEqual(gate.assets.verify(stage,stage,True,delivery_marker=gate.marker(bind)),13)
 
     def test_existing_delivery_workflows_unmodified_and_old_gates_held(self):
         for _,_,workflow in gate.ROUTES.values():
             self.assertNotIn('guided-delivery-admission.py',(ROOT/'.github/workflows'/workflow).read_text())
+        ios=(ROOT/'.github/workflows/apple-testflight.yml').read_text()
+        signer=(ROOT/'packaging/apple/signing.sh').read_text()
+        mac=(ROOT/'packaging/apple/mac-app-store-signing-core-v2.sh').read_text()
+        self.assertIn('public-store-guided.py" stage ios-testflight',ios)
+        self.assertIn('public-store-guided.py" defines ios-testflight',signer)
+        self.assertIn('public-store-guided.py" verify ios-testflight',signer)
+        self.assertIn('public-store-guided.py" stage macos-store',mac)
+        self.assertIn('public-store-guided.py" verify macos-store',mac)
         self.assertIn('parser.exit(1,',(ROOT/'packaging/apple/production-readiness.py').read_text())
         self.assertIn('deliveryBinding != nil',(ROOT/gate.assets.HOST).read_text())
         self.assertIn('!guidedAppleHostProof, ["delivery", "owner-rehearsal"].contains(binding.purpose)',(ROOT/gate.assets.HOST).read_text())

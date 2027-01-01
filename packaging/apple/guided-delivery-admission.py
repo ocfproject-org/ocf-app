@@ -52,6 +52,11 @@ CHECKS = {
     'existing-admission': {'protected_channel_guard_verified', 'immutable_source_release_and_build_ledger_verified', 'required_ci_and_runner_verified', 'no_competing_delivery_lane', 'existing_store_or_encryption_hold_preserved'},
 }
 FILES = {'host.json', 'content.json'} | {kind+'.json' for kind in CHECKS}
+STORE_ROUTES = ('ios-testflight', 'macos-store')
+EVIDENCE_ROOT = 'packaging/apple/guided-delivery-evidence'
+
+def native_marketing(route):
+    return '1.0' if route in STORE_ROUTES else '0.1.0'
 
 
 def require(ok, message):
@@ -92,24 +97,36 @@ def check_context(d, route, env):
     expected = {'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'workflow_dispatch',
                 'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_RUN_ATTEMPT':'1',
                 'GITHUB_WORKFLOW_REF':f'ocfproject-org/ocf-app/.github/workflows/{workflow}@refs/heads/main',
-                'OCF_REVIEWED_SHA':d['source'],'OCF_APPLE_BUILD_NUMBER':str(d['build']),'OCF_APPLE_VERSION':'0.1.0'}
+                'OCF_REVIEWED_SHA':d['source'],'OCF_APPLE_BUILD_NUMBER':str(d['build']),'OCF_APPLE_VERSION':native_marketing(route)}
     require(all(env.get(k)==v for k,v in expected.items()), 'Protected exact Apple route context mismatch')
     control = env.get('OCF_APPROVED_WORKFLOW_SHA')
     require(valid_hash(control,HEX40) and env.get('GITHUB_SHA')==control and re.fullmatch(r'[1-9][0-9]*',env.get('GITHUB_RUN_ID','')), 'Missing exact reviewed control identity')
     return control
 
 
-def check_control(control,d,raw):
+def check_control(control,d,raw,route=None):
     require(git('rev-parse','HEAD').decode().strip()==control and git('rev-parse',d['tag']+'^{}').decode().strip()==d['source'], 'Exact protected source or immutable tag changed')
     require(not git('status','--porcelain','--untracked-files=no'), 'Tracked protected control checkout modified')
     require(git('show',f'{control}:{POLICY}')==raw, 'Policy is not the exact tracked protected control')
     subprocess.run(['git','--no-replace-objects','-C',str(ROOT),'merge-base','--is-ancestor',d['source'],control],check=True)
-    require(set(git('diff','--name-only',d['source'],control).decode().splitlines()) == {POLICY}, 'Protected review must be policy-only over the exact product source')
+    changed=set(git('diff','--name-only',d['source'],control).decode().splitlines())
+    allowed={POLICY}
+    if route in STORE_ROUTES:
+        allowed.update(f'{EVIDENCE_ROOT}/{r}/{name}' for r in STORE_ROUTES for name in FILES)
+    require(POLICY in changed and changed <= allowed, 'Protected review must be policy/evidence-only over exact product source')
     # Review control may add the policy, not replace the admitted staging,
     # source content, native/Dart checks, or existing Apple signature verifier.
-    for path in ('packaging/apple/guided-delivery-admission.py','packaging/prepare-apple-guided-visual.py','packaging/check-guided-release-content.py',
+    helpers = ('packaging/apple/guided-delivery-admission.py','packaging/prepare-apple-guided-visual.py','packaging/check-guided-release-content.py',
                  'packaging/apple/verify-guided-native-host-receipt.py','packaging/apple/verify-runtime-native-exports.py',
-                 'native/apple/GuidedVisualHost.swift','lib/guided_native_viewport.dart','packaging/apple/prepare-production.py'):
+                 'native/apple/GuidedVisualHost.swift','lib/guided_native_viewport.dart','packaging/apple/prepare-production.py',
+                 )
+    if route in STORE_ROUTES:
+        helpers += ('packaging/apple/public-store-guided.py',)
+        for name in FILES:
+            path=f'{EVIDENCE_ROOT}/{route}/{name}'
+            require(git('show',f'{control}:{path}')==assets.regular(ROOT,path,128*1024),
+                    'Normalized guided receipt is not exact protected control: '+name)
+    for path in helpers:
         require(git('rev-parse',f"{d['source']}:{path}")==git('rev-parse',f'{control}:{path}'), 'Reviewed product helper changed: '+path)
 
 
@@ -155,7 +172,7 @@ def binding(d, route):
     # No arbitrary caller-provided digest. Both compiled marks bind all the
     # exact reviewed per-route receipts from the protected control policy.
     _, kind, _ = ROUTES[route]
-    return {'bundle':PREVIEW if kind=='preview' else PRODUCTION,'version':'0.1.0','build':str(d['build']),
+    return {'bundle':PREVIEW if kind=='preview' else PRODUCTION,'version':native_marketing(route),'build':str(d['build']),
             'purpose':'delivery','digest':digest(canonical({'route':route,'reviewed':d}))}
 
 
@@ -214,7 +231,7 @@ def main():
     a=parser.parse_args()
     raw=assets.regular(ROOT,POLICY,128*1024)
     d=read_policy(raw,a.route)  # Default held before any archive/receipt access.
-    control=check_context(d,a.route,os.environ); check_control(control,d,raw)
+    control=check_context(d,a.route,os.environ); check_control(control,d,raw,a.route)
     channel=validate_evidence(d,a.route,a.evidence)
     if a.action=='stage':
         require(a.flutter_assets is None and a.package is None,'Unexpected final tree/package for staging')

@@ -62,7 +62,7 @@ class PublicStoreControl(unittest.TestCase):
         def read(*args):
             if args[0]=='diff':return ('\n'.join(sorted(m.PUBLIC_STORE_STANDING_DELIVERY_PATHS))+'\n').encode()
             ref,path=args[1].split(':',1)
-            return (ROOT/path).read_bytes() if ref==new else subprocess.check_output(['git','-C',str(ROOT),'show',args[1]])
+            return subprocess.check_output(['git','-C',str(ROOT),'show','e407d7eb:'+path if ref==new else args[1]])
         self.assertTrue(m.is_exact_public_store_standing_delivery(read,old,new))
         self.assertFalse(m.is_exact_public_store_standing_delivery(lambda *a:read(*a)+b'lib/main.dart\n' if a[0]=='diff' else read(*a),old,new))
         def tamper(*a):

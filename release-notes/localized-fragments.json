@@ -401,6 +401,16 @@
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
     },
+    "fix-apple-guided-store-stage.txt": {
+      "text": "Prepare ordinary iOS and Mac App Store builds to stage and verify the exact approved guided visual runtime; detailed visuals remain held pending native qualification.",
+      "source_sha256": "f752dd6702f0c54403f7fb31533ec6e3282a28442f773fe9c641e235e448bed1",
+      "locales": {
+        "es": "Preparar las compilaciones habituales de iOS y Mac para App Store para incluir y verificar el entorno de visualización guiada aprobado; las visualizaciones detalladas siguen pendientes de la validación nativa.",
+        "pt-BR": "Preparar as compilações comuns do iOS e Mac para a App Store para incluir e verificar o ambiente de visualização guiada aprovado; as visualizações detalhadas continuam aguardando a validação nativa.",
+        "fr": "Préparer les versions ordinaires iOS et Mac destinées à l’App Store pour intégrer et vérifier le moteur de visualisation guidée approuvé ; les visuels détaillés restent en attente de la validation native.",
+        "zh-Hans": "为常规 iOS 和 Mac App Store 构建准备并验证获批的引导可视化运行时；详细可视化仍需通过原生环境验证后才能启用。"
+      }
+    },
     "fix-guided-release-successor-qualification.txt": {
       "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
       "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",

@@ -220,6 +220,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/packaging/apple/public-store-native-marketing.py" "$work" ios
           notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
           python3 "$work/packaging/stage-localized-release-notes.py" stage "$work" "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" "$notes_sha"
+          python3 "$GITHUB_WORKSPACE/packaging/apple/public-store-guided.py" stage ios-testflight "$work" >/dev/null
           cd "$work"
           before=$(shasum -a 256 pubspec.lock)
           flutter pub get --enforce-lockfile

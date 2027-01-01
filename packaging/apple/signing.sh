@@ -68,11 +68,17 @@ case "${1:-}" in
     plutil -lint ios/Runner.xcodeproj/project.pbxproj > "$root/project.log" 2>&1 ||
       die 'Xcode Release configuration did not validate.'
     [[ ! -e build/ios/ipa ]] || die 'An old IPA output directory already exists.'
+    guided_args=()
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      guided_defines=$(python3 "$control/packaging/apple/public-store-guided.py" defines ios-testflight "$work") ||
+        die 'Exact reviewed guided Store stage differs.'
+      while IFS= read -r arg; do [[ -z "$arg" ]] || guided_args+=("$arg"); done <<< "$guided_defines"
+    fi
     flutter build ipa --release --no-pub --build-name "$OCF_APPLE_VERSION" \
       --build-number "$OCF_APPLE_BUILD_NUMBER" \
       --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true \
       --dart-define="OCF_APP_VERSION=0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
-      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" --export-options-plist "$root/ExportOptions.plist" \
+      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" ${guided_args[@]+"${guided_args[@]}"} --export-options-plist "$root/ExportOptions.plist" \
       > "$root/flutter.log" 2>&1 ||
       die 'Flutter build/export failed. Private signing logs were withheld; inspect the signing setup and toolchain.'
     shopt -s nullglob
@@ -127,6 +133,10 @@ case "${1:-}" in
       security cms -D -i "$app/embedded.mobileprovision" > "$root/embedded-profile.plist"
     } > "$root/inspect.log" 2>&1 || die 'Could not verify IPA signature and inspect its signing artifacts.'
     python3 "$helper" inspect "$root" > "$root/verified-sha256"
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      python3 "$control/packaging/apple/public-store-guided.py" verify ios-testflight "$work" --app "$app" --package "$root/verified.ipa" > "$root/guided-delivery.json" ||
+        die 'Exact packaged guided Store content or compiled binding differs.'
+    fi
     printf 'Verified device IPA: version %s, build %s; SHA-256 %s\n' \
       "$OCF_APPLE_VERSION" "$OCF_APPLE_BUILD_NUMBER" "$(cat "$root/verified-sha256")" >> "$GITHUB_STEP_SUMMARY"
     ;;
