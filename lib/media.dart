@@ -1255,7 +1255,12 @@ class ManagedLibrary {
         throw const SourceException(SourceFailure.trimFailed);
       }
       onStage?.call(SourcePreparationPhase.saving);
-      return await _commit(target,title,role,storedFormat:format,origin:MediaOrigin.excerpt,
+      // If the supplied title is a filename, label the newly encoded excerpt
+      // with its actual format. Personal names without an audio suffix remain
+      // untouched, and existing saved items are never silently renamed.
+      final suffix=RegExp(r'\.(wav|flac|mp3|m4a|ogg)$',caseSensitive:false);
+      final excerptTitle=title.replaceFirst(suffix,'.$format');
+      return await _commit(target,excerptTitle,role,storedFormat:format,origin:MediaOrigin.excerpt,
         restrictedSource:true,personalFocusLevel:personalFocusLevel);
     } on SourceException { rethrow; } catch (_) {
       throw const SourceException(SourceFailure.trimFailed);

@@ -460,6 +460,26 @@
         "fr": "Sélectionner la chaîne d’outils Visual Studio 2022 exigée par le SDK MEGA officiel pour la qualification Sources Windows suspendue, sans redémarrer la compilation Linux indépendante en cours.",
         "zh-Hans": "为暂缓发布的 Windows 来源功能验证选择官方 MEGA SDK 要求的 Visual Studio 2022 工具链，而不重新启动正在运行的独立 Linux 构建。"
       }
+    },
+    "fix-sources-tv-remote-and-excerpt-labels.txt": {
+      "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
+      "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+      "locales": {
+        "es": "La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+        "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+        "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+        "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+      }
+    },
+    "fix-held-desktop-sources-installed-ui-proof.txt": {
+      "source_sha256": "c1c30abd5d5db193882a0a26df05a4d8e6c152723739c35cc6bd22d06cb680fe",
+      "text": "Keep desktop Sources qualification aligned with the shared TV navigation and private-source language improvements, using the actual package launcher and compatible accessibility controls.",
+      "locales": {
+        "es": "Mantener la validación de fuentes de escritorio alineada con las mejoras compartidas de navegación en TV y del lenguaje de fuentes privadas, usando el iniciador real del paquete y controles de accesibilidad compatibles.",
+        "pt-BR": "Manter a validação de fontes de desktop alinhada às melhorias compartilhadas de navegação na TV e de linguagem sobre fontes privadas, usando o iniciador real do pacote e controles de acessibilidade compatíveis.",
+        "fr": "Maintenir la qualification des sources de bureau en accord avec les améliorations communes de navigation TV et de formulation des sources privées, en utilisant le véritable lanceur du paquet et des commandes d’accessibilité compatibles.",
+        "zh-Hans": "使桌面来源功能验证与共享的电视导航及私人来源说明改进保持一致，使用真实的软件包启动程序和兼容的无障碍控件。"
+      }
     }
   }
 }
