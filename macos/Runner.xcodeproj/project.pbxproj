@@ -77,7 +77,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		0CF510000000000000000002 /* SourceChannels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../apple/audio-sources/SourceChannels.swift; sourceTree = SOURCE_ROOT; };
+		0CF510000000000000000002 /* SourceChannels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../native/audio_sources/apple/SourceChannels.swift; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B010 /* OfficialExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/OfficialExport.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00C0D001 /* GuidedVisualContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/GuidedVisualContract.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00C0D003 /* GuidedVisualDocuments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/GuidedVisualDocuments.swift"; sourceTree = SOURCE_ROOT; };
@@ -823,7 +823,7 @@
 /* Begin XCLocalSwiftPackageReference section */
 		0CF510000000000000000001 /* OCFAppleAudioSources local package */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ..;
+			relativePath = ../native/audio_sources;
 		};
 		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;

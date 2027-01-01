@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #import "include/SourceTransport.h"
 #import <AudioToolbox/AudioToolbox.h>
-#include "../../native/audio_sources/mega_folder_session.h"
+#include "../mega_folder_session.h"
 #include <memory>
 #include <cstring>
 namespace {

@@ -13,7 +13,11 @@ import 'package:ocf_preview/bed_audition.dart';
 import 'package:ocf_preview/media.dart';
 
 const _privateSourcesBuild=bool.fromEnvironment('OCF_PRIVATE_AUDIO_SOURCES') || bool.fromEnvironment('OCF_PUBLIC_AUDIO_SOURCES');
-bool get privateSourcePickerEnabled=>_privateSourcesBuild&&!kIsWeb&&Platform.isAndroid;
+// A separately qualified native Apple SDK build enables the same reviewed
+// Sources picker. Missing/unmarked Apple transport never inherits Android's
+// compile flag or provider availability.
+const _appleSourcesBuild=bool.fromEnvironment('OCF_APPLE_AUDIO_SOURCES');
+bool get privateSourcePickerEnabled=>!kIsWeb&&((_privateSourcesBuild&&Platform.isAndroid)||(_appleSourcesBuild&&(Platform.isIOS||Platform.isMacOS)));
 const _roles={MediaRole.completeRecording,MediaRole.signalBed,MediaRole.ambience};
 bool privateSourceRolesEligible(Iterable<MediaRole> roles)=>privateSourcePickerEnabled&&roles.any(_roles.contains);
 final _privateProvider=PlatformSourceProvider();

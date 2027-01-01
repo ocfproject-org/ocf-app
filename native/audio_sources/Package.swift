@@ -16,14 +16,15 @@ let package = Package(
         .target(name:"OCFAppleSourceTransport",
                 dependencies:[.product(name:"MEGASdkCpp",package:"sdk")],
                 path:".",
-                sources:["native/audio_sources/mega_folder_session.cpp","apple/audio-sources/SourceTransport.mm"],
-                publicHeadersPath:"apple/audio-sources/include",
+                exclude:["mega_folder_protocol_test.cpp","apple/AppleSourceBookmarkStore.swift","apple/SourceChannels.swift","apple/Tests","apple/Notices"],
+                sources:["mega_folder_session.cpp","apple/SourceTransport.mm"],
+                publicHeadersPath:"apple/include",
                 linkerSettings:[.linkedFramework("Foundation"),.linkedFramework("AudioToolbox")]),
-        .target(name:"OCFAppleSourceStorage",path:"apple/audio-sources",
+        .target(name:"OCFAppleSourceStorage",path:"apple",
                 exclude:["include","SourceTransport.mm","SourceChannels.swift","Tests"],
                 sources:["AppleSourceBookmarkStore.swift"],resources:[.copy("Notices")]),
         .testTarget(name:"OCFAppleSourceTests",dependencies:["OCFAppleSourceTransport","OCFAppleSourceStorage"],
-                    path:"apple/audio-sources/Tests")
+                    path:"apple/Tests")
     ],
     cxxLanguageStandard:.cxx17
 )

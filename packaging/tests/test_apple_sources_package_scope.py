@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Structural regression for the SwiftPM duplicate-root-resources failure.
+Actual native compile and installed channel remain independent host CI.
+"""
+import hashlib,json,re,unittest
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+PACKAGE=ROOT/'native/audio_sources'
+class AppleSourcesScope(unittest.TestCase):
+    def test_local_package_root_is_confined_and_actual_runner_targets_reference_it(self):
+        self.assertFalse((ROOT/'Package.swift').exists())
+        manifest=(PACKAGE/'Package.swift').read_text()
+        self.assertIn('sources:["mega_folder_session.cpp","apple/SourceTransport.mm"]',manifest)
+        self.assertIn('publicHeadersPath:"apple/include"',manifest)
+        self.assertIn('exclude:["mega_folder_protocol_test.cpp","apple/AppleSourceBookmarkStore.swift","apple/SourceChannels.swift","apple/Tests","apple/Notices"]',manifest)
+        self.assertIn('path:"apple",',manifest)
+        self.assertIn('path:"apple/Tests"',manifest)
+        self.assertIn('revision:"c9b4bb1648595a27a566f0854694332bca58dd78"',manifest)
+        for platform,entry in (('ios','AppDelegate.swift'),('macos','MainFlutterWindow.swift')):
+            p=(ROOT/platform/'Runner.xcodeproj/project.pbxproj').read_text()
+            self.assertIn('relativePath = ../native/audio_sources;',p)
+            self.assertIn('path = ../native/audio_sources/apple/SourceChannels.swift;',p)
+            self.assertIn('productName = OCFAppleSourceTransport;',p)
+            self.assertIn('productName = OCFAppleSourceStorage;',p)
+            self.assertIn('AppleSourceChannels.attach(messenger:',(ROOT/platform/'Runner'/entry).read_text())
+        self.assertFalse(any(p.suffix in ('.storyboard','.xib','.xcassets') or p.name.endswith('.lproj') for p in PACKAGE.rglob('*')))
+    def test_exact_notices_present_with_no_audio_or_private_files(self):
+        root=PACKAGE/'apple/Notices';receipt=json.loads((root/'receipt.json').read_bytes())
+        self.assertEqual(set(p.name for p in root.iterdir()),set(receipt['files'])|{'receipt.json'})
+        for name,data in receipt['files'].items():self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),data['sha256'])
+        self.assertEqual(receipt['sdk_revision'],'c9b4bb1648595a27a566f0854694332bca58dd78')
+    def test_host_route_is_credential_free_and_normal_stacked_path(self):
+        workflow=(ROOT/'.github/workflows/apple-sources-native-qualification.yml').read_text()
+        self.assertIn('branches: [main, supervisor/audio-sources-arm64-public-20270101]',workflow)
+        self.assertIn('max-parallel: 1',workflow)
+        self.assertNotIn('workflow_dispatch',workflow)
+        self.assertNotIn('secrets.',workflow)
+        self.assertIn('OCF_APPLE_AUDIO_SOURCES=true',workflow)
+        fixture=(ROOT/'packaging/apple/apple-sources-host-proof.dart.template').read_text()
+        self.assertIn('NativeEngine.extractClipInBackground',fixture)
+        self.assertIn('expect(await savedDecoded.readAsBytes(),await sourceDecoded.readAsBytes())',fixture)
+        self.assertNotIn('https://mega.nz/',fixture)
+if __name__=='__main__':unittest.main()

@@ -3,9 +3,7 @@ on:
   pull_request:
     branches: [main, supervisor/audio-sources-arm64-public-20270101]
     paths:
-      - 'apple/audio-sources/**'
       - 'native/audio_sources/**'
-      - 'Package.swift'
       - 'ios/Runner.xcodeproj/project.pbxproj'
       - 'macos/Runner.xcodeproj/project.pbxproj'
       - 'packaging/apple/apple-sources-host-proof.dart.template'
@@ -47,7 +45,7 @@ jobs:
           test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
           python3 - <<'PY'
           import json,hashlib,pathlib
-          root=pathlib.Path('apple/audio-sources/Notices')
+          root=pathlib.Path('native/audio_sources/apple/Notices')
           receipt=json.loads((root/'receipt.json').read_bytes())
           for name,row in receipt['files'].items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==row['sha256']
           PY
@@ -72,16 +70,16 @@ jobs:
             xcrun simctl boot "$device"
             xcrun simctl bootstatus "$device" -b
           fi
-          flutter test integration_test/apple_sources_host_test.dart -d "$device" --dart-define=OCF_PUBLIC_AUDIO_SOURCES=true
+          flutter test integration_test/apple_sources_host_test.dart -d "$device" --dart-define=OCF_APPLE_AUDIO_SOURCES=true
           # Ensure actual linked package carries pinned notices, not just sources.
           python3 - <<'PY'
           import pathlib,hashlib,json
-          root=pathlib.Path('apple/audio-sources/Notices')
+          root=pathlib.Path('native/audio_sources/apple/Notices')
           expected=json.loads((root/'receipt.json').read_bytes())['files']
           bundles=[p for p in pathlib.Path('build').rglob('Notices') if p.is_dir() and (p/'MEGA-SDK.txt').is_file()]
           assert bundles and any(all((b/n).is_file() and hashlib.sha256((b/n).read_bytes()).hexdigest()==r['sha256'] for n,r in expected.items()) for b in bundles)
           PY
-          printf '%s %s actual host SDK initialization, fixed invalid-link response, private backup channel and exact notices passed; no remote share or transfer, no signing/publication.\n' "$SOURCE" "$PLATFORM" > "$RUNNER_TEMP/apple-source-receipt.txt"
+          printf '%s %s actual host SDK initialization, fixed invalid-link response, private backup channel, synthetic local selected-file FLAC/decoded PCM and exact notices passed; no remote share or transfer, no signing/publication.\n' "$SOURCE" "$PLATFORM" > "$RUNNER_TEMP/apple-source-receipt.txt"
       - name: Retain public-safe source qualification receipt only
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

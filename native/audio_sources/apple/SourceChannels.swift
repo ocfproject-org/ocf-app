@@ -64,7 +64,18 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
     }
     private func handle(_ call:FlutterMethodCall,_ result:@escaping FlutterResult) {
         if call.method=="capabilities" {result(["protocol":1,"available":true,"provider":"mega"]);return}
-        guard let args=call.arguments as? [String:Any] else {result(Self.failure("INVALID_INPUT"));return}
+        let fields:[String:Set<String>]=[
+            "open":["link","key","password"],"list":["session","parent"],"refresh":["session"],
+            "download":["session","item","revision","transfer"],"cancel":["session","transfer"],
+            "dispose":["session","token"],"close":["session"]]
+        guard let allowed=fields[call.method] else {result(FlutterMethodNotImplemented);return}
+        guard let args=call.arguments as? [String:Any],Set(args.keys).isSubset(of:allowed) else {result(Self.failure("INVALID_INPUT"));return}
+        // Optional nulls are permitted, malformed values never become root
+        // listing, password-free login or no-op cancellation.
+        for (key,value) in args {
+            if value is NSNull && ["key","password","parent"].contains(key) {continue}
+            guard let value=value as? String,!value.isEmpty,value.utf8.count<=8192 else {result(Self.failure("INVALID_INPUT"));return}
+        }
         func text(_ key:String)->String? {guard let value=args[key] as? String,!value.isEmpty else{return nil};return value}
         if call.method=="open" {
             guard sessions.count<4 else {result(Self.failure("BUSY"));return}
@@ -93,7 +104,8 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
         guard let id=text("session"),let session=sessions[id],!session.closing else {result(Self.failure("CLOSED"));return}
         switch call.method {
         case "cancel":
-            if let transfer=text("transfer"),session.transfer==transfer {session.cancelled=true;session.transport.cancel()}
+            guard let transfer=text("transfer") else {result(Self.failure("INVALID_INPUT"));return}
+            if session.transfer==transfer {session.cancelled=true;session.transport.cancel()}
             result(nil)
         case "close":
             session.closing=true;sessions.removeValue(forKey:id);session.transport.cancel()
