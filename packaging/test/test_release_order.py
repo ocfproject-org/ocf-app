@@ -214,6 +214,14 @@ class ReleaseOrderTests(unittest.TestCase):
         self.assertIn("public-history-complete:", text)
         part = text.split("  public-history-complete:\n", 1)[1]
         self.assertIn("needs: [plan, freeze-plan, publish-desktop]", part)
+        condition=next(line for line in part.splitlines() if line.startswith('    if:'))
+        self.assertIn('!cancelled()',condition) # explicit status avoids inherited skipped-ancestor success()
+        for prerequisite in ('plan','freeze-plan','publish-desktop'):
+            self.assertIn(f"needs.{prerequisite}.result == 'success'",condition)
+        self.assertIn("needs.plan.outputs.changelog-only != 'true'",condition)
+        self.assertIn("github.ref == 'refs/heads/main'",condition)
+        self.assertIn('github.ref_protected',condition)
+        self.assertNotIn('always()',condition)
         self.assertIn("contents: read", part)
         self.assertNotIn("contents: write", part)
         self.assertNotIn("id-token:", part)

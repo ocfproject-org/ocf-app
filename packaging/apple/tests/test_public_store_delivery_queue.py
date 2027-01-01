@@ -41,7 +41,8 @@ class API:
 class Lifecycle(unittest.TestCase):
     def setUp(self):
         self.store=Store();self.api=API()
-        self.policy={p:{'admitted':True,'exclusive_uploader':True,'marketing':'1.0','first_eligible_build_verified':True,'minimum_build':370,'authority_receipt_sha256':D} for p in q.plan.PLATFORMS}
+        self.policy={p:{'admitted':True,'exclusive_uploader':True,'marketing':'1.0','first_eligible_build_verified':True,'minimum_build':370,'authority_receipt_sha256':D,
+                        'product_parity':{'qualified_source':S,'minimum_build':370,'receipt_sha256':D}} for p in q.plan.PLATFORMS}
     def item(self,p='IOS',n=370):
         return q.queue_item({'platform':p,'build':n,'tag':f'v0.1.0-alpha.{n}','source':S,
                             'origin_run':n+100,'release_id':n+200},self.policy)
@@ -125,14 +126,17 @@ class Lifecycle(unittest.TestCase):
         origin=b['origin_run']
         run={'id':origin,'head_sha':source,'run_attempt':1,'event':'push','head_branch':'main','conclusion':'success',
              'status':'completed','path':q.plan.ORIGIN,'repository':{'id':q.plan.REPO_ID},'head_repository':{'id':q.plan.REPO_ID}}
-        self.api.data[f'actions/workflows/app-release-candidates.yml/runs?event=push&branch=main&head_sha={source}&status=success&per_page=100']={'total_count':1,'workflow_runs':[run]}
+        self.api.data[f'actions/workflows/app-release-candidates.yml/runs?event=push&branch=main&head_sha={source}&status=completed&per_page=100']={'total_count':1,'workflow_runs':[run]}
         self.api.data[f'actions/runs/{origin}']=run
-        self.api.data[f'actions/runs/{origin}/attempts/1/jobs?per_page=100']={'total_count':1,'jobs':[
-             {'name':'Confirm complete immutable published history','status':'completed','conclusion':'success','run_id':origin,'head_sha':source}]}
+        self.api.data[f'actions/runs/{origin}/attempts/1/jobs?per_page=100']={'total_count':len(q.plan.ORIGIN_REQUIRED_JOBS),'jobs':[
+             {'name':name,'status':'completed','conclusion':'success','run_id':origin,'run_attempt':1,'head_sha':source}
+             for name in q.plan.ORIGIN_REQUIRED_JOBS]}
         self.api.data['releases/tags/'+tag]={'id':b['release_id'],'tag_name':tag,'draft':False,'prerelease':True,'published_at':'yes','body':body}
         def git(*args):
-            if args[0]=='rev-list':return C+'\n'+c['source']+'\n'+source+'\n'+old
+            if args[0]=='rev-list':return (source+'\n'+old) if args[-1]==source else C+'\n'+c['source']+'\n'+source+'\n'+old
             if args[0]=='tag':return tag
+            if args[0]=='cat-file' and args[-1]=='refs/tags/v0.1.0-alpha.370':return 'commit'
+            if args[0]=='rev-parse' and args[-1]=='refs/tags/v0.1.0-alpha.370':return old
             raise AssertionError(args)
         result=q.catch_up(self.store,self.api,C,self.policy,{'IOS':True,'MAC_OS':False},git)
         self.assertEqual(result,[{'platform':'IOS','build':371,'state':'QUEUED'}])
@@ -171,7 +175,47 @@ class Lifecycle(unittest.TestCase):
     def test_disabled_policy_and_context_reject(self):
         p=q.policy_file();self.assertEqual(set(p),{'IOS','MAC_OS','TV_OS'})
         item={'build':365,'source':S,'tag':'v0.1.0-alpha.365','origin_run':1,'release_id':2}
-        self.assertEqual(q.plan.queued(item,p,{k:False for k in p}),[])
-        self.assertEqual(q.plan.queued({**item,'build':364},p,{k:True for k in p}),[])
+        self.assertEqual(q.plan.queued(item,p,{k:False for k in p},lambda *_:self.fail('disabled parity must not read ancestry')),[])
+        self.assertEqual(q.plan.queued({**item,'build':364},p,{k:True for k in p},lambda *_:self.fail('held parity must not read ancestry')),[])
         self.assertTrue(all(v['first_eligible_build_verified'] and v['minimum_build']==365 for v in p.values()))
+        self.assertTrue(all(q.plan.parity_floor(v) is None for v in p.values()))
+        self.assertEqual(q.plan.queued({**item,'build':379},p,{k:True for k in p},lambda *_:self.fail('deficient parity must not read ancestry')),[])
         with self.assertRaises(ValueError):q.context({'GITHUB_ACTIONS':'true'})
+
+    def test_held_and_pre_parity_release_never_poison_later_eligible_queue(self):
+        production=q.policy_file()
+        # The actual held policy cannot even read historical release inventory.
+        self.assertEqual(q.catch_up(self.store,self.api,C,production,{k:True for k in production},
+                                   lambda *_:self.fail('held parity must not read ancestry')),[])
+        # Once the one-time real product parity anchor is reviewed, the old
+        # deficient 379 origin lacks history proof but is below the floor. It
+        # must never be read or block the independently eligible 380 build.
+        policy=copy.deepcopy(self.policy)
+        for p in policy.values():p['product_parity']={k:None for k in p['product_parity']}
+        policy['IOS']['product_parity']={'qualified_source':S,'minimum_build':380,'receipt_sha256':D}
+        self.api.data['releases?per_page=100&page=1']=[{'tag_name':f'v0.1.0-alpha.{i}','draft':False,'prerelease':True,'published_at':'yes'} for i in (379,380)]
+        tag='v0.1.0-alpha.380';origin=380
+        from release_plan_receipt import PREFIX
+        old='e'*40
+        normal=f'# OCF App {tag[1:]}\n\n- Qualified product\nSource: {S}\nPrevious release source: {old}\n'
+        notes=hashlib.sha256(normal.encode()).hexdigest()
+        body=normal+q.plan.history.ownership_marker(S)+'\n'+f'{PREFIX} {tag} {S} {old} {notes} {D} -->\n'
+        self.api.data['git/ref/tags/'+tag]={'ref':'refs/tags/'+tag,'object':{'type':'commit','sha':S}}
+        run={'id':origin,'head_sha':S,'run_attempt':1,'event':'push','head_branch':'main','status':'completed','conclusion':'failure',
+             'path':q.plan.ORIGIN,'repository':{'id':q.plan.REPO_ID},'head_repository':{'id':q.plan.REPO_ID}}
+        self.api.data[f'actions/runs/{origin}']=run
+        self.api.data[f'actions/workflows/app-release-candidates.yml/runs?event=push&branch=main&head_sha={S}&status=completed&per_page=100']={'total_count':1,'workflow_runs':[run]}
+        self.api.data[f'actions/runs/{origin}/attempts/1/jobs?per_page=100']={'total_count':len(q.plan.ORIGIN_REQUIRED_JOBS),'jobs':[{'name':name,'status':'completed','conclusion':'success','run_id':origin,'run_attempt':1,'head_sha':S} for name in q.plan.ORIGIN_REQUIRED_JOBS]}
+        self.api.data['releases/tags/'+tag]={'id':22,'tag_name':tag,'draft':False,'prerelease':True,'published_at':'yes','body':body}
+        def git(*args):
+            if args[0]=='rev-list':return S+'\n'+old if args[-1]==S else C+'\n'+S+'\n'+old
+            if args[0]=='tag':return tag
+            if args[0]=='cat-file' and args[-1]=='refs/tags/v0.1.0-alpha.380':return 'commit'
+            if args[0]=='rev-parse' and args[-1]=='refs/tags/v0.1.0-alpha.380':return S
+            raise AssertionError(args)
+        result=q.catch_up(self.store,self.api,C,policy,{k:True for k in policy},git)
+        self.assertEqual(result,[{'platform':'IOS','build':380,'state':'QUEUED'}])
+        self.assertEqual([item['build'] for item in q.inventory(self.store,'IOS')],[380])
+        self.assertFalse(q.inventory(self.store,'MAC_OS'))
+        self.assertFalse(q.inventory(self.store,'TV_OS'))
+        self.assertFalse(self.api.sent)
