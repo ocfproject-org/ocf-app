@@ -135,7 +135,7 @@ struct TVGuidedManualView:View {
             TVGuidedPathsStudio(payload:payload,root:root,copy:copy,reduced:reduced,player:player,volume:$volume,visualActivity:visualActivity,close:{storedMode=6})
         }else{
         VStack(alignment:.leading,spacing:12) {
-            HStack {Text(local[0]).font(.system(size:42,weight:.bold));Spacer();control(payload.paths.label("audioSettings",locale:copy.locale),28,"manualVisualAudio"){if clock.running{toggleClock()};visualActivity(false);audioPresented=true};control(local[2],0,"manualDetailedClose",action:close)}
+            Text(local[0]).font(.system(size:42,weight:.bold))
             Text(local[1]).font(.system(size:26)).foregroundStyle(.secondary)
             if editSymbols {
                 TVGuidedBoxEditor(payload:payload,copy:copy,initial:boxDesign,invalid:invalidBox,onSave:saveBox,close:{editSymbols=false;focus=18})
@@ -169,6 +169,15 @@ struct TVGuidedManualView:View {
                 let names=chakra==0 ? chakraIDs.dropFirst().map{payload.modules.label(payload.poses[poses[pose]]?.points[$0]?.label ?? $0,locale:copy.locale)} : [chakraLabel]
                 Text(names.joined(separator:" · ")).font(.system(size:26)).accessibilityIdentifier("manualChakraLabels")
             }
+            // Keep the audio and return actions in the same contiguous remote
+            // focus area as the scene controls. A large non-focusable renderer
+            // between the old top-right buttons and bottom controls left the
+            // native tvOS focus engine unable to reach either header action.
+            HStack(spacing:15){
+                control(payload.paths.label("audioSettings",locale:copy.locale),28,"manualVisualAudio"){if clock.running{toggleClock()};visualActivity(false);audioPresented=true}
+                control(local[2],0,"manualDetailedClose",action:close)
+                Spacer()
+            }.focusSection()
             HStack(spacing:15){
                 control(local[14]+": "+(pathsMode ? pathsLabel : local[3+mode]),1,"manualDetailedMode",action:cycleMode)
                 control(local[15]+": "+local[9+pose],2,"manualDetailedPose"){storedPose=(pose+1)%poses.count;failed=false}.disabled(pathsMode)

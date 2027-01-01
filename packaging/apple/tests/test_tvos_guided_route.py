@@ -32,6 +32,29 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('guard try matches(part,item)',transfer)
         self.assertIn('try fm.moveItem(at: part, to: target)',transfer)
 
+    def test_manual_guided_audio_control_has_contiguous_remote_route(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        manual=ui.split('struct TVGuidedManualView:View',1)[1].split('private enum TVPathsQuality',1)[0]
+        self.assertEqual(manual.count('"manualVisualAudio"'),1)
+        self.assertEqual(manual.count('"manualDetailedClose"'),1)
+        # Audio and Return share the leading row directly above the mode
+        # controls, below the non-focusable renderer rather than across it.
+        surface=manual.index('"manualDetailedSurface"')
+        audio=manual.index('"manualVisualAudio"')
+        close=manual.index('"manualDetailedClose"')
+        section=manual.index('}.focusSection()',close)
+        mode=manual.index('"manualDetailedMode"')
+        self.assertLess(surface,audio); self.assertLess(audio,close)
+        self.assertLess(close,section); self.assertLess(section,mode)
+        test=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text().split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
+        self.assertIn('continueAfterFailure = false',test)
+        self.assertIn('remote.press(.up);waitFocus(audioSettings)',test)
+        self.assertIn('guided-native-audio-control-focus',test)
+        self.assertIn('Audio settings must actually open',test)
+        self.assertLess(test.index('waitFocus(audioSettings)'),test.index('guidedAudio-source-0'))
+        self.assertIn('XCTAssertFalse(audioPlay.isEnabled',test)
+        self.assertIn('XCTAssertNotEqual(before,after',test)
+
     def test_no_unspaced_enum_comparison_operators_in_native_tv(self):
         # Real device Swift compilation failed on `==.` despite grammar-only
         # preflight. Reject this exact lexical ambiguity across product/tests.

@@ -480,6 +480,7 @@ final class TVRemoteTests: XCTestCase {
         guard let crop=cg.cropping(to:rect) else{return nil};return UIImage(cgImage:crop).pngData()
     }
     func testHeldGuidedOriginalSceneRemoteSmoke() {
+        continueAfterFailure = false
         app.launch()
         let open=app.buttons["openManualDetailedVisual"]
         XCTAssertTrue(open.waitForExistence(timeout:12),"Exact staged guided data must expose the native practice route")
@@ -488,7 +489,16 @@ final class TVRemoteTests: XCTestCase {
         // its explicit download action without making any request on selection.
         let audioSettings=app.buttons["manualVisualAudio"]
         XCTAssertTrue(audioSettings.waitForExistence(timeout:8))
-        focusViaRemote(audioSettings,preferVertical:true);remote.press(.select)
+        let mode=app.buttons["manualDetailedMode"]
+        waitFocus(mode)
+        // A real single D-pad Up must reach the adjoining audio control;
+        // the previous distant top-right header failed this on the simulator.
+        remote.press(.up);waitFocus(audioSettings)
+        screenshot("guided-native-audio-control-focus")
+        remote.press(.right);waitFocus(app.buttons["manualDetailedClose"])
+        remote.press(.left);waitFocus(audioSettings)
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["guidedAudio-close"].waitForExistence(timeout:8),"Audio settings must actually open after selecting the focused control")
         let bed=app.buttons["guidedAudio-source-0"],download=app.buttons["guidedAudio-bedDownload"],audioPlay=app.buttons["guidedAudio-play"]
         XCTAssertTrue(bed.waitForExistence(timeout:8));focusViaRemote(bed,preferVertical:true)
         // Fresh artifact/Simulator defaults to Off. Select one exact metadata
@@ -498,7 +508,8 @@ final class TVRemoteTests: XCTestCase {
         XCTAssertFalse(audioPlay.isEnabled,"Absent official bed must not start or trigger network automatically")
         screenshot("guided-native-official-bed-selection")
         focusViaRemote(app.buttons["guidedAudio-close"],preferVertical:true);remote.press(.select)
-        let mode=app.buttons["manualDetailedMode"],transport=app.buttons["manualDetailedTransport"]
+        waitFocus(mode)
+        let transport=app.buttons["manualDetailedTransport"]
         let identifiers=["manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualPathsAuroraSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsSeaSurface","manualPathsSeaSurface","manualPathsWoodsSurface","manualPathsWoodsSurface"]
         for (i,identifier) in identifiers.enumerated(){
             let surface=guidedElement(identifier)
