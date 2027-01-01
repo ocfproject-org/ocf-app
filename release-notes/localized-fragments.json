@@ -431,6 +431,16 @@
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
     },
+    "fix-held-apple-guided-native-presentation.txt": {
+      "source_sha256": "65b0c7e1699b3b793a5fec7a70ca940de9e975c3130b86344d49b404f3172182",
+      "text": "Correct native iOS and macOS guided visualization startup to wait for the attached, laid-out view and offline rules before loading the scene, with bounded readiness checks.",
+      "locales": {
+        "es": "Corregir el inicio de la visualización guiada nativa en iOS y macOS para esperar a que la vista esté conectada y dimensionada y las reglas sin conexión estén instaladas antes de cargar la escena, con comprobaciones de disponibilidad acotadas.",
+        "pt-BR": "Corrigir a inicialização da visualização guiada nativa no iOS e macOS para aguardar a exibição da tela com dimensões válidas e as regras de uso offline antes de carregar a cena, com verificações de disponibilidade limitadas.",
+        "fr": "Corriger le démarrage de la visualisation guidée native sur iOS et macOS pour attendre que la vue soit attachée et mise en page et que les règles hors ligne soient installées avant de charger la scène, avec des vérifications de disponibilité bornées.",
+        "zh-Hans": "修正 iOS 和 macOS 原生引导可视化的启动流程，在加载场景前等待视图连接并完成布局，同时安装离线规则，并在有限时间内检查就绪状态。"
+      }
+    },
     "fix-held-apple-guided-practice-selection.txt": {
       "text": "Correct the Apple guided visual proof to select a practice before checking real playback controls, and stabilize the private Linux audio monitor used for installed-package checks.",
       "source_sha256": "ee58ba075b3c2b3b194bc7100e2a4e1f050b125d739dbeba1d327ae6e85566b1",
