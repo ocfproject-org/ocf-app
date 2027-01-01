@@ -2,30 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
-// Official SDK source and dependency checksums are verified by
-// packaging/audio-sources/prepare-mega-apple-package.sh before Xcode resolves.
-// The sole supported build option change disables experimental uploads.
+// Artifact is generated per real platform from the pinned official SDK and
+// vcpkg public dependencies by prepare-mega-apple-package.sh before resolution.
 let package = Package(
-    name: "OCFAppleAudioSources",
-    platforms: [.iOS(.v15), .macOS(.v12)],
-    products: [
-        .library(name:"OCFAppleSourceTransport", targets:["OCFAppleSourceTransport"]),
-        .library(name:"OCFAppleSourceStorage", targets:["OCFAppleSourceStorage"])
+    name:"OCFAppleAudioSources",
+    platforms:[.iOS(.v15),.macOS(.v12)],
+    products:[
+        .library(name:"OCFAppleSourceTransport",targets:["OCFAppleSourceLinkage"]),
+        .library(name:"OCFAppleSourceStorage",targets:["OCFAppleSourceStorage"])
     ],
-    dependencies: [.package(path:"staged-mega-sdk")],
-    targets: [
-        .target(name:"OCFAppleSourceTransport",
-                dependencies:[.product(name:"MEGASdkCpp",package:"staged-mega-sdk")],
-                path:".",
-                exclude:["staged-mega-sdk","mega_folder_protocol_test.cpp","apple/AppleSourceBookmarkStore.swift","apple/SourceChannels.swift","apple/Tests","apple/Notices"],
-                sources:["mega_folder_session.cpp","apple/SourceTransport.mm"],
-                publicHeadersPath:"apple/include",
-                linkerSettings:[.linkedFramework("Foundation"),.linkedFramework("AudioToolbox")]),
-        .target(name:"OCFAppleSourceStorage",path:"apple",
-                exclude:["include","SourceTransport.mm","SourceChannels.swift","Tests"],
-                sources:["AppleSourceBookmarkStore.swift"],resources:[.copy("Notices")]),
-        .testTarget(name:"OCFAppleSourceTests",dependencies:["OCFAppleSourceTransport","OCFAppleSourceStorage"],
-                    path:"apple/Tests")
-    ],
-    cxxLanguageStandard:.cxx17
+    targets:[
+        .binaryTarget(name:"OCFAppleSourceTransport",path:"staged-mega-sdk/OCFAppleSourceTransport.xcframework"),
+        .target(name:"OCFAppleSourceLinkage",dependencies:["OCFAppleSourceTransport"],path:"apple/Linkage",linkerSettings:[
+            .linkedLibrary("c++"),.linkedLibrary("z"),.linkedLibrary("bz2"),.linkedLibrary("iconv"),.linkedLibrary("resolv"),.linkedLibrary("sqlite3"),.linkedLibrary("compression"),.linkedLibrary("xml2"),
+            .linkedFramework("Foundation"),.linkedFramework("CoreFoundation"),.linkedFramework("Security"),.linkedFramework("AudioToolbox"),.linkedFramework("SystemConfiguration"),
+            .linkedFramework("UIKit",.when(platforms:[.iOS])),.linkedFramework("AVFoundation",.when(platforms:[.iOS])),.linkedFramework("CoreGraphics",.when(platforms:[.iOS])),.linkedFramework("CoreImage",.when(platforms:[.iOS])),.linkedFramework("ImageIO",.when(platforms:[.iOS])),.linkedFramework("QuickLookThumbnailing",.when(platforms:[.iOS])),.linkedFramework("UniformTypeIdentifiers",.when(platforms:[.iOS])),
+            .linkedFramework("Cocoa",.when(platforms:[.macOS])),.linkedFramework("CoreServices",.when(platforms:[.macOS])),.linkedFramework("DiskArbitration",.when(platforms:[.macOS]))
+        ]),
+        .target(name:"OCFAppleSourceStorage",path:"apple",exclude:["include","SourceTransport.mm","SourceChannels.swift","Tests","Linkage"],sources:["AppleSourceBookmarkStore.swift"],resources:[.copy("Notices"),.copy("GeneratedSDKNotices")]),
+        .testTarget(name:"OCFAppleSourceTests",dependencies:["OCFAppleSourceLinkage","OCFAppleSourceStorage"],path:"apple/Tests")
+    ]
 )
