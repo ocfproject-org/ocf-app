@@ -550,6 +550,26 @@
         "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
+    },
+    "fix-guided-release-successor-qualification.txt": {
+      "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
+      "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+      "locales": {
+        "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "pt-BR": "As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+        "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+      }
+    },
+    "fix-held-linux-guided-fullscreen-witness.txt": {
+      "source_sha256": "7ed84f54da6e516f705f89d37538fd12171092c584dbc3a9cb3d4643383d549e",
+      "text": "Verify the held Linux guided visualization package using the real fullscreen canvas, visible native viewport, protected window geometry, and restored ordinary controls.",
+      "locales": {
+        "es": "Verificar el paquete de visualización guiada de Linux pendiente de publicación mediante el lienzo real a pantalla completa, la vista nativa visible, la geometría protegida de la ventana y los controles habituales restaurados.",
+        "pt-BR": "Verificar o pacote de visualização guiada do Linux ainda não publicado usando a área de visualização real em tela cheia, a vista nativa visível, a geometria protegida da janela e os controles comuns restaurados.",
+        "fr": "Vérifier le paquet de visualisation guidée Linux dont la publication reste suspendue, avec le canevas réel en plein écran, la vue native visible, la géométrie protégée de la fenêtre et les commandes ordinaires rétablies.",
+        "zh-Hans": "使用真实的全屏画布、可见的原生视图、受保护的窗口几何信息以及恢复后的常规控件，验证暂缓发布的 Linux 引导可视化软件包。"
+      }
     }
   }
 }
