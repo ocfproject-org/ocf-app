@@ -6,6 +6,7 @@ on:
       - 'tvos/product/**'
       - 'native/**'
       - 'packaging/apple/tvos-guided-native-rehearsal.sh'
+      - 'packaging/apple/verify-tvos-guided-executable.sh'
       - 'packaging/apple/tvos-recording-cache-rehearsal.sh'
       - 'packaging/apple/tvos-product-rehearsal.sh'
       - 'packaging/apple/tests/test_tvos*.py'

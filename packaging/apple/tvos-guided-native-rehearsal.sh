@@ -75,16 +75,14 @@ for sdk in appletvos appletvsimulator; do
   native="$out/prior-recording/prior-product/native-$sdk"
   test -f "$native/libocf_engine.a";test -f "$native/third_party/libflac/libocf_flac.a"
   if [[ "$sdk" == appletvos ]]; then
-    xcodebuild -project "$project" -target OCFTVProduct -sdk "$sdk" -configuration Debug ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
+    xcodebuild -project "$project" -target OCFTVProduct -sdk "$sdk" -configuration Debug ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO \
       "SWIFT_ACTIVE_COMPILATION_CONDITIONS=$flags" "OTHER_SWIFT_FLAGS=-Xcc -DOCF_GUIDED_VISUAL_AUDIO=1" \
       "OCF_ENGINE_LIB=$native/libocf_engine.a" "OCF_FLAC_LIB=$native/third_party/libflac/libocf_flac.a" \
       "CONFIGURATION_BUILD_DIR=$out/guided-$sdk" "OBJROOT=$out/guided-obj-$sdk" "SYMROOT=$out/guided-sym-$sdk" build > "$evidence/guided-build-$sdk.txt" 2>&1 || { tail -100 "$evidence/guided-build-$sdk.txt"; exit 1; }
     app="$out/guided-$sdk/OCFTVProduct.app"
     python3 "$root/tvos/product/stage_guided_development_payload.py" --payload "$payload" --app "$app" >> "$evidence/guided-stage.txt"
     test ! -e "$app/embedded.mobileprovision"
-    for symbol in ocf_play_recording ocf_track_seek ocf_play_guided_visual_mix_v1 ocf_guided_visual_mix_gain_v1; do
-      nm -gU "$app/OCFTVProduct" | grep -E "[[:space:]]_${symbol}$" >> "$evidence/guided-exports-$sdk.txt"
-    done
+    bash "$root/packaging/apple/verify-tvos-guided-executable.sh" "$app" "$evidence/guided-exports-$sdk.txt"
   fi
 done
 # Build-for-testing first; stage the *actual* Debug simulator app consumed by
@@ -106,7 +104,7 @@ trap cleanup EXIT
 xcrun simctl boot "$device";xcrun simctl bootstatus "$device" -b
 native="$out/prior-recording/prior-product/native-appletvsimulator"
 xcodebuild -project "$project" -scheme OCFTVProduct -sdk appletvsimulator -destination "platform=tvOS Simulator,id=$device" -configuration Debug \
-  -derivedDataPath "$out/guided-derived" -parallel-testing-enabled NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
+  -derivedDataPath "$out/guided-derived" -parallel-testing-enabled NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO \
   "SWIFT_ACTIVE_COMPILATION_CONDITIONS=$flags" "OTHER_SWIFT_FLAGS=-Xcc -DOCF_GUIDED_VISUAL_AUDIO=1" \
   "OCF_ENGINE_LIB=$native/libocf_engine.a" "OCF_FLAC_LIB=$native/third_party/libflac/libocf_flac.a" build-for-testing > "$evidence/guided-sim-build.txt" 2>&1 || { tail -100 "$evidence/guided-sim-build.txt"; exit 1; }
 products="$out/guided-derived/Build/Products"
@@ -128,7 +126,7 @@ print(runs[0])
 PY
 )"
 python3 "$root/tvos/product/stage_guided_development_payload.py" --payload "$payload" --app "$app" >> "$evidence/guided-stage.txt"
-for symbol in ocf_play_recording ocf_track_seek ocf_play_guided_visual_mix_v1 ocf_guided_visual_mix_gain_v1; do nm -gU "$app/OCFTVProduct" | grep -E "[[:space:]]_${symbol}$" >> "$evidence/guided-exports-appletvsimulator.txt";done
+bash "$root/packaging/apple/verify-tvos-guided-executable.sh" "$app" "$evidence/guided-exports-appletvsimulator.txt"
 result="$out/guided-results.xcresult"
 set +e
 xcodebuild test-without-building -xctestrun "$run" -destination "platform=tvOS Simulator,id=$device" -resultBundlePath "$result" \

@@ -510,6 +510,16 @@
         "fr": "Préparer le fournisseur Sources pour Apple avec le SDK officiel à la révision fixée et les dépendances ICU publiques, en liant uniquement les architectures réelles de chaque plateforme Apple. Les validations native, du transfert sélectionné et de confidentialité restent en attente.",
         "zh-Hans": "使用固定版本的官方 SDK 和公共 ICU 依赖准备 Apple 来源提供程序，仅链接相应 Apple 平台的实际架构。原生环境、所选文件传输和隐私验证仍待完成。"
       }
+    },
+    "fix-tvos-guided-executable-proof.txt": {
+      "source_sha256": "1122a6a18a463a1d6bc1a3167efe4a5e95c57ca3d555f714be6a332741675693",
+      "text": "Corrected held Apple TV guided verification to inspect the actual application executable before remote tests. Native guided and distribution acceptance remain pending.",
+      "locales": {
+        "es": "Se corrigió la verificación en espera de Apple TV para inspeccionar el ejecutable real de la aplicación antes de las pruebas con el mando. La aceptación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a verificação pendente da Apple TV para inspecionar o executável real do aplicativo antes dos testes com o controle remoto. A aceitação nativa guiada e de distribuição continua pendente.",
+        "fr": "La vérification Apple TV en attente a été corrigée pour examiner le véritable exécutable de l’application avant les tests à la télécommande. La validation native guidée et de distribution reste en attente.",
+        "zh-Hans": "已修正待验证的 Apple TV 引导流程，在遥控器测试前检查实际应用程序可执行文件。原生引导和分发验收仍未完成。"
+      }
     }
   }
 }

@@ -5,6 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 import unittest
+import subprocess
+import tempfile
 
 ROOT=Path(__file__).resolve().parents[3]
 class GuidedRoute(unittest.TestCase):
@@ -135,8 +137,36 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('OCF_GUIDED_VISUAL_AUDIO=1',s)
         self.assertLess(s.index('build-for-testing >'),s.rindex('stage_guided_development_payload.py'))
         self.assertLess(s.rindex('stage_guided_development_payload.py'),s.rindex('xcodebuild test-without-building'))
-        self.assertIn('UITargetAppPath',s);self.assertIn('ocf_play_guided_visual_mix_v1',s);self.assertIn('ocf_guided_visual_mix_gain_v1',s)
+        self.assertIn('UITargetAppPath',s);self.assertEqual(s.count('ENABLE_DEBUG_DYLIB=NO'),2)
+        self.assertEqual(s.count('verify-tvos-guided-executable.sh'),2)
         self.assertIn('CODE_SIGNING_ALLOWED=NO',s);self.assertNotIn('codesign ',s)
+    def test_actual_executable_receipt_rejects_stub_and_missing_symbols(self):
+        # Mock only the platform-native nm output; the shell admission and
+        # required-symbol checks run exactly as on the Apple host.
+        script=ROOT/'packaging/apple/verify-tvos-guided-executable.sh'
+        with tempfile.TemporaryDirectory() as temp:
+            import os
+            root=Path(temp); app=root/'OCFTVProduct.app'; app.mkdir()
+            binary=app/'OCFTVProduct'; receipt=root/'receipt.txt'; nm=root/'nm'
+            env=dict(os.environ,PATH=f"{root}:{os.environ['PATH']}")
+            def run():
+                return subprocess.run(['bash',str(script),str(app),str(receipt)],env=env,capture_output=True,text=True)
+            self.assertNotEqual(run().returncode,0)
+            self.assertIn('Missing/empty',receipt.read_text())
+            binary.write_bytes(b'fixture')
+            nm.write_text('#!/bin/sh\nprintf "%s\\n" "00000000 T _ocf_play_recording" "00000001 T _ocf_track_seek" "00000002 T _ocf_play_guided_visual_mix_v1" "00000003 T _ocf_guided_visual_mix_gain_v1"\n')
+            nm.chmod(0o755)
+            self.assertEqual(run().returncode,0)
+            self.assertEqual(len(receipt.read_text().splitlines()),4)
+            for stub in ('OCFTVProduct.debug.dylib','__preview.dylib'):
+                path=app/stub;path.write_bytes(b'split')
+                self.assertNotEqual(run().returncode,0)
+                self.assertIn('Unexpected split',receipt.read_text())
+                path.unlink()
+            nm.write_text('#!/bin/sh\necho 00000000 T _ocf_play_recording\n')
+            self.assertNotEqual(run().returncode,0)
+            self.assertIn('Missing actual executable export: ocf_track_seek',receipt.read_text())
+
     def test_actual_swift_parse_guard_and_reduced_motion_binding(self):
         script=(ROOT/'packaging/apple/tvos-guided-native-rehearsal.sh').read_text()
         parser=script.split('# Real pinned Xcode Swift parser preflight',1)[1].split('# Preserve the original native product',1)[0]
