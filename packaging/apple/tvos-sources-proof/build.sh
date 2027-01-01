@@ -42,7 +42,7 @@ clang++ -std=c++17 -O2 "$root/native/tv_transfer_policy.cpp" "$root/native/tests
 stage=fetch
 failure() {
   rc=$?;printf '%s %s\n' "$stage" "$rc" > "$evidence/terminal.txt"
-  for file in "$evidence"/*-configure.txt "$evidence"/*-build.txt "$evidence"/bootstrap.txt; do if [[ -f "$file" ]]; then printf '\n--- %s ---\n' "$(basename "$file")"; tail -80 "$file"; fi; done
+  for file in "$evidence"/*-configure.txt "$evidence"/*-build.txt "$evidence"/icu-host-*.txt "$evidence"/bootstrap.txt; do if [[ -f "$file" ]]; then printf '\n--- %s ---\n' "$(basename "$file")"; tail -80 "$file"; fi; done
   # CMake's summary names the failing port but not its primary compiler output.
   # This credential-free stage retains bounded original vcpkg diagnostics.
   python3 "$here/capture-dependency-failure.py" "$out" "$evidence" || true
@@ -60,6 +60,27 @@ checkout "$out/sdk" https://github.com/meganz/sdk.git "$sdk_sha"
 checkout "$out/vcpkg" https://github.com/microsoft/vcpkg.git "$vcpkg_sha"
 printf 'MEGA %s\nvcpkg %s\n' "$sdk_sha" "$vcpkg_sha" > "$evidence/dependencies.txt"
 python3 "$here/patch-mega-tvos.py" "$out/sdk" > "$evidence/sdk-platform-patch.txt"
+# The pinned ICU overlay explicitly requires these host tools for all
+# non-Windows targets. Resolve only missing formulae, preserving SDK pins.
+stage=icu-host-prerequisites
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+missing=()
+for package in autoconf automake autoconf-archive; do
+  if [[ -z "$(brew list --versions "$package" 2>/dev/null || true)" ]];then missing+=("$package");fi
+done
+if [[ ${#missing[@]} != 0 ]];then brew install "${missing[@]}" > "$evidence/icu-host-install.txt" 2>&1;fi
+{ brew list --versions autoconf automake autoconf-archive; command -v autoreconf; command -v automake; autoreconf --version | head -1; automake --version | head -1; } > "$evidence/icu-host-tools.txt" 2>&1
+archive_macro="$(brew --prefix autoconf-archive)/share/aclocal/ax_check_compile_flag.m4"
+test -r "$archive_macro"
+mkdir "$out/icu-host-probe"
+cat > "$out/icu-host-probe/configure.ac" <<'HOST_PROBE'
+AC_INIT([ocf-icu-host-prerequisites],[1])
+AC_PROG_CC
+m4_ifndef([AX_CHECK_COMPILE_FLAG], [AC_MSG_ERROR(['autoconf-archive' is missing])])
+AX_CHECK_COMPILE_FLAG([-Wall], [], [AC_MSG_ERROR([host compiler flag check failed])])
+AC_OUTPUT
+HOST_PROBE
+(cd "$out/icu-host-probe"; autoreconf -fi; ./configure) > "$evidence/icu-host-probe.txt" 2>&1
 # Bootstrap the exact pinned package manager, never an iOS binary cache.
 stage=bootstrap
 "$out/vcpkg/bootstrap-vcpkg.sh" -disableMetrics > "$evidence/bootstrap.txt" 2>&1
@@ -74,7 +95,7 @@ for platform in appletvos appletvsimulator; do
     -DVCPKG_INSTALLED_DIR="$out/installed-$platform" -DVCPKG_OSX_SYSROOT="$platform" \
     -DCMAKE_SYSTEM_NAME=tvOS -DCMAKE_OSX_SYSROOT="$platform" \
     -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_MAKE_PROGRAM=/usr/bin/make \
     > "$evidence/$platform-configure.txt" 2>&1
   stage="$platform-build"
   cmake --build "$build" --target ocf_tv_source_link_probe --parallel 4 > "$evidence/$platform-build.txt" 2>&1

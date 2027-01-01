@@ -68,7 +68,11 @@ reuse iOS/macOS libraries: its Apple framework selection pulls desktop-only
 Cocoa/DiskArbitration/CoreServices for non-iOS targets and its Objective-C
 Foundation selection omits TV. The exact-preimage patch changes those narrow
 TV platform conditionals only; it does not set USE_IOS, enable thumbnails or
-suppress TLS/SDK hash checks. Dedicated arm64 TV device and simulator triplets,
+suppress TLS/SDK hash checks. The pinned ICU overlay also requires autoconf,
+automake and autoconf-archive on Apple build hosts. Missing tools are installed
+only on the disposable hosted runner; the actual AX_CHECK_COMPILE_FLAG macro
+probe and primary dependency diagnostics are retained before SDK compilation.
+Dedicated arm64 TV device and simulator triplets,
 separate installed dependencies, no vcpkg binary cache, actual Mach-O platform
 and architecture receipts, linkable common ObjC/C++ transport, TV private
 store typecheck, real device and simulator Xcode app compile/link plus

@@ -150,6 +150,19 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('offline=true',fixture)
         self.assertNotIn('handle.open',fixture)
 
+    def test_tv_sdk_installs_only_declared_icu_host_tools_and_probes_macro(self):
+        build=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
+        prereq=build.split('stage=icu-host-prerequisites',1)[1].split('stage=bootstrap',1)[0]
+        self.assertIn('for package in autoconf automake autoconf-archive',prereq)
+        self.assertIn('brew list --versions "$package"',prereq)
+        self.assertIn('brew install "${missing[@]}"',prereq)
+        self.assertIn('AX_CHECK_COMPILE_FLAG([-Wall]',prereq)
+        self.assertIn('autoreconf -fi; ./configure',prereq)
+        self.assertIn('icu-host-probe.txt',prereq)
+        self.assertIn('HOMEBREW_NO_AUTO_UPDATE=1',prereq)
+        self.assertIn('icu-host-*.txt',build)
+        self.assertIn('-DCMAKE_MAKE_PROGRAM=/usr/bin/make',build)
+
     def test_tv_backup_and_export_transfer_stays_explicit_and_local(self):
         transfer=(ROOT/'tvos/product/TVLocalTransfer.swift').read_text()
         backup=(ROOT/'tvos/product/TVNativeBackup.swift').read_text()
