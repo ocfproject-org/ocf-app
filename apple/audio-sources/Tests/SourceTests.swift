@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 import OCFAppleSourceStorage
-@testable import OCFAppleSourceTransport
+import OCFAppleSourceTransport
 final class SourceTests:XCTestCase {
     func testPortableBackupAuthenticatedRoundtrip() throws {
         let plain=Data("synthetic test only".utf8)

@@ -1,0 +1,91 @@
+name: Apple Sources native qualification (credential-free)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apple/audio-sources/**'
+      - 'native/audio_sources/**'
+      - 'Package.swift'
+      - 'ios/Runner.xcodeproj/project.pbxproj'
+      - 'macos/Runner.xcodeproj/project.pbxproj'
+      - 'packaging/apple/apple-sources-host-proof.dart.template'
+      - '.github/workflows/apple-sources-native-qualification.yml'
+permissions:
+  contents: read
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  apple-source-host:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    runs-on: macos-26
+    concurrency:
+      group: ocf-apple-source-host-${{ matrix.platform }}-${{ github.repository }}
+      cancel-in-progress: false
+    timeout-minutes: 90
+    env:
+      SOURCE: ${{ github.event.pull_request.head.sha }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source, notices and pinned Xcode/Flutter
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          root=pathlib.Path('apple/audio-sources/Notices')
+          receipt=json.loads((root/'receipt.json').read_bytes())
+          for name,row in receipt['files'].items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==row['sha256']
+          PY
+          flutter="$RUNNER_TEMP/ocf-source-flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$flutter"
+          test "$(git -C "$flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$flutter/bin" >> "$GITHUB_PATH"
+      - name: Actual installed Apple source channel (synthetic only)
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/source-product"
+          mkdir "$work"
+          git archive "$SOURCE" | tar -xf - -C "$work"
+          cd "$work"
+          git apply packaging/apple/integration-test-dependencies.patch
+          mkdir -p integration_test
+          cp packaging/apple/apple-sources-host-proof.dart.template integration_test/apple_sources_host_test.dart
+          flutter pub get --enforce-lockfile
+          device=macos
+          if [[ "$PLATFORM" == ios ]]; then
+            device=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+            xcrun simctl boot "$device"
+            xcrun simctl bootstatus "$device" -b
+          fi
+          flutter test integration_test/apple_sources_host_test.dart -d "$device" --dart-define=OCF_PUBLIC_AUDIO_SOURCES=true
+          # Ensure actual linked package carries pinned notices, not just sources.
+          python3 - <<'PY'
+          import pathlib,hashlib,json
+          root=pathlib.Path('apple/audio-sources/Notices')
+          expected=json.loads((root/'receipt.json').read_bytes())['files']
+          bundles=[p for p in pathlib.Path('build').rglob('Notices') if p.is_dir() and (p/'MEGA-SDK.txt').is_file()]
+          assert bundles and any(all((b/n).is_file() and hashlib.sha256((b/n).read_bytes()).hexdigest()==r['sha256'] for n,r in expected.items()) for b in bundles)
+          PY
+          printf '%s %s actual host SDK initialization, fixed invalid-link response, private backup channel and exact notices passed; no remote share or transfer, no signing/publication.\n' "$SOURCE" "$PLATFORM" > "$RUNNER_TEMP/apple-source-receipt.txt"
+      - name: Retain public-safe source qualification receipt only
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-apple-sources-${{ matrix.platform }}-${{ env.SOURCE }}
+          path: ${{ runner.temp }}/apple-source-receipt.txt
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+// Actual installed native SDK registration and private backup proof; no network
+// share, provider secrets or third-party audio.
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ocf_preview/main.dart' as app;
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('actual host Sources channel and portable private backup', (tester) async {
+    app.main();
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    const methods = MethodChannel('ocf/private-audio-sources');
+    const bookmarks = MethodChannel('ocf/private-audio-source-bookmarks');
+    final cap = await methods.invokeMapMethod<String,Object?>('capabilities');
+    expect(cap, {'protocol': 1, 'available': true, 'provider': 'mega'});
+    await expectLater(methods.invokeMethod('open', {'link':'not-a-folder','key':null,'password':null}),
+        throwsA(isA<PlatformException>().having((e)=>e.code,'fixed code','INVALID_INPUT')));
+    final bytes=Uint8List.fromList('{"version":1,"rows":[]}'.codeUnits);
+    await bookmarks.invokeMethod<void>('replace',bytes);
+    expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+    final sealed=await bookmarks.invokeMethod<Uint8List>('sealBackup', {'bytes':bytes,'password':'synthetic-password-1'});
+    expect(sealed, isNotNull);
+    expect(sealed!.sublist(0,8), 'OCFSRC01'.codeUnits);
+    final reopened=await bookmarks.invokeMethod<Uint8List>('openBackup', {'bytes':sealed,'password':'synthetic-password-1'});
+    expect(reopened, bytes);
+    await expectLater(bookmarks.invokeMethod('openBackup', {'bytes':sealed,'password':'synthetic-password-2'}), throwsA(isA<PlatformException>()));
+    expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+  });
+}
