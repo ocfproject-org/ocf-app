@@ -36,6 +36,7 @@ class MainActivity : FlutterActivity() {
         if (enabled) window.addFlags(flag) else window.clearFlags(flag)
     }
     private var guidedScreenAwakeChannel: MethodChannel? = null
+    private var privateSourceChannel: AutoCloseable? = null
     private var labsRenderer: LabsProjectMRenderer? = null
     private var labsMilkDrop: LabsMilkDropPackChannel? = null
     private var labsSystemBars: LabsSystemBars? = null
@@ -194,6 +195,17 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        privateSourceChannel?.close()
+        privateSourceChannel = null
+        if (BuildConfig.OCF_DIRECT_GITHUB_PREVIEW) {
+            // The implementation exists only in the existing private Preview
+            // source set. Missing or unadmitted SDK support stays unavailable.
+            privateSourceChannel = runCatching {
+                Class.forName("org.ocfproject.ocf.preview.sources.SourceChannel")
+                    .getMethod("attach", FlutterEngine::class.java, android.content.Context::class.java)
+                    .invoke(null, flutterEngine, applicationContext) as AutoCloseable
+            }.getOrNull()
+        }
         registerStillwaterView(flutterEngine)
         guidedScreenAwakeChannel?.setMethodCallHandler(null)
         screenAwake.clearGuided()
@@ -1483,6 +1495,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        privateSourceChannel?.close()
+        privateSourceChannel = null
         guidedScreenAwakeChannel?.setMethodCallHandler(null)
         guidedScreenAwakeChannel = null
         screenAwake.clearGuided()

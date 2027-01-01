@@ -103,6 +103,41 @@ check(!fdroidGuidedUnsigned || !githubPreviewInstaller) { "F-Droid cannot includ
 check(!mainGuidedRelease || storeUnsigned || githubPreviewInstaller) {
     "Guided release candidate requires the exact ordinary direct or Play identity."
 }
+// SDK admission is explicit and ABI-specific. The historical private route
+// cannot supply binary bytes to the ordinary direct release route.
+val privateAudioSources = providers.gradleProperty("ocf-private-audio-sources").orNull == "true"
+val publicAudioSources = providers.gradleProperty("ocf-public-audio-sources").orNull == "true"
+val audioSourcesEnabled = privateAudioSources || publicAudioSources
+val audioSourcesDartDefines = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').filter { it.isNotEmpty() }.map {
+        String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+    }
+check(!(privateAudioSources && publicAudioSources))
+check(privateAudioSources == audioSourcesDartDefines.contains("OCF_PRIVATE_AUDIO_SOURCES=true"))
+check(publicAudioSources == audioSourcesDartDefines.contains("OCF_PUBLIC_AUDIO_SOURCES=true"))
+val privateSourcesNativeDir = providers.environmentVariable("OCF_PRIVATE_AUDIO_SOURCES_NATIVE_DIR").orNull
+val publicSourcesNativeDir = providers.environmentVariable("OCF_PUBLIC_AUDIO_SOURCES_NATIVE_DIR").orNull
+check(privateAudioSources || privateSourcesNativeDir == null)
+check(publicAudioSources || publicSourcesNativeDir == null)
+val audioSourcesNativeDir = if (publicAudioSources) publicSourcesNativeDir else privateSourcesNativeDir
+if (audioSourcesEnabled) {
+    check(githubPreviewInstaller && previewUnsigned && !storeUnsigned && !privateLabs && !fdroidGuidedUnsigned && mainGuidedRelease &&
+        providers.gradleProperty("target-platform").orNull == "android-arm64") { "Sources requires the exact unsigned ARM64 direct Preview route." }
+    val nativeDir = file(requireNotNull(audioSourcesNativeDir))
+    val binary = nativeDir.resolve("arm64-v8a/libmega.so")
+    check(nativeDir.list()?.toSet() == setOf("arm64-v8a") && binary.parentFile.list()?.toSet() == setOf("libmega.so") && binary.isFile)
+    val digest = MessageDigest.getInstance("SHA-256").digest(binary.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    if (privateAudioSources) {
+        check(digest == "f7d19443145cde0e9de2d70ae66543451b76f5d0e17bd4d542ab95466a4e2aad") { "Pinned private SDK artifact changed." }
+    } else {
+        val receipt = JsonSlurper().parse(nativeDir.parentFile.resolve("receipt.json")) as Map<*, *>
+        check(receipt["sdk_revision"] == "c9b4bb1648595a27a566f0854694332bca58dd78" &&
+            receipt["vcpkg_revision"] == "9e593bb18ea69cc5095e012465dcd675a822ed0d" &&
+            receipt["ndk"] == "27.1.12297006" && receipt["abi"] == "arm64-v8a" &&
+            receipt["min_api"] == 28 && receipt["sha256"] == digest &&
+            receipt["jni_sha256"] == "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900") { "Public Sources SDK receipt mismatch." }
+    }
+}
 // Ordinary locale builds must be explicitly staged. Empty properties keep
 // the current English distribution unchanged. A partial marker is invalid.
 val regularLocaleChannel = providers.gradleProperty("ocf-regular-locale-channel").orNull.orEmpty()
@@ -141,10 +176,13 @@ val buildDateUtc = providers.environmentVariable("SOURCE_DATE_EPOCH").map {
 
 android {
     buildFeatures { buildConfig = true }
+    // The SDK is already a pinned stripped artifact. Preserve its exact bytes in private packages.
+    if (audioSourcesEnabled) packaging.jniLibs.keepDebugSymbols.add("**/libmega.so")
     sourceSets {
         getByName("main").java.srcDir(
             if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
         )
+        if (githubPreviewInstaller) getByName("main").java.srcDir("src/githubPreview/java")
         getByName("main").java.srcDir(if (mainGuidedVisuals) "src/stillwater/kotlin" else "src/noStillwater/kotlin")
         if (mainGuidedVisuals) {
             val assets = file("src/stillwater/assets")
@@ -163,6 +201,12 @@ android {
             val staged = file("src/regularLocaleNotifications/res")
             check(staged.isDirectory) { "Missing native notification locale stage." }
             getByName("release").res.srcDir(staged)
+        }
+        if (audioSourcesEnabled) {
+            getByName("main").java.srcDirs("../audio-sources/bridge", "../audio-sources/sdk-artifacts/generated", "../audio-sources/sdk-artifacts/wrapper")
+            // Desktop Swing adapters are excluded from the Android wrapper source root.
+            getByName("main").jniLibs.srcDir(requireNotNull(audioSourcesNativeDir))
+            getByName("main").assets.srcDir("../audio-sources/notice-assets")
         }
         if (githubPreviewInstaller) {
             getByName("release") {
@@ -196,6 +240,7 @@ android {
         buildConfigField("boolean", "OCF_MAIN_GUIDED_RELEASE_CANDIDATE", mainGuidedRelease.toString())
         buildConfigField("String", "OCF_GUIDED_RELEASE_POLICY_SHA256", "\"$guidedReleasePolicyDigest\"")
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
+        buildConfigField("boolean", "OCF_PRIVATE_AUDIO_SOURCES", audioSourcesEnabled.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         buildConfigField("String", "OCF_REGULAR_LOCALE_CHANNEL", "\"$regularLocaleChannel\"")
         buildConfigField("String", "OCF_REGULAR_LOCALE_RECEIPT_SHA256", "\"$regularLocaleReceipt\"")
@@ -275,6 +320,7 @@ android {
         release {
             if (!storeUnsigned && !previewUnsigned && !fdroidGuidedUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
+            if (audioSourcesEnabled) proguardFiles("../audio-sources/private-proguard-rules.pro")
         }
     }
 }
@@ -296,5 +342,8 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+dependencies {
+    if (audioSourcesEnabled) implementation("androidx.exifinterface:exifinterface:1.4.1")
 }
 flutter { source = "../.." }

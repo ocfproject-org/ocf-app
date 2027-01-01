@@ -11,6 +11,7 @@ import 'editor_return_position.dart';
 import 'media.dart';
 import 'interval_cue_settings.dart';
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/library_copy.dart';
 import 'l10n/strings.dart';
@@ -981,14 +982,14 @@ class _TimelinePageState extends State<TimelinePage> {
                 selection: _backgroundAudioKey != null
                     ? AudioSourceChoice(_backgroundAudioKey!,
                         _media[_backgroundAudioKey]?.title ?? transitionCopy.segMissing,
-                        AudioSourceKind.library)
+                        AudioSourceKind.library,localAudio:_media[_backgroundAudioKey])
                     : _background == null ? null : AudioSourceChoice(
                         _background!, _backgroundName(_background!, transitionCopy),
                         AudioSourceKind.preset),
                 libraryChoices: [
                   for (final item in _media.values)
                     if (_backgroundEligible(item))
-                      AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
+                      AudioSourceChoice(item.key, item.title, AudioSourceKind.library,localAudio:item),
                 ],
                 auditionSettings: widget.focusDownloads?.bedAudition,
                 canAudition: (choice) => switch (_media[choice.value]) {
@@ -1001,12 +1002,16 @@ class _TimelinePageState extends State<TimelinePage> {
                   for (final preset in TimelineBackground.values)
                     AudioSourceChoice(preset, _backgroundName(preset, transitionCopy), AudioSourceKind.preset),
                 ],
+                chooseSources:privateSourcePickerEnabled?(ctx)async{
+                  final item=await pickManagedPrivateSource(ctx,widget.library,const {MediaRole.ambience},audition:widget.focusDownloads?.bedAudition,accepts:_backgroundEligible);
+                  if(item==null||!mounted)return null;_media[item.key]=item;return AudioSourceChoice<Object>(item.key,item.title,AudioSourceKind.library,localAudio:item);
+                }:null,
                 chooseFile: () async {
                   final item = await widget.library.pickAndImport(MediaRole.ambience);
                   if (item == null) return null;
                   if (!_backgroundEligible(item)) throw const FormatException('Incompatible audio role.');
                   _media[item.key] = item;
-                  return AudioSourceChoice(item.key, item.title, AudioSourceKind.file);
+                  return AudioSourceChoice(item.key, item.title, AudioSourceKind.file,localAudio:item);
                 },
                 allowNone: true,
                 enabled: enabled,
@@ -1427,12 +1432,12 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         (key: current, focus: null),
         legacy ? '${existing.title} · ${promptBound(existing) ? copy.libraryUseAcceptedTake : libraryRoleName(copy, existing.role)}' : existing?.title ?? copy.segMissing,
         AudioSourceKind.library,
-        subtitle: legacy ? copy.fjLegacySourceHelp : null,
+        subtitle: legacy ? copy.fjLegacySourceHelp : null,localAudio:existing,
       ),
       libraryChoices: [
         for (final item in widget.media.values)
           if (eligible(item))
-            AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.library),
+            AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.library,localAudio:item),
       ],
       auditionSettings: bed ? widget.focusDownloads?.bedAudition : null,
       canAudition: (choice) => switch (widget.media[choice.value.key]) {
@@ -1453,12 +1458,16 @@ class _SegmentEditorState extends State<_SegmentEditor> {
           (key: item.key, focus: official.preset?.relatedFocusLevel ?? official.level),
           item.title, AudioSourceKind.preset);
       },
+      chooseSources:bed&&privateSourcePickerEnabled?(ctx)async{
+        final item=await pickManagedPrivateSource(ctx,widget.library,const {MediaRole.signalBed},audition:widget.focusDownloads?.bedAudition,accepts:eligible);
+        if(item==null||!mounted)return null;widget.media[item.key]=item;return AudioSourceChoice((key:item.key,focus:null),item.title,AudioSourceKind.library,localAudio:item);
+      }:null,
       chooseFile: () async {
         final item = await widget.library.pickAndImport(bed ? MediaRole.signalBed : MediaRole.narration);
         if (item == null) return null;
         if (!eligible(item)) throw const FormatException('Incompatible audio role.');
         widget.media[item.key] = item;
-        return AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.file);
+        return AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.file,localAudio:item);
       },
       allowNone: true,
       emptyLabel: copy.segNone,

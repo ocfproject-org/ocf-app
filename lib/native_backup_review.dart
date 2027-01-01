@@ -11,6 +11,7 @@ import 'native_backup_takes.dart';
 import 'personal_takes.dart';
 import 'quick_play_favorites.dart';
 import 'reminder_backup_payload.dart';
+import 'audio_sources/source_backup_payload.dart';
 import 'session_artwork.dart';
 import 'session_pack.dart';
 import 'session_zip.dart';
@@ -65,6 +66,10 @@ reviewNativeBackup({
     );
   }
 
+  if (files.containsKey(SourceBackupPayload.archivePath)) {
+    SourceBackupPayload.validate(await file(SourceBackupPayload.archivePath).readAsBytes());
+  }
+
   // These readers use the same schema and limits as the running app.
   final mix = await MixDraft.load(stage);
   final timeline = await TimelineStore(stage).read();
@@ -113,6 +118,7 @@ reviewNativeBackup({
       item.note,
       null,
       item.origin,
+      item.personalFocusLevel,
     );
     audio.putIfAbsent(item.key, () => measured);
     byPath[media] = measured;

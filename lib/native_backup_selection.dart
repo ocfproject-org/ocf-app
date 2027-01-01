@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'native_backup_inventory.dart';
 import 'web_backup.dart';
+import 'audio_sources/source_backup_payload.dart';
 
 enum BackupCategory {
   voice,
@@ -98,6 +99,7 @@ Set<String> selectNativeBackupPaths(
       // The working draft and current mix belong to a full-device backup.
       'saved-mix.json' || 'session-timeline.json' => false,
       'reminder-setup-v1.json' => selected.contains(BackupCategory.reminders),
+      SourceBackupPayload.archivePath ||
       'appearance-v1.txt' ||
       'welcome-v1-dismissed' => selected.contains(BackupCategory.settings),
       'website-library.json' => selected.any(
