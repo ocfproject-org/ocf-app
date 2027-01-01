@@ -39,8 +39,8 @@ review file, using the prior release version as its filename:
 ```
 
 Use only explicitly reviewed `apple-only` distribution preparation notes with
-the exact immutable `install-ios-…`, `install-tvos-…`, `install-macos-…` or
-`install-apple-…` receipt; the filename is an additional safety constraint,
+the exact immutable `install-ios-…`, `install-tvos-…`, `install-macos-…`,
+`install-apple-…` or corresponding `fix-apple/ios/tvos/macos-…` receipt; the filename is an additional safety constraint,
 never automatic semantic classification. Review every actual claim before
 authoring. A genuine Android-applicable note or mixed Apple/Android note must
 not be excluded even when a compact description is inconvenient. The verifier
@@ -58,3 +58,21 @@ unreviewed original material holds instead of falling back. The cumulative
 receipt records the actual old immutable fragment and source review proofs,
 preserving original history/locale validation and all normal provider, ledger,
 signing and size/claim limits.
+
+## Alpha.379 exact reviewed historical scope
+
+Fourteen immutable Apple-only Store preparation/distribution bullets are explicitly
+excluded from the next eligible Play cumulative listing projection, including the
+reviewed Apple-only fix category. Both genuine Android bullets (normal release
+qualification and Android TV remote behavior) remain applicable. Their full five
+locale originals and exact compact authored-fragment receipts are retained. This
+review affects only a later actual product/control pair; the frozen .379 notes
+and original product are unchanged. No version allocation, provider intent or
+upload is authorized by this review.
+
+Ordinary Play admission first verifies the exact published range and product/control
+localized bytes, then checks every applicable reviewed compact projection before
+provider credentials or immutable Play intent allocation. Missing manifests now
+report all exact digest paths and release/index occurrences at once. A missing,
+unsafe or nonmatching manifest remains a hard admission failure; it never drops
+a claim or changes the global/direct release plan.

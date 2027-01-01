@@ -1,5 +1,6 @@
 """Deterministic, lossless applicable Play notes across verified public chapters."""
 from publisher import Hold, require, sha, canonical
+from cumulative_compact import MissingReviewedCompact
 import re
 
 
@@ -88,13 +89,22 @@ def render(changelog, packs, c, predecessor, entries, *,
             # Every unique applicable full bullet must have reviewed coverage.
             # No per-language selection, truncation, fallback, or omission.
             compact = {lang: [] for lang in regions}
+            missing = []
             for group in compact_inputs:
-                notes, receipt = compact_loader(group["occurrences"], group["values"])
+                try:
+                    notes, receipt = compact_loader(group["occurrences"], group["values"])
+                except MissingReviewedCompact as error:
+                    # Report every missing exact reviewed occurrence in one
+                    # read-only admission, before any provider credential or intent.
+                    # Never treat an absent or unsafe manifest as an omission.
+                    missing.append(str(error))
+                    continue
                 require(set(notes) == set(regions) and all(isinstance(t, str) and 0 < len(t) <= 500 for t in notes.values()),
                         "Invalid complete reviewed compact cumulative coverage")
                 for lang, text in notes.items():
                     compact[lang].append(text)
                 compact_projection.append(receipt)
+            require(not missing, "Pre-allocation cumulative note review needed:\n" + "\n".join(missing))
             require(len(compact_projection) == len(selected), "Missing reviewed compact cumulative coverage")
             texts = {lang: "\n".join(compact[lang]) for lang in regions}
             kind = "source-bound-cumulative-compact-complete"

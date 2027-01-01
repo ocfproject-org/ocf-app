@@ -1,0 +1,42 @@
+{
+  "authored_fragment": {
+    "name": "fix-guided-tv-menu-focus-and-outline.txt",
+    "source_sha256": "9f109ef134ad799ac8c48b8fe83da058eb73ddd0c015c73bb3ee6fa0a24fca52"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Android TV guided meditation: improved remote navigation, visible fullscreen controls, focus outline outside text.",
+        "es": "• Meditación guiada en Android TV: mejor navegación con mando, controles visibles en pantalla completa y contorno de enfoque fuera del texto.",
+        "fr": "• Méditation guidée Android TV : meilleure navigation à la télécommande, commandes visibles en plein écran, contour hors du texte.",
+        "pt-BR": "• Meditação guiada no Android TV: melhor navegação por controle remoto, controles visíveis em tela cheia e foco fora do texto.",
+        "zh-Hans": "• 改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+      },
+      "id": "reviewed-android-claim-7",
+      "source": {
+        "en-US": "• Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.",
+        "es": "• Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
+        "fr": "• Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
+        "pt-BR": "• Melhorar a navegação por controle remoto nas meditações guiadas do Android TV, restaurar os controles visíveis em tela cheia e manter o contorno de foco fora do texto dos controles.",
+        "zh-Hans": "• 改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "69bc9a3c8e9dde2204254483b52d36e13768d9438c32a243911ed7e5eba640c3",
+    "es": "e842ff5731050819212fd549c4dbd3322fe96d1b0114851633ec07f2d4c0679a",
+    "fr": "5adf45d4b5e783faf50476e11dc80a7de7de6fa1a866a92cee1791ba00efcec8",
+    "pt-BR": "b4d6fcb274e443ed9f9ff20e0ce5c26afb32dac1d2ff62b520e80d5bb6a0dc7c",
+    "zh-Hans": "50fbab8a51c1d0ebdec24731666b24028b37848805303dd1bff453e6fb5364ff"
+  },
+  "references": [
+    {
+      "index": 7,
+      "source": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+      "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+      "version": "0.1.0-alpha.379"
+    }
+  ],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
