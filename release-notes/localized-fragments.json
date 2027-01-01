@@ -420,6 +420,16 @@
         "fr": "La texture native et le signal stéréo du Visualiseur macOS sont préparés dans une version de test sans identifiants ; les versions ordinaires de macOS ne l’activent pas.",
         "zh-Hans": "在无需凭据的测试候选版本中准备 macOS 可视化器的原生纹理与立体声输入；普通 macOS 构建不会启用该功能。"
       }
+    },
+    "install-macos-visualizer-original-gallery-proof.txt": {
+      "source_sha256": "91e9aae19409d8c26f8c8a4bfc89b7f8f146bce2870460563620fe4d04c25ccf",
+      "text": "Prepare the held macOS Visualizer for the exact original preset gallery, motion consent, rotation, and measured audio sources. Public availability still requires native verification.",
+      "locales": {
+        "es": "Prepara el Visualizador macOS pendiente para la galería exacta de presets originales, el consentimiento de movimiento, la rotación y las fuentes de audio medidas. La disponibilidad pública aún requiere verificación nativa.",
+        "pt-BR": "Prepara o Visualizador macOS pendente para a galeria exata de presets originais, o consentimento de movimento, a rotação e as fontes de áudio medidas. A disponibilidade pública ainda exige verificação nativa.",
+        "fr": "Prépare le Visualiseur macOS en attente pour la galerie exacte des préréglages originaux, le consentement au mouvement, la rotation et les sources audio mesurées. La disponibilité publique nécessite encore une vérification native.",
+        "zh-Hans": "准备尚未开放的 macOS 可视化器，包含精确的原始预设库、动态效果同意、轮换和测量音频来源。公开提供此功能仍需原生验证。"
+      }
     }
   }
 }

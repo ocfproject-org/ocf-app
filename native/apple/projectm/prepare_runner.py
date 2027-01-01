@@ -22,6 +22,10 @@ def prepare(root):
     require(not (root / ".git").exists(), "refusing a Git checkout")
     require((root / ".ocf-mac-projectm-disposable").is_file(), "disposable marker missing")
     # Native package integration is only inserted into the private candidate.
+    patch(root, "macos/Runner/DebugProfile.entitlements",
+          "\t<key>com.apple.security.network.server</key>\n\t<true/>",
+          "\t<key>com.apple.security.network.server</key>\n\t<true/>\n"
+          "\t<key>com.apple.security.network.client</key>\n\t<true/>")
     window = "macos/Runner/MainFlutterWindow.swift"
     patch(root, window, "class MainFlutterWindow: NSWindow {",
           "class MainFlutterWindow: NSWindow {\n"
@@ -34,6 +38,7 @@ def prepare(root):
     for filename, ref, source, kind in [
         ("OcfMacProjectMRenderer.mm", "A10100000000000000000001", "A10100000000000000000002", "sourcecode.cpp.objcpp"),
         ("OcfMacProjectMBridge.swift", "A10100000000000000000003", "A10100000000000000000004", "sourcecode.swift"),
+        ("OcfOriginalPack.swift", "A10100000000000000000005", "A10100000000000000000006", "sourcecode.swift"),
     ]:
         patch(root, pbx, "/* Begin PBXBuildFile section */",
               "/* Begin PBXBuildFile section */\n"
@@ -46,7 +51,7 @@ def prepare(root):
               "\t\t\t\t33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,")
     patch(root, pbx, 'OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";',
           'OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS) '
-          '-L$(DERIVED_FILE_DIR)/ocf-mac-projectm -lprojectM-4 -framework CoreVideo -framework OpenGL -framework IOKit -framework IOSurface";\n'
+          '-L$(DERIVED_FILE_DIR)/ocf-mac-projectm -lprojectM-4 -framework CoreVideo -framework OpenGL -framework IOKit -framework IOSurface -lz";\n'
           '\t\t\t\tSWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/Runner/OcfMacProjectMProof-Bridging-Header.h";\n'
           '\t\t\t\tSWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) OCF_MAC_PROJECTM_PROOF";\n'
           '\t\t\t\tGCC_PREPROCESSOR_DEFINITIONS = "$(inherited) OCF_MAC_PROJECTM_PROOF=1";\n'
@@ -56,10 +61,17 @@ def prepare(root):
           'shellScript = "bash \\"$SRCROOT/../packaging/build-apple-audio.sh\\" && bash \\"$SRCROOT/../native/apple/projectm/build_mac_candidate.sh\\"";')
     (root / "macos/Runner/OcfMacProjectMProof-Bridging-Header.h").write_text(
         '#import "../../native/apple/projectm/OcfMacProjectMRenderer.h"\n')
-    # This exact proof build adds only the read-only PCM tap; measured
-    # diagnostics and ordinary shipping builds are untouched.
+    # Only the exact disposable candidate links passive PCM and measured
+    # diagnostics; ordinary shipping builds are untouched.
     patch(root, "packaging/build-apple-audio.sh", "-DOCF_APPLE_STATIC_ENGINE=ON",
-          "-DOCF_APPLE_STATIC_ENGINE=ON -DOCF_LABS_VISUAL_AUDIO=ON")
+          "-DOCF_APPLE_STATIC_ENGINE=ON -DOCF_LABS_VISUAL_AUDIO=ON -DOCF_LABS_CONTINUOUS_ANALYSIS=ON")
+    patch(root, "lib/labs_measured_stereo.dart",
+          "    regularLinuxMeasuredAnalysisEnabled;",
+          "    regularLinuxMeasuredAnalysisEnabled ||\n"
+          "    (bool.fromEnvironment('OCF_MAC_PROJECTM_PROOF') &&\n"
+          "     bool.fromEnvironment('OCF_MAC_PROJECTM_ANALYSIS_PROOF') &&\n"
+          "     bool.fromEnvironment('OCF_EXPERIMENTAL_VISUAL_SOURCES') &&\n"
+          "     bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION'));")
     # Use the existing actual playback view; native availability is necessary,
     # not sufficient, and must never admit another platform.
     visual = "lib/labs_projectm_session.dart"

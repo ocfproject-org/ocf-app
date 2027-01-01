@@ -22,7 +22,8 @@ unset SDKROOT
 cmake -S "$root" -B "$build" -DOCF_MAC_PROJECTM_PROOF=ON -DPROJECTM_SOURCE="$source_root" \
   -DCMAKE_OSX_SYSROOT="$sdk" -DCMAKE_OSX_ARCHITECTURES="$architectures" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:?}" -DCMAKE_BUILD_TYPE=Release
-cmake --build "$build" --parallel 2 --target projectM
+cmake --build "$build" --parallel 2 --target projectM ocf_mac_projectm_native_smoke ocf_apple_frame_contract_test
+ctest --test-dir "$build" --output-on-failure
 library=$(find "$build" -type f -name libprojectM-4.dylib -print)
 test -f "$library"
 otool -D "$library" | grep -Fx '@rpath/libprojectM-4.dylib'

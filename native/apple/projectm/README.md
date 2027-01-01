@@ -18,12 +18,13 @@ three-buffer CoreVideo BGRA pool and explicit texture/session retirement.
 The FlutterMacOS bridge speaks the existing
 `org.ocfproject.ocf.labs/visualizer` channel, is gated by
 `OCF_MAC_PROJECTM_PROOF`, and is not registered in a shipping host.
-It keeps data in memory only. The disposable integration binds the ordinary Now Playing route, and the native
-availability check requires the actual linked read-only PCM exports.
-It does not claim original gallery parity:
-those paths need the separately audited full pack/consent/cache provider.
-The current bridge rejects `setPackPreset` rather than accepting arbitrary
-file paths or falling back to a different visual.
+The renderer keeps frame/PCM data in memory only; the verified pack and consent use a separate private app-support sibling outside the portable library. The disposable integration binds the ordinary Now Playing route, and the native
+availability check requires actual linked read-only PCM and analysis exports.
+It reuses the byte-identical iOS pinned pack provider and versioned consent
+cache, with native CGL file selection and the same exact original-equation
+compatibility path. No catalog paths are accepted directly from Flutter.
+Native full-gallery parity remains unverified until the actual Mac host
+completes initial, full-catalog, cold, and corrupt-cache proofs.
 
 Portable regression:
 
@@ -55,7 +56,7 @@ Apple compile/runtime and Swift bridging remain unverified until executed.
 
 ## Exact ordinary app candidate (held credential-free host lane)
 
-After the standard native host smoke succeeds, archive the *reviewed* OCF
+Archive the *reviewed* OCF
 commit into a new disposable source directory, including repository submodule
 content as required by the ordinary Apple workflow. Create
 `.ocf-mac-projectm-disposable` in that directory and run
@@ -64,13 +65,13 @@ a Git checkout and missing marker, then binds the actual normal Flutter
 Runner, native channel and audio engine read-only PCM tap. Its source-anchor
 tests accept the current app and reject a repeated mutation. It does not
 change any shipping Dart or Xcode file in this PR. The build phase refuses
-anything except macOS with `CODE_SIGNING_ALLOWED=NO`.
+anything except macOS with `CODE_SIGNING_ALLOWED=NO` and builds/runs the native smoke in the same CMake build tree as the linked dylib.
 
 Set a disposable Xcode override configuration containing
 `CODE_SIGNING_ALLOWED = NO`, `CODE_SIGNING_REQUIRED = NO`, and
 `OCF_MAC_PROJECTM_SOURCE = /absolute/path/to/clean/pinned/projectm`, then run
 the existing pinned Flutter workflow's macOS build with
-`--dart-define=OCF_MAC_PROJECTM_PROOF=true` and the override
+`--dart-define=OCF_MAC_PROJECTM_PROOF=true --dart-define=OCF_LABS_ORIGINAL_MOTION=true` and the override
 `XCODE_XCCONFIG_FILE`. Native source preparation archives clean pinned Git
 objects and applies only known headless FBO fixes to the private copy.
 The package phase requires exact architecture slices and @rpath install
@@ -79,7 +80,8 @@ patch recipe. Verify the actual Runner links that dylib, the dylib's
 dependencies resolve, the ordinary app with no candidate marker still
 contains no Labs exports, and the candidate includes the two passive PCM
 exports. Launch the actual candidate, play a synthetic stereo fixture,
-exercise the actual Visualizer menu and all three built-in presets, verify
+exercise the actual Visualizer menu, explicit consent, all 552 pinned original
+presets with 67 verified textures, cache lifecycle, and all three built-in presets, verify
 actual native varying frames, same texture in fullscreen and return,
 playback continuity, foreground/background and repeated close. Only use
 credential-free host capacity designated by the release owner; do not
@@ -98,3 +100,7 @@ texture registration/id zero and close races, display sleep lease and
 background/foreground, actual PCM/read-only playback on both architectures,
 original gallery, source modes and settings, physical device and Store checks.
 No protected audio or user content is used or needed for any synthetic test.
+
+Exact shared pack provider snapshot from iOS draft d4e5aa2b: SHA-256 `2dba5476d8f3c803f9a38630ed1f490f1be00342a1953e67a39647999c3ed9d9`. Keep this byte-identical until both Apple platform candidates can use a single shared source.
+
+The dormant `mac-projectm-held-native-proof.yml` route is bound to draft #625 and requires one exact current-head marker from the coordinator. It builds an unmarked negative bundle, one marked candidate (with actual same-tree native smoke), checks linked dylib/exports/slices/notices, and uses that exact candidate for first, cold and corrupt phases. The first phase requires all 552 originals on the same renderer with eight native frames and exact 4096 accepted PCM frames per original, plus actual product UI consent, source choices, fullscreen and playback, cache removal/reinstall. The separate cold proof verifies zero new starts, not airplane mode; a deliberately modified cached archive must fail closed. No source-only checks admit a Store or release build.

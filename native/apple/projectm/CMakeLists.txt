@@ -38,5 +38,5 @@ add_executable(ocf_mac_projectm_native_smoke OcfMacProjectMRenderer.mm native_sm
 target_compile_definitions(ocf_mac_projectm_native_smoke PRIVATE OCF_MAC_PROJECTM_PROOF=1)
 target_compile_options(ocf_mac_projectm_native_smoke PRIVATE -fobjc-arc)
 set_target_properties(ocf_mac_projectm_native_smoke PROPERTIES OBJCXX_STANDARD 17 OBJCXX_STANDARD_REQUIRED YES)
-target_link_libraries(ocf_mac_projectm_native_smoke PRIVATE libprojectM::projectM "-framework Foundation" "-framework CoreVideo" "-framework OpenGL" "-framework IOSurface")
+target_link_libraries(ocf_mac_projectm_native_smoke PRIVATE libprojectM::projectM "-framework Foundation" "-framework CoreVideo" "-framework OpenGL" "-framework IOSurface" "-lz")
 add_test(NAME mac_native_projectm COMMAND ocf_mac_projectm_native_smoke)
