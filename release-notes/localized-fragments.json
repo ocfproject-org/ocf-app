@@ -430,6 +430,16 @@
         "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
         "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
       }
+    },
+    "fix-public-release-history-capacity.txt": {
+      "source_sha256": "6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f",
+      "text": "Installer changelog preparation preserves up to 1,000 verified public release chapters within existing snapshot limits, without dropping or rewriting older notes.",
+      "locales": {
+        "es": "La preparación del historial de cambios del instalador conserva hasta 1.000 capítulos de versiones públicas verificadas dentro de los límites existentes, sin eliminar ni reescribir las notas anteriores.",
+        "pt-BR": "A preparação do histórico de alterações do instalador preserva até 1.000 capítulos de versões públicas verificadas dentro dos limites existentes, sem excluir ou reescrever notas anteriores.",
+        "fr": "La préparation du journal des modifications de l’installateur conserve jusqu’à 1 000 chapitres de versions publiques vérifiées dans les limites existantes, sans supprimer ni réécrire les anciennes notes.",
+        "zh-Hans": "安装程序的更新日志准备过程在现有快照限制内保留最多 1,000 个已验证的公开版本章节，不删除或改写旧版说明。"
+      }
     }
   }
 }
