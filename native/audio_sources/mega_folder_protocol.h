@@ -4,6 +4,18 @@
 #include <regex>
 #include <sstream>
 namespace ocf::audio_sources::protocol {
+// Serialize externally with the session's mutex. A platform adapter prepares
+// before exposing its active transfer ID. Cancellation cannot be lost before
+// the SDK token is attached, and a late cancel after finish cannot poison reuse.
+class CancellationLatch {
+ bool prepared_=false, cancelled_=false;
+ public:
+ void prepare(){if(prepared_)throw Failure("BUSY");prepared_=true;cancelled_=false;}
+ bool prepared() const{return prepared_;}
+ bool cancelled() const{return cancelled_;}
+ void cancel(){if(prepared_)cancelled_=true;}
+ void finish(){prepared_=false;cancelled_=false;}
+};
 inline bool folder_link(const std::string& value) {
  static const std::regex pattern(R"(^https://mega\.nz/folder/[A-Za-z0-9_-]{8}#[A-Za-z0-9_-]{22}$)");
  return value.size()<128&&std::regex_match(value,pattern);

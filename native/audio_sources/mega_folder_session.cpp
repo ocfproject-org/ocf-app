@@ -42,9 +42,12 @@ std::string random_token() {
 struct Request final : MegaRequestListener {
  std::mutex mutex; std::condition_variable done; bool finished=false;
  int error=MegaError::API_EINTERNAL;std::string text;
+ bool read_text=false, reject_flag=false;
+ Request(bool text_result,bool flag_check):read_text(text_result),reject_flag(flag_check){}
  void onRequestFinish(MegaApi*,MegaRequest* req,MegaError* result) override {
   std::lock_guard<std::mutex> guard(mutex);error=result->getErrorCode();
-  if(req->getText())text=req->getText();
+  if(read_text&&req->getText())text=req->getText();
+  if(reject_flag&&error==MegaError::API_OK&&req->getFlag())error=MegaError::API_EKEY;
   finished=true;done.notify_one();
  }
 };
@@ -72,7 +75,7 @@ struct MegaFolderSession::Impl {
  std::optional<mega::MegaHandle> root;
  std::mutex cancel_mutex;
  std::unique_ptr<mega::MegaCancelToken> token;
- bool cancelled=false,closed=false;
+ protocol::CancellationLatch cancellation;bool closed=false;
  std::map<std::string,std::filesystem::path> files;
  explicit Impl(std::filesystem::path path):directory(std::move(path)) {
   if(!directory.is_absolute()||std::filesystem::is_symlink(directory)||!std::filesystem::is_directory(directory)||!std::filesystem::is_empty(directory))throw Failure("UNAVAILABLE");
@@ -82,9 +85,9 @@ struct MegaFolderSession::Impl {
   mega::MegaApi::setLogToConsole(false);mega::MegaApi::setLogLevel(mega::MegaApi::LOG_LEVEL_FATAL);
   api=std::make_unique<mega::MegaApi>(nullptr,utf8_path(index).c_str(),"OCF Private Audio Sources");
  }
- template<class Start> std::string request(Start start,const char* fallback) {
+ template<class Start> std::string request(Start start,const char* fallback,bool text_result=false,bool flag_check=false) {
   if(!api||closed)throw Failure("CLOSED");
-  Request listener;
+  Request listener(text_result,flag_check);
   try{start(&listener);}catch(...){api.reset();root.reset();throw Failure("UNAVAILABLE");}
   std::unique_lock<std::mutex> lock(listener.mutex);
   if(!listener.done.wait_for(lock,90s,[&]{return listener.finished;})) {
@@ -114,7 +117,10 @@ struct MegaFolderSession::Impl {
   }
   throw Failure("ACCESS");
  }
- void cancel() noexcept {std::lock_guard<std::mutex> guard(cancel_mutex);cancelled=true;if(token)token->cancel();}
+ void cancel() noexcept {std::lock_guard<std::mutex> guard(cancel_mutex);cancellation.cancel();if(token&&cancellation.cancelled())token->cancel();}
+ void finish_transfer() noexcept{std::lock_guard<std::mutex> guard(cancel_mutex);token.reset();cancellation.finish();}
+ void check_cancelled(){std::lock_guard<std::mutex> guard(cancel_mutex);if(cancellation.cancelled())throw Failure("CANCELLED");}
+ struct TransferScope {Impl& session;~TransferScope(){session.finish_transfer();}};
 };
 MegaFolderSession::MegaFolderSession(std::filesystem::path p):impl_(std::make_unique<Impl>(std::move(p))){}
 MegaFolderSession::~MegaFolderSession(){close();}
@@ -124,16 +130,16 @@ void MegaFolderSession::open(const std::string& link,const std::optional<std::st
  auto full=link;
  if(password){
   if(password->empty()||password->size()>4096||!protocol::wrapped_link(link))throw Failure("INVALID_INPUT");
-  full=s.request([&](auto* listener){s.api->decryptPasswordProtectedLink(link.c_str(),password->c_str(),listener);},"ACCESS");
+  full=s.request([&](auto* listener){s.api->decryptPasswordProtectedLink(link.c_str(),password->c_str(),listener);},"ACCESS",true);
   full=protocol::complete_link(full,std::nullopt);
  }else full=protocol::complete_link(link,key);
  s.request([&](auto* listener){s.api->loginToFolder(full.c_str(),listener);},"ACCESS");
- s.request([&](auto* listener){s.api->fetchNodes(listener);},"OFFLINE");
+ s.request([&](auto* listener){s.api->fetchNodes(listener);},"OFFLINE",false,true);
  std::unique_ptr<mega::MegaNode> n(s.api->getRootNode());
  if(!n||!n->isFolder()||!n->isNodeKeyDecrypted())throw Failure("ACCESS");
  s.root=n->getHandle();
 }
-void MegaFolderSession::refresh(){auto& s=*impl_;s.live_root();s.request([&](auto* listener){s.api->fetchNodes(listener);},"OFFLINE");s.live_root();}
+void MegaFolderSession::refresh(){auto& s=*impl_;s.live_root();s.request([&](auto* listener){s.api->fetchNodes(listener);},"OFFLINE",false,true);s.live_root();}
 std::vector<Item> MegaFolderSession::list(const std::optional<std::string>& parent){
  auto& s=*impl_;auto n=parent?s.node(*parent):s.live_root();if(!n->isFolder())throw Failure("INVALID_INPUT");
  const auto expected=s.api->getNumChildren(n.get());if(expected<0||expected>kMaxChildren)throw Failure("UNAVAILABLE");
@@ -143,13 +149,18 @@ std::vector<Item> MegaFolderSession::list(const std::optional<std::string>& pare
  for(int i=0;i<expected;++i){auto* child=children->get(i);if(!child||!child->isNodeKeyDecrypted()||child->getParentHandle()!=n->getHandle()||(!child->isFolder()&&!child->isFile())||!child->getName())throw Failure("ACCESS");const auto bytes=child->isFolder()?0:child->getSize();if(bytes<0)throw Failure("UNAVAILABLE");out.push_back({id_of(*s.root,child->getHandle()),revision_of(*child),child->getName(),child->isFolder(),bytes});}
  return out;
 }
+void MegaFolderSession::prepare_download(){
+ auto& s=*impl_;s.live_root();std::lock_guard<std::mutex> guard(s.cancel_mutex);s.cancellation.prepare();
+}
 SelectedFile MegaFolderSession::download(const std::string& item,const std::string& revision,Progress progress){
- auto& s=*impl_;auto n=s.node(item);if(!n->isFile())throw Failure("INVALID_INPUT");if(revision_of(*n)!=revision)throw Failure("CHANGED");
+ auto& s=*impl_;
+ {std::lock_guard<std::mutex> guard(s.cancel_mutex);if(!s.cancellation.prepared())throw Failure("INVALID_INPUT");}
+ Impl::TransferScope cleanup{s};s.check_cancelled();auto n=s.node(item);if(!n->isFile())throw Failure("INVALID_INPUT");if(revision_of(*n)!=revision)throw Failure("CHANGED");
  const auto bytes=n->getSize();const auto free=std::filesystem::space(s.directory).available;
  if(bytes<0||static_cast<std::uint64_t>(bytes)>free||kDecodeReserve>free-static_cast<std::uint64_t>(bytes))throw Failure("LOW_SPACE");
  auto receipt=random_token();auto dir=s.directory/receipt;if(!std::filesystem::create_directory(dir))throw Failure("TRANSFER");auto part=dir/"selected.part", final=dir/"selected.audio";
  try {
-  {std::lock_guard<std::mutex> guard(s.cancel_mutex);s.cancelled=false;s.token.reset(mega::MegaCancelToken::createInstance());if(!s.token)throw Failure("TRANSFER");}
+  {std::lock_guard<std::mutex> guard(s.cancel_mutex);if(s.cancellation.cancelled())throw Failure("CANCELLED");s.token.reset(mega::MegaCancelToken::createInstance());if(!s.token)throw Failure("TRANSFER");}
   Transfer listener(std::move(progress),s.token.get());
   try{s.api->startDownload(n.get(),utf8_path(part).c_str(),nullptr,nullptr,false,s.token.get(),mega::MegaTransfer::COLLISION_CHECK_ALWAYSERROR,mega::MegaTransfer::COLLISION_RESOLUTION_NEW_WITH_N,false,&listener);}
   catch(...){s.cancel();s.api.reset();s.root.reset();throw Failure("TRANSFER");}
@@ -159,12 +170,12 @@ SelectedFile MegaFolderSession::download(const std::string& item,const std::stri
   }
   const auto err=listener.error, temporary=listener.temporary;lock.unlock();
   s.api->removeTransferListener(&listener);
-  {std::lock_guard<std::mutex> guard(s.cancel_mutex);s.token.reset();if(s.cancelled)throw Failure("CANCELLED");}
+  {std::lock_guard<std::mutex> guard(s.cancel_mutex);s.token.reset();if(s.cancellation.cancelled())throw Failure("CANCELLED");}
   if(err!=mega::MegaError::API_OK)throw Failure(error_code(temporary==mega::MegaError::API_EOVERQUOTA||temporary==mega::MegaError::API_EACCESS||temporary==mega::MegaError::API_ENOENT?temporary:err,"TRANSFER"));
   if(std::filesystem::is_symlink(part)||!std::filesystem::is_regular_file(part)||std::filesystem::file_size(part)!=static_cast<uint64_t>(bytes))throw Failure("TRANSFER");
   if(revision_of(*s.node(item))!=revision)throw Failure("CHANGED");
-  std::filesystem::rename(part,final);s.files.emplace(receipt,final);return {receipt,final,bytes};
- }catch(...){std::lock_guard<std::mutex> guard(s.cancel_mutex);s.token.reset();std::error_code ec;std::filesystem::remove_all(dir,ec);throw;}
+  s.check_cancelled();std::filesystem::rename(part,final);s.files.emplace(receipt,final);return {receipt,final,bytes};
+ }catch(...){std::error_code ec;std::filesystem::remove_all(dir,ec);throw;}
 }
 void MegaFolderSession::cancel() noexcept{if(impl_)impl_->cancel();}
 void MegaFolderSession::dispose(const std::string& token){auto& s=*impl_;auto it=s.files.find(token);if(it==s.files.end())throw Failure("INVALID_INPUT");std::error_code ec;std::filesystem::remove_all(it->second.parent_path(),ec);if(ec)throw Failure("TRANSFER");s.files.erase(it);}
