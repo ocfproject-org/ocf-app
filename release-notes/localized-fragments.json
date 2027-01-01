@@ -430,6 +430,16 @@
         "fr": "Préparer des paquets Android non signés de qualification des Sources, avec une version synthétique et une marque locale explicite. Ils ne sont pas admissibles à la signature ni à la publication ; l’admission protégée ordinaire reste inchangée.",
         "zh-Hans": "准备单独的未签名 Android 来源功能验证包，使用合成版本号和明确的仅本地标记。这些包不得签名或发布；常规受保护的发布准入机制保持不变。"
       }
+    },
+    "install-sources-exact-abi-verification.txt": {
+      "source_sha256": "6868929355f328c0c3b5d967dad892f473918ef7e2b34c6a13b878d725381ea7",
+      "text": "Android Sources qualification verifies each SDK ABI and bundled notices from exact pinned bytes. ARMv7 accepts its verified 4 KiB SDK alignment only; 64-bit libraries retain 16 KiB checks. These local checks do not activate new distribution channels.",
+      "locales": {
+        "es": "La calificación de Fuentes en Android verifica cada ABI del SDK y sus avisos con los bytes exactos fijados. Solo se acepta la alineación verificada de 4 KiB del SDK ARMv7; las bibliotecas de 64 bits conservan los controles de 16 KiB. Estas comprobaciones locales no activan nuevos canales.",
+        "pt-BR": "A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
+        "fr": "La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
+        "zh-Hans": "Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
+      }
     }
   }
 }

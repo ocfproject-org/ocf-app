@@ -242,6 +242,13 @@ if [[ -n $renderer_stage ]]; then
         # AGP may strip the packaged runtime. The staged input must be the exact NDK prebuilt.
         armv7_runtime=1
       fi
+      if [[ $abi == armeabi-v7a && ${library##*/} == libmega.so && -n $sources_sdk ]]; then
+        # 16 KiB Android page size applies to 64-bit ABIs; this exact
+        # SDK's 32-bit ELF is independently verified against its receipt.
+        # No other native library is exempted.
+        cmp -s "$sources_sdk/libs/$abi/libmega.so" "$library"
+        armv7_runtime=1
+      fi
       "$readelf" -lW "$library" |
         awk -v runtime="$armv7_runtime" '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/ && !(runtime && $NF ~ /^0x(1000|2000)$/)) bad=1} END {exit (!n || bad)}'
     done
