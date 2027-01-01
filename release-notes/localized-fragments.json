@@ -470,6 +470,16 @@
         "fr": "Préparer le fournisseur Sources pour Apple avec le SDK officiel à la révision fixée et les dépendances ICU publiques, en liant uniquement les architectures réelles de chaque plateforme Apple. Les validations native, du transfert sélectionné et de confidentialité restent en attente.",
         "zh-Hans": "使用固定版本的官方 SDK 和公共 ICU 依赖准备 Apple 来源提供程序，仅链接相应 Apple 平台的实际架构。原生环境、所选文件传输和隐私验证仍待完成。"
       }
+    },
+    "install-apple-sources-dependency-diagnostics.txt": {
+      "source_sha256": "83e97208a4e3fe696d60d955e06c6543d38fa68b42e60c36d52889f60409b209",
+      "text": "Record the pinned Apple Sources dependency plan and bounded build diagnostics before native qualification; no provider or feature activation.",
+      "locales": {
+        "es": "Registrar el plan de dependencias fijadas y diagnósticos acotados de compilación de Sources para Apple antes de la validación nativa; sin activar el proveedor ni la función.",
+        "pt-BR": "Registrar o plano de dependências fixadas e diagnósticos limitados de compilação de Sources para Apple antes da validação nativa; sem ativar o provedor nem o recurso.",
+        "fr": "Consigner le plan des dépendances épinglées et les diagnostics de compilation limités de Sources pour Apple avant la qualification native, sans activer le fournisseur ni la fonctionnalité.",
+        "zh-Hans": "在原生验证前记录 Apple Sources 的固定依赖计划和有界构建诊断；不启用提供商或功能。"
+      }
     }
   }
 }
