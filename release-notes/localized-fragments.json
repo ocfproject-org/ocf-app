@@ -402,7 +402,7 @@
       }
     },
     "fix-guided-release-successor-qualification.txt": {
-      "source_sha256": "061de2f2f0c9c5d646d2cc64e5c34b81af69ded706d5a6a9f6fe7e25ce012120",
+      "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
       "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
       "locales": {
         "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
