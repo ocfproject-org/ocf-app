@@ -5,7 +5,11 @@ import CryptoKit
 import CommonCrypto
 import Darwin
 
-public enum AppleSourceStorageError: Error { case invalid, unavailable, lowSpace }
+public enum AppleSourceSecurityStage: String { case random, lookup, add }
+public enum AppleSourceStorageError: Error {
+    case invalid, unavailable, lowSpace
+    case keychain(stage: AppleSourceSecurityStage, status: OSStatus)
+}
 
 /// Private authenticated aggregate; the key is device-only and never exported.
 /// Portable backups are the Android-compatible OCFSRC01 envelope, not the
@@ -60,7 +64,7 @@ public final class AppleSourceBookmarkStore {
     private static func random(_ count:Int) throws -> Data {
         var bytes=Data(count:count)
         let status=bytes.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault,count,$0.baseAddress!) }
-        guard status==errSecSuccess else { throw AppleSourceStorageError.unavailable }
+        guard status==errSecSuccess else { throw AppleSourceStorageError.keychain(stage:.random,status:status) }
         return bytes
     }
     private func key(create:Bool) throws -> SymmetricKey {
@@ -73,12 +77,13 @@ public final class AppleSourceBookmarkStore {
         var item:CFTypeRef?
         let result=SecItemCopyMatching(search as CFDictionary,&item)
         if result==errSecSuccess,let bytes=item as? Data,bytes.count==32 { return SymmetricKey(data:bytes) }
-        guard result==errSecItemNotFound,create else { throw AppleSourceStorageError.unavailable }
+        guard result==errSecItemNotFound,create else { throw AppleSourceStorageError.keychain(stage:.lookup,status:result) }
         let bytes=try Self.random(32)
         var addition=query
         addition[kSecValueData as String]=bytes
         addition[kSecAttrAccessible as String]=kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        guard SecItemAdd(addition as CFDictionary,nil)==errSecSuccess else { throw AppleSourceStorageError.unavailable }
+        let status=SecItemAdd(addition as CFDictionary,nil)
+        guard status==errSecSuccess else { throw AppleSourceStorageError.keychain(stage:.add,status:status) }
         return SymmetricKey(data:bytes)
     }
     private func validateRecord(_ record:URL) throws -> Bool {

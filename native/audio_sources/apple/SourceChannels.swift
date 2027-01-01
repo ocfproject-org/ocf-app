@@ -176,7 +176,22 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
                     value=try AppleSourceBookmarkStore.openBackup(bytes,password:password)
                 }
                 DispatchQueue.main.async{result(value.map{FlutterStandardTypedData(bytes:$0)})}
-            } catch {DispatchQueue.main.async{result(Self.failure("UNAVAILABLE"))}}
+            } catch {
+                // The debug-only host witness may identify a failed Security API
+                // call by fixed stage and numeric status. Never disclose keychain
+                // query attributes, access group, service, path or stored bytes.
+                #if DEBUG
+                if let storageError=error as? AppleSourceStorageError,
+                   case let .keychain(stage,status)=storageError {
+                    DispatchQueue.main.async {
+                        result(FlutterError(code:"UNAVAILABLE",message:nil,
+                            details:["stage":stage.rawValue,"status":Int(status)]))
+                    }
+                    return
+                }
+                #endif
+                DispatchQueue.main.async{result(Self.failure("UNAVAILABLE"))}
+            }
         }
     }
 }

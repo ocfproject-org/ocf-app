@@ -42,3 +42,38 @@ An official SDK non-audio fixture explicitly licensed for reuse could prove
 only byte-transport mechanics; it does not establish the remote audio import
 chain. The upstream real JPG/PNG benchmark dataset is not the generated WAV
 fixture. Existing authorized user's private folders are not used for this proof.
+
+## macOS device-only bookmark prerequisite
+
+Keep the Data Protection Keychain and device-only accessibility unchanged.
+The SDK/invalid-link, portable encrypted backup (including the interoperability
+vector), selected-file FLAC/decoded PCM, and device-only bookmark observations
+are separate mandatory test cases. A failure of any case remains a failed
+qualification. Independent package/readback evidence survives a failed case.
+
+On a debug bookmark Security API failure the channel returns only a fixed
+stage and numeric OSStatus; release builds retain the fixed UNAVAILABLE error
+without details. For a failed macOS host run, the exact debug app's ad-hoc
+signature, application identifier and keychain group presence, embedded profile
+presence, and GUI/user context are retained as booleans. No raw identifiers,
+signature output, profile, query attributes or keychain bytes are retained.
+These presence checks diagnose but do not establish actual entitlement
+authorization or a successful secure-store transaction.
+
+Apple's [TN3137: On Mac keychain APIs and implementations](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains)
+explains the data protection keychain's signed entitlement and provisioning
+requirements. If the actual status confirms a missing entitlement or unavailable
+user context, an unsigned hosted failure cannot be counted as secure-store
+qualification. Do not switch to a file-based keychain, use a plaintext fallback,
+or claim qualification from a mock.
+
+The proposed follow-up is to verify the ordinary, authorized signed production
+candidate in the existing Mac Store build path, using its verified profile and
+actual signed app binary, under a legitimate isolated user session. After the
+existing signature/profile checks, verify authorization against the actual
+signature/profile (report only booleans) and exercise actual synthetic private
+bookmark save/reopen in that same package, before upload. If the hosted user
+context cannot execute that app, keep this proof outstanding and qualify via
+the existing eligible Apple device/testing path. No separate signing run,
+credentials, release entitlement change, or publication is authorized by this
+diagnostic.

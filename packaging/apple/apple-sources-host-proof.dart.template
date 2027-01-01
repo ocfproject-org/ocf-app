@@ -15,28 +15,31 @@ import 'package:ocf_preview/engine.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('actual host Sources channel and portable private backup', (tester) async {
+  const methods = MethodChannel('ocf/private-audio-sources');
+  const bookmarks = MethodChannel('ocf/private-audio-source-bookmarks');
+  final bytes=Uint8List.fromList('{"version":1,"rows":[]}'.codeUnits);
+  testWidgets('actual host Sources channel and SDK', (tester) async {
     await app.main();
     await tester.pumpAndSettle(const Duration(seconds: 3));
     expect(privateSourcePickerEnabled, isTrue);
     expect(privateSourceRolesEligible([MediaRole.completeRecording,MediaRole.signalBed,MediaRole.ambience]), isTrue);
     expect(privateSourceRolesEligible([MediaRole.narration]), isFalse);
-    const methods = MethodChannel('ocf/private-audio-sources');
-    const bookmarks = MethodChannel('ocf/private-audio-source-bookmarks');
     final cap = await methods.invokeMapMethod<String,Object?>('capabilities');
     expect(cap, {'protocol': 1, 'available': true, 'provider': 'mega'});
     await expectLater(methods.invokeMethod('open', {'link':'not-a-folder','key':null,'password':null}),
         throwsA(isA<PlatformException>().having((e)=>e.code,'fixed code','INVALID_INPUT')));
-    final bytes=Uint8List.fromList('{"version":1,"rows":[]}'.codeUnits);
-    await bookmarks.invokeMethod<void>('replace',bytes);
-    expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+  });
+  testWidgets('actual host portable encrypted private backup', (tester) async {
     final sealed=await bookmarks.invokeMethod<Uint8List>('sealBackup', {'bytes':bytes,'password':'synthetic-password-1'});
     expect(sealed, isNotNull);
     expect(sealed!.sublist(0,8), 'OCFSRC01'.codeUnits);
     final reopened=await bookmarks.invokeMethod<Uint8List>('openBackup', {'bytes':sealed,'password':'synthetic-password-1'});
     expect(reopened, bytes);
     await expectLater(bookmarks.invokeMethod('openBackup', {'bytes':sealed,'password':'synthetic-password-2'}), throwsA(isA<PlatformException>()));
-    expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+    final vector=base64Decode('T0NGU1JDMDEAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobliAx4iQdWAznzCSTWIpMasnX8KQv+mKaHP5p0PcG93jzozbwg6wM');
+    expect(await bookmarks.invokeMethod<Uint8List>('openBackup', {'bytes':vector,'password':'café 安全 synthetic'}), bytes);
+  });
+  testWidgets('actual host local selected-file FLAC and decoded PCM', (tester) async {
     // A locally synthesized integer-PCM stereo fixture is not remote audio.
     // Use the exact selected-receipt -> local lease -> trim/save path, then
     // compare decoded PCM WAV output of the same source window and saved FLAC.
@@ -67,7 +70,25 @@ void main() {
     expect(await selected.readAsBytes(),original);
     await lease.close();
     expect(await File(lease.path).exists(),isFalse);
-    final vector=base64Decode('T0NGU1JDMDEAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobliAx4iQdWAznzCSTWIpMasnX8KQv+mKaHP5p0PcG93jzozbwg6wM');
-    expect(await bookmarks.invokeMethod<Uint8List>('openBackup', {'bytes':vector,'password':'café 安全 synthetic'}), bytes);
+  });
+  testWidgets('actual host device-only encrypted bookmark store', (tester) async {
+    try {
+      await bookmarks.invokeMethod<void>('replace',bytes);
+      expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+      final sealed=await bookmarks.invokeMethod<Uint8List>('sealBackup', {'bytes':bytes,'password':'synthetic-password-1'});
+      expect(sealed, isNotNull);
+      await expectLater(bookmarks.invokeMethod('openBackup', {'bytes':sealed,'password':'synthetic-password-2'}), throwsA(isA<PlatformException>()));
+      expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+    } on PlatformException catch (error) {
+      final details=error.details;
+      if (error.code=='UNAVAILABLE' && details is Map &&
+          details.length==2 && const ['random','lookup','add'].contains(details['stage']) &&
+          details['status'] is int) {
+        // Only this fixed stage and OSStatus may appear in public test output.
+        print('OCF_SOURCE_KEYCHAIN stage=${details['stage']} status=${details['status']}');
+      }
+      // Mandatory in both host lanes. Diagnostic evidence is not a pass.
+      rethrow;
+    }
   });
 }

@@ -75,8 +75,19 @@ jobs:
             xcrun simctl boot "$device"
             xcrun simctl bootstatus "$device" -b
           fi
-          flutter test integration_test/apple_sources_host_test.dart -d "$device" --dart-define=OCF_APPLE_AUDIO_SOURCES=true
-          # Ensure actual linked package carries pinned notices, not just sources.
+          test_status=0
+          flutter test integration_test/apple_sources_host_test.dart -d "$device" --dart-define=OCF_APPLE_AUDIO_SOURCES=true || test_status=$?
+          if [[ "$test_status" != 0 ]]; then
+            failure="$RUNNER_TEMP/apple-source-sdk-failure"
+            mkdir -p "$failure"
+            cp "$RUNNER_TEMP/apple-source-sdk-receipt.json" "$failure/host-sdk-receipt.json"
+            if [[ "$PLATFORM" == macos ]]; then
+              python3 packaging/apple/apple-sources-proof/inspect-macos-keychain-context.py \
+                "$work/build/macos/Build/Products/Debug/ocf_preview.app" "$failure/macos-keychain-context.json"
+            fi
+          fi
+          # Verify linked package notices even when a distinct host test failed.
+          # This independent package evidence never turns a failed host test green.
           python3 - <<'PY'
           import pathlib,hashlib,json
           root=pathlib.Path('native/audio_sources/apple/Notices')
@@ -89,6 +100,10 @@ jobs:
 
           PY
           python3 packaging/apple/verify-sources-package-privacy.py --root "$work" --source "$SOURCE" --platform "$PLATFORM" --output "$RUNNER_TEMP/apple-source-privacy-receipt.json"
+          if [[ "$test_status" != 0 ]]; then
+            cp "$RUNNER_TEMP/apple-source-privacy-receipt.json" "$failure/host-privacy-receipt.json"
+            exit "$test_status"
+          fi
           printf '%s %s actual host SDK initialization, fixed invalid-link response, private backup channel, synthetic local selected-file FLAC/decoded PCM and exact notices passed; no remote share or transfer, no signing/publication.\n' "$SOURCE" "$PLATFORM" > "$RUNNER_TEMP/apple-source-receipt.txt"
       - name: Retain public-safe source qualification receipt only
         if: success()
@@ -101,7 +116,7 @@ jobs:
             ${{ runner.temp }}/apple-source-privacy-receipt.json
           if-no-files-found: error
           retention-days: 7
-      - name: Retain bounded actual SDK dependency failure evidence
+      - name: Retain bounded actual SDK or host failure evidence
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
