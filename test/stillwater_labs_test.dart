@@ -166,7 +166,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     final semantics = tester.ensureSemantics();
-    for (final label in ['Save appearance', 'Hide imagery', 'Lightweight views', 'Fullscreen / controls']) {
+    for (final label in ['Save appearance', 'Hide imagery', 'Lightweight views', 'Full screen']) {
       expect(find.bySemanticsLabel(label), findsOneWidget);
       expect(find.byTooltip(label), findsOneWidget);
     }
@@ -183,7 +183,8 @@ void main() {
     await tester.pump();
     final canvas = find.byType(PlatformViewLink);
     final original = tester.element(canvas);
-    final fullscreen = find.byTooltip('Fullscreen / controls');
+    final fullscreen = find.byTooltip('Full screen');
+    final exitFullscreen = find.byTooltip('Exit full screen');
     await tester.tap(fullscreen);
     await tester.pump();
     final fullRect = tester.getRect(canvas);
@@ -192,15 +193,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 260));
     expect(tester.getRect(canvas), fullRect);
     expect(tester.element(canvas), same(original));
-    expect(fullscreen.hitTestable(), findsNothing);
+    expect(exitFullscreen.hitTestable(), findsNothing);
     expect(find.byKey(const Key('stillwater-guide-play')).hitTestable(), findsNothing);
     await tester.tapAt(fullRect.center);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 260));
-    expect(fullscreen.hitTestable(), findsOneWidget);
+    expect(exitFullscreen.hitTestable(), findsOneWidget);
     expect(tester.element(canvas), same(original));
-    await tester.tap(fullscreen);
+    await tester.tap(exitFullscreen);
     await tester.pump();
+    expect(fullscreen, findsOneWidget);
+    expect(tester.getRect(canvas), isNot(fullRect));
     expect(frames.any((f) => f['field'] == 'sphere' && f['overlay'] == false && (f['expansion'] as num) > 0), isTrue);
     expect(find.text('Expand around the body'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('stillwater-change-practice')));

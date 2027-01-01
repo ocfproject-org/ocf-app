@@ -1086,7 +1086,9 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     // Flutter tooltip semantics are not exposed as an accessible button name
     // on every desktop bridge. Keep the visible tooltip and explicit localized
     // icon label in sync so the same controls are discoverable by assistive tech.
-    final fullscreenLabel = pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件');
+    final fullscreenLabel = _full
+        ? pacingCopy(context, 'Exit full screen', 'Salir de pantalla completa', 'Sair da tela cheia', 'Quitter le plein écran', '退出全屏')
+        : pacingCopy(context, 'Full screen', 'Pantalla completa', 'Tela cheia', 'Plein écran', '全屏');
     final imageryLabel = _hidden
         ? t('Show imagery', 'Mostrar imágenes', 'Mostrar imagens', 'Afficher les images')
         : t('Hide imagery', 'Ocultar imágenes', 'Ocultar imagens', 'Masquer les images');

@@ -174,8 +174,10 @@ class Candidate(P['Driver']):
         phase=self.r['phase']
         stillwater=phase in ('stillwater','cold-appearance')
         P['require'](stillwater or phase in ('paths','cold-paths'))
-        enter='Fullscreen / controls' if stillwater else 'Full screen'
-        leave=enter if stillwater else 'Exit full screen'
+        # Both actual routes expose different accessible names for their
+        # true fullscreen state. No inference from idle control visibility.
+        enter='Full screen'
+        leave='Exit full screen'
         # Normal user-visible controls, real accessible activation + observed
         # chrome state. In ordinary mode the idle timer cannot hide controls.
         self.discover_visible(enter);self.click(enter);self.discover_visible(leave)
@@ -207,19 +209,8 @@ class Candidate(P['Driver']):
         P['require'](self.full_client()==bounds and self.full_chrome_hidden())
         self.fullscreenStage='fullscreen-tap-reveal-request'
         self.x('click',1);self.discover_visible(leave);self.click(leave);self.discover_visible(enter)
-        if stillwater:
-            # The Stillwater button has the same localized accessible name in
-            # either mode. After leaving it must remain visible across the
-            # existing 3-second fullscreen idle interval, unlike full mode.
-            normal_since=None
-            def ordinary_controls():
-                nonlocal normal_since
-                self.mark_control(enter)
-                target=self.control_target(enter,False,False,'await-visible',presence=True,semantic_only=True)
-                if target is None:normal_since=None;return None
-                if normal_since is None:normal_since=time.monotonic()
-                return time.monotonic()-normal_since>=3.4
-            self.until(ordinary_controls)
+        P['require'](self.r['controlDiagnostic']['screen']['Full screen'] and
+                     not self.r['controlDiagnostic']['screen']['Exit full screen'])
         witnesses=getattr(self,'fullscreenWitnesses',[])
         witnesses.append({'phase':phase,'clientWidth':w,'clientHeight':h,'chromeHidden':True,'restoredControls':True})
         self.fullscreenWitnesses=witnesses
@@ -253,7 +244,7 @@ class Candidate(P['Driver']):
         self.checkpoint('stillwater');self.click('Detailed 3D');self.renderer_start()
         first=self.save_appearance(appearance.stat().st_mtime_ns);self.r['appearanceSaved']=True
         self.restore_renderer()
-        self.add('stillwater',self.witness(False));self.back()
+        self.add('stillwater',self.witness(False));self.back();self.discover_visible('Paths · Guided backgrounds')
         self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.renderer_start()
         self.click('Settings');self.click('5 Minutes',False);self.click('Done')
         path=self.library/'labs-paths-v1.json'

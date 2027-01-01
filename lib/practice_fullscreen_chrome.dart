@@ -411,10 +411,14 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
         _interactionGuard = Timer(const Duration(milliseconds: 240), () {
           if (mounted && _visible) setState(() {
             _interactive = true;
-            // Wait for a genuinely new pointer-down or keyboard action
-            // before transport callbacks can run. Late onPressed delivery
-            // from the reveal gesture itself remains unauthorized.
-            widget.actionGate?._set(true, authorized: false);
+            // Keep the hybrid mobile replay defense: its reveal gesture can
+            // deliver a delayed onPressed after the original pointer-up.
+            // Linux/Windows use a Flutter Texture, not that hybrid surface;
+            // a real independent assistive-technology action must work once
+            // the fade settles, without an extra physical pointer gesture.
+            final desktopTexture = defaultTargetPlatform == TargetPlatform.linux ||
+                defaultTargetPlatform == TargetPlatform.windows;
+            widget.actionGate?._set(true, authorized: desktopTexture);
           });
         });
       }

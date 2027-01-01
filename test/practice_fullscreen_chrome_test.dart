@@ -268,6 +268,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('desktop settled reveal accepts real independent accessibility action without a second physical gesture', (tester) async {
+    for (final platform in [TargetPlatform.linux, TargetPlatform.windows]) {
+      debugDefaultTargetPlatformOverride = platform;
+      final semantics = tester.ensureSemantics();
+      try {
+        final gate = PracticeChromeActionGate();
+        var full = true;
+        var exits = 0;
+        const control = Key('desktop-exit-accessible');
+        await tester.pumpWidget(MaterialApp(home: StatefulBuilder(builder: (_, setState) =>
+          PracticeFullscreenChrome(fullscreen: full, actionGate: gate,
+            builder: (_, visible) => Scaffold(body: Stack(fit: StackFit.expand, children: [
+              const ColoredBox(color: Colors.black),
+              Align(alignment: Alignment.topRight, child: PracticeChromeVisibility(visible: visible,
+                child: practiceDesktopIconButton(key: control, tooltip: full ? 'Exit full screen' : 'Full screen',
+                  icon: const Icon(Icons.fullscreen_exit), onPressed: () {
+                    if (!gate.allowsControlActions) return;
+                    exits++; setState(() => full = false);
+                  }))),
+            ]))))));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pump(const Duration(milliseconds: 260));
+        await tester.tapAt(const Offset(300, 300));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        // Immediate late callback during fade must still be rejected.
+        tester.widget<IconButton>(find.byKey(control)).onPressed!();
+        expect(exits, 0);
+        await tester.pump(const Duration(milliseconds: 260));
+        final node = tester.getSemantics(find.bySemanticsLabel('Exit full screen'));
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        // Real semantic action, not a fresh physical pointer gesture.
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        await tester.pump();
+        expect(exits, 1);
+        expect(find.bySemanticsLabel('Full screen'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      } finally {
+        semantics.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
+  });
+
   testWidgets('transport callbacks require a fresh authorized gesture after a hidden reveal', (tester) async {
     final gate = PracticeChromeActionGate();
     var playing = true;

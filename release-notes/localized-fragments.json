@@ -590,6 +590,16 @@
         "fr": "Utiliser le toucher normal au centre du canevas pour révéler les commandes et quitter le plein écran pendant la qualification suspendue des pratiques guidées de bureau, en préservant les pixels observés et les réglages enregistrés.",
         "zh-Hans": "在暂缓发布的桌面引导练习验证中，使用正常的画布中心轻触来显示控件并退出全屏，同时保留已观察到的渲染像素和保存设置。"
       }
+    },
+    "fix-desktop-fullscreen-accessible-actions.txt": {
+      "source_sha256": "be2f0bd005a7c306d47f00e04e18243a82d72524ee743d657e49da83574fe0a5",
+      "text": "Make desktop fullscreen visual controls respond to legitimate accessibility actions after reveal, with distinct localized enter and exit labels while retaining the mobile tap replay defense.",
+      "locales": {
+        "es": "Permitir que los controles visuales de pantalla completa del escritorio respondan a acciones de accesibilidad legítimas tras mostrarse, con etiquetas localizadas distintas para entrar y salir y conservando la protección móvil contra toques repetidos.",
+        "pt-BR": "Permitir que os controles visuais de tela cheia no desktop respondam a ações legítimas de acessibilidade após serem revelados, com rótulos localizados distintos para entrar e sair, mantendo a proteção móvel contra repetição de toques.",
+        "fr": "Permettre aux commandes visuelles de plein écran sur ordinateur de répondre aux actions d’accessibilité légitimes après leur affichage, avec des libellés localisés distincts pour entrer et sortir et en préservant la protection mobile contre la répétition des gestes.",
+        "zh-Hans": "使桌面全屏可视化控件在显示后响应正常的无障碍操作，提供不同的本地化进入和退出标签，同时保留移动端的触控重放防护。"
+      }
     }
   }
 }
