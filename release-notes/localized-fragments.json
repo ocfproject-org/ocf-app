@@ -450,6 +450,26 @@
         "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
         "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
       }
+    },
+    "feature-android-arm64-audio-sources.txt": {
+      "source_sha256": "38aa8559921274e19e1dbf08b6f3532013edb2bf78d49692a074d8702f6eabad",
+      "text": "Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
+      "locales": {
+        "es": "La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
+        "pt-BR": "A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
+        "fr": "La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
+        "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
+      }
+    },
+    "fix-sources-tv-remote-and-excerpt-labels.txt": {
+      "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
+      "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+      "locales": {
+        "es": "La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+        "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+        "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+        "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+      }
     }
   }
 }

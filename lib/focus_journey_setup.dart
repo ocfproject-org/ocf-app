@@ -55,6 +55,7 @@ class FocusJourneySetupPage extends StatefulWidget {
     this.onRecordCount,
     this.countPromptText,
     this.onPickAudio,
+    this.onPickSourceAudio,
     this.preparationOnly = false,
     this.requiredGuided = const {},
     this.verifyPreparation,
@@ -79,6 +80,7 @@ class FocusJourneySetupPage extends StatefulWidget {
   final Future<JourneyAudioUpdate?> Function(JourneyCountPrompt)? onRecordCount;
   final String Function(int, int)? countPromptText;
   final PickJourneyAudio? onPickAudio;
+  final PickJourneyAudio? onPickSourceAudio;
   final ValueChanged<FocusJourneyCompilation>? onContinue;
   // The same editor can review only preparation for an independent custom
   // function. Its dummy journey seed is never used to compile any hold.
@@ -719,7 +721,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                               : AudioSourceChoice(
                                   audio.key,
                                   audio.title,
-                                  AudioSourceKind.file,
+                                  AudioSourceKind.file,localAudio:audio,
                                 );
                         },
                   enabled: !_busy || _activeAudioPicker == 'prep-clip-$id',
@@ -804,8 +806,9 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     return null;
   }
 
-  Future<LocalAudio?> _pickManaged(MediaRole role, String id) async {
-    if (_busy || widget.onPickAudio == null) return null;
+  Future<LocalAudio?> _pickManaged(MediaRole role, String id,{bool fromSources=false}) async {
+    final picker=fromSources?widget.onPickSourceAudio:widget.onPickAudio;
+    if (_busy || picker == null) return null;
     final position = EditorReturnPosition.capture(_scroll, _pickerAnchor(id));
     final generation = _generation;
     setState(() {
@@ -813,7 +816,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       _activeAudioPicker = id;
     });
     try {
-      final result = await widget.onPickAudio!.call(role);
+      final result = await picker(role);
       if (!mounted || generation != _generation || result == null) return null;
       final audio = result.audio;
       final scripted = {..._scriptedKeys, ...?result.shared?.accepted.values};
@@ -855,7 +858,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           (selected?.bed.origin != JourneyBedOrigin.local ||
               selected?.bed.audioKey != audio.key)) continue;
       libraryChoices.add(AudioSourceChoice(
-        'local:${audio.key}', audio.title, AudioSourceKind.library,
+        'local:${audio.key}', audio.title, AudioSourceKind.library,localAudio:audio,
         subtitle: match == null
             ? _s('localBed', 'User-owned bed')
             : _s('matchingCatalogAudio', 'Matching catalog audio'),
@@ -901,7 +904,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 selected.bed.origin == JourneyBedOrigin.catalog
                     ? AudioSourceKind.preset
                     : AudioSourceKind.library,
-                subtitle: _legacyHelp,
+                subtitle: _legacyHelp,localAudio:_library[selected.bed.audioKey],
               );
     final experimental =
         selected?.level != null &&
@@ -921,6 +924,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           auditionSettings: widget.bedAudition,
           canAudition: (choice) => _canAuditionBed(choice, signalOnly: false),
           resolveAudition: (choice) => _resolveAuditionBed(choice, signalOnly: false),
+          chooseSources:widget.onPickSourceAudio==null?null:(_)async{final audio=await _pickManaged(MediaRole.signalBed,id,fromSources:true);return audio==null?null:AudioSourceChoice('local:${audio.key}',audio.title,AudioSourceKind.library,localAudio:audio);},
           chooseFile: widget.onPickAudio == null
               ? null
               : () async {
@@ -930,7 +934,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                       : AudioSourceChoice(
                           'local:${audio.key}',
                           audio.title,
-                          AudioSourceKind.file,
+                          AudioSourceKind.file,localAudio:audio,
                         );
                 },
           allowNone: true,
@@ -1036,7 +1040,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           hold.level, JourneyBedReference(audioKey: audio.key, origin: JourneyBedOrigin.local), _library) != null &&
           (hold.bed?.origin != JourneyBedOrigin.local || hold.bed?.audioKey != audio.key)) continue;
       libraryChoices.add(AudioSourceChoice(
-        'local:${audio.key}', audio.title, AudioSourceKind.library,
+        'local:${audio.key}', audio.title, AudioSourceKind.library,localAudio:audio,
         subtitle: widget.catalog.matchingInstalledPreset(audio) == null
             ? _s('localBed', 'User-owned bed')
             : _s('matchingCatalogAudio', 'Matching catalog audio'),
@@ -1074,7 +1078,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 hold.bed!.origin == JourneyBedOrigin.catalog
                     ? AudioSourceKind.preset
                     : AudioSourceKind.library,
-                subtitle: _legacyHelp,
+                subtitle: _legacyHelp,localAudio:_library[hold.bed!.audioKey],
               );
     final levels = <int>{
       ...widget.catalog.availableLevels,
@@ -1175,6 +1179,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 auditionSettings: widget.bedAudition,
                 canAudition: (choice) => _canAuditionBed(choice, signalOnly: true),
                 resolveAudition: (choice) => _resolveAuditionBed(choice, signalOnly: true),
+                chooseSources:widget.onPickSourceAudio==null?null:(_)async{final audio=await _pickManaged(MediaRole.signalBed,'hold-bed-$id',fromSources:true);return audio==null?null:AudioSourceChoice('local:${audio.key}',audio.title,AudioSourceKind.library,localAudio:audio);},
                 chooseFile: widget.onPickAudio == null
                     ? null
                     : () async {
@@ -1187,7 +1192,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                             : AudioSourceChoice(
                                 'local:${audio.key}',
                                 audio.title,
-                                AudioSourceKind.file,
+                                AudioSourceKind.file,localAudio:audio,
                               );
                       },
                 enabled: !_busy || _activeAudioPicker == 'hold-bed-$id',
@@ -1457,11 +1462,11 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
             ),
             libraryChoices: [
               for (final audio in _library.values)
-                if (_ordinaryNarration(audio)) AudioSourceChoice(audio.key, audio.title, AudioSourceKind.library),
+                if (_ordinaryNarration(audio)) AudioSourceChoice(audio.key, audio.title, AudioSourceKind.library,localAudio:audio),
             ],
             chooseFile: widget.onPickAudio == null ? null : () async {
               final audio = await _pickManaged(MediaRole.narration, source);
-              return audio == null ? null : AudioSourceChoice(audio.key, audio.title, AudioSourceKind.file);
+              return audio == null ? null : AudioSourceChoice(audio.key, audio.title, AudioSourceKind.file,localAudio:audio);
             },
             enabled: matches && (!_busy || _activeAudioPicker == source),
             allowNone: true,
@@ -1534,7 +1539,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               AudioSourceChoice(
                 audio.key,
                 audio.title,
-                AudioSourceKind.library,
+                AudioSourceKind.library,localAudio:audio,
               ),
         ],
         auditionSettings: widget.bedAudition,
@@ -1553,6 +1558,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               AudioSourceKind.preset,
             ),
         ],
+        chooseSources:widget.onPickSourceAudio==null?null:(_)async{final audio=await _pickManaged(MediaRole.ambience,'journey-background',fromSources:true);return audio==null?null:AudioSourceChoice<Object>(audio.key,audio.title,AudioSourceKind.library,localAudio:audio);},
         chooseFile: widget.onPickAudio == null
             ? null
             : () async {
@@ -1565,7 +1571,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                     : AudioSourceChoice(
                         audio.key,
                         audio.title,
-                        AudioSourceKind.file,
+                        AudioSourceKind.file,localAudio:audio,
                       );
               },
         allowNone: true,

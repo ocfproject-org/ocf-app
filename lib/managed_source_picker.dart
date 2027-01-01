@@ -18,7 +18,7 @@ import 'quick_play_ambience.dart';
 AudioSourceChoice<String> managedSourceChoice(
   LocalAudio item, [
   AudioSourceKind kind = AudioSourceKind.library,
-]) => AudioSourceChoice(item.key, item.title, kind);
+]) => AudioSourceChoice(item.key, item.title, kind,localAudio:item);
 
 // Preserve the existing Create sound-type names, including English casing.
 String localSourceNoiseLabel(AppLocalizations copy, NoiseColor color) =>

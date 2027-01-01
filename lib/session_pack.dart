@@ -525,6 +525,8 @@ class SessionPack {
           seconds,
           null,
           clip.path,
+          source.origin,
+          source.personalFocusLevel,
         );
         clips.add((span: span, audio: audio));
         measured[audio.key] = length;
@@ -704,6 +706,9 @@ class SessionPack {
                 item.role,
                 actualDuration,
                 item.note,
+                null,
+                item.origin,
+                item.personalFocusLevel,
               );
         measured[item.key] = actual;
         await File('$path.json')

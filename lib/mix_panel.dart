@@ -4,6 +4,7 @@ import 'tv_text_input.dart';
 
 import 'engine.dart';
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'managed_source_picker.dart';
 import 'official_focus_beds.dart';
 import 'level_slider.dart';
@@ -183,6 +184,10 @@ class _MixPanelState extends State<MixPanel> {
                       choose(_accept(item, AudioSourceKind.preset)),
                 )
               : null,
+          chooseSources:widget.library!=null&&privateSourceRolesEligible(mixLaneRoles(i))?(ctx)async{
+            final item=await pickManagedPrivateSource(ctx,widget.library!,mixLaneRoles(i),audition:widget.focusDownloads?.bedAudition,onSaved:()async{final rows=await widget.library!.list();if(mounted)setState((){for(final row in rows)_added[row.key]=row;});});
+            return mounted&&item!=null?_accept(item,AudioSourceKind.library):null;
+          }:null,
           chooseFile: widget.library == null
               ? null
               : () async {

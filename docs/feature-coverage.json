@@ -380,5 +380,13 @@
       "docs/screenshots/guided-visual-energy-ball-source.png"
     ],
     "capture": "Actual ordinary OCF Preview production Flutter widgets, source 20f97a09b816f167647a574cba9b3d7e72f18d5f plus guide and localized playback metadata follow-up, Flutter 3.50.1 on isolated Pop!_OS with exact bundled fonts, 490×950 dark theme and paced-null native engine. Play to Visual practice to Energy Ball via actual controls; shared lightweight scene and debug banner visible. Source-only capture, not installed Android detailed WebView, physical TV, or release evidence."
+  },
+  "feature-android-arm64-audio-sources.txt": {
+    "name": "Personal audio Sources",
+    "help_id": "app-library",
+    "screenshots": [
+      "docs/screenshots/audio-sources-arm64-source.png"
+    ],
+    "capture": "Actual Flutter source widget from the Sources implementation, 490 × 950, synthetic in-memory nested folder and selectable file, no download. Not installed-device evidence. Reproduce with test/audio_sources/source_documentation_capture_test.dart."
   }
 }
