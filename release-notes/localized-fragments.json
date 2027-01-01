@@ -590,6 +590,26 @@
         "fr": "Exiger l’observation de la sélection complète du texte multiligne dans l’essai autonome du transport d’entrée Windows, puis vérifier la copie native normale vers le presse-papiers, sans supposer qu’un raccourci a sélectionné tout le champ.",
         "zh-Hans": "在独立的 Windows 输入传递验证中要求实际观察到完整多行文本选择，再验证正常原生剪贴板复制，不假定快捷键已选中整个字段。"
       }
+    },
+    "fix-apple-queue-publication-parity.txt": {
+      "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
+      "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
+      "locales": {
+        "es": "Corregir la comprobación del historial de versiones de la cola automática de Apple; las versiones anteriores de Apple permanecen retenidas hasta verificar la paridad de visualización guiada y Fuentes en cada plataforma.",
+        "pt-BR": "Corrigir a verificação do histórico de versões na fila automática da Apple; versões anteriores da Apple permanecem retidas até a paridade de visualização guiada e Fontes ser verificada em cada plataforma.",
+        "fr": "Corriger la vérification de l’historique des versions pour la file automatique Apple ; les anciennes versions Apple restent en attente jusqu’à la validation de la parité des visualisations guidées et des Sources sur chaque plateforme.",
+        "zh-Hans": "修正 Apple 商店自动交付队列的发布历史检查；旧版 Apple 构建仍暂停交付，直到各平台的引导可视化和来源功能均通过一致性验证。"
+      }
+    },
+    "install-held-desktop-sources-current-semantics-test.txt": {
+      "source_sha256": "e3592bb7e98c15f2ac4cf8369cf358432e42c93284443c3466c2b96f0ab5775b",
+      "text": "Update the desktop navigation accessibility regression to the pinned Flutter semantics API and reconcile the held Sources review with merged Apple delivery controls, without changing desktop runtime behavior.",
+      "locales": {
+        "es": "Actualizar la prueba de regresión de accesibilidad de la navegación de escritorio a la API de semántica de Flutter fijada y alinear la revisión de Fuentes pendiente de publicación con los controles de entrega de Apple integrados, sin cambiar el funcionamiento del escritorio.",
+        "pt-BR": "Atualizar o teste de regressão de acessibilidade da navegação de desktop para a API de semântica do Flutter fixada e alinhar a revisão de Fontes ainda não publicada aos controles de entrega da Apple integrados, sem alterar o comportamento do desktop.",
+        "fr": "Mettre à jour le test de régression d’accessibilité de la navigation de bureau pour l’API de sémantique Flutter épinglée et aligner la revue Sources suspendue avec les contrôles de livraison Apple intégrés, sans modifier le comportement du bureau.",
+        "zh-Hans": "将桌面导航无障碍回归测试更新为锁定版本的 Flutter 语义 API，并使暂缓发布的来源审核与已合并的 Apple 交付控制保持一致，不改变桌面运行行为。"
+      }
     }
   }
 }

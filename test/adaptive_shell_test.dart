@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import 'dart:ui' show SemanticsAction, SemanticsFlag;
+import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,9 +29,9 @@ void main() {
         await tester.pump();
         final node = tester.getSemantics(find.text('Library'));
         final data = node.getSemanticsData();
-        expect(data.hasFlag(SemanticsFlag.hasEnabledState), isTrue);
-        expect(data.hasFlag(SemanticsFlag.isEnabled), isTrue);
-        expect(data.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(data.flagsCollection.isEnabled, isNot(Tristate.none));
+        expect(data.flagsCollection.isEnabled, Tristate.isTrue);
+        expect(data.flagsCollection.isButton, isTrue);
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         node.owner!.performAction(node.id, SemanticsAction.tap);
         await tester.pump();

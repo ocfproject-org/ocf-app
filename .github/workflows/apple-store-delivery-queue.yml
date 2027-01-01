@@ -18,7 +18,7 @@ env:
   OCF_AUTOMATIC_TV_OS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_TV_OS_STORE_ENABLED }}
 jobs:
   enqueue:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.event_name == 'workflow_run' && github.event.workflow_run.name == 'App release candidates' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.event_name == 'workflow_run' && github.event.workflow_run.name == 'App release candidates' && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
     permissions:
       contents: write

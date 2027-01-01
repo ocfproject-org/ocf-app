@@ -8,7 +8,12 @@
       "marketing": "1.0",
       "first_eligible_build_verified": true,
       "minimum_build": 365,
-      "authority_receipt_sha256": "ce69b30f9e8e9bc3ced5054d2e8c3f58e535f1a93b346299822a3e39c849238d"
+      "authority_receipt_sha256": "ce69b30f9e8e9bc3ced5054d2e8c3f58e535f1a93b346299822a3e39c849238d",
+      "product_parity": {
+        "qualified_source": null,
+        "minimum_build": null,
+        "receipt_sha256": null
+      }
     },
     "MAC_OS": {
       "admitted": true,
@@ -16,7 +21,12 @@
       "marketing": "1.0",
       "first_eligible_build_verified": true,
       "minimum_build": 365,
-      "authority_receipt_sha256": "ce69b30f9e8e9bc3ced5054d2e8c3f58e535f1a93b346299822a3e39c849238d"
+      "authority_receipt_sha256": "ce69b30f9e8e9bc3ced5054d2e8c3f58e535f1a93b346299822a3e39c849238d",
+      "product_parity": {
+        "qualified_source": null,
+        "minimum_build": null,
+        "receipt_sha256": null
+      }
     },
     "TV_OS": {
       "admitted": true,
@@ -24,7 +34,12 @@
       "marketing": "1.0",
       "first_eligible_build_verified": true,
       "minimum_build": 365,
-      "authority_receipt_sha256": "ce69b30f9e8e9bc3ced5054d2e8c3f58e535f1a93b346299822a3e39c849238d"
+      "authority_receipt_sha256": "ce69b30f9e8e9bc3ced5054d2e8c3f58e535f1a93b346299822a3e39c849238d",
+      "product_parity": {
+        "qualified_source": null,
+        "minimum_build": null,
+        "receipt_sha256": null
+      }
     }
   }
 }
