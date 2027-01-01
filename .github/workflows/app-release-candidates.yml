@@ -1286,7 +1286,10 @@ jobs:
   public-history-complete:
     name: Confirm complete immutable published history
     needs: [plan, freeze-plan, publish-desktop]
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.plan.outputs.changelog-only != 'true'
+    # The normal release graph includes intentional skipped fixture/optional
+    # jobs. Do not inherit the implicit success() condition from those jobs:
+    # this read-only proof depends on the exact successful publication chain.
+    if: ${{ !cancelled() && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.event_name == 'push' && needs.plan.result == 'success' && needs.freeze-plan.result == 'success' && needs.publish-desktop.result == 'success' && needs.plan.outputs.changelog-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

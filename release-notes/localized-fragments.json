@@ -710,6 +710,26 @@
         "fr": "Préparer une revue synthétique Linux du programme d’installation guidé ordinaire au moyen du marqueur de brouillon exact existant, du retour arrière du même paquet et d’une vérification indépendante de l’archive. La revue du compte standard Windows reste en attente et la distribution reste désactivée.",
         "zh-Hans": "使用现有精确草稿标记、同一安装包回退及独立归档验证，准备仅 Linux 的合成普通引导安装包审核。Windows 标准账户审核仍待完成，分发保持禁用。"
       }
+    },
+    "fix-apple-queue-publication-parity.txt": {
+      "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
+      "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
+      "locales": {
+        "es": "Corregir la comprobación del historial de versiones de la cola automática de Apple; las versiones anteriores de Apple permanecen retenidas hasta verificar la paridad de visualización guiada y Fuentes en cada plataforma.",
+        "pt-BR": "Corrigir a verificação do histórico de versões na fila automática da Apple; versões anteriores da Apple permanecem retidas até a paridade de visualização guiada e Fontes ser verificada em cada plataforma.",
+        "fr": "Corriger la vérification de l’historique des versions pour la file automatique Apple ; les anciennes versions Apple restent en attente jusqu’à la validation de la parité des visualisations guidées et des Sources sur chaque plateforme.",
+        "zh-Hans": "修正 Apple 商店自动交付队列的发布历史检查；旧版 Apple 构建仍暂停交付，直到各平台的引导可视化和来源功能均通过一致性验证。"
+      }
+    },
+    "install-prepare-held-linux-current-apple-control.txt": {
+      "source_sha256": "a7e16e6f9f5c751c08ab5e3001459d48a7e70ec5765acd853cf8c22185178573",
+      "text": "Keep the disabled Linux-only guided package review aligned with the merged Apple delivery control changes while preserving the exact desktop runtime scope and all release holds.",
+      "locales": {
+        "es": "Mantener la revisión desactivada del paquete guiado exclusivo de Linux alineada con los cambios integrados en el control de entrega de Apple, conservando el alcance exacto de ejecución de escritorio y todas las suspensiones de publicación.",
+        "pt-BR": "Manter a revisão desativada do pacote guiado exclusivo do Linux alinhada às alterações integradas no controle de entrega da Apple, preservando o escopo exato de execução de desktop e todas as suspensões de publicação.",
+        "fr": "Maintenir la revue désactivée du paquet guidé Linux alignée avec les changements intégrés du contrôle de livraison Apple, en préservant la portée exacte d’exécution de bureau et toutes les suspensions de publication.",
+        "zh-Hans": "使禁用状态下仅 Linux 的引导安装包审核与已合并的 Apple 交付控制变更保持一致，保留准确的桌面运行时范围和所有发布暂停。"
+      }
     }
   }
 }
