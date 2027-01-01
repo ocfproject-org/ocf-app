@@ -36,6 +36,27 @@ class AppleGuidedQualification(unittest.TestCase):
             self.assertNotIn('127.0.0.1',result.stdout)
             self.assertNotIn('secret',result.stdout)
 
+    def test_native_host_proof_selects_ordinary_practice_before_play(self):
+        proof=(ROOT/'packaging/apple/apple_guided_host_test.dart.template').read_text()
+        toggle=proof.index("final toggle=find.byKey(const Key('stillwater-guide-toggle'))")
+        choice=proof.index("final practice=find.byKey(const ValueKey('stillwater-practice-energyBall'))",toggle)
+        tap=proof.index("await tester.tap(practice)",choice)
+        play=proof.index("final play=find.byKey(const Key('stillwater-guide-play'))",tap)
+        self.assertLess(tap,play)
+        self.assertIn("expect(tester.widget<FilledButton>(play).onPressed,isNotNull)",proof[play:])
+        self.assertIn("expect(find.text('Pause visuals'),findsOneWidget)",proof[play:])
+        self.assertIn("expect(tester.widget<Slider>(seek).value,greaterThan(0))",proof[play:])
+
+    def test_fixed_checkpoints_survive_long_failed_driver_context(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raw=Path(temp)/'raw.log'
+            driver=ROOT/'packaging/apple/run-guided-host-drive.py'
+            command="print('GUIDED_APPLE_CHECK view=model ready'); print('GUIDED_APPLE_PIXEL stillwater 64x64 colors=32 nonDark=64 sha256='+'a'*64); [print('Error: synthetic failure context') for _ in range(60)]; raise SystemExit(1)"
+            result=subprocess.run([sys.executable,str(driver),'--log',str(raw),'--',sys.executable,'-c',command],capture_output=True,text=True)
+            self.assertEqual(result.returncode,1)
+            self.assertIn('GUIDED_APPLE_CHECK view=model ready',result.stdout)
+            self.assertIn('GUIDED_APPLE_PIXEL stillwater 64x64',result.stdout)
+
     def test_exact_asset_bytes_and_existing_unmarked_scope(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);self.archive(root)

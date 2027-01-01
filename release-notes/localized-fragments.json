@@ -430,6 +430,16 @@
         "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
+    },
+    "fix-held-apple-guided-practice-selection.txt": {
+      "text": "Correct the Apple guided visual proof to select a practice before checking real playback controls, and stabilize the private Linux audio monitor used for installed-package checks.",
+      "source_sha256": "ee58ba075b3c2b3b194bc7100e2a4e1f050b125d739dbeba1d327ae6e85566b1",
+      "locales": {
+        "es": "Corregir la prueba de visualización guiada de Apple para seleccionar una práctica antes de comprobar los controles reales de reproducción y estabilizar el monitor de audio privado de Linux utilizado para verificar los paquetes instalados.",
+        "pt-BR": "Corrigir a verificação de visualização guiada da Apple para selecionar uma prática antes de testar os controles reais de reprodução e estabilizar o monitor de áudio privado do Linux usado na verificação de pacotes instalados.",
+        "fr": "Corriger la vérification de visualisation guidée Apple pour sélectionner une pratique avant de contrôler les véritables commandes de lecture, et stabiliser le moniteur audio privé Linux utilisé pour vérifier les paquets installés.",
+        "zh-Hans": "修正 Apple 引导可视化验证流程，在检查实际播放控件之前选择练习，并稳定用于已安装软件包验证的 Linux 私有音频监测器。"
+      }
     }
   }
 }

@@ -1,0 +1,1 @@
+Correct the Apple guided visual proof to select a practice before checking real playback controls, and stabilize the private Linux audio monitor used for installed-package checks.
