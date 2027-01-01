@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,6 +48,15 @@ class _LabsProjectMViewerState extends State<LabsProjectMViewer> {
   }
 
   void _setImmersive(bool enabled) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      // iOS uses Flutter's supported system overlay route. Restore the
+      // ordinary app's overlays on close rather than trapping system chrome.
+      unawaited(SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: enabled ? const [] : SystemUiOverlay.values,
+      ).catchError((Object _) {}));
+      return;
+    }
     unawaited(
       _systemBars.invokeMethod<void>('immersive', enabled).catchError((
         Object _,

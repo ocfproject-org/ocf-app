@@ -69,10 +69,16 @@ Future<List<String>> labsOriginalPresetNames() async {
 ///
 /// This route does not activate a preset. The caller must ask the native
 /// renderer to validate and load the selected name before updating playback UI.
-Future<String?> showLabsMilkDropGallery(BuildContext context) =>
-    Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(builder: (_) => const _MilkDropGallery()),
-    );
+Future<String?> showLabsMilkDropGallery(
+  BuildContext context, {
+  Future<bool> Function()? closeReaderBeforeRemove,
+}) => Navigator.of(context).push<String>(
+  MaterialPageRoute<String>(
+    builder: (_) => _MilkDropGallery(
+      closeReaderBeforeRemove: closeReaderBeforeRemove,
+    ),
+  ),
+);
 
 /// True only when the private native pack backend responds.
 Future<bool> labsMilkDropGalleryAvailable() async {
@@ -309,7 +315,8 @@ class _Status {
 }
 
 class _MilkDropGallery extends StatefulWidget {
-  const _MilkDropGallery();
+  const _MilkDropGallery({this.closeReaderBeforeRemove});
+  final Future<bool> Function()? closeReaderBeforeRemove;
 
   @override
   State<_MilkDropGallery> createState() => _MilkDropGalleryState();
@@ -358,7 +365,14 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(remove ? copy.remove : copy.download),
-          content: Text(remove ? copy.removeConfirm : copy.downloadConfirm),
+          content: Text(
+            remove
+                ? (_status?.canRemove == false &&
+                        widget.closeReaderBeforeRemove != null
+                    ? copy.removeWithViewerConfirm
+                    : copy.removeConfirm)
+                : copy.downloadConfirm,
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -373,7 +387,14 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
       );
       if (confirmed != true || !mounted) return;
       if (remove) {
-        await _bridge.invokeMethod<void>('removeOriginal');
+        if (_status?.canRemove == false) {
+          final close = widget.closeReaderBeforeRemove;
+          if (close == null || !await close()) {
+            throw StateError('Could not release the active visualizer.');
+          }
+        }
+        final removed = await _bridge.invokeMethod<Object?>('removeOriginal');
+        if (removed == false) throw StateError('Could not remove the preset cache.');
       } else {
         await _requestOriginalDownload(labsOriginalDownloadNotice(context));
       }
@@ -462,7 +483,7 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
               },
             ),
           ),
-        if (status.canRemove)
+        if (status.canRemove || widget.closeReaderBeforeRemove != null)
           TextButton(
             onPressed: _acting ? null : () => unawaited(_change(remove: true)),
             child: Text(copy.remove),
@@ -641,6 +662,14 @@ class _Copy {
     'Remover pacote baixado',
     "Retirer le pack téléchargé", "移除已下载的资源包",
   );
+  String get removeWithViewerConfirm => _text(
+    'Close the Visualizer and remove these downloaded presets and textures? Your audio keeps playing. You can download the pack again later.',
+    '¿Cerrar el visualizador y quitar los ajustes y texturas descargados? El audio seguirá reproduciéndose. Puedes volver a descargar el paquete.',
+    'Fechar o visualizador e remover estas predefinições e texturas baixadas? O áudio continuará tocando. Você pode baixar o pacote novamente depois.',
+    "Fermer le visualiseur et retirer les préréglages et textures téléchargés ? Le son continue. Vous pourrez télécharger de nouveau le pack plus tard.",
+    "关闭可视化器并移除已下载的预设和纹理？音频将继续播放。以后可以再次下载资源包。",
+  );
+
   String get removeConfirm => _text(
     'Remove these downloaded presets and textures? You can download the pack again later.',
     '¿Quitar estos ajustes y texturas descargados? Puedes volver a descargar el paquete.',

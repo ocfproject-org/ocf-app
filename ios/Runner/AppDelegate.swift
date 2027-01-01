@@ -12,6 +12,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
+  private var projectMBridge: OcfProjectMBridge?
   private var pendingAudioPicker: FlutterResult?
   private lazy var guidedVisuals = GuidedAppleRegistration(presenter: { [weak self] in self?.activePresenter() })
   private var portableKind: ApplePortableKind?
@@ -42,6 +43,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    projectMBridge = OcfProjectMBridge.attach(registrar: engineBridge.applicationRegistrar)
     let guidedRegistrar = engineBridge.applicationRegistrar
     guidedVisuals.register(messenger: guidedRegistrar.messenger(), root: { [weak self] in
       guard let self = self else { throw CocoaError(.fileReadUnknown) }
