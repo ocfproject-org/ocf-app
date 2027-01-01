@@ -42,6 +42,9 @@ CONTROL_PATHS=frozenset(WORKFLOWS | {
     'release-notes/fragments/fix-apple-frozen-production-prepare.txt',
     'release-notes/fragments/fix-apple-exact-native-marketing-version.txt',
     'packaging/apple/public-store-native-marketing.py',
+    'packaging/apple/public-store-delivery-admission.py',
+    'packaging/apple/tests/test_public_store_delivery_admission.py',
+    'release-notes/fragments/fix-apple-direct-store-delivery.txt',
     'release-notes/localized-fragments.json',
     'packaging/tests/test_public_store_control_no_release.py',
     # Reviewed post-.362 tvOS-only controls and this dormant delivery queue.

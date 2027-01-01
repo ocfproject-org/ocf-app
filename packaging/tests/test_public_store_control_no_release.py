@@ -40,11 +40,23 @@ class PublicStoreControl(unittest.TestCase):
         def read(*args):
             if args[0]=='diff':return ('\n'.join(sorted(m.PUBLIC_STORE_EXACT_MARKETING_PATHS))+'\n').encode()
             ref,path=args[1].split(':',1)
-            return (ROOT/path).read_bytes() if ref==new else subprocess.check_output(['git','-C',str(ROOT),'show',args[1]])
+            return subprocess.check_output(['git','-C',str(ROOT),'show','140181ea92646c68be09ae7e5a1db38ce5c944f8:'+path if ref==new else args[1]])
         self.assertTrue(m.is_exact_public_store_marketing_fix(read,old,new))
         self.assertFalse(m.is_exact_public_store_marketing_fix(lambda *a:read(*a)+b'lib/main.dart\n' if a[0]=='diff' else read(*a),old,new))
         for path in m.PUBLIC_STORE_EXACT_MARKETING_PATHS:
             if path.endswith(('.sh','.yml')):self.assertEqual((ROOT/path).read_text().count('public-store-native-marketing.py'),1)
+    def test_exact_direct_store_control_no_release(self):
+        old='140181ea92646c68be09ae7e5a1db38ce5c944f8';new='d'*40
+        def read(*args):
+            if args[0]=='diff':return ('\n'.join(sorted(m.PUBLIC_STORE_DIRECT_DELIVERY_PATHS))+'\n').encode()
+            ref,path=args[1].split(':',1)
+            return (ROOT/path).read_bytes() if ref==new else subprocess.check_output(['git','-C',str(ROOT),'show',args[1]])
+        self.assertTrue(m.is_exact_public_store_direct_delivery(read,old,new))
+        self.assertFalse(m.is_exact_public_store_direct_delivery(lambda *a:read(*a)+b'lib/main.dart\n' if a[0]=='diff' else read(*a),old,new))
+        def tamper(*a):
+            raw=read(*a)
+            return raw+b'\n' if a[0]=='show' and a[1]==new+':packaging/apple/public-store-upload-policy.json' else raw
+        self.assertFalse(m.is_exact_public_store_direct_delivery(tamper,old,new))
     def test_actual_frozen_apple_plists_only_marketing_changes(self):
         h='548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2';spec=importlib.util.spec_from_file_location('stamp',ROOT/'packaging/apple/public-store-native-marketing.py'); q=importlib.util.module_from_spec(spec);spec.loader.exec_module(q)
         with tempfile.TemporaryDirectory() as td:

@@ -69,11 +69,12 @@ jobs:
           export PATH="$RUNNER_TEMP/ocf-mac-store-public-python/bin:$PATH"
           export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-mac-store-public-python/bin/python"
           bash packaging/apple/public-store-stage.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
-      - name: Hold before access to Mac App Store credentials
+      - name: Check exact signed Store delivery admission (review remains held)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 packaging/apple/production-readiness.py macos
-          python3 packaging/apple/mac-app-store-readiness.py
+          python3 packaging/apple/public-store-delivery-admission.py macos
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: apple-mac-store-public-stage
@@ -142,11 +143,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Recheck exact production hold, identity and pinned toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 packaging/apple/public-store-source-admission.py
-          python3 packaging/apple/production-readiness.py macos
-          python3 packaging/apple/mac-app-store-readiness.py
+          python3 packaging/apple/public-store-delivery-admission.py macos
           python3 packaging/apple/release.py config
           xcode=$(xcodebuild -version)
           grep -Fxq 'Xcode 26.5' <<< "$xcode"
@@ -163,6 +165,7 @@ jobs:
           path: ${{ runner.temp }}/ocf-apple-public-stage
       - name: Import Apple Distribution, Mac profile and Mac Installer Distribution identities
         env:
+          GH_TOKEN: ${{ github.token }}
           OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
           OCF_APPLE_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
           OCF_MAC_PROFILE_BASE64: ${{ secrets.APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
@@ -170,6 +173,8 @@ jobs:
           OCF_MAC_INSTALLER_P12_PASSWORD: ${{ secrets.APPLE_MAC_INSTALLER_DISTRIBUTION_P12_PASSWORD }}
         run: bash packaging/apple/mac-app-store-signing.sh provision
       - name: Build and verify native signed universal Mac App Store package
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash packaging/apple/mac-app-store-signing.sh build
       - name: Validate and upload only the exact verified package
         if: inputs.upload_to_app_store_connect && vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED == 'true'

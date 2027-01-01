@@ -370,6 +370,16 @@
         "fr": "Conserver la version exacte 1.0 de l’Apple Store dans les métadonnées iOS et Mac avant l’archivage et la signature, sans modifier le numéro de build ni le contenu figé.",
         "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
       }
+    },
+    "fix-apple-direct-store-delivery.txt": {
+      "text": "Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.",
+      "source_sha256": "2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450",
+      "locales": {
+        "es": "Usar una sola validación y carga de compilación firmada para Apple Store por plataforma, manteniendo las comprobaciones nativas pendientes antes del envío a App Review.",
+        "pt-BR": "Usar uma única validação e envio de compilação assinada para a Apple Store por plataforma, mantendo as verificações nativas restantes antes do envio à App Review.",
+        "fr": "Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
+        "zh-Hans": "每个 Apple 平台仅执行一次商店签名构建的验证和上传，并保留提交 App Review 之前的其余原生验收检查。"
+      }
     }
   }
 }

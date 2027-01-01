@@ -88,3 +88,21 @@ Official references:
 - [Custom notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
 - [Required reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
 - [Purpose strings](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-purpose-strings/)
+
+## Exact Store build upload versus App Review (January 1)
+
+The owner explicitly approved one direct signed validation and build upload for
+iOS and Mac Store 1.0 build 362, without a duplicate private signing run. The
+exact frozen source has independently passed native packaging and actual managed
+import, retained audio, cold process reopen and playback. The standard Store
+workflows now require that package and media evidence, exact owner authority,
+protected environment, one-use reservation, signed bytes, and actual Apple
+validation/processing. Pending upload history scope denials are unknown, never
+empty; the exclusive immutable ledger and processed history are mandatory.
+
+This does **not** approve App Review submission or public distribution of the
+candidate before remaining native picker, recorder/permission, full runtime
+acceptance and privacy checks. Those requirements formerly blocked the first
+signing step; they now block App Review submission instead. Legacy and direct
+download signing holds are unchanged. No external beta assignment is performed.
+This exact one-use admission is not standing authorization for a subsequent build.

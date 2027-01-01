@@ -25,7 +25,11 @@ reviewed_checkout() {
 
 case "${1:-}" in
   provision)
-    python3 packaging/apple/production-readiness.py ios
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      python3 "$control/packaging/apple/public-store-upload-reservation.py" verify IOS >/dev/null
+    else
+      python3 packaging/apple/production-readiness.py ios
+    fi
     python3 "$helper" config
     reviewed_checkout || die 'Exact reviewed control/product source required.'
     [[ -n "${OCF_APPLE_P12_BASE64:-}" && -n "${OCF_APPLE_P12_PASSWORD:-}" &&

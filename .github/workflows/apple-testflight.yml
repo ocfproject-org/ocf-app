@@ -100,8 +100,12 @@ jobs:
           path: ${{ runner.temp }}/ocf-apple-public-stage
           if-no-files-found: error
           retention-days: 1
-      - name: Hold production signing until required Apple runtime and privacy review is complete
-        run: python3 packaging/apple/production-readiness.py ios
+      - name: Check exact signed Store delivery admission (review remains held)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/public-store-delivery-admission.py ios
 
   reserve-once:
     needs: production-payload
@@ -158,9 +162,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify source, inputs and pinned toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 packaging/apple/public-store-source-admission.py
+          python3 packaging/apple/public-store-delivery-admission.py ios
           python3 packaging/apple/release.py config
           command -v cmake >/dev/null
           cmake --version | head -1
@@ -202,6 +209,7 @@ jobs:
           test "$before" = "$(shasum -a 256 pubspec.lock)"
       - name: Import signing identity and validate profile
         env:
+          GH_TOKEN: ${{ github.token }}
           OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
           OCF_APPLE_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
           OCF_APPLE_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
