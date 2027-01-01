@@ -440,6 +440,16 @@
         "fr": "Corriger la vérification de visualisation guidée Apple pour sélectionner une pratique avant de contrôler les véritables commandes de lecture, et stabiliser le moniteur audio privé Linux utilisé pour vérifier les paquets installés.",
         "zh-Hans": "修正 Apple 引导可视化验证流程，在检查实际播放控件之前选择练习，并稳定用于已安装软件包验证的 Linux 私有音频监测器。"
       }
+    },
+    "fix-guided-release-successor-qualification.txt": {
+      "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
+      "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+      "locales": {
+        "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "pt-BR": "As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+        "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+      }
     }
   }
 }
