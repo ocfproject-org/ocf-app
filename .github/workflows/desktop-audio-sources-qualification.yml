@@ -12,20 +12,18 @@ on:
       - '.github/workflows/desktop-audio-sources-qualification.yml'
 permissions:
   contents: read
-concurrency:
-  group: held-desktop-sources-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
 jobs:
   qualified-native-bridge:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/desktop-mega-sources-20270101' && github.event.pull_request.draft == true
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            platform: linux
-          - os: windows-2025
-            platform: windows
+      # Normal updates run both OS lanes. An exact-head marker is a one-shot
+      # successor to a failed Windows build while an older Linux lane is live;
+      # a stale marker never restricts later ordinary updates.
+      matrix: ${{ fromJSON(contains(github.event.pull_request.body, format('<!-- ocf-desktop-sources-qualification: windows:{0} -->', github.event.pull_request.head.sha)) && '{"include":[{"os":"windows-2022","platform":"windows"}]}' || '{"include":[{"os":"ubuntu-24.04","platform":"linux"},{"os":"windows-2022","platform":"windows"}]}') }}
+    concurrency:
+      group: held-desktop-sources-${{ github.event.pull_request.number }}-${{ matrix.platform }}
+      cancel-in-progress: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     steps:
