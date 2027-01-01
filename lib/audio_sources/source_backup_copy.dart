@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import '../tv_text_input.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Localized, private-Preview backup wording. No provider names or user data
@@ -34,7 +35,7 @@ class _SourceBackupPasswordDialogState extends State<_SourceBackupPasswordDialog
   @override void dispose(){_password.clear();_confirm.clear();_password.dispose();_confirm.dispose();super.dispose();}
   @override Widget build(BuildContext context){
     final copy=sourceBackupCopy(context);
-    Widget field(TextEditingController controller,String name)=>TextField(
+    Widget field(TextEditingController controller,String name)=>televisionTextField(
       controller:controller,obscureText:true,autocorrect:false,enableSuggestions:false,
       maxLength:256,decoration:InputDecoration(labelText:name),onChanged:(_)=>setState((){}));
     return AlertDialog(title:Text(widget.creating?copy.title:copy.unlock),scrollable:true,

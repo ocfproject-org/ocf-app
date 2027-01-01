@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import '../tv_text_input.dart';
 import 'package:material_ui/material_ui.dart';
 import '../media.dart';
 import '../l10n/library_copy.dart';
@@ -34,8 +35,8 @@ class _DetailsState extends State<_Details>{
   final title=_title.text.trim();final raw=_level.text.trim();final level=int.tryParse(raw);
   final valid=title.isNotEmpty&&title.length<=120&&!RegExp(r'[/\\:#\x00-\x1f\x7f]').hasMatch(title)&&(!widget.signalBed||raw.isEmpty||level!=null&&level>=1&&level<=999);
   return AlertDialog(title:Text(personalDetailsLabel(context)),scrollable:true,content:Column(mainAxisSize:MainAxisSize.min,children:[
-    TextField(controller:_title,maxLength:120,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:w[0]),onChanged:(_)=>setState((){})),
-    if(widget.signalBed)TextField(controller:_level,maxLength:3,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:w[1],helperText:w[2],helperMaxLines:2),onChanged:(_)=>setState((){})),
+    televisionTextField(controller:_title,maxLength:120,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:w[0]),onChanged:(_)=>setState((){})),
+    if(widget.signalBed)televisionTextField(controller:_level,maxLength:3,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:w[1],helperText:w[2],helperMaxLines:2),onChanged:(_)=>setState((){})),
   ]),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(w[3])),FilledButton(onPressed:valid?()=>Navigator.pop(context,(title:title,focusLevel:widget.signalBed?level:null)):null,child:Text(w[4]))]);
  }
 }
