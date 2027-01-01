@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/guided_tv_remote.dart';
+import 'package:ocf_preview/practice_fullscreen_chrome.dart';
+import 'package:ocf_preview/tv_presentation.dart';
+import 'package:ocf_preview/tv_route_focus.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -124,6 +127,49 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('TV guided route opens with visible controls and D-pad reaches viewer without manual focus', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(960,540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final c = GuidedTvRemoteController();
+    final observer = TelevisionRouteFocus();
+    addTearDown(c.dispose);
+    addTearDown(observer.dispose);
+    c.bind(42);
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method); return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final pacing = FocusNode(debugLabel: 'Practice pacing control');
+    addTearDown(pacing.dispose);
+    await tester.pumpWidget(MaterialApp(
+      navigatorObservers: [observer],
+      builder: (_, child) => TelevisionPresentation(child: child!),
+      home: Builder(builder: (context) => Scaffold(body: TextButton(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => PracticeFullscreenChrome(fullscreen: false,
+            builder: (_, visible) => Scaffold(body: Column(children: [
+              TextButton(focusNode: pacing, onPressed: () {}, child: const Text('Practice pacing')),
+              Expanded(child: GuidedTvRemoteSurface(controller: c, ready: true,
+                child: const SizedBox.expand())),
+            ]))),
+        )), child: const Text('Open guided lesson')))),
+    ));
+    await tester.tap(find.text('Open guided lesson'));
+    await tester.pumpAndSettle();
+    expect(pacing.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(c.focus.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(c.active, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(calls, ['enter','key']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'Back during native control exits only viewer; later route back remains possible',
     (tester) async {

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
 
 import 'guided_tv_remote.dart';
+import 'tv_presentation.dart';
 import 'visual_practice_labs.dart';
 import 'energy_bar_audio.dart';
 import 'visual_audio_seek.dart';
@@ -604,6 +605,8 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   @override
   Widget build(BuildContext context) {
     final base = VisualPracticeCopy.of(context);
+    final canStartAudio =
+        _audioLoaded && _audioSettings.hasAudio && !_audioStarting;
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
     final header = AppBar(
@@ -708,20 +711,19 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                           ),
                         ),
                         if (!_audioActive)
-                          FilledButton(
-                            key: const Key('energy-bar-play-audio'),
-                            onPressed:
-                                _audioLoaded &&
-                                    _audioSettings.hasAudio &&
-                                    !_audioStarting
-                                ? _startAudio
-                                : null,
-                            child: Text(
-                              t(
-                                'Play lesson with audio',
-                                'Lección con audio',
-                                'Lição com áudio',
-                                'Leçon avec audio',
+                          televisionAction(
+                            context,
+                            enabled: canStartAudio,
+                            child: FilledButton(
+                              key: const Key('energy-bar-play-audio'),
+                              onPressed: canStartAudio ? _startAudio : null,
+                              child: Text(
+                                t(
+                                  'Play lesson with audio',
+                                  'Lección con audio',
+                                  'Lição com áudio',
+                                  'Leçon avec audio',
+                                ),
                               ),
                             ),
                           ),

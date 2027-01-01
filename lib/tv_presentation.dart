@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
+import 'dart:ui' show ClipOp;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
@@ -293,8 +294,11 @@ class _TelevisionFocusPainter extends CustomPainter {
     if (geometry == null) return;
     canvas.save();
     canvas.clipRect(geometry.clip);
+    canvas.clipRect(geometry.rect, clipOp: ClipOp.difference);
     final outline = RRect.fromRectAndRadius(
-      geometry.rect.deflate(2),
+      // The entire black/white stroke sits outside the control. A
+      // foreground stroke inside the bounds obscures unpadded dropdown text.
+      geometry.rect.inflate(4),
       const Radius.circular(8),
     );
     canvas.drawRRect(
@@ -368,6 +372,13 @@ class _TelevisionSearchFieldState extends State<TelevisionSearchField> {
     onChanged: widget.onChanged,
   );
 }
+
+/// Disabled actions remain visible and accessible, but do not become dead
+/// four-way remote stops. Enabled actions and non-TV layouts stay unchanged.
+Widget televisionAction(BuildContext context, {required bool enabled, required Widget child}) =>
+    MediaQuery.navigationModeOf(context) == NavigationMode.directional
+    ? ExcludeFocus(excluding: !enabled, child: child)
+    : child;
 
 /// A TV-only traversal exclusion for read-only selectable prose. Touch
 /// selection may still explicitly request focus; D-pad traversal stays on

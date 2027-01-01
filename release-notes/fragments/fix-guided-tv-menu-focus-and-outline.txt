@@ -1,0 +1,1 @@
+Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.

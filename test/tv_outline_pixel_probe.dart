@@ -19,9 +19,9 @@ Future<int> brightFocusEdge(WidgetTester tester, Key boundaryKey) async {
       final data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
       final left = (rect.left + rect.width * .35).ceil();
       final right = (rect.left + rect.width * .65).floor();
-      final top = rect.top.ceil();
+      final top = rect.top.ceil() - 7;
       var white = 0;
-      for (var y = top; y < top + 5; y++) {
+      for (var y = top; y < top + 7; y++) {
         for (var x = left; x < right; x++) {
           if (x < 0 || y < 0 || x >= image.width || y >= image.height) continue;
           final offset = (y * image.width + x) * 4;

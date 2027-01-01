@@ -199,6 +199,23 @@ FocusScopeNode? _televisionScope(BuildContext context) {
   }
 }
 
+/// Restore an actionable control after a television-only fullscreen reveal.
+/// Use the same visibility checks and reading order as ordinary route entry.
+bool focusFirstVisibleTelevisionDescendant(FocusNode root) {
+  final scope = root.enclosingScope;
+  if (scope == null || !root.hasPrimaryFocus) return false;
+  var candidates = root.traversalDescendants.where(_visibleControl).toList();
+  if (candidates.isEmpty) {
+    candidates = root.traversalDescendants
+        .where((node) => _visibleControl(node, initial: false)).toList();
+  }
+  if (candidates.isNotEmpty) {
+    _InitialReadingOrder().order(candidates, scope).first.requestFocus();
+    return true;
+  }
+  return false;
+}
+
 class _InitialReadingOrder extends ReadingOrderTraversalPolicy {
   Iterable<FocusNode> order(
     Iterable<FocusNode> candidates,
