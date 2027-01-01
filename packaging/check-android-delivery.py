@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Verify a delivered universal APK or the selected APK set for one device."""
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -29,6 +31,23 @@ def run(*args):
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
         env={**os.environ, "LC_ALL": "C"},
     ).stdout
+
+
+def verified_armv7_sources(receipt_path, payload):
+    if not receipt_path:
+        return False
+    receipt = json.loads(Path(receipt_path).read_text())
+    if "artifacts" in receipt:
+        require(receipt.get("schema") == 1, "Invalid Sources SDK artifact-set receipt")
+        receipt = receipt["artifacts"].get("armeabi-v7a", {})
+    return (receipt.get("abi") == "armeabi-v7a"
+            and receipt.get("sdk_revision") == "c9b4bb1648595a27a566f0854694332bca58dd78"
+            and receipt.get("vcpkg_revision") == "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+            and receipt.get("ndk") == "27.1.12297006"
+            and receipt.get("min_api") == 28
+            and receipt.get("jni_sha256") == "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900"
+            and receipt.get("elf_load_alignment_min") == 4096
+            and receipt.get("sha256") == hashlib.sha256(payload.read_bytes()).hexdigest())
 
 
 def check(args):
@@ -86,6 +105,8 @@ def check(args):
                         f"{apk.name}: Android app-language settings are not approved")
             run(args.build_tools / "zipalign", "-c", "-P", "16", "4", apk)
             with zipfile.ZipFile(apk) as archive:
+                require("assets/ocf-sources-local-qualification.txt" not in archive.namelist(),
+                        f"{apk.name}: local Sources qualification is not a signing input")
                 if not split and (args.package == "org.ocfproject.ocf.preview" or version_name):
                     version = fields.get("versionName", "")
                     require(not version_name or version_name == version,
@@ -108,7 +129,12 @@ def check(args):
                                       headers, re.MULTILINE), f"{apk.name}: wrong ELF machine")
                     segments = [int(s.split()[-1], 16) for s in run("readelf", "-lW", payload).splitlines()
                                 if s.strip().startswith("LOAD ")]
-                    minimum_alignment = 0x1000 if abi == "armeabi-v7a" and name == "libc++_shared.so" else 0x4000
+                    minimum_alignment = 0x4000
+                    if abi == "armeabi-v7a":
+                        if name == "libc++_shared.so":
+                            minimum_alignment = 0x1000
+                        elif name == "libmega.so" and verified_armv7_sources(getattr(args, "sources_sdk_receipt", None), payload):
+                            minimum_alignment = 0x1000
                     require(segments and min(segments) >= minimum_alignment,
                             f"{apk.name}: {name} fails ELF {minimum_alignment // 1024} KiB alignment")
                     libs[abi].add(name)
@@ -128,6 +154,7 @@ if __name__ == "__main__":
     parser.add_argument("--version-code", required=True)
     parser.add_argument("--version-name", help="Require this version and bundled notes")
     parser.add_argument("--cert-sha256", required=True, help="Expected distribution signer")
+    parser.add_argument("--sources-sdk-receipt", type=Path, help="Exact independently verified SDK receipt from same admitted package")
     parser.add_argument("--play-armv7-rehearsal", action="store_true", help="Verify ordinary ARMv7 device-spec split set only")
     abi_mode = parser.add_mutually_exclusive_group(required=True)
     abi_mode.add_argument("--abi", choices=sorted(ABI_MACHINES))
