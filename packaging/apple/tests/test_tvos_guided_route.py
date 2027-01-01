@@ -30,6 +30,13 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('guard try matches(part,item)',transfer)
         self.assertIn('try fm.moveItem(at: part, to: target)',transfer)
 
+    def test_no_unspaced_enum_comparison_operators_in_native_tv(self):
+        # Real device Swift compilation failed on `==.` despite grammar-only
+        # preflight. Reject this exact lexical ambiguity across product/tests.
+        files=list((ROOT/'tvos/product').glob('*.swift'))+list((ROOT/'tvos/product/Tests').rglob('*.swift'))
+        for source in files:
+            self.assertNotRegex(source.read_text(),r'(?:==|!=)\.(?=[A-Za-z_])',str(source))
+
     def test_exact_current_head_draft_route(self):
         s=(ROOT/'.github/workflows/apple-tvos-guided-native-rehearsal.yml').read_text()
         self.assertIn("github.event.pull_request.head.ref == 'supervisor/tvos-recording-cache-proof'",s)

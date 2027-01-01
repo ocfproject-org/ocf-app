@@ -174,6 +174,27 @@ closes the panel without making a media request. Managed/imported narration and 
 Quick Play parity and distribution admission are not implemented by this
 increment. No independent publication or release gate changed.
 
+### Actual native compile diagnosis, exact run 53191758592
+
+At `ace8ecd13508f961d4d3b482c5300a31080aad3d`, native job
+`164719059074` passed the source projection and reached the actual Debug
+arm64 tvOS device Swift build after its earlier native gates. Terminal evidence
+artifact `18423491262` (27,299 bytes, SHA-256
+`0010e721d30ba9c9fd9d86a8022995b38737478ebd65506ce6d9dec9dbbad19c`)
+explicitly records PASS for the new pinned-bed synthetic resume, corruption,
+capacity, symlink and cold cache model; prior recording product gates and real
+TV Simulator synthetic offline cache/remote playback (1/1); and exact guided
+cue-phase, seek, reduced-motion and source-box timeline model. Both grammar
+preflights passed and the actual device Metal shader compile preceded the Swift
+failure. Xcode 26.5
+reported the three concrete errors in `TVGuidedManual.swift:659` and
+`TVGuidedOverlay.swift:185`: adjacent `==.` was parsed as an invalid postfix
+operator. The correction spaces all three enum comparisons, preserving their
+exact branches, colors and error classification. A portable regression scans
+all native TV Swift source/tests for that lexical form that the real grammar
+preflight failed to diagnose. No actual guided device build, simulator smoke
+or distribution success is implied until the next authorized native result.
+
 ## Exact admitted runtime inputs and actual implemented increment
 
 - `project_guided_native.py` reads only the exact Git objects for the approved

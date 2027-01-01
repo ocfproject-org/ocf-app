@@ -656,7 +656,7 @@ private struct TVGuidedAudioPanel:View {
                 }
                 bedStatus="recordingSaved"
             } catch {
-                bedStatus=Task.isCancelled ? "recordingCancelled":((error as? TVRecordingError)==.capacity ? "recordingCapacity":"recordingFailed")
+                bedStatus=Task.isCancelled ? "recordingCancelled":((error as? TVRecordingError) == .capacity ? "recordingCapacity":"recordingFailed")
             }
             sources=TVVisualAudioLibrary.catalog(payload);bedActive=nil;bedDownload=nil
             focus="bedDownload"

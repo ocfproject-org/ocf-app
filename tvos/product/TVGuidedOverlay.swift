@@ -182,7 +182,7 @@ private struct TVPreparationArtwork:View {
         Canvas { ctx,size in
             let unit=min(size.width,size.height)/1000
             guard unit>0 else{return}
-            if !transparent {let hue=sample.scene==.settle ? Color(red:1,green:189/255,blue:101/255):sample.scene==.resonantTuning ? Color(red:105/255,green:234/255,blue:1):Color(red:166/255,green:152/255,blue:1);TVPreparationSky.draw(ctx,size:size,hue:hue)}
+            if !transparent {let hue=sample.scene == .settle ? Color(red:1,green:189/255,blue:101/255):sample.scene == .resonantTuning ? Color(red:105/255,green:234/255,blue:1):Color(red:166/255,green:152/255,blue:1);TVPreparationSky.draw(ctx,size:size,hue:hue)}
             var c=ctx;c.translateBy(x:size.width/2,y:size.height/2);c.scaleBy(x:unit,y:unit)
             if transparent {
                 // Exact original preparation painter's legibility wash. Native

@@ -401,6 +401,16 @@
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
     },
+    "fix-guided-release-successor-qualification.txt": {
+      "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
+      "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+      "locales": {
+        "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "pt-BR": "As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+        "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+      }
+    },
     "install-tvos-recording-cache-proof.txt": {
       "source_sha256": "50e1f370a3b3f4e79a8263d10ecdf498210e7f0406528a21658bbfe21da4e2c9",
       "text": "Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target. Native TV proof remains pending; these features are not included in the distributed Apple TV build.",
@@ -409,6 +419,16 @@
         "pt-BR": "Foram preparados a navegação por gravações, os downloads verificados, a retomada do cache e a reprodução offline nativos da Apple TV no alvo de desenvolvimento. A prova nativa de TV continua pendente; essas funções não estão incluídas na versão distribuída da Apple TV.",
         "fr": "La navigation dans les enregistrements, les téléchargements vérifiés, leur reprise et la lecture hors ligne natifs d’Apple TV ont été préparés dans la cible de développement. La validation native TV reste en attente ; ces fonctionnalités ne sont pas incluses dans la version Apple TV distribuée.",
         "zh-Hans": "已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。原生电视验证仍未完成；这些功能未包含在已分发的 Apple TV 版本中。"
+      }
+    },
+    "fix-tvos-native-guided-compilation.txt": {
+      "source_sha256": "5ce340e628160008ac1c7aeaff7cae5ac499a8da457c3bb76f2b80438af3637b",
+      "text": "Corrected native Apple TV guided scene and download-status compilation syntax. Actual guided native and distribution verification remain pending.",
+      "locales": {
+        "es": "Se corrigió la sintaxis de compilación de las escenas guiadas y del estado de descarga nativos de Apple TV. La validación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a sintaxe de compilação das cenas guiadas e do estado de download nativos da Apple TV. A validação nativa guiada e de distribuição continua pendente.",
+        "fr": "La syntaxe de compilation des scènes guidées et de l’état de téléchargement natifs d’Apple TV a été corrigée. Les validations natives guidée et de distribution restent en attente.",
+        "zh-Hans": "已修正 Apple TV 原生引导场景及下载状态的编译语法。实际原生引导和分发验证仍未完成。"
       }
     }
   }
