@@ -186,6 +186,24 @@ class SourcesReview(unittest.TestCase):
             with patch.dict(sys.modules,{'android_release_abi':abi}):
                 self.assertRaises(ValueError,P.selected,root,bad)
 
+    def test_only_exact_byte_identical_source_set_moves_in_reviewed_abi_successor(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);anchor,abi,r=self.fixture(root)
+            src,dst=next(iter(P.SOURCES_RELOCATIONS.items()))
+            write(root,src,b'existing Sources channel')
+            old=commit(root,'synthetic Sources channel')
+            write(root,dst,b'existing Sources channel');(root/src).unlink()
+            moved=commit(root,'exact source set relocation')
+            self.assertRaises(ValueError,P.changed_bytes,root,old,moved)
+            changes=P.changed_bytes(root,old,moved,allow_sources_relocations=True)
+            self.assertEqual(changes[src],{'before':P.sha(b'existing Sources channel'),'after':None})
+            self.assertEqual(changes[dst],{'before':None,'after':P.sha(b'existing Sources channel')})
+            write(root,dst,b'changed source');bad=commit(root,'different destination bytes')
+            self.assertRaises(ValueError,P.changed_bytes,root,old,bad,allow_sources_relocations=True)
+            write(root,dst,b'existing Sources channel');write(root,'unrelated',b'keep me')
+            base2=commit(root,'unrelated file exists');(root/'unrelated').unlink();bad2=commit(root,'unrelated deletion')
+            self.assertRaises(ValueError,P.changed_bytes,root,base2,bad2,allow_sources_relocations=True)
+
     def test_multi_abi_package_requires_exact_all_sdk_members(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);apk=root/'candidate.apk'

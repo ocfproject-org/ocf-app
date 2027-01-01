@@ -37,6 +37,16 @@ PACKAGE_SOURCES='ocf-guided-android-sources-qualification.json'
 SOURCES_ARM64=['github-preview:arm64']
 SOURCES_ALL=['github-preview:arm64','github-preview:armv7','github-preview:x64','play:arm64','play:armv7','play:x64']
 SOURCES_ABIS={'arm64':'arm64-v8a','armv7':'armeabi-v7a','x64':'x86_64'}
+# The all-ABI integration moves the existing four private source channels
+# into a shared Android source set. These exact byte-identical relocations
+# are the only deletions permitted by the reviewed Sources successor.
+SOURCES_RELOCATIONS={
+    'android/app/src/githubPreview/'+p:'android/app/src/audioSources/'+p
+    for p in ('java/org/ocfproject/ocf/preview/PortableSourceBackupCipher.java',
+              'kotlin/org/ocfproject/ocf/preview/SourceBookmarksChannel.kt',
+              'kotlin/org/ocfproject/ocf/preview/SourcePrivateStore.kt',
+              'kotlin/org/ocfproject/ocf/preview/sources/SourceChannel.java')
+}
 ROLLING_TEST='packaging/tests/test_guided_android_successor_review.py'
 ROLLING_POLICY='packaging/guided_android_release_policy.py'
 # A new exact reviewed-product receipt is evidence, not a new release-policy
@@ -247,13 +257,17 @@ def ancestor(repo,base,source):
     return base!=source and subprocess.run(['git','--no-replace-objects','-C',str(repo),'merge-base','--is-ancestor',base,source],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
 
 
-def changed_bytes(repo,base,source):
+def changed_bytes(repo,base,source,allow_sources_relocations=False):
     paths=set(command(repo,'diff','--no-renames','--name-only','-z',base,source).decode().strip('\0').split('\0'))-set([''])
     out={}
     for path in sorted(paths):
         old,new=blob(repo,base,path),blob(repo,source,path)
-        require(new is not None,'Deletion is outside the reviewed successor scope')
-        out[path]={'before':None if old is None else sha(old),'after':sha(new)}
+        if new is None:
+            dest=SOURCES_RELOCATIONS.get(path) if allow_sources_relocations else None
+            require(dest is not None and old is not None and dest in paths and
+                    blob(repo,base,dest) is None and blob(repo,source,dest)==old,
+                    'Deletion is outside the reviewed successor scope')
+        out[path]={'before':None if old is None else sha(old),'after':None if new is None else sha(new)}
     return out
 
 
@@ -401,7 +415,7 @@ def selected(repo,source,_depth=0):
     require((prior is None and r['expected_platforms']==SOURCES_ARM64) or
             (prior is not None and prior['expected_platforms']==SOURCES_ARM64 and r['expected_platforms']==SOURCES_ALL),
             'Sources bootstrap may add only the independently reviewed ABI-set successor')
-    changes=changed_bytes(repo,base,anchor);changes.pop(SOURCES_BOOTSTRAP,None)
+    changes=changed_bytes(repo,base,anchor,allow_sources_relocations=r['expected_platforms']==SOURCES_ALL);changes.pop(SOURCES_BOOTSTRAP,None)
     require(bool(changes) and len(changes)<=600 and sources_change_digest(changes)==r['changes_sha256'],'Exact reviewed Sources bootstrap bytes differ')
     # Neither the bootstrap nor future Sources changes may replace prior
     # activation, ABI or independent historical evidence.
