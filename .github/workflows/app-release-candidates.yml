@@ -917,6 +917,12 @@ jobs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
       guided: ${{ steps.verify.outputs.guided }}
+      linux-qualified: ${{ steps.verify.outputs.linux-qualified }}
+      windows-qualified: ${{ steps.verify.outputs.windows-qualified }}
+      linux-artifact-id: ${{ steps.upload-linux.outputs.artifact-id }}
+      linux-artifact-digest: ${{ steps.upload-linux.outputs.artifact-digest }}
+      windows-artifact-id: ${{ steps.upload-windows.outputs.artifact-id }}
+      windows-artifact-digest: ${{ steps.upload-windows.outputs.artifact-digest }}
     permissions:
       actions: read
       contents: read
@@ -999,7 +1005,13 @@ jobs:
                 "$work/linux/$package_name" "$package_sha" "$VERSION" admission-marked || return 1
             fi
             cat "$work/$platform/SHA256SUMS-$platform.txt" || return 1
-            cp -- "$work/$platform/"* "$stage/" || return 1
+            if [[ "$guided" == 1 ]]; then
+              mkdir -- "$stage-$platform" || return 1
+              cp -- "$work/$platform/"* "$stage-$platform/" || return 1
+              printf '%s-qualified=1\n' "$platform" >> "$GITHUB_OUTPUT"
+            else
+              cp -- "$work/$platform/"* "$stage/" || return 1
+            fi
           }
           verified=0
           if [[ "$LINUX_RESULT" == success ]]; then
@@ -1009,10 +1021,10 @@ jobs:
             verify windows ocf-windows-x64 "$WINDOWS_ID" "$WINDOWS_DIGEST" && verified=$((verified + 1)) || echo "::warning::Windows candidate was not verified."
           fi
           test "$verified" -gt 0
-          if [[ "$guided" == 1 ]]; then test "$verified" -eq 2; fi
           if [[ "$GITHUB_REF" == refs/heads/fix/release-desktop-locale-activation-20261224 ]]; then test "$verified" -eq 2; fi
       - name: Retain only verified desktop installers and checksum receipts
         id: upload
+        if: steps.verify.outputs.guided != '1'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ocf-verified-desktop-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -1020,11 +1032,30 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Retain only independently verified guided Linux installer and checksum
+        id: upload-linux
+        if: steps.verify.outputs.guided == '1' && steps.verify.outputs.linux-qualified == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-verified-desktop-linux-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-verified-desktop-linux/*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain only independently verified guided Windows ZIP and checksum
+        id: upload-windows
+        if: steps.verify.outputs.guided == '1' && steps.verify.outputs.windows-qualified == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-verified-desktop-windows-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-verified-desktop-windows/*
+          if-no-files-found: error
+          retention-days: 7
+
 
   windows-setup:
     name: Windows per-user Setup from verified same-run ZIP
     needs: [plan, freeze-plan, windows, verify-desktop]
-    if: ${{ !cancelled() && github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-windows-setup-activation-20261224' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') && needs.plan.result == 'success' && needs.windows.result == 'success' && needs.verify-desktop.result == 'success' && (github.ref != 'refs/heads/main' || needs.freeze-plan.result == 'success') }}
+    if: ${{ !cancelled() && github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/release-windows-setup-activation-20261224' || github.ref == 'refs/heads/fix/release-desktop-locale-activation-20261224') && needs.plan.result == 'success' && needs.windows.result == 'success' && needs.verify-desktop.result == 'success' && (needs.verify-desktop.outputs.guided != '1' || needs.verify-desktop.outputs.windows-qualified == '1') && (github.ref != 'refs/heads/main' || needs.freeze-plan.result == 'success') }}
     runs-on: windows-2025
     timeout-minutes: 20
     permissions:
@@ -1051,8 +1082,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          DESKTOP_ID: ${{ needs.verify-desktop.outputs.artifact-id }}
-          DESKTOP_DIGEST: ${{ needs.verify-desktop.outputs.artifact-digest }}
+          DESKTOP_ID: ${{ needs.verify-desktop.outputs.guided == '1' && needs.verify-desktop.outputs.windows-artifact-id || needs.verify-desktop.outputs.artifact-id }}
+          DESKTOP_DIGEST: ${{ needs.verify-desktop.outputs.guided == '1' && needs.verify-desktop.outputs.windows-artifact-digest || needs.verify-desktop.outputs.artifact-digest }}
+          GUIDED_CURRENT_SETUP: ${{ needs.verify-desktop.outputs.guided }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
@@ -1060,14 +1092,15 @@ jobs:
           [[ "$VERSION" =~ ^0\.1\.0-alpha\.[1-9][0-9]*$ && "$BUILD" =~ ^[1-9][0-9]*$ && "$VERSION" == "0.1.0-alpha.$BUILD" ]]
           test "$BUILD" -gt 273
           endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$DESKTOP_ID"
+          scope=""; if [[ "$GUIDED_CURRENT_SETUP" == 1 ]]; then scope="windows-"; fi
           gh api "$endpoint" | jq -e --arg digest "sha256:$DESKTOP_DIGEST" \
-            --arg prefix "ocf-verified-desktop-$SOURCE-$GITHUB_RUN_ID-" \
+            --arg prefix "ocf-verified-desktop-$scope$SOURCE-$GITHUB_RUN_ID-" \
             --arg run "$GITHUB_RUN_ID" --arg source "$SOURCE" \
             '.expired == false and .digest == $digest and (.name | startswith($prefix)) and
               (.name | ltrimstr($prefix) | test("^[1-9][0-9]*$")) and
               (.workflow_run.id | tostring) == $run and .workflow_run.head_sha == $source' >/dev/null
           gh api "$endpoint/zip" > "$RUNNER_TEMP/ocf-windows-verified-desktop.zip"
-          PYTHONPATH=packaging python -c 'from pathlib import Path; import os; from publish_verified_desktop import stage; root=Path(os.environ["RUNNER_TEMP"]); out=root/"ocf-setup-input"; out.mkdir(); version=os.environ["VERSION"]; files=stage(root/"ocf-windows-verified-desktop.zip", "sha256:"+os.environ["DESKTOP_DIGEST"], version, out); assert "ocf-preview_"+version+"_windows-x64.zip" in files, "No verified Windows ZIP"'
+          PYTHONPATH=packaging python -c 'from pathlib import Path; import os; from publish_verified_desktop import stage; root=Path(os.environ["RUNNER_TEMP"]); out=root/"ocf-setup-input"; out.mkdir(); version=os.environ["VERSION"]; files=stage(root/"ocf-windows-verified-desktop.zip", "sha256:"+os.environ["DESKTOP_DIGEST"], version, out, platform="windows" if os.environ.get("GUIDED_CURRENT_SETUP")=="1" else None); assert "ocf-preview_"+version+"_windows-x64.zip" in files, "No verified Windows ZIP"'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         if: needs.verify-desktop.outputs.guided == '1'
         with:
@@ -1125,7 +1158,7 @@ jobs:
   publish-desktop:
     name: Publish only verified desktop installers from main
     needs: [plan, freeze-plan, verify-desktop, windows-setup]
-    if: ${{ !cancelled() && github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.freeze-plan.result == 'success' && needs.verify-desktop.result == 'success' && (needs.verify-desktop.outputs.guided != '1' || needs.windows-setup.result == 'success') }}
+    if: ${{ !cancelled() && github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.freeze-plan.result == 'success' && needs.verify-desktop.result == 'success' && (needs.verify-desktop.outputs.guided != '1' || needs.verify-desktop.outputs.linux-qualified == '1' || (needs.verify-desktop.outputs.windows-qualified == '1' && needs.windows-setup.result == 'success')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
@@ -1148,13 +1181,37 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           ARTIFACT_ID: ${{ needs.verify-desktop.outputs.artifact-id }}
           ARTIFACT_DIGEST: ${{ needs.verify-desktop.outputs.artifact-digest }}
+          GUIDED_CURRENT: ${{ needs.verify-desktop.outputs.guided }}
+          LINUX_QUALIFIED: ${{ needs.verify-desktop.outputs.linux-qualified }}
+          LINUX_ID: ${{ needs.verify-desktop.outputs.linux-artifact-id }}
+          LINUX_DIGEST: ${{ needs.verify-desktop.outputs.linux-artifact-digest }}
+          WINDOWS_QUALIFIED: ${{ needs.verify-desktop.outputs.windows-qualified }}
+          WINDOWS_ID: ${{ needs.verify-desktop.outputs.windows-artifact-id }}
+          WINDOWS_DIGEST: ${{ needs.verify-desktop.outputs.windows-artifact-digest }}
+          SETUP_RESULT: ${{ needs.windows-setup.result }}
+          SETUP_ID: ${{ needs.windows-setup.outputs.artifact-id }}
+          SETUP_DIGEST: ${{ needs.windows-setup.outputs.artifact-digest }}
+          SETUP_ZIP_SHA: ${{ needs.windows-setup.outputs.zip-sha256 }}
           FROZEN_BODY: ${{ needs.freeze-plan.outputs.body-sha256 }}
           RELEASE_ID: ${{ needs.freeze-plan.outputs.release-id }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
+          if [[ "$GUIDED_CURRENT" == 1 ]]; then
+            published=0
+            if [[ "$LINUX_QUALIFIED" == 1 ]]; then
+              python3 packaging/publish_verified_desktop.py --source "$SOURCE" --version "$VERSION" --body-sha256 "$FROZEN_BODY" --release-id "$RELEASE_ID" --artifact-id "$LINUX_ID" --artifact-digest "$LINUX_DIGEST" --platform linux
+              published=$((published+1))
+            fi
+            if [[ "$WINDOWS_QUALIFIED" == 1 && "$SETUP_RESULT" == success ]]; then
+              python3 packaging/publish_verified_desktop.py --source "$SOURCE" --version "$VERSION" --body-sha256 "$FROZEN_BODY" --release-id "$RELEASE_ID" --artifact-id "$WINDOWS_ID" --artifact-digest "$WINDOWS_DIGEST" --platform windows --setup-artifact-id "$SETUP_ID" --setup-artifact-digest "$SETUP_DIGEST" --setup-zip-sha256 "$SETUP_ZIP_SHA"
+              published=$((published+1))
+            fi
+            test "$published" -gt 0
+          else
           python3 packaging/publish_verified_desktop.py --source "$SOURCE" --version "$VERSION" \
             --body-sha256 "$FROZEN_BODY" --release-id "$RELEASE_ID" --artifact-id "$ARTIFACT_ID" --artifact-digest "$ARTIFACT_DIGEST"
+          fi
 
   publish-windows-setup:
     name: Append only verified Windows Setup to the existing public release

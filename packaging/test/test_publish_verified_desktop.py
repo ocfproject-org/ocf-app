@@ -16,7 +16,7 @@ class VerifiedDesktopTests(unittest.TestCase):
     receipt = "SHA256SUMS-linux.txt"
     blob = b"synthetic package"
 
-    def staged(self, *, payload=None, extra=None, bad_archive=False):
+    def staged(self, *, payload=None, extra=None, bad_archive=False, platform=None):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             archive = base / "artifact.zip"
@@ -29,7 +29,7 @@ class VerifiedDesktopTests(unittest.TestCase):
             uploads = base / "uploads"
             uploads.mkdir()
             results = stage(archive, "sha256:" + "0" * 64 if bad_archive else digest(archive),
-                            self.version, uploads)
+                            self.version, uploads,platform=platform)
             self.assertEqual((uploads / self.package).read_bytes(), self.blob)
             return sorted(results)
 
@@ -46,6 +46,12 @@ class VerifiedDesktopTests(unittest.TestCase):
         for extra in ("../traversal", "unsigned.apk", "signing-key.jks"):
             with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "Unexpected"):
                 self.staged(extra=extra)
+
+    def test_platform_scoped_artifact_cannot_contain_other_platform(self):
+        self.assertEqual(self.staged(platform='linux'),sorted([self.package,self.receipt]))
+        with self.assertRaisesRegex(ValueError,'Unexpected'):self.staged(platform='windows')
+        with self.assertRaisesRegex(ValueError,'Unexpected'):self.staged(platform='linux',extra=f'ocf-preview_{self.version}_windows-x64.zip')
+        with self.assertRaisesRegex(ValueError,'Unknown'):self.staged(platform='foreign')
 
     def test_frozen_body_uses_exact_bytes(self):
         body = "Test release\n"

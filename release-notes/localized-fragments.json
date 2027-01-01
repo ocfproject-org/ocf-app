@@ -650,6 +650,16 @@
         "fr": "Préparer une voie de publication contrôlée des visualisations guidées de bureau avec essais du programme d’installation actuel, silence audio, retour à la version précédente et vérification indépendante du paquet ; elle reste désactivée en attendant sa qualification.",
         "zh-Hans": "准备受控的桌面引导可视化正式发布流程，验证当前安装包运行、音频静默、版本回退及独立包验证；该功能在验证完成前保持禁用。"
       }
+    },
+    "install-prepare-independent-reviewed-desktop-lanes.txt": {
+      "source_sha256": "f03d4e3a462a220a7de846505fc6ba5540251c9b2542d5f3f99cc903e98c53ff",
+      "text": "Prepare independent verified desktop package lanes: Linux requires its own runtime and rollback, while Windows also requires the exact same-run standard-account-tested Setup before promotion. Existing immutable release checks remain in force and the capability remains disabled.",
+      "locales": {
+        "es": "Preparar vías independientes de paquetes de escritorio verificados: Linux exige sus propias pruebas de ejecución y reversión, mientras Windows también necesita el instalador exacto probado con una cuenta estándar en la misma ejecución. Se mantienen las comprobaciones de versiones inmutables y la capacidad permanece desactivada.",
+        "pt-BR": "Preparar rotas independentes de pacotes de desktop verificados: Linux exige seus próprios testes de execução e reversão, enquanto Windows também exige o instalador exato testado com uma conta padrão na mesma execução. As verificações de publicação imutável permanecem e a capacidade continua desativada.",
+        "fr": "Préparer des voies indépendantes pour les paquets de bureau vérifiés : Linux exige ses propres essais d’exécution et de retour arrière, tandis que Windows exige aussi le programme d’installation exact testé avec un compte standard pendant la même exécution. Les contrôles de publication immuable restent en vigueur et la fonctionnalité reste désactivée.",
+        "zh-Hans": "准备独立验证的桌面打包渠道：Linux 需要自身的运行与回退验证，Windows 发布前还需在同一运行中以标准账户验证完全相同的安装包。现有不可变发布检查保持有效，该功能仍处于禁用状态。"
+      }
     }
   }
 }
