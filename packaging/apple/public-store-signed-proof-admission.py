@@ -17,7 +17,7 @@ SHA=re.compile(r'[a-f0-9]{64}\Z')
 WORKFLOWS={'ios':'apple-testflight.yml','macos':'apple-mac-app-store.yml'}
 NATIVE={'ios':(53079407586,164365703649,'apple-autonomous-unsigned-rehearsal.yml','device-package',18376314681,'public-store-unsigned-native-terminal-receipt','ace7f3db9aaae69d4cdfb735a09fbb85c77d822aaee1cbc2a9af472225d9a807'),
         'macos':(53079410665,164365782544,'apple-mac-app-store-native-rehearsal-v2.yml','native-archive',18376338606,'mac-store-native-rehearsal-v2-public-stage','bee67040bcf35ea8dccf853ea1ab955d615e448601959addaccea85b8b64d798')}
-MEDIA={'ios':(164371121675,None,None), 'macos':(164371121970,18377719891,'cc844029ca89f296c000753fa0addb8a9664edb6d8ba8394e64f5342fb85eb5d')}
+MEDIA={'ios':(164371121675,18378959345,'aecdcc35053e31b8db2179a6e3aab1094209c3746f4e8412d09d8904e0a11ec9'), 'macos':(164371121970,18377719891,'cc844029ca89f296c000753fa0addb8a9664edb6d8ba8394e64f5342fb85eb5d')}
 
 def require(ok,why):
     if not ok:raise ValueError(why)
