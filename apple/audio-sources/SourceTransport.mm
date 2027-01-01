@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-#import "SourceTransport.h"
+#import "include/SourceTransport.h"
 #import <AudioToolbox/AudioToolbox.h>
-#include "mega_folder_session.h"
+#include "../../native/audio_sources/mega_folder_session.h"
 #include <memory>
 #include <cstring>
 namespace {
@@ -70,8 +70,7 @@ NSNumber *audioChannels(NSURL *url) {
         NSString *path=string(std::string(reinterpret_cast<const char*>(utf8.data()),utf8.size()));
         NSURL *url=[NSURL fileURLWithPath:path];
         NSNumber *channels=audioChannels(url);
-        if (!channels) { _session->dispose(file.token); return fail("TRANSFER"); }
-        return ok(@{@"token":string(file.token),@"path":path,@"bytes":@(file.bytes),@"channels":channels});
+        return ok(@{@"token":string(file.token),@"path":path,@"bytes":@(file.bytes),@"channels":channels ? channels : (id)[NSNull null]});
     } catch(const ocf::audio_sources::Failure& error){return fail(error.what());}catch(...){return fail(nullptr);}
 }
 - (void)cancel {if(_session)_session->cancel();}

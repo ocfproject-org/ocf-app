@@ -9,18 +9,18 @@ enum AppleSourceStorageError: Error { case invalid, unavailable }
 /// Private authenticated aggregate; the key is device-only and never exported.
 /// Portable backups are the Android-compatible OCFSRC01 envelope, not the
 /// local encrypted store or Keychain item.
-final class AppleSourceBookmarkStore {
+public final class AppleSourceBookmarkStore {
     private let directory: URL
     private let record: URL
     private static let limit = 4 * 1024 * 1024
     private static let localMagic = Data("OCFSLOC1".utf8)
     private static let backupMagic = Data("OCFSRC01".utf8)
-    init(directory: URL) throws {
+    public init(directory: URL) throws {
         self.directory = directory
         self.record = directory.appendingPathComponent("bookmarks-v1.enc", isDirectory: false)
         try Self.privateDirectory(directory)
     }
-    static func privateDirectory(_ url: URL) throws {
+    public static func privateDirectory(_ url: URL) throws {
         guard url.isFileURL else { throw AppleSourceStorageError.invalid }
         let manager=FileManager.default
         try manager.createDirectory(at:url, withIntermediateDirectories:true, attributes:[.posixPermissions:0o700])
@@ -39,7 +39,10 @@ final class AppleSourceBookmarkStore {
     }
     private func key(create:Bool) throws -> SymmetricKey {
         let service=(Bundle.main.bundleIdentifier ?? "org.ocfproject.ocf") + ".private-audio-source-bookmarks"
-        let query:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:service,kSecAttrAccount as String:"device-v1",kSecUseDataProtectionKeychain as String:true]
+        var query:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:service,kSecAttrAccount as String:"device-v1"]
+        #if os(macOS)
+        query[kSecUseDataProtectionKeychain as String]=true
+        #endif
         var search=query;search[kSecReturnData as String]=true;search[kSecMatchLimit as String]=kSecMatchLimitOne
         var item:CFTypeRef?
         let result=SecItemCopyMatching(search as CFDictionary,&item)
@@ -59,7 +62,7 @@ final class AppleSourceBookmarkStore {
               let bytes=info.fileSize,bytes>36,bytes<=Self.limit+36 else { throw AppleSourceStorageError.unavailable }
         return true
     }
-    func read() throws -> Data? {
+    public func read() throws -> Data? {
         guard try validateRecord() else { return nil }
         let encrypted=try Data(contentsOf:record)
         guard encrypted.prefix(8)==Self.localMagic else { throw AppleSourceStorageError.invalid }
@@ -68,7 +71,7 @@ final class AppleSourceBookmarkStore {
         guard !data.isEmpty,data.count<=Self.limit else { throw AppleSourceStorageError.invalid }
         return data
     }
-    func replace(_ bytes:Data) throws {
+    public func replace(_ bytes:Data) throws {
         guard !bytes.isEmpty,bytes.count<=Self.limit else { throw AppleSourceStorageError.invalid }
         let exists=try validateRecord()
         let deviceKey=try key(create:!exists)
@@ -89,14 +92,14 @@ final class AppleSourceBookmarkStore {
         guard result==kCCSuccess else { throw AppleSourceStorageError.unavailable }
         return SymmetricKey(data:output)
     }
-    static func sealBackup(_ data:Data,password:String) throws -> Data {
+    public static func sealBackup(_ data:Data,password:String) throws -> Data {
         guard !data.isEmpty,data.count<=limit else {throw AppleSourceStorageError.invalid}
         let salt=try random(16),iv=try random(12)
         let header=backupMagic+salt+iv
         let box=try AES.GCM.seal(data,using:derive(password,salt:salt),nonce:AES.GCM.Nonce(data:iv),authenticating:header)
         return header+box.ciphertext+box.tag
     }
-    static func openBackup(_ envelope:Data,password:String) throws -> Data {
+    public static func openBackup(_ envelope:Data,password:String) throws -> Data {
         guard envelope.count>52,envelope.count<=limit+52,envelope.prefix(8)==backupMagic else {throw AppleSourceStorageError.invalid}
         let header=Data(envelope.prefix(36)),salt=Data(header[8..<24]),iv=Data(header[24..<36])
         let cipher=Data(envelope[36..<(envelope.count-16)]),tag=Data(envelope.suffix(16))
