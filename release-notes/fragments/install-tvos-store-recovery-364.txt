@@ -1,0 +1,1 @@
+Prepare a fresh private Apple TV signed candidate with precise build diagnostics, retaining the consumed 362 and 363 allocations and leaving public delivery unchanged.
