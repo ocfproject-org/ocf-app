@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
 
 import 'custom_function_recipe.dart';
 import 'custom_function_starter.dart';
@@ -254,7 +255,7 @@ class _CustomFunctionAuthoringPageState
     int? lines = 1,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
+    child: televisionTextField(
       key: ValueKey(id),
       controller: controller,
       decoration: InputDecoration(labelText: _word(key)),

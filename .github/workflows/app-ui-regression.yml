@@ -83,6 +83,20 @@ jobs:
           g++ -std=c++17 -O2 -pthread -DOCF_TEST_PACED_NULL_AUDIO native/tests/track_elapsed_test.cpp -L"$out" -locf_engine -Wl,-rpath,"$out" -o "$out/track-test"
           ulimit -c 0
           timeout 25 "$out/track-test" "$out/focus.wav"
+          # Original non-musical synthetic sources exercise the ordinary
+          # visual mixer independently of the private renderer/analysis scope.
+          python3 - "$out" <<'PYTHON'
+          import pathlib, struct, sys, wave
+          out = pathlib.Path(sys.argv[1])
+          for name, seconds, left, right in [('visual-bed', 1.125, 8192, 0), ('visual-voice', 1.75, 0, 12288), ('visual-ambient', .875, 4096, 4096)]:
+              with wave.open(str(out / (name + '.wav')), 'wb') as f:
+                  f.setparams((2, 2, 48000, 0, 'NONE', ''))
+                  f.writeframes(struct.pack('<hh', left, right) * int(seconds * 48000))
+          PYTHON
+          g++ -std=c++17 -O2 -pthread -DOCF_GUIDED_VISUAL_AUDIO -DOCF_LABS_VISUAL_AUDIO -DOCF_TEST_PACED_NULL_AUDIO native/engine.cpp native/tests/labs_visual_mix_test.cpp -ldl -lm -o "$out/visual-mix-test"
+          timeout 35 "$out/visual-mix-test" "$out/visual-bed.wav" "$out/visual-voice.wav" "$out/visual-ambient.wav"
+          OCF_VISUAL_MIX_PACED_NULL=1 OCF_EBT_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/energy_bar_labs_test.dart test/visual_practice_ambient_mix_test.dart
+          LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded --dart-define=OCF_MAIN_GUIDED_VISUALS=true test/labs_guided_portability_test.dart
           # Verify the real existing ambience asset samples without a device;
           # the FFI test then uses the paced-null engine for pause/resume and
           # live/export parity, apart from the ordinary widget regression.

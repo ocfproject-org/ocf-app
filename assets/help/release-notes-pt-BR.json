@@ -2,6 +2,58 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.362": {
+      "title": "0.1.0-alpha.362 — pré-lançamento público",
+      "source_sha256": "83cb5a1d7a5cd35eab152e9ebff8b2b566bab5d17dccb3c924cd8e9edef26b4d",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• As caixas de diálogo de atualização do Android TV agora mantêm o foco do controle remoto dentro da caixa e focam a ação de atualização disponível após verificar a permissão do Android.",
+        "Instalação e atualizações",
+        "• Mantém a verificação da visualização guiada no Android Preview e no Play Alpha existente para a correção revisada exata do atualizador de TV, sem ampliar a distribuição."
+      ]
+    },
+    "0.1.0-alpha.360": {
+      "title": "0.1.0-alpha.360 — pré-lançamento público",
+      "source_sha256": "f6e638dd540d781c18818ff349cd41e91aa616854d3e38788549c0fc3cbbde3a",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Mantém os históricos de alterações completos e traduzidos no app e no GitHub, usando notas concisas revisadas no Google Play quando o limite de tamanho exige."
+      ]
+    },
+    "0.1.0-alpha.359": {
+      "title": "0.1.0-alpha.359 — pré-lançamento público",
+      "source_sha256": "5efd6f12c3dc728e48bfffc5eef1306bd4dccc52c4047f61059d3e9e21b39e1f",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Repete downloads corrompidos do SDK Android fixado durante a compilação dos instaladores. Mantém o futuro catálogo do F-Droid separado dos fluxos verificados de lançamento do Preview e Google Play Alpha."
+      ]
+    },
+    "0.1.0-alpha.358": {
+      "title": "0.1.0-alpha.358 — pré-lançamento público",
+      "source_sha256": "ca96f39ec06cc6fd629975ef0e8cf131c3dbef282db47a514531a0e28c0d63a0",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Prepara a integração normal de meditação visual guiada, a sincronização revisada das instruções e a mixagem de áudio independente; ainda faltam as verificações detalhadas multiplataforma, de televisão e atualização.",
+        "Correções",
+        "• Abre diretamente as predefinições Focus e Farfield quando são o único destino, preservando as opções reais e o foco do controle remoto da TV.",
+        "• Em dobráveis, os controles e visuais em tela cheia evitam a dobradiça ou dobra semiaberta que divide a tela. A tela plana aberta mantém o layout amplo existente, e a navegação e edição em andamento são mantidas nas mudanças de layout.",
+        "• Restaura o anel animado original de relaxamento, sincronizado com as indicações revisadas das regiões corporais da gravação, inclusive ao pausar, mudar a posição de reprodução e reduzir o movimento.",
+        "• Reduz o trabalho na inicialização reutilizando as projeções verificadas das pistas traduzidas de Minha Manhã em vez de recalculá-las para cada idioma, mantendo toda a validação de idiomas.",
+        "• Os menus do Android TV agora focam imediatamente o primeiro controle visível, preservando o foco explícito e a navegação Voltar sem abrir um editor de texto.",
+        "• Remove o contorno de foco da arte passiva em tela cheia, mantém o contorno nos controles visíveis da TV e centraliza o foco da barra lateral ao redor do ícone e do rótulo sem alterar a aba selecionada.",
+        "• Os campos de busca do Android TV e Google TV permitem sair do editor com as setas para cima ou para baixo do controle remoto. Ao confirmar a busca, o foco avança para os resultados, e é possível selecionar bases Focus e predefinições Farfield individuais sem tocar na tela.",
+        "• Permite rolar transcrições e outras telas de leitura com o controle remoto da TV, preservando a seleção de texto, a navegação Voltar e o acesso aos controles reais.",
+        "• Android TV e Google TV mostram um contorno de alto contraste no item em foco pelo controle remoto. Passe pelos campos de texto sem abrir o teclado; pressione Selecionar para editar. Os controles do Visualizador em tela cheia ficam visíveis enquanto estão em foco e podem ser exibidos, usados e ocultados pelo controle.",
+        "Instalação e atualizações",
+        "• Prepara entradas de assinatura Preview ARMv7 protegidas e separadas e a admissão do Play com três ABIs, mantendo o recibo do par e o fluxo histórico. A ativação pública fica pendente da qualificação física e de reversão.",
+        "• A qualificação de compilações para Android TV verifica agora ARMv7 de 32 bits junto com ARM64 e x64. O recibo de atualização do Preview para ARMv7 permanece separado do par de 64 bits, e o pacote Play de três ABIs deve passar por verificação própria antes da distribuição.",
+        "• Inclui a visualização guiada e as correções para TV nas versões normais do Android Preview e Play Alpha, mantendo as evidências exatas e verificadas dos pacotes mesmo quando o GitHub não consegue recuperar um registro de testes revisado."
+      ]
+    },
     "0.1.0-alpha.355": {
       "title": "0.1.0-alpha.355 — pré-lançamento público",
       "source_sha256": "362adfdf452e006fd250fa25f69e44893a22a0a029c3eb8cd2f142397d86fbc4",

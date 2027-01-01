@@ -1,0 +1,1 @@
+Restore the existing read-only GitHub evidence authentication in Apple TV upload preflight without changing Store permissions, build identity, or other platform releases.

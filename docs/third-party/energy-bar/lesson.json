@@ -1,0 +1,27 @@
+{
+  "id": "stillwater-energy-bar-learn",
+  "version": 1,
+  "locale": "en-US",
+  "duration": 80,
+  "units": "seconds",
+  "timebase": "Original OCF demonstration. No recorded audio timestamps.",
+  "entry": "Focus 10",
+  "cues": [
+    {"start":0, "id":"arrive", "title":"Settle", "text":"Begin in Focus 10. Bring your attention to one open hand."},
+    {"start":3, "id":"point", "title":"Find the point", "text":"Imagine a white point of light just above your palm."},
+    {"start":7, "id":"line", "title":"Draw a line", "text":"Let the light stretch gently in both directions."},
+    {"start":11, "id":"form", "title":"Give it depth", "text":"Round out the line until you sense a cylinder of light."},
+    {"start":15, "id":"hold", "title":"Hold the bar", "text":"Draw it closer. Sense its warmth, weight or vibration."},
+    {"start":18, "id":"turn", "title":"Explore the shape", "text":"Turn the bar slowly. Notice its round ends and its length."},
+    {"start":23, "id":"orange", "title":"Orange", "text":"Fill the bar with orange, then let it clear to white.", "color":"#ff7519", "reset":26.4},
+    {"start":28, "id":"yellow", "title":"Yellow", "text":"Bring in yellow. Notice its quality, then return to white.", "color":"#ffe32a", "reset":31.4},
+    {"start":33, "id":"green", "title":"Green", "text":"Let the bar glow green, then bring back the white light.", "color":"#2df99b", "reset":36.4},
+    {"start":38, "id":"blue", "title":"Blue", "text":"Choose a vivid blue. Let it settle back into white.", "color":"#208aff", "reset":41.4},
+    {"start":43, "id":"red", "title":"Red", "text":"Explore a clear red, then restore the white light.", "color":"#ff243c", "reset":46.4},
+    {"start":48, "id":"switch", "title":"Switch the light", "text":"Hold the bar steady. Dim it, then light it again at an easy pace."},
+    {"start":57, "id":"charge", "title":"Build the charge", "text":"Imagine the pulses speeding up. Let your breath keep its own pace."},
+    {"start":65, "id":"steady", "title":"Steady white", "text":"Feel one smooth current in a steady bar of white light."},
+    {"start":69, "id":"release", "title":"Release and observe", "text":"Let go. Draw back a little and notice the glow around the bar."},
+    {"start":74, "id":"float", "title":"Keep it available", "text":"Let it float free. Remember where to find it when you want it again."}
+  ]
+}

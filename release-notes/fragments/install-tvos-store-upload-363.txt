@@ -1,0 +1,1 @@
+Prepare verified Apple TV build 363 for a single App Store Connect upload, preserving prior consumed build 362 and leaving Android and desktop releases unchanged.

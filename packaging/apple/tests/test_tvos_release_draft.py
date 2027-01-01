@@ -27,7 +27,7 @@ H='a'*64;S='b'*40;W='c'*40
 NOW=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
 
 def admitted():
-    d=a.read_policy();d.update(admitted=True,upload_admitted=True,version_record_id="fixture-v1",environment_id=111,environment_branch_policy_id=222,final_privacy_review_sha256=H,
+    d=a.read_policy();d.update(admitted=True,proof_only=False,upload_admitted=True,version_record_id="fixture-v1",environment_id=111,environment_branch_policy_id=222,final_privacy_review_sha256=H,
         candidate={'source':S,'build':'17','unsigned_artifact_sha256':H,'unsigned_run':1,'unsigned_job':2,'unsigned_head':S,'unsigned_artifact':3,'unsigned_receipt_sha256':H,'native_product_head':S,'native_product_run':1,'native_product_job':8,'native_product_artifact':9,'native_product_artifact_sha256':H},
         profile_admission={'type':'TVOS_APP_STORE','state':'ACTIVE','uuid':'11111111-1111-1111-1111-111111111111','cms_sha256':H,'certificate_sha256':hashlib.sha256(b'fixture cert not valid').hexdigest(),'provider_receipt_sha256':H,'provider_profile_id':'fixture-profile'},
         signed_proof={'source':S,'build':'17','workflow':W,'run':4,'job':5,'receipt_sha256':H,'artifact':6,'artifact_sha256':H});return d
@@ -60,10 +60,61 @@ def build(n,state='VALID',audience=a.AUDIENCE):return {'attributes':{'version':n
 def upload(n,platform=a.PLATFORM):return {'attributes':{'platform':platform,'cfBundleShortVersionString':a.VERSION,'cfBundleVersion':n,'state':{'state':'PROCESSING'}}}
 
 class TVSource(unittest.TestCase):
-    def test_default_policy_dormant(self):
-        with self.assertRaises(ValueError):a.context(environment(),a.read_policy(),True)
-        self.assertFalse((ROOT/a.WORKFLOW).exists());self.assertTrue((ROOT/a.CANDIDATE_PROOF).is_file())
-        self.assertFalse(a.read_policy()['admitted']);self.assertFalse(a.read_policy()['upload_admitted'])
+    def test_prior_no_send_provider_preflight_has_existing_read_token(self):
+        # The provider helper now rechecks actual prior GitHub metadata and
+        # immutable reservation *inside* this read-only step. The token from
+        # the earlier admission step does not carry over.
+        template=(DRAFT/'apple-tvos-store-autonomous.yml.in').read_text()
+        history=template.split('      - name: Authoritative TV provider GET history, never infer absence from denial\n')[1].split('  reserve-once:')[0]
+        self.assertIn('GH_TOKEN: ${{ github.token }}',history)
+        job=template.split('  provider-preflight:\n')[1].split('  reserve-once:')[0]
+        self.assertIn('contents: read',job);self.assertIn('actions: read',job)
+        self.assertNotIn('contents: write',job)
+        if a.read_policy().get('proof_only') is False:
+            self.assertEqual((ROOT/a.WORKFLOW).read_text(),template)
+    def test_actual_policy_private_proof_only(self):
+        d=a.read_policy();c=a.check_policy(d)
+        if d.get('proof_only') is False:
+            self.assertTrue(d['upload_admitted']);self.assertEqual(d['pending_upload_history_policy'],'OPTIONAL_EXACT_SCOPE_MISMATCH')
+            self.assertEqual(a.check_policy(d,True),c)
+            self.assertEqual((ROOT/a.WORKFLOW).read_bytes(),(DRAFT/'apple-tvos-store-autonomous.yml.in').read_bytes())
+            review=(DRAFT/'activation-review.json').read_bytes();self.assertEqual(a.sha(review),d['proof_activation_review_sha256'])
+            self.assertEqual(json.loads(review)['after'],{k:a.sha(subprocess.check_output(['git','-C',str(ROOT),'show','c6cc3e0135b320c51fc517aa805368953fdb840c:'+k])) for k in a.SIGNED_CONTROL_FILES})
+            with patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=(ROOT/'tvos/distribution/PrivacyInfo.xcprivacy').read_bytes())):
+                a.policy_receipts(d,c)
+            return
+        self.assertTrue(d['proof_only']);self.assertFalse(d['upload_admitted'])
+        self.assertIsNone(d['final_privacy_review_sha256'])
+        self.assertTrue((ROOT/a.WORKFLOW).is_file());self.assertTrue((ROOT/a.CANDIDATE_PROOF).is_file())
+        with self.assertRaises(ValueError):a.check_policy(d,True)
+        e=environment('proof');e.update(OCF_TVOS_SOURCE_SHA=c['source'],OCF_TVOS_BUILD=c['build'],OCF_TVOS_UPLOAD_ENABLED='')
+        self.assertEqual(a.context(e,d),c)
+        with self.assertRaises(ValueError):a.context({**e,'OCF_TVOS_UPLOAD_ENABLED':'true'},d)
+        manifest=(ROOT/'tvos/distribution/PrivacyInfo.xcprivacy').read_bytes()
+        with patch.object(a,'previous_burns',return_value=set(json.loads((DRAFT/'proof-build-review.json').read_text())['ledger_burns'])), patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=manifest)):
+            a.policy_receipts(d,c)
+        privacy=json.loads((DRAFT/'proof-privacy-review.json').read_text())
+        build=json.loads((DRAFT/'proof-build-review.json').read_text())
+        for bad in ({**build,'pending_uploads':[]},{**build,'reservation_created':True},
+                    {**build,'provider_upload_allowed':True},{**build,'build':'999'},
+                    {**build,'ledger_burns':['342']}):
+            with self.assertRaises(ValueError):a.verify_proof_reviews(d,c,privacy,bad)
+        with patch.object(a,'previous_burns',return_value={'1'}), self.assertRaises(ValueError):
+            a.verify_proof_reviews(d,c,privacy,build)
+        with self.assertRaises(ValueError):a.verify_proof_reviews(d,c,{**privacy,'final_privacy_approved':True},build)
+        active=(ROOT/a.WORKFLOW).read_text()
+        self.assertNotIn('pull_request:',active);self.assertNotIn('push:',active)
+        self.assertNotIn('contents: write',active);self.assertNotIn('secrets.APPLE_UPLOAD_',active)
+        self.assertNotIn('signing.sh upload',active);self.assertNotIn('admission.py reserve',active)
+        self.assertNotIn('inputs.mode',active)
+        self.assertIn('OCF_TVOS_MODE: proof',active)
+        self.assertEqual(active.count('github.ref_protected'),2)
+        self.assertEqual(active.count('persist-credentials: false'),2)
+        self.assertEqual(active.count('environment: apple-tvos-store-autonomous'),1)
+        self.assertEqual(active.count('APPLE_TVOS_STORE_UPLOAD_ENABLED !='),2)
+        self.assertEqual(set(re.findall(r'secrets\.([A-Z0-9_]+)',active)),{
+            'APPLE_DISTRIBUTION_P12_BASE64','APPLE_DISTRIBUTION_P12_PASSWORD',
+            'APPLE_TVOS_APP_STORE_PROVISIONING_PROFILE_BASE64'})
     def test_exact_context_and_proof(self):
         self.assertEqual(a.context(environment(),admitted(),True)['build'],'17')
         self.assertEqual(a.context(environment('proof'),admitted())['source'],S)
@@ -115,6 +166,29 @@ class TVSource(unittest.TestCase):
         with self.assertRaises(ValueError):p.preflight(None,'17',lambda *_: (_ for _ in ()).throw(p.asc.ScopeMismatch('fixture denial')))
         with self.assertRaises(ValueError):p.scope_entry('/v1/apps/123/buildUploads')
         self.assertTrue(p.scope_entry(f'/v1/apps/{a.APP}/buildUploads',{'filter[platform]':'TV_OS'}).startswith('GET '))
+    def test_optional_pending_scope_mismatch_is_not_empty_or_generic_permission_bypass(self):
+        def denied(base, target='/buildUploads', exc=p.asc.ScopeMismatch):
+            def read(key,path,params):
+                if path.endswith(target): raise exc('fixture denial')
+                return base(key,path,params)
+            return read
+        opt={'allow_pending_scope_mismatch': True}
+        fixture=denied(history(builds=[build('16')]))
+        with self.assertRaises(p.asc.ScopeMismatch):p.preflight(None,'17',fixture)
+        self.assertEqual(p.preflight(None,'17',fixture,prior={'16'},**opt),'EXACT_SCOPE_UNAVAILABLE')
+        self.assertIsNone(p.records(None,fixture,**opt)[1])
+        self.assertEqual(p.preflight(None,'17',history(),**opt),'API_VERIFIED')
+        for bad in (denied(history(),exc=ValueError),denied(history(),target='/v1/builds'),
+                    denied(history(),target='/betaGroups'),denied(history(),target='/appStoreVersions'),
+                    denied(history(builds=[build('17')])) ,history(uploads=[upload('17')])):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):p.preflight(None,'17',bad,**opt)
+        with self.assertRaises(ValueError):p.preflight(None,'17',denied(history()),prior={'16'},**opt)
+        self.assertFalse(p.reconcile(None,'17',denied(history()),**opt))
+        self.assertFalse(p.reconcile(None,'17',denied(history(builds=[build('17','PROCESSING')])),**opt))
+        self.assertTrue(p.reconcile(None,'17',denied(history(builds=[build('17')])),**opt))
+        for bad in (build('17','FAILED'),build('17','VALID','INTERNAL_ONLY')):
+            with self.assertRaises(ValueError):p.reconcile(None,'17',denied(history(builds=[bad])),**opt)
+        with self.assertRaises(ValueError):a.check_policy({**admitted(),'pending_upload_history_policy':'IGNORE_ALL_ERRORS'},True)
     def test_provider_reconcile_only_valid_correct_audience(self):
         self.assertFalse(p.reconcile(None,'17',history(uploads=[upload('17')])))
         self.assertFalse(p.reconcile(None,'17',history(builds=[build('17','PROCESSING')])))
@@ -159,6 +233,41 @@ class TVSource(unittest.TestCase):
         self.assertEqual(proof.count('persist-credentials: false'),3);self.assertEqual(proof.count('needs: source-checks'),2)
         self.assertIn('tvos-product-rehearsal.sh',proof);self.assertIn('tvos-distribution-archive-proof.sh',proof)
         self.assertIn('tvos-product-offline-audio.py',proof)
+    def test_exact_reviewed_upload_activation_without_repeating_unchanged_signed_proof(self):
+        proof=admitted()['signed_proof'];files=a.SIGNED_CONTROL_FILES
+        before={k:b'unchanged' for k in files};after=dict(before)
+        before[files[0]]=b'OCF_TVOS_MODE: proof'
+        before[files[1]]=b'set -e\n  source)\nsource\n  upload)\nold upload\n  cleanup)\ncleanup'
+        after[files[0]]=b'active reviewed upload template';after[files[1]]=before[files[1]].replace(b'old upload',b'new upload')
+        after[files[3]]=b'optional pending observation';after[files[4]]=b'exact activation admission'
+        def receipt(bf,af):
+            row={'status':'REVIEWED_UPLOAD_ONLY_ACTIVATION','source':proof['source'],'proof_workflow':proof['workflow'],
+                 'proof_run':proof['run'],'proof_job':proof['job'],'build':proof['build'],
+                 'before':{k:a.sha(v) for k,v in bf.items()},'after':{k:a.sha(v) for k,v in af.items()}}
+            raw=a.canonical(row);return {'proof_activation_review_sha256':a.sha(raw)},raw
+        def run(bf,af,policy=None,raw=None,template=None):
+            if policy is None:policy,raw=receipt(bf,af)
+            def read(*args,**kwargs):
+                ref,path=args[1].split(':',1)
+                if path==a.ACTIVATION_REVIEW: value=raw
+                elif path==a.UPLOAD_TEMPLATE: value=af[files[0]] if template is None else template
+                else: value=(bf if ref==proof['workflow'] else af)[path]
+                return subprocess.CompletedProcess([],0,stdout=value)
+            with patch.object(a,'git',side_effect=read):a.verify_signed_control(policy,proof,'new')
+        run(before,after)
+        with self.assertRaises(ValueError):run(before,after,policy={},raw=b'{}')
+        policy,raw=receipt(before,after)
+        with self.assertRaises(ValueError):run(before,{**after,files[3]:b'unreviewed'},policy,raw)
+        with self.assertRaises(ValueError):run(before,{**after,files[2]:b'changed payload verifier'})
+        with self.assertRaises(ValueError):run(before,{**after,files[1]:after[files[1]].replace(b'source\n',b'changed construction\n')})
+        with self.assertRaises(ValueError):run(before,after,template=b'not reviewed template')
+        with self.assertRaises(ValueError):run({**before,files[0]:b'not proof mode'},after)
+        # Provider validation must precede the one send; only reservation/IPA
+        # match is repeated after validation may create its own pending record.
+        shell=(DRAFT/'signing.sh').read_text().split('  upload)')[1].split('  cleanup)')[0]
+        middle=shell.split('altool --validate-app')[1].split('altool --upload-app')[0]
+        self.assertNotIn('provider.py',middle);self.assertIn('admission.py',middle);self.assertIn('verify_hash',middle)
+
     def test_exact_native_candidate_pair(self):
         for k,v in [('native_product_head','f'*40),('unsigned_head','d'*40),('native_product_run',7),('native_product_job',2),('native_product_artifact',3)]:
             d=admitted();d['candidate'][k]=v
@@ -196,3 +305,24 @@ class TVSource(unittest.TestCase):
             with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):a.verify_native_archive(fixture(**kwargs),S)
 
 if __name__=='__main__':unittest.main()
+
+
+class StandingTVTests(unittest.TestCase):
+    def test_queue_mode_does_not_accept_missing_origin_identity(self):
+        p=a.read_policy();e=environment('upload');e['OCF_ORIGIN_RELEASE_RUN_ID']='100'
+        with self.assertRaises(ValueError):a.context(e,p,True)
+    def test_standing_metadata_rejects_missing_native_proof_or_competing_sender(self):
+        p=a.read_policy();c={'source':'a'*40,'build':'365','queue':{}};env={'GITHUB_SHA':'b'*40,'GITHUB_RUN_ID':'101'}
+        def read(path):
+            if path=='environments/'+a.ENV:return {'name':a.ENV,'id':p['environment_id'],'can_admins_bypass':False,'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True},'protection_rules':[{'type':'branch_policy'}]}
+            if path.endswith('/deployment-branch-policies'):return {'total_count':1,'branch_policies':[{'id':p['environment_branch_policy_id'],'name':'main','type':'branch'}]}
+            if path.startswith('actions/runs?status='):return {'total_count':0,'workflow_runs':[]}
+            if path.endswith('/jobs?filter=latest&per_page=100'):return {'total_count':0,'jobs':[]}
+            raise AssertionError(path)
+        with patch.object(a,'policy_receipts'),patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=b'same privacy')):
+            a.standing_metadata(p,c,env,read,native=False)
+            with self.assertRaises(ValueError):a.standing_metadata(p,c,env,read,native=True)
+            def competing(path):
+                if path.startswith('actions/runs?status='):return {'total_count':1,'workflow_runs':[{'id':999,'path':a.WORKFLOW}]}
+                return read(path)
+            with self.assertRaises(ValueError):a.standing_metadata(p,c,env,competing,native=False)

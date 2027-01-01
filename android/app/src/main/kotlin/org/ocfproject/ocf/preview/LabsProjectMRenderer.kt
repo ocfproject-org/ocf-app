@@ -6,7 +6,6 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
-import android.view.WindowManager
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.TextureRegistry
@@ -15,7 +14,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** All projectM calls stay on one worker; Flutter retains Surface ownership. */
 internal class LabsProjectMRenderer(
-    private val activity: android.app.Activity,
+    private val keepScreen: (Boolean) -> Unit,
     private val registry: TextureRegistry,
     messenger: BinaryMessenger,
     private val packPreset: (String) -> LabsMilkDropPackChannel.Preset?,
@@ -85,11 +84,6 @@ internal class LabsProjectMRenderer(
                 else -> result.notImplemented()
             }
         }
-    }
-
-    private fun keepScreen(enabled: Boolean) {
-        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-        if (enabled) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
     }
 
     private fun closeSession() {

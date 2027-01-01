@@ -1,0 +1,88 @@
+{
+  "build": "363",
+  "evidence_access": "INDEPENDENT_AUTHORIZED_REVIEWED_LOG",
+  "job": 164216966716,
+  "raw_job_log_bytes": 233917,
+  "raw_job_log_sha256": "c2c62b21460ff26541c520910345b4c1a0289fb7066246a25d4a7c068c176702",
+  "run": 53033919503,
+  "schema": 2,
+  "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+  "witness": {
+    "altool_version": "26.40.1 (174001)",
+    "api_issuer_flag": "--api-issuer",
+    "api_key_flag": "--api-key",
+    "identity_flags": [
+      "--apple-id",
+      "--bundle-id",
+      "--bundle-version",
+      "--bundle-short-version-string"
+    ],
+    "output_format": "json",
+    "platform": "appletvos",
+    "platform_flag": "--platform",
+    "probes": [
+      {
+        "bytes": 31,
+        "exit_code": 0,
+        "probe": "xcode-version",
+        "sha256": "5f6350250c6f298d06e1435819ddd1539d6c84785aaa8d824c2ac74f57914d03",
+        "timed_out": false,
+        "truncated": false
+      },
+      {
+        "bytes": 63,
+        "exit_code": 0,
+        "probe": "altool-path",
+        "sha256": "4338ba56d123dfa332d1590e6012a040a680e0b8d619152942f7cde6ec699a5a",
+        "timed_out": false,
+        "truncated": false
+      },
+      {
+        "bytes": 8183,
+        "exit_code": 0,
+        "probe": "general-help",
+        "sha256": "f16b8b55f4fc4d08bccab3ac423ea41f1ac0805fa129585df2b03df8976e83f0",
+        "timed_out": false,
+        "truncated": false
+      },
+      {
+        "bytes": 377,
+        "exit_code": 1,
+        "probe": "validate-help",
+        "sha256": "e0ef257fe1dc1040ba85424e76a277c6de6e217f9985b3933d55e8e198adfeb2",
+        "timed_out": false,
+        "truncated": false
+      },
+      {
+        "bytes": 383,
+        "exit_code": 1,
+        "probe": "upload-help",
+        "sha256": "350093a956c105484f33b1ec267cb00efdc523ec594b2e8889bddb6f06574ce1",
+        "timed_out": false,
+        "truncated": false
+      },
+      {
+        "bytes": 25978,
+        "exit_code": 0,
+        "probe": "installed-man",
+        "sha256": "69e48ad256c168cfbf51ddc584a5fc2f0e3f534932fce997db99fa7d0f0c640f",
+        "timed_out": false,
+        "truncated": false
+      },
+      {
+        "bytes": 25978,
+        "exit_code": 0,
+        "probe": "xcode-man",
+        "sha256": "69e48ad256c168cfbf51ddc584a5fc2f0e3f534932fce997db99fa7d0f0c640f",
+        "timed_out": false,
+        "truncated": false
+      }
+    ],
+    "provider_public_id": "NOT_REQUIRED_FOR_JWT",
+    "upload_form": "--upload-app -f <file>",
+    "validate_form": "--validate-app <file>",
+    "xcode_build": "17F42",
+    "xcode_version": "26.5"
+  },
+  "workflow": "9fe950f38b6678f9e2485a61020bd9cbfc919a3f"
+}

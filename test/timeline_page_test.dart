@@ -194,8 +194,7 @@ void main() {
       );
       await tester.tap(find.text('Presets').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose an official Focus bed'));
-      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
       await tester.tap(find.text('Focus 21 · Farfield'));
       await tester.pumpAndSettle();
       expect(find.text('Focus 21'), findsOneWidget);
@@ -286,11 +285,8 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'MSS block');
     await tester.tap(find.text('Presets').first);
     await tester.pumpAndSettle();
-    final choose = find.text('Choose an official Focus bed');
-    await _waitForWidget(tester, choose);
-    await tester.ensureVisible(choose);
-    await tester.tap(choose);
-    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    await _waitForWidget(tester, find.text(title));
     for (final level in [10, 12, 15, 21]) {
       expect(find.text('Focus $level · MSS variant · Farfield'), findsOneWidget);
     }
@@ -400,11 +396,9 @@ void main() {
 
       Future<void> selectMss(int level) async {
         await tester.tap(find.text('Presets').first);
-    await tester.pumpAndSettle();
-    final choose = find.text('Choose an official Focus bed');
-        await tester.ensureVisible(choose);
-        await tester.tap(choose);
         await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        await _waitForWidget(tester, find.text(mss(level).title));
         await tester.tap(find.text(mss(level).title));
         await tester.pumpAndSettle();
         expect(find.text('Focus $level'), findsOneWidget);

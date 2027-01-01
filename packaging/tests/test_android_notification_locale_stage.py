@@ -12,8 +12,8 @@ gate = stage["gate"]
 checker = runpy.run_path(str(ROOT / "packaging/check-android-notification-resources.py"))
 
 class NativeNotificationStageTests(unittest.TestCase):
-    def test_exact_four_regional_locales_for_both_ordinary_channels_and_no_partial_stage(self):
-        for channel, code in (("github-preview", 2007), ("play", 9)):
+    def test_exact_four_regional_locales_for_each_ordinary_channel_and_no_partial_stage(self):
+        for channel, code in (("github-preview", 2007), ("play", 9), ("fdroid", 7)):
             with self.subTest(channel=channel), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 pins = gate["load_pins"]()

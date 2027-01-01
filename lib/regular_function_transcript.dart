@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n/narration_language.dart';
 import 'personal_draft_catalog.dart';
 import 'translation_report.dart';
+import 'tv_presentation.dart';
 
 class RegularFunctionTranscriptPage extends StatefulWidget {
   const RegularFunctionTranscriptPage({
@@ -46,11 +47,14 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
     final chinese = widget.locale == 'zh-Hans';
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: FutureBuilder<String>(
+      body: TelevisionReaderScroll(
+        label: widget.title, compactFocusCue: true,
+        child: FutureBuilder<String>(
         future: _transcript,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return ListView(
+              primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
               padding: const EdgeInsets.all(24),
               children: [
                 Text(chinese ? "无法打开本地化引导脚本。" : spanish ? 'No se pudo abrir el guion localizado.' : french ? 'Impossible d’ouvrir le texte guidé localisé.' : 'Não foi possível abrir o roteiro localizado.'),
@@ -65,6 +69,7 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
             return const Center(child: CircularProgressIndicator());
           }
           return ListView(
+            primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
             padding: const EdgeInsets.all(24),
             children: [
               Text(chinese ? "暂定翻译的完整引导脚本，不含时间标记。官方录音及其对应版本的文字稿仍为英语。" : spanish
@@ -83,11 +88,12 @@ class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscrip
               const SizedBox(height: 16),
               Semantics(
                 localeForSubtree: narrationLanguage(widget.locale),
-                child: SelectableText(snapshot.requireData),
+                child: televisionReadingText(context, SelectableText(snapshot.requireData)),
               ),
             ],
           );
         },
+      ),
       ),
     );
   }

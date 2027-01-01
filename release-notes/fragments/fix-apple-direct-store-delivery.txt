@@ -1,0 +1,1 @@
+Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.

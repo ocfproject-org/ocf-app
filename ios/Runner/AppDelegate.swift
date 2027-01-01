@@ -13,6 +13,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
   private var pendingAudioPicker: FlutterResult?
+  private lazy var guidedVisuals = GuidedAppleRegistration(presenter: { [weak self] in self?.activePresenter() })
   private var portableKind: ApplePortableKind?
   private var pendingPortableExport: FlutterResult?
   private lazy var backupBridge = AppleBackupChannel(root: { [weak self] in
@@ -41,6 +42,11 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let guidedRegistrar = engineBridge.applicationRegistrar
+    guidedVisuals.register(messenger: guidedRegistrar.messenger(), root: { [weak self] in
+      guard let self = self else { throw CocoaError(.fileReadUnknown) }
+      return try self.appDataRoot()
+    }) { factory, type in guidedRegistrar.register(factory, withId: type) }
     registerAppDataChannel(messenger: engineBridge.applicationRegistrar.messenger())
     registerRegularLocaleChannel(messenger: engineBridge.applicationRegistrar.messenger())
     clearStaleRecipeExports()

@@ -285,7 +285,7 @@ void main() {
       await tap(find.widgetWithText(OutlinedButton, 'Quick Play'));
       if (useOfficial) {
         await tap(sourceButton('Presets'));
-        await tap(find.text('Choose a Focus bed or Farfield preset'));
+        expect(find.byType(AlertDialog), findsNothing);
         await tap(find.text('Focus 12 · Farfield'));
         await waitFor(
           () => find.byType(QuickPlayPage).evaluate().length == 1,

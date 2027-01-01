@@ -7,6 +7,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
+
+import 'tv_presentation.dart';
 
 import 'function_cue_style.dart';
 import 'navigation_path.dart';
@@ -544,7 +547,7 @@ class _PracticeReaderState extends State<PracticeReader> {
                 if (_mutationStatus case final status?)
                   Semantics(liveRegion: true, child: Text(status)),
                 const SizedBox(height: 12),
-                TextField(
+                TelevisionSearchField(
                   controller: _search,
                   decoration: InputDecoration(
                     labelText: ocfStrings(context).prSearch,
@@ -1153,7 +1156,7 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
           children: [
             Text(ocfStrings(context).prPrivateWording),
             const SizedBox(height: 12),
-            TextField(
+            televisionTextField(
               controller: _text,
               enabled: !_saving,
               minLines: 2,

@@ -1,0 +1,1 @@
+Remove the focus outline from passive fullscreen artwork while keeping it on visible TV controls, and center the navigation rail outline around the icon and label without changing the selected tab.

@@ -3,7 +3,7 @@
 # Independently verify the exact unsigned OCF Preview APK before any signing.
 set -euo pipefail
 [[ $# == 5 || $# == 6 || ( $# == 7 && ${7-} == --experimental-visual-sources ) ]] || {
-  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|x64|arm64-x64 [preview|github-preview] [--experimental-visual-sources]" >&2
+  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE armv7|arm64|x64|arm64-x64 [preview|github-preview] [--experimental-visual-sources]" >&2
   exit 2
 }
 : "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
@@ -14,6 +14,7 @@ build=$4
 [[ $version =~ ^0\.1\.0-alpha\.[1-9][0-9]{0,8}$ && $build =~ ^[1-9][0-9]{0,9}$ ]]
 [[ $build == "$((2000 + 10#${version##*.}))" ]]
 case "$5" in
+  armv7) abis=(armeabi-v7a) ;;
   arm64) abis=(arm64-v8a) ;;
   x64) abis=(x86_64) ;;
   arm64-x64) abis=(arm64-v8a x86_64) ;;
@@ -37,7 +38,7 @@ case "$channel" in
     fi
     ;;
   github-preview)
-    [[ $5 == arm64 || $5 == x64 ]]
+    [[ $5 == armv7 || $5 == arm64 || $5 == x64 ]]
     analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}
     manifest=$(mktemp)
     trap 'rm -f -- "$manifest"' EXIT
@@ -94,11 +95,16 @@ with ZipFile(apk) as z:
 PY
 for abi in "${abis[@]}"; do
   machine=AArch64
-  if [[ $abi == x86_64 ]]; then machine='Advanced Micro Devices X86-64'; fi
+  if [[ $abi == x86_64 ]]; then machine='Advanced Micro Devices X86-64'; elif [[ $abi == armeabi-v7a ]]; then machine=ARM; fi
   for library in "$verify/$abi/"*.so; do
     "$readelf" -hW "$library" | grep -Eq "Machine:[[:space:]]+$machine$"
+    # ARMv7 is a distinct 4 KiB system ABI; all packaged 64-bit ELF checks
+    # are unchanged. The staged OCF libraries independently retain 16 KiB
+    # alignment and all APKs retain the 16 KiB ZIP alignment check above.
+    armv7=0
+    if [[ $abi == armeabi-v7a ]]; then armv7=1; fi
     "$readelf" -lW "$library" |
-      awk '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/) bad=1} END {exit (!n || bad)}'
+      awk -v armv7="$armv7" '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/ && !(armv7 && $NF ~ /^0x(1000|2000)$/)) bad=1} END {exit (!n || bad)}'
   done
   if [[ ${7-} == --experimental-visual-sources ]]; then
     bash "$(dirname "$0")/check-android-measured-engine.sh" "$verify/$abi/libocf_engine.so"

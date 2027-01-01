@@ -1,0 +1,1 @@
+Make recording transcripts and other reading screens scroll with the TV remote while preserving text selection, Back navigation, and access to real controls.

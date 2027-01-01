@@ -1,0 +1,1 @@
+Android TV and Google TV search fields now let the remote move Up or Down out of the editor. Search submission moves focus toward the results, and the remote can select individual Focus beds and Farfield presets without touch.

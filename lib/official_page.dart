@@ -7,6 +7,9 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:material_ui/material_ui.dart';
+import 'tv_text_input.dart';
+
+import 'tv_presentation.dart';
 
 import 'diagnostics.dart';
 import 'engine.dart';
@@ -51,6 +54,7 @@ class OfficialPage extends StatefulWidget {
     required this.engine,
     required this.onStarted,
     this.onPresented,
+    this.onOriginalPresented,
     this.parentLabel = 'Play',
     this.favoriteSubject,
     this.onCustomize,
@@ -69,6 +73,9 @@ class OfficialPage extends StatefulWidget {
   final String? favoriteSubject;
   final OfficialPlaybackStarted onStarted;
   final OfficialPlaybackPresented? onPresented;
+  final void Function(OfficialAudio, String, OfficialRecordingFormat, {
+    File? temporary, int? metadataToken, String? localizedTitle,
+  })? onOriginalPresented;
   final ValueChanged<OfficialTemplateSelection>? onCustomize;
   final ValueListenable<bool>? playbackActive;
   final Widget? transportFooter;
@@ -890,7 +897,12 @@ class _OfficialPageState extends State<OfficialPage> {
         start(offer, file.path, consent);
       }
       final presented = widget.onPresented;
-      if (presented == null) {
+      final originalPresented = widget.onOriginalPresented;
+      if (originalPresented != null) {
+        originalPresented(offer, 'Original recording', format,
+          temporary: temporary, metadataToken: metadataToken,
+          localizedTitle: localizedTitle);
+      } else if (presented == null) {
         widget.onStarted(
           offer, 'Original recording',
           temporary: temporary, metadataToken: metadataToken,
@@ -1311,13 +1323,20 @@ class _OfficialPageState extends State<OfficialPage> {
                           ],
                         ),
                       ),
-                      TextFormField(
-                        initialValue: _query,
-                        decoration: InputDecoration(
-                          labelText: l10n.browseSearch,
+                      if (MediaQuery.navigationModeOf(context) == NavigationMode.directional)
+                        TelevisionSearchField(
+                          initialValue: _query,
+                          decoration: InputDecoration(labelText: l10n.browseSearch),
+                          onChanged: (value) => setState(() => _query = value),
+                        )
+                      else
+                        televisionTextFormField(
+                          initialValue: _query,
+                          decoration: InputDecoration(
+                            labelText: l10n.browseSearch,
+                          ),
+                          onChanged: (value) => setState(() => _query = value),
                         ),
-                        onChanged: (value) => setState(() => _query = value),
-                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: DropdownButtonFormField<OfficialBrowseFilter>(
@@ -1432,7 +1451,10 @@ class _OfficialPageState extends State<OfficialPage> {
                         onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
                           builder: (context) => Scaffold(
                             appBar: AppBar(title: Text(preparation.title)),
-                            body: ListView(
+                            body: TelevisionReaderScroll(
+                              label: preparation.title, compactFocusCue: true,
+                              child: ListView(
+                              primary: MediaQuery.navigationModeOf(context) == NavigationMode.directional ? true : null,
                               padding: const EdgeInsets.all(24),
                               children: [
                                 Text(locale == 'zh-Hans' ? "暂定翻译的引导脚本。它不是英语官方录音的同步文字稿。" : locale == 'es'
@@ -1449,8 +1471,9 @@ class _OfficialPageState extends State<OfficialPage> {
                                   showLabel: false,
                                 ),
                                 const SizedBox(height: 16),
-                                SelectableText(preparation.transcript),
+                                televisionReadingText(context, SelectableText(preparation.transcript)),
                               ],
+                            ),
                             ),
                           ),
                         )),

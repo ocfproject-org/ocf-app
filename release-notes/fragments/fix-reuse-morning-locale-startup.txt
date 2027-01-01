@@ -1,0 +1,1 @@
+Reduce startup work by reusing verified localized My Morning cue projections instead of recomputing them for each language, while preserving all locale validation.

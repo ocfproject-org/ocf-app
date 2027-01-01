@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "kit_sha256": "9467fbbec2d326297d72709dc531948a285ef61ddd80888dc85a26c53d5c6d8e",
+  "base_revision": "be060d6129b248232eb005b8cd86f878dc150fab",
+  "earlier_lightweight_kit_sha256": "bef83706339c513467b4ee633822ae52eec710dfce1f58487c79714c318bc547",
+  "user_authorized_public_authored_source": true,
+  "assets_sha256": {
+    "assets/labs/cosmos/lightTunnel.webp": "f4e44847e492fbc1eecf8dd2c5c020e9ee659e5bcd490a8afb87a57d756c2c10",
+    "assets/labs/cosmos/nebula.webp": "28e9b7e2e94ef157304dca06343e9fb88b338249edec397aae891311365d15ff",
+    "assets/labs/cosmos/stars.webp": "9d971ee8787568f183edf8ce81e956e754f5fd10991fe5d81cf30993b253f880",
+    "assets/labs/poses/seated.webp": "5bd6a26e9fe5f1ef6bb9ee71740ce0df23b6e632afba7bf7e1e54d420b09c058",
+    "assets/labs/poses/standing.webp": "452b7914f7eb74941062a54757f666076544afcf6cecb885449e347e7c3c77cb",
+    "assets/labs/poses/supine.webp": "dff6b96fd7d2fc97d42c99f1b7f41ae98683c833946ae0eb6bc0e64a611e1081"
+  },
+  "source_files_sha256": {
+    "INTEGRATE.md": "b8040d385c1e4c09ac6b6520eb4494c440a6757b31bc2d25e095fcf59b5c2934",
+    "models/seated.glb": "c25e336297509a004f09e385c21e17f6e83a5c025c4f8b8e56dbb2c7580762c6",
+    "models/standing.glb": "e5296ad0bbab26254aab420c6e5a936b6fb5e117987f320e1d5989932cc66c2b",
+    "models/anchors.json": "c54dcb6b59145918fe6132274b08863f2c00a0740768ed35ab24d62662d441a8",
+    "models/README.md": "bef71b8cb05669ad8502b6d1191d88b854623ddae282b7eb48de2810b605197c",
+    "models/supine.glb": "1661e3f7e5154fede2250224dcb5c1e52399d4118cf1da50a3dae100e750d23d",
+    "build/verify_models.py": "7795d8d8e88b925d7f32a61271b99517f4b80a1f68540942612444a6cdf6355c",
+    "build/simplify.py": "71365d77a3edbb29d3fcd2e1af94b7152a6f1c3c0e01daf1bc80f8f10880fe05",
+    "build/generate.py": "210578a2ab709fa304c250c86816d7bee2c887af60c876a01624cf7703821e6d",
+    "build/sculpt.py": "953cbc8e265a38901e65eaee09a67bca73ba215d42dfaf27f73ff87ebc0f1d20",
+    "build/look.py": "f80864208a054bbe7e6f6668848aeb40f18ecb782127e98b3e11daf27b7df321",
+    "build/cosmic-textures.cpp": "1d9a2e70d8597032923f6ee5d65aee84e9b2906d3958bdb0c435f81a1b271717",
+    "build/opal.glsl": "5d56d6d525672ee38b7d38f329bc728f2b14fe91804f8f6bd092fc5398a35dc2",
+    "README.md": "99d54fcc7b2aad775c2713d5baa454a55f3751931d8325e266a74ed1ab8dc201"
+  },
+  "scope": "Labs-only offline; original editable GLBs/build tools and anchors retained as repository documentation, never raw APK asset members. All 43 original kit paths exact at import commit; subsequent independent mixer and package isolation edits."
+}

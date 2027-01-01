@@ -1,0 +1,23 @@
+{
+  "build": "362",
+  "conclusion": "UPLOAD_COMMAND_NOT_REACHED_PENDING_HISTORY_UNKNOWN",
+  "control": "eb3c50cc9e5c284341ef598cbef571b2276cb268",
+  "job": 164172310789,
+  "kind": "reviewed-exact-tv362-burn-no-send",
+  "post_preflight_reservation_count": 0,
+  "raw_job_log_bytes": 148607,
+  "raw_job_log_sha256": "442832272efacc19e4384097e74fb51bc18a26ceb65eac1a34da7c8859c914cb",
+  "run": 53020352772,
+  "schema": 1,
+  "sequence": [
+    "TVOS_ADMIT_VERIFIED",
+    "TVOS_RESERVED_VERIFIED",
+    "TVOS_PENDING_UPLOAD_HISTORY_UNAVAILABLE_EXACT_SCOPE_MISMATCH",
+    "TVOS_PROVIDER_PREFLIGHT_VERIFIED pending_history=EXACT_SCOPE_UNAVAILABLE",
+    "TV distribution operation failed closed. Private tool logs withheld.",
+    "##[error]Process completed with exit code 1."
+  ],
+  "signing_blob": "e8b49bf3657e2ffd1ead3872da567eaeb4c55995",
+  "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+  "workflow_blob": "938db0d6538ed1fafeccc254622373fd201ec543"
+}

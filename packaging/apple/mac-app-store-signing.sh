@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Public/standard Store route: existing hard gates remain unconditional.
+# Public/standard Store upload: exact immutable allocation before signing; App Review acceptance is separate.
 set +x
 set -euo pipefail
-source packaging/apple/mac-app-store-signing-core.sh
+# All fresh standard 1.0 build numbers are above the consumed .295.
+# Use the existing v2 permissions/category/BOM fix, not the old rejected core.
+source packaging/apple/mac-app-store-signing-core-v2.sh
 gate() {
-  python3 packaging/apple/production-readiness.py macos
-  python3 packaging/apple/mac-app-store-readiness.py
   python3 packaging/apple/release.py config
-  [[ "${OCF_MAC_STORE_SIGNING_ENABLED:-}" == true &&
-     "$(git rev-parse HEAD)" == "$OCF_REVIEWED_SHA" ]] || die 'Signing not enabled or source not reviewed.'
+  [[ "${OCF_MAC_STORE_SIGNING_ENABLED:-}" == true ]] || die 'Signing not enabled.'
+  python3 packaging/apple/public-store-source-admission.py
+  python3 packaging/apple/public-store-upload-reservation.py verify MAC_OS >/dev/null
 }
 case "${1:-}" in
   provision)
@@ -37,14 +38,36 @@ case "${1:-}" in
     trap 'rm -f -- "$key"' EXIT
     printf '%s\n' "$OCF_APPLE_API_P8" > "$key"
     unset OCF_APPLE_API_P8
+    prior=$(python3 "$control/packaging/apple/public-store-upload-reservation.py" verify MAC_OS)
+    python3 "$control/packaging/apple/public-store-build-asc.py" "$key" preflight MAC_OS "$OCF_APPLE_BUILD_NUMBER" "$prior"
     cd "$root"
-    xcrun altool --validate-app --type macos -f "$root/verified.pkg" \
-      --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$root/apple-validation.log" 2>&1 ||
+    # Pinned Xcode 26.5 altool 26.40.1 advertises the positional validation
+    # form and --platform / kebab-case JSON options (observed on the TV proof).
+    args=(--platform macos --apple-id 6852250373 --bundle-id "$OCF_APPLE_BUNDLE_ID"
+      --bundle-version "$OCF_APPLE_BUILD_NUMBER" --bundle-short-version-string "$OCF_APPLE_VERSION"
+      --api-key "$OCF_APPLE_API_KEY_ID" --api-issuer "$OCF_APPLE_API_ISSUER" --output-format json)
+    rc=0
+    printf 'APPLE_ALTOOL_VALIDATION_START platform=macos syntax=modern\n'
+    xcrun altool --validate-app "$root/verified.pkg" "${args[@]}" > "$root/apple-validation.log" 2>&1 || rc=$?
+    python3 "$control/packaging/apple/public-store-altool-result.py" MAC_OS validation "$root/apple-validation.log" "$rc" "$(cat "$root/verified.sha256")" || :
+    [[ "$rc" == 0 ]] ||
       die 'Apple validation/authentication not confirmed. No upload attempted.'
-    xcrun altool --upload-app --type macos -f "$root/verified.pkg" \
-      --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$root/apple-upload.log" 2>&1 ||
-      die 'Upload not confirmed. Check App Store Connect before retrying the build number.'
+    # Validation may create the expected pending row. Re-read exact immutable
+    # allocation and signed bytes, not the pre-validation absence predicate.
+    python3 "$control/packaging/apple/public-store-upload-reservation.py" verify MAC_OS >/dev/null
+    [[ "$(shasum -a 256 "$root/verified.pkg" | cut -d ' ' -f1)" == "$(cat "$root/verified.sha256")" ]] || die 'Package changed after provider validation.'
+    rc=0
+    printf 'APPLE_ALTOOL_UPLOAD_START platform=macos syntax=modern\n'
+    xcrun altool --upload-app -f "$root/verified.pkg" "${args[@]}" > "$root/apple-upload.log" 2>&1 || rc=$?
+    python3 "$control/packaging/apple/public-store-altool-result.py" MAC_OS upload "$root/apple-upload.log" "$rc" "$(cat "$root/verified.sha256")" || :
+    [[ "$rc" == 0 ]] ||
+      die 'Upload outcome unknown; immutable reservation consumed. Observe provider status without retry.'
     echo 'Apple accepted Mac package upload command. Processing, review, TestFlight and installs are not verified.' >> "${GITHUB_STEP_SUMMARY:?}"
+    eligible=$(python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible MAC_OS "$OCF_APPLE_BUILD_NUMBER")
+    printf '%s\n' "$eligible"
+    if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+      printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" MAC_OS "$root/verified.pkg" "$(cat "$root/verified.sha256")"
+    fi
     ;;
   cleanup)
     mac_store_cleanup
