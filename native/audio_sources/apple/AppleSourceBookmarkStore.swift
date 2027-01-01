@@ -5,22 +5,47 @@ import CryptoKit
 import CommonCrypto
 import Darwin
 
-enum AppleSourceStorageError: Error { case invalid, unavailable }
+public enum AppleSourceStorageError: Error { case invalid, unavailable, lowSpace }
 
 /// Private authenticated aggregate; the key is device-only and never exported.
 /// Portable backups are the Android-compatible OCFSRC01 envelope, not the
 /// local encrypted store or Keychain item.
 public final class AppleSourceBookmarkStore {
-    private let directory: URL
-    private let record: URL
+    private enum Backend {
+        case file(URL)
+        #if os(tvOS)
+        case tvDefaults(UserDefaults,String,String)
+        #endif
+    }
+    private let backend:Backend
     private static let limit = 4 * 1024 * 1024
+    private static let tvLimit = 256 * 1024
+    private static let tvPersistentDomainLimit = 384 * 1024
+    private var payloadLimit:Int {
+        switch backend {
+        case .file:return Self.limit
+        #if os(tvOS)
+        case .tvDefaults:return Self.tvLimit
+        #endif
+        }
+    }
     private static let localMagic = Data("OCFSLOC1".utf8)
     private static let backupMagic = Data("OCFSRC01".utf8)
     public init(directory: URL) throws {
-        self.directory = directory
-        self.record = directory.appendingPathComponent("bookmarks-v1.enc", isDirectory: false)
+        self.backend = .file(directory.appendingPathComponent("bookmarks-v1.enc", isDirectory: false))
         try Self.privateDirectory(directory)
     }
+    #if os(tvOS)
+    /// tvOS local cache can be evicted between launches. Persist only critical
+    /// encrypted bookmark/revision bindings, never listings or audio, in a
+    /// bounded defaults value. 512 KiB whole-app defaults is Apple's warning;
+    /// leave headroom for other settings and the managed recipe registry.
+    public init(tvDefaults:UserDefaults = .standard,domainName:String,
+                storageKey:String="ocf.sources.bookmarks.encrypted.v1") throws {
+        guard !domainName.isEmpty,!storageKey.isEmpty else {throw AppleSourceStorageError.invalid}
+        self.backend = .tvDefaults(tvDefaults,domainName,storageKey)
+    }
+    #endif
     public static func privateDirectory(_ url: URL) throws {
         guard url.isFileURL else { throw AppleSourceStorageError.invalid }
         let manager=FileManager.default
@@ -56,7 +81,7 @@ public final class AppleSourceBookmarkStore {
         guard SecItemAdd(addition as CFDictionary,nil)==errSecSuccess else { throw AppleSourceStorageError.unavailable }
         return SymmetricKey(data:bytes)
     }
-    private func validateRecord() throws -> Bool {
+    private func validateRecord(_ record:URL) throws -> Bool {
         if (try? FileManager.default.destinationOfSymbolicLink(atPath:record.path)) != nil { throw AppleSourceStorageError.unavailable }
         if !FileManager.default.fileExists(atPath: record.path) { return false }
         let info=try record.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
@@ -64,24 +89,53 @@ public final class AppleSourceBookmarkStore {
               let bytes=info.fileSize,bytes>36,bytes<=Self.limit+36 else { throw AppleSourceStorageError.unavailable }
         return true
     }
+    private func encryptedRecord() throws -> Data? {
+        switch backend {
+        case .file(let record):
+            guard try validateRecord(record) else {return nil}
+            return try Data(contentsOf:record)
+        #if os(tvOS)
+        case .tvDefaults(let defaults,_,let key):
+            guard let value=defaults.object(forKey:key) else {return nil}
+            guard let encrypted=value as? Data,encrypted.count>36,encrypted.count<=Self.tvLimit+36 else {throw AppleSourceStorageError.unavailable}
+            return encrypted
+        #endif
+        }
+    }
     public func read() throws -> Data? {
-        guard try validateRecord() else { return nil }
-        let encrypted=try Data(contentsOf:record)
+        guard let encrypted=try encryptedRecord() else {return nil}
         guard encrypted.prefix(8)==Self.localMagic else { throw AppleSourceStorageError.invalid }
         let box=try AES.GCM.SealedBox(combined:encrypted.dropFirst(8))
         let data=try AES.GCM.open(box,using:key(create:false),authenticating:Self.localMagic)
-        guard !data.isEmpty,data.count<=Self.limit else { throw AppleSourceStorageError.invalid }
+        guard !data.isEmpty,data.count<=payloadLimit else { throw AppleSourceStorageError.invalid }
         return data
     }
     public func replace(_ bytes:Data) throws {
-        guard !bytes.isEmpty,bytes.count<=Self.limit else { throw AppleSourceStorageError.invalid }
-        let exists=try validateRecord()
-        let deviceKey=try key(create:!exists)
+        guard !bytes.isEmpty else {throw AppleSourceStorageError.invalid}
+        guard bytes.count<=payloadLimit else {throw AppleSourceStorageError.lowSpace}
+        let existing=try encryptedRecord()
+        #if os(tvOS)
+        if case .tvDefaults=backend,existing != nil{_=try read()}
+        #endif
+        let deviceKey=try key(create:existing==nil)
         let box=try AES.GCM.seal(bytes,using:deviceKey,authenticating:Self.localMagic)
         guard let combined=box.combined else { throw AppleSourceStorageError.unavailable }
         let encrypted=Self.localMagic+combined
-        try encrypted.write(to:record,options:[.atomic])
-        try FileManager.default.setAttributes([.posixPermissions:0o600], ofItemAtPath:record.path)
+        switch backend {
+        case .file(let record):
+            try encrypted.write(to:record,options:[.atomic])
+            try FileManager.default.setAttributes([.posixPermissions:0o600],ofItemAtPath:record.path)
+        #if os(tvOS)
+        case .tvDefaults(let defaults,let domainName,let storageKey):
+            var prospective=defaults.persistentDomain(forName:domainName) ?? [:]
+            prospective[storageKey]=encrypted
+            let size=try PropertyListSerialization.data(fromPropertyList:prospective,format:.binary,options:0).count
+            guard size<=Self.tvPersistentDomainLimit else {throw AppleSourceStorageError.lowSpace}
+            // No plaintext, no provider URL in the preferences key. Do not
+            // replace the prior authenticated record if capacity is exceeded.
+            defaults.set(encrypted,forKey:storageKey)
+        #endif
+        }
     }
     private static func derive(_ password:String,salt:Data) throws -> SymmetricKey {
         guard (12...256).contains(password.utf16.count),salt.count==16 else { throw AppleSourceStorageError.invalid }

@@ -83,7 +83,11 @@ struct MegaFolderSession::Impl {
   if(!std::filesystem::create_directory(index))throw Failure("UNAVAILABLE");
   // Pinned official SDK same dedicated read-only public folder constructor as Android.
   mega::MegaApi::setLogToConsole(false);mega::MegaApi::setLogLevel(mega::MegaApi::LOG_LEVEL_FATAL);
+  mega::MegaApi::setLogJSON(mega::MegaApi::JSON_LOG_NONE);
+  if(mega::MegaApi::getLogJSON()!=mega::MegaApi::JSON_LOG_NONE)throw Failure("UNAVAILABLE");
   api=std::make_unique<mega::MegaApi>(nullptr,utf8_path(index).c_str(),"OCF Private Audio Sources");
+  api->setLogExtraForModules(false,false);
+  if(mega::MegaApi::getLogJSON()!=mega::MegaApi::JSON_LOG_NONE)throw Failure("UNAVAILABLE");
  }
  template<class Start> std::string request(Start start,const char* fallback,bool text_result=false,bool flag_check=false) {
   if(!api||closed)throw Failure("CLOSED");

@@ -430,6 +430,26 @@
         "fr": "Préparation des sources audio privées sur iPhone, iPad et Mac avec le fournisseur natif de dossiers MEGA, des favoris locaux chiffrés et une sauvegarde portable ; une validation sur appareils est requise avant la publication.",
         "zh-Hans": "为 iPhone、iPad 和 Mac 准备私有音频来源，使用原生 MEGA 文件夹提供程序、本地加密书签和可移植备份；发布前须通过实际设备验证。"
       }
+    },
+    "install-apple-sources-native-host-qualification.txt": {
+      "source_sha256": "2c55967e341891051ce846057669eb4d416fe5f5b2659b3a6d1edb83286dbe32",
+      "text": "Confine the Apple MEGA SDK package to its dedicated native Sources directory and document the shared picker; Apple native host and selected-transfer qualification remain pending.",
+      "locales": {
+        "es": "Limitar el paquete del SDK de MEGA para Apple a su directorio nativo específico de Fuentes y documentar el selector compartido; quedan pendientes las pruebas nativas de Apple y de transferencia seleccionada.",
+        "pt-BR": "Restringir o pacote do SDK MEGA para Apple ao diretório nativo específico de Fontes e documentar o seletor compartilhado; a qualificação nativa da Apple e da transferência selecionada continua pendente.",
+        "fr": "Limiter le package du SDK MEGA pour Apple à son répertoire natif dédié aux Sources et documenter le sélecteur partagé ; la qualification du système Apple et du transfert sélectionné reste en attente.",
+        "zh-Hans": "将 Apple MEGA SDK 软件包限定在专用原生来源目录中，并记录共用选择器；Apple 原生环境和所选文件传输的验证仍待完成。"
+      }
+    },
+    "install-apple-sources-readonly-sdk-stage.txt": {
+      "source_sha256": "060e12959e8605711ec79f23a9a9b77431aa52687c2c4820a6df6070719c907e",
+      "text": "The Apple Sources candidate stages the pinned MEGA read-only SDK with experimental uploads disabled and explains provider connection metadata before browsing. Native and privacy qualification remain pending.",
+      "locales": {
+        "es": "La versión candidata de Fuentes para Apple prepara el SDK de MEGA de solo lectura fijado, con las subidas experimentales desactivadas, y explica los metadatos de conexión del proveedor antes de explorar. Quedan pendientes las pruebas nativas y de privacidad.",
+        "pt-BR": "A versão candidata de Fontes para Apple prepara o SDK MEGA de somente leitura fixado, com uploads experimentais desativados, e explica os metadados de conexão do provedor antes da navegação. A qualificação nativa e de privacidade continua pendente.",
+        "fr": "La version candidate des Sources pour Apple prépare le SDK MEGA en lecture seule à la révision fixée, désactive les envois expérimentaux et explique les métadonnées de connexion du fournisseur avant la navigation. Les validations native et de confidentialité restent en attente.",
+        "zh-Hans": "Apple 来源候选版本使用固定的 MEGA 只读 SDK，禁用实验性上传，并在浏览前说明提供方连接元数据。原生和隐私验证仍待完成。"
+      }
     }
   }
 }

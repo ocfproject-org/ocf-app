@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
-// Official SDK source and official XCFramework dependency checksums are
-// pinned by the exact upstream revision. No user share or audio in the build.
+// Official SDK source and dependency checksums are verified by
+// packaging/audio-sources/prepare-mega-apple-package.sh before Xcode resolves.
+// The sole supported build option change disables experimental uploads.
 let package = Package(
     name: "OCFAppleAudioSources",
     platforms: [.iOS(.v15), .macOS(.v12)],
@@ -11,12 +12,12 @@ let package = Package(
         .library(name:"OCFAppleSourceTransport", targets:["OCFAppleSourceTransport"]),
         .library(name:"OCFAppleSourceStorage", targets:["OCFAppleSourceStorage"])
     ],
-    dependencies: [.package(url:"https://github.com/meganz/sdk.git", revision:"c9b4bb1648595a27a566f0854694332bca58dd78")],
+    dependencies: [.package(path:"staged-mega-sdk")],
     targets: [
         .target(name:"OCFAppleSourceTransport",
-                dependencies:[.product(name:"MEGASdkCpp",package:"sdk")],
+                dependencies:[.product(name:"MEGASdkCpp",package:"staged-mega-sdk")],
                 path:".",
-                exclude:["mega_folder_protocol_test.cpp","apple/AppleSourceBookmarkStore.swift","apple/SourceChannels.swift","apple/Tests","apple/Notices"],
+                exclude:["staged-mega-sdk","mega_folder_protocol_test.cpp","apple/AppleSourceBookmarkStore.swift","apple/SourceChannels.swift","apple/Tests","apple/Notices"],
                 sources:["mega_folder_session.cpp","apple/SourceTransport.mm"],
                 publicHeadersPath:"apple/include",
                 linkerSettings:[.linkedFramework("Foundation"),.linkedFramework("AudioToolbox")]),

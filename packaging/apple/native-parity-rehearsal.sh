@@ -46,6 +46,7 @@ PY
     python3 "$work/packaging/prepare-apple-regular-locale.py" "$work" "$stage"
   fi
   cd "$work"
+  if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD"; fi
   local before
   before=$(shasum -a 256 pubspec.lock)
   flutter pub get --enforce-lockfile

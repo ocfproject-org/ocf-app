@@ -95,6 +95,7 @@ for phase in unmarked marked; do
   work="$tmp/$phase"; mkdir "$work"
   git -C "$root" archive "$EXPECTED_HEAD" | tar -xf - -C "$work"
   cd "$work"
+  if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD"; fi
   git apply --check packaging/apple/integration-test-dependencies.patch
   git apply packaging/apple/integration-test-dependencies.patch
   mkdir -p integration_test
