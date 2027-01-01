@@ -623,29 +623,31 @@ private struct TVGuidedPathsStudio:View {
 /// Explicit independent source audio settings shared with the one app-owned
 /// TVPlayback engine. Native composite playback is never split/reclassified.
 @MainActor
-private struct TVGuidedAudioPanel:View {
-    let payload:TVGuidedPayload;let copy:TVContent;@ObservedObject var player:TVPlayback;@Binding var volume:Int;let scene:String;let close:()->Void
+struct TVGuidedAudioPanel:View {
+    let payload:TVGuidedPayload;let copy:TVContent;@ObservedObject var player:TVPlayback;@Binding var volume:Int;let scene:String;let close:()->Void;let browseRecordings:(()->Void)?
     @AppStorage private var saved:String
     @State private var prefs=TVVisualAudioPreferences();@State private var sources=[TVVisualAudioLocal]();@State private var busy=false;@State private var failed=false;@State private var invalid=false
     @State private var bedDownload:Task<Void,Never>?;@State private var bedProgress:Int64=0;@State private var bedStatus:String?;@State private var bedActive:TVOfficialBedDescriptor?
+    @State private var editingManaged:TVVisualAudioOffer?;@State private var draftTitle="";@State private var draftFocus:Int?;@State private var managedError=false
     @FocusState private var focus:String?
-    init(payload:TVGuidedPayload,copy:TVContent,player:TVPlayback,volume:Binding<Int>,scene:String,close:@escaping()->Void){self.payload=payload;self.copy=copy;self.player=player;self._volume=volume;self.scene=scene;self.close=close;_saved=AppStorage(wrappedValue:"","ocftv.guided.visualAudio."+scene)}
+    init(payload:TVGuidedPayload,copy:TVContent,player:TVPlayback,volume:Binding<Int>,scene:String,close:@escaping()->Void,browseRecordings:(()->Void)?=nil){self.payload=payload;self.copy=copy;self.player=player;self._volume=volume;self.scene=scene;self.close=close;self.browseRecordings=browseRecordings;_saved=AppStorage(wrappedValue:"","ocftv.guided.visualAudio."+scene)}
     private func label(_ key:String)->String{payload.paths.label(key,locale:copy.locale)}
     private var owned:Bool{player.guidedMixActive && player.guidedMixScene==scene}
+    private var heading:String{scene=="quickPlay" ? (["es":"Reproducción rápida","pt-BR":"Reprodução rápida","fr":"Lecture rapide","zh-Hans":"快速播放"][copy.locale] ?? "Quick Play"):label("audioSettings")}
     private var laneLabels:[String]{["es":["Fondo Focus","Narración","Ambiente","Volumen general"],"pt-BR":["Base Focus","Narração","Ambiente","Volume geral"],"fr":["Fond Focus","Narration","Ambiance","Volume général"],"zh-Hans":["Focus 音床","旁白","环境音","总音量"]][copy.locale] ?? ["Focus bed","Narration","Ambience","Overall volume"]}
     private var sourceUnavailable:String{["es":"No hay archivos locales verificados para este tipo","pt-BR":"Não há arquivos locais verificados para este tipo","fr":"Aucun fichier local vérifié pour ce type","zh-Hans":"此类型没有已验证的本地文件"][copy.locale] ?? "No verified local files for this source type"}
     private func control(_ title:String,_ id:String,action:@escaping()->Void)->some View{Button(action:action){Text(title).font(.system(size:28,weight:.semibold)).lineLimit(2)}.buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("guidedAudio-"+id)}
-    private var canSelect:Bool{!owned && !busy && bedDownload==nil}
+    private var canSelect:Bool{!owned && !busy && bedDownload==nil && editingManaged==nil}
     private func persist(){if !invalid,let json=prefs.encode(){saved=json}}
     private func selection(_ lane:Int)->[TVVisualAudioOffer]{
         let local=sources.filter{$0.offer.lane==lane}.map(\.offer)
         let remote=lane==0 ? payload.visualAudio.filter{$0.origin=="official" && TVOfficialBedCatalog.resolve($0) != nil && !local.contains($0)}:[]
-        return (local+remote).sorted{$0.title<$1.title}
+        return (local+remote).sorted{$0.displayTitle<$1.displayTitle}
     }
     private var selectedBed:TVOfficialBedDescriptor?{guard let key=prefs.bed,let offer=selection(0).first(where:{$0.key==key}) else{return nil};return TVOfficialBedCatalog.resolve(offer)}
     private var bedAvailable:Bool{guard let key=prefs.bed else{return true};return sources.contains{$0.offer.key==key && $0.offer.lane==0}}
     private var allAvailable:Bool{(0..<3).allSatisfy{lane in guard let key=prefs.key(lane) else{return true};return sources.contains{$0.offer.key==key && $0.offer.lane==lane}}}
-    private func title(_ lane:Int)->String{guard let key=prefs.key(lane) else{return label("off")};return selection(lane).first{$0.key==key}?.title ?? label("failure")}
+    private func title(_ lane:Int)->String{guard let key=prefs.key(lane) else{return label("off")};return selection(lane).first{$0.key==key}?.displayTitle ?? label("failure")}
     private func downloadBed(_ item:TVOfficialBedDescriptor){
         guard canSelect,let cache=TVOfficialBedCache.shared else{return}
         bedActive=item;bedProgress=0;bedStatus="recordingDownloading";focus="bedCancel"
@@ -662,6 +664,24 @@ private struct TVGuidedAudioPanel:View {
             focus="bedDownload"
         }
     }
+    private func selectedManaged(_ lane:Int)->TVVisualAudioOffer?{guard let key=prefs.key(lane) else{return nil};return selection(lane).first{$0.key==key && $0.origin=="managed"}}
+    private var metadataCopy:[String]{["es":["Editar detalles","Título","Nivel Focus","Guardar","Cancelar"],"pt-BR":["Editar detalhes","Título","Nível Focus","Salvar","Cancelar"],"fr":["Modifier les détails","Titre","Niveau Focus","Enregistrer","Annuler"],"zh-Hans":["编辑详情","标题","Focus 等级","保存","取消"]][copy.locale] ?? ["Edit details","Title","Focus level","Save","Cancel"]}
+    private func editManaged(_ item:TVVisualAudioOffer){guard canSelect else{return};editingManaged=item;draftTitle=item.title;draftFocus=item.focusLevel;managedError=false;focus="managedTitle"}
+    private func closeManaged(){let lane=editingManaged?.lane ?? 0;editingManaged=nil;managedError=false;focus="source-\(lane)"}
+    private func saveManaged(){guard let item=editingManaged,!busy,let store=TVManagedAudioStore.shared else{return};busy=true
+        Task{do{try await store.edit(key:item.key,title:draftTitle,focusLevel:draftFocus);sources=TVVisualAudioLibrary.catalog(payload);busy=false;closeManaged()}catch{managedError=true;busy=false}}
+    }
+    private var managedEditor:some View{
+        VStack(alignment:.leading,spacing:30){
+            HStack{Text(metadataCopy[0]).font(.system(size:42,weight:.bold));Spacer();control(metadataCopy[4],"managedCancel",action:closeManaged).disabled(busy)}
+            Text(metadataCopy[1]).font(.system(size:28))
+            TextField(metadataCopy[1],text:$draftTitle).textFieldStyle(.plain).focused($focus,equals:"managedTitle").accessibilityIdentifier("guidedAudio-managedTitle")
+            if editingManaged?.lane==0{HStack{Text(metadataCopy[2]);control("−","managedFocusDown"){if let value=draftFocus{draftFocus=value>1 ? value-1:nil}};Text(draftFocus.map{String($0)} ?? label("off"));control("+","managedFocusUp"){draftFocus=min(99,(draftFocus ?? 0)+1)};control(label("off"),"managedFocusClear"){draftFocus=nil}}}
+            control(metadataCopy[3],"managedSave",action:saveManaged).disabled(busy || draftTitle.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+            if managedError{Text(label("failure")).font(.system(size:25))}
+            Spacer()
+        }.padding(.horizontal,86).padding(.vertical,40)
+    }
     private func removeBed(_ item:TVOfficialBedDescriptor){
         guard canSelect,let cache=TVOfficialBedCache.shared else{return};busy=true
         Task{do{try await cache.remove(item);bedStatus="recordingRemoved"}catch{bedStatus="recordingFailed"};sources=TVVisualAudioLibrary.catalog(payload);busy=false;focus="bedDownload"}
@@ -671,7 +691,7 @@ private struct TVGuidedAudioPanel:View {
     private func master(_ delta:Int){let old=Int((prefs.masterGain ?? Double(volume)/100)*100),next=min(100,max(0,old+delta));prefs.masterGain=Double(next)/100;if owned{volume=next};persist()}
     private func toggle(){
         if owned{if player.transport == .playing{player.pause()}else if player.transport == .paused{player.resume()};return}
-        guard !player.active,!busy,bedDownload==nil,prefs.hasAudio,allAvailable else{return};busy=true;failed=false
+        guard !player.active,!busy,bedDownload==nil,editingManaged==nil,prefs.hasAudio,allAvailable else{return};busy=true;failed=false
         let snapshot=prefs,local=sources,scene=scene,minimum=scene=="energyBar" ? 80.0:26.0
         Task {let verified=await Task.detached(priority:.utility){TVVisualAudioLibrary.verify(local,preferences:snapshot,minimum:minimum)}.value
             guard let verified,!player.active else{busy=false;failed=true;return}
@@ -680,13 +700,14 @@ private struct TVGuidedAudioPanel:View {
         }
     }
     var body:some View {
+        Group{if editingManaged != nil {managedEditor}else{
         VStack(alignment:.leading,spacing:25){
-            HStack{Text(label("audioSettings")).font(.system(size:42,weight:.bold));Spacer();control(label("done"),"close",action:close).disabled(bedDownload != nil || busy)}
+            HStack{Text(heading).font(.system(size:42,weight:.bold));Spacer();if let browseRecordings{control(copy["browseRecordings"],"recordings",action:browseRecordings).disabled(bedDownload != nil || busy)};control(label("done"),"close",action:close).disabled(bedDownload != nil || busy)}
             Text(label("chooseAudioNote")).font(.system(size:28)).lineLimit(3)
             if invalid{Text(label("failure"));control(label("restart"),"reset"){prefs=TVVisualAudioPreferences();invalid=false;persist()}}
             else{
                 ForEach(0..<3,id:\.self){lane in
-                    HStack{Text(laneLabels[lane]).font(.system(size:32,weight:.semibold));control(title(lane),"source-\(lane)"){cycle(lane)}.disabled(!canSelect || selection(lane).isEmpty && prefs.key(lane)==nil);Text("\(Int((prefs.gain(lane)*100).rounded()))%").font(.system(size:27));control("−","gainDown-\(lane)"){gain(lane,-0.05)}.disabled(busy);control("+","gainUp-\(lane)"){gain(lane,0.05)}.disabled(busy);if selection(lane).isEmpty{Text(sourceUnavailable).font(.system(size:23)).lineLimit(2)}}
+                    HStack{Text(laneLabels[lane]).font(.system(size:32,weight:.semibold));control(title(lane),"source-\(lane)"){cycle(lane)}.disabled(!canSelect || selection(lane).isEmpty && prefs.key(lane)==nil);Text("\(Int((prefs.gain(lane)*100).rounded()))%").font(.system(size:27));control("−","gainDown-\(lane)"){gain(lane,-0.05)}.disabled(busy);control("+","gainUp-\(lane)"){gain(lane,0.05)}.disabled(busy);if selection(lane).isEmpty{Text(sourceUnavailable).font(.system(size:23)).lineLimit(2)};if let item=selectedManaged(lane){control(metadataCopy[0],"managedEdit-\(lane)"){editManaged(item)}.disabled(!canSelect)}}
                 }
                 if let item=selectedBed{
                     HStack{
@@ -706,7 +727,7 @@ private struct TVGuidedAudioPanel:View {
                 HStack{control(label(owned ? (player.transport == .playing ? "pauseAudio":"resumeAudio"):"startAudio"),"play",action:toggle).disabled(busy || bedDownload != nil || !owned && (player.active || !prefs.hasAudio || !allAvailable));control(label("stopAudio"),"stop"){if owned{player.stop()}}.disabled(!owned);if busy{ProgressView()};if failed{Text(label("audioFailed"))};if owned{Text("\(Int(player.elapsed))/\(Int(player.guidedMixDuration)) s").font(.system(size:27)).accessibilityIdentifier("guidedAudioClock")}}
             }
             Spacer()
-        }.padding(.horizontal,86).padding(.vertical,40).onAppear{sources=TVVisualAudioLibrary.catalog(payload);if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}};focus="source-0"}.onExitCommand{if !busy && bedDownload==nil{close()}}.onDisappear{bedDownload?.cancel()}.onPlayPauseCommand{toggle()}
+        }.padding(.horizontal,86).padding(.vertical,40)}}.onAppear{sources=TVVisualAudioLibrary.catalog(payload);if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}};focus="source-0"}.onExitCommand{if !busy && bedDownload==nil{if editingManaged != nil{closeManaged()}else{close()}}}.onDisappear{bedDownload?.cancel()}.onPlayPauseCommand{toggle()}
     }
 }
 #endif

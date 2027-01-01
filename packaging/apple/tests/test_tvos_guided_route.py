@@ -36,6 +36,22 @@ class GuidedRoute(unittest.TestCase):
         files=list((ROOT/'tvos/product').glob('*.swift'))+list((ROOT/'tvos/product/Tests').rglob('*.swift'))
         for source in files:
             self.assertNotRegex(source.read_text(),r'(?:==|!=)\.(?=[A-Za-z_])',str(source))
+    def test_native_quick_play_reuses_existing_single_audio_engine_and_managed_sink(self):
+        product=(ROOT/'tvos/product/OCFTVProduct.swift').read_text()
+        panel=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        managed=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
+        self.assertIn('scene:"quickPlay"',product)
+        self.assertIn('identifier:"openQuickPlay"',product)
+        self.assertIn('browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)}',product)
+        self.assertIn('player.guidedMixScene == "quickPlay"',product)
+        self.assertIn('player.startGuidedMix(verified',panel)
+        self.assertIn('actor TVManagedAudioStore',managed)
+        self.assertIn('transferRoot.resolvingSymlinksInPath()',managed)
+        self.assertIn('duplicateTitle',managed)
+        self.assertIn('TVOfficialBedCatalog.entries.contains',managed)
+        self.assertIn('"standalone":true,"scriptedTake":false',managed)
+        self.assertIn('try write(rows)',managed)
+        self.assertNotIn('folderLink',managed.split('actor TVManagedAudioStore',1)[1])
 
     def test_exact_current_head_draft_route(self):
         s=(ROOT/'.github/workflows/apple-tvos-guided-native-rehearsal.yml').read_text()
