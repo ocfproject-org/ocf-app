@@ -1,0 +1,137 @@
+name: macOS ProjectM actual gallery proof (held, credential-free)
+on:
+  pull_request:
+    types: [edited]
+permissions:
+  contents: read
+concurrency:
+  group: ocf-mac-projectm-held-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  mac-native-candidate:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.number == 625 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'task/apple-projectm-bridge-20270101' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, format('<!-- ocf-mac-projectm-native: {0} -->', github.event.pull_request.head.sha))
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact pinned checkout and native dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          test "$(xcodebuild -version | tail -1)" = "Build version 17F42"
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          src="$RUNNER_TEMP/projectm-source"
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git "$src"
+          git -C "$src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C "$src" submodule update --init --recursive
+          test "$(git -C "$src/vendor/projectm-eval" rev-parse HEAD)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
+      - name: Ordinary negative build and actual unsigned candidate package
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          python3 -m unittest discover -s native/apple/projectm -p test_candidate.py
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+          echo 'CODE_SIGNING_ALLOWED = NO' > "$RUNNER_TEMP/no-sign.xcconfig"
+          echo 'CODE_SIGNING_REQUIRED = NO' >> "$RUNNER_TEMP/no-sign.xcconfig"
+          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/no-sign.xcconfig"
+          flutter build macos --debug --no-pub
+          ordinary=build/macos/Build/Products/Debug/ocf_preview.app
+          test -f "$ordinary/Contents/MacOS/ocf_preview"
+          test ! -e "$ordinary/Contents/Frameworks/libprojectM-4.dylib"
+          xcrun dyld_info -exports "$ordinary/Contents/MacOS/ocf_preview" > "$RUNNER_TEMP/ordinary-exports.txt"
+          if grep -Eq '_ocf_labs_(visual|analysis)_' "$RUNNER_TEMP/ordinary-exports.txt"; then
+            echo 'Unexpected optional renderer exports in ordinary Mac bundle' >&2; exit 1
+          fi
+          candidate="$RUNNER_TEMP/mac-projectm-candidate"
+          mkdir "$candidate"
+          git archive "$EXPECTED_HEAD" | tar -x -C "$candidate"
+          cd "$candidate"
+          touch .ocf-mac-projectm-disposable
+          python3 native/apple/projectm/prepare_runner.py "$PWD"
+          git apply --check packaging/apple/integration-test-dependencies.patch
+          git apply packaging/apple/integration-test-dependencies.patch
+          lock_before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+          mkdir -p integration_test test/support
+          cp native/apple/projectm/product-route.dart.in integration_test/mac_projectm_test.dart
+          cp native/apple/projectm/driver.dart.in integration_test/mac_projectm_driver.dart
+          cp native/apple/projectm/projectm_fullscreen_witness.dart.in test/support/projectm_fullscreen_witness.dart
+          cp native/apple/projectm/projectm_proof_progress.dart.in test/support/projectm_proof_progress.dart
+          echo "OCF_MAC_PROJECTM_SOURCE = $RUNNER_TEMP/projectm-source" >> "$XCODE_XCCONFIG_FILE"
+          flutter build macos --debug --no-pub --target=integration_test/mac_projectm_test.dart \
+            --dart-define=OCF_MAC_PROJECTM_PROOF=true \
+            --dart-define=OCF_MAC_PROJECTM_ANALYSIS_PROOF=true \
+            --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+            --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
+            --dart-define="OCF_MAC_PROJECTM_PROOF_SOURCE=$EXPECTED_HEAD"
+          app=build/macos/Build/Products/Debug/ocf_preview.app
+          executable="$app/Contents/MacOS/ocf_preview"
+          dylib="$app/Contents/Frameworks/libprojectM-4.dylib"
+          notices="$app/Contents/Resources/OCF-ProjectM-Notices"
+          test -f "$executable" && test -f "$dylib"
+          otool -L "$executable" | grep -F '@rpath/libprojectM-4.dylib'
+          test "$(otool -D "$dylib" | tail -1)" = '@rpath/libprojectM-4.dylib'
+          test "$(xcrun lipo -archs "$executable")" = "$(xcrun lipo -archs "$dylib")"
+          xcrun dyld_info -exports "$executable" > "$RUNNER_TEMP/candidate-exports.txt"
+          for name in visual_enable visual_read analysis_enable analysis_latest analysis_spectrum; do
+            grep -F "_ocf_labs_$name" "$RUNNER_TEMP/candidate-exports.txt"
+          done
+          for notice in projectm-lgpl-2.1.txt projectm-notice.txt projectm-eval-mit.txt OCF-source-patch.py OCF-source-pins.txt; do
+            test -s "$notices/$notice"
+          done
+          mkdir "$RUNNER_TEMP/mac-projectm-receipts"
+          printf 'source=%s\nrunner_arch=%s\n' "$EXPECTED_HEAD" "$(uname -m)" > "$RUNNER_TEMP/mac-projectm-receipts/package.txt"
+          shasum -a 256 "$executable" "$dylib" "$notices/"* | awk '{print $1}' >> "$RUNNER_TEMP/mac-projectm-receipts/package.txt"
+      - name: Actual same candidate app consent, complete catalog, cold and corrupt cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mac-projectm-candidate"
+          app="$PWD/build/macos/Build/Products/Debug/ocf_preview.app"
+          executable="$app/Contents/MacOS/ocf_preview"
+          dylib="$app/Contents/Frameworks/libprojectM-4.dylib"
+          id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")
+          test "$id" = org.ocfproject.ocfPreview
+          before=$(shasum -a 256 "$executable" "$dylib")
+          for phase in first cold corrupt; do
+            export OCF_MAC_PROJECTM_RECEIPT="$RUNNER_TEMP/mac-projectm-receipts/$phase.json"
+            test ! -e "$OCF_MAC_PROJECTM_RECEIPT"
+            flutter drive --debug --no-pub --no-keep-app-running -d macos \
+              --driver=integration_test/mac_projectm_driver.dart \
+              --target=integration_test/mac_projectm_test.dart \
+              --use-application-binary="$app" --timeout=5400
+            test "$(shasum -a 256 "$executable" "$dylib")" = "$before"
+            python3 native/apple/projectm/verify_receipt.py "$phase" "$OCF_MAC_PROJECTM_RECEIPT"
+          done
+      - name: Retain bounded native proof receipts only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: held-mac-projectm-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/mac-projectm-receipts
+          if-no-files-found: ignore
+          retention-days: 7

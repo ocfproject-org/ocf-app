@@ -410,6 +410,26 @@
         "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
         "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
       }
+    },
+    "install-macos-visualizer-native-proof.txt": {
+      "source_sha256": "fcee3cf1a381ac4a576322351aed188bb4e4c8f515f5f94632565eb2420477f8",
+      "text": "Prepare the macOS Visualizer native texture and stereo feed in a credential-free test candidate; ordinary macOS builds do not enable it.",
+      "locales": {
+        "es": "Se prepara la textura nativa y la señal estéreo del Visualizador de macOS en una versión de prueba sin credenciales; las compilaciones normales de macOS no lo habilitan.",
+        "pt-BR": "A textura nativa e o sinal estéreo do Visualizador do macOS são preparados em uma versão de teste sem credenciais; as compilações normais do macOS não o habilitam.",
+        "fr": "La texture native et le signal stéréo du Visualiseur macOS sont préparés dans une version de test sans identifiants ; les versions ordinaires de macOS ne l’activent pas.",
+        "zh-Hans": "在无需凭据的测试候选版本中准备 macOS 可视化器的原生纹理与立体声输入；普通 macOS 构建不会启用该功能。"
+      }
+    },
+    "install-macos-visualizer-original-gallery-proof.txt": {
+      "source_sha256": "91e9aae19409d8c26f8c8a4bfc89b7f8f146bce2870460563620fe4d04c25ccf",
+      "text": "Prepare the held macOS Visualizer for the exact original preset gallery, motion consent, rotation, and measured audio sources. Public availability still requires native verification.",
+      "locales": {
+        "es": "Prepara el Visualizador macOS pendiente para la galería exacta de presets originales, el consentimiento de movimiento, la rotación y las fuentes de audio medidas. La disponibilidad pública aún requiere verificación nativa.",
+        "pt-BR": "Prepara o Visualizador macOS pendente para a galeria exata de presets originais, o consentimento de movimento, a rotação e as fontes de áudio medidas. A disponibilidade pública ainda exige verificação nativa.",
+        "fr": "Prépare le Visualiseur macOS en attente pour la galerie exacte des préréglages originaux, le consentement au mouvement, la rotation et les sources audio mesurées. La disponibilité publique nécessite encore une vérification native.",
+        "zh-Hans": "准备尚未开放的 macOS 可视化器，包含精确的原始预设库、动态效果同意、轮换和测量音频来源。公开提供此功能仍需原生验证。"
+      }
     }
   }
 }

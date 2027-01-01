@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'dart:io';
+import 'package:integration_test/integration_test_driver.dart';
+
+Future<void> main() => integrationDriver(
+  timeout: const Duration(seconds: 5220),
+  responseDataCallback: (data) async {
+    final destination = Platform.environment['OCF_MAC_PROJECTM_RECEIPT'];
+    if (destination == null || data == null || await File(destination).exists()) {
+      throw StateError('Missing or reused Mac ProjectM proof receipt');
+    }
+    await File(destination).writeAsString(jsonEncode(data), flush: true);
+  },
+);
