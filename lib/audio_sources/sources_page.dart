@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:ocf_preview/audio_sources/browse_session.dart';
 import 'package:ocf_preview/audio_sources/provider.dart';
+import 'package:ocf_preview/audio_sources/source_privacy_copy.dart';
 import 'package:ocf_preview/audio_sources/source_bookmarks.dart';
 import 'package:ocf_preview/audio_sources/source_browse_page.dart';
 import 'package:ocf_preview/audio_sources/source_review_page.dart';
@@ -92,6 +93,7 @@ class _SourcesPageState<T> extends State<SourcesPage<T>> {
     setState(()=>_busy=true);try{await widget.store.remove(item.id);await _reload();}catch(_){if(mounted)setState(()=>_error=true);}finally{if(mounted)setState(()=>_busy=false);}
   }
   @override Widget build(BuildContext context)=>PopScope(canPop:!_busy,child:Scaffold(appBar:AppBar(title:Text(c[0])),body:ListView(padding:const EdgeInsets.all(16),children:[
+    Text(sourcePrivacyNotice(Localizations.localeOf(context).languageCode)),
     FilledButton(onPressed:_busy?null:()=>_review(),child:Text(c[1])),if(_busy)const LinearProgressIndicator(),if(_error)Semantics(liveRegion:true,child:Text(c[8])),if(_rows.isEmpty&&!_busy)Text(c[2]),
     for(final item in _rows)Card(child:Column(children:[ListTile(title:Text(item.review.label??item.review.providerId),subtitle:Text(item.cache.isEmpty?c[10]:c[9])),Wrap(children:[TextButton(onPressed:_busy?null:()=>_open(item),child:Text(c[3])),TextButton(onPressed:_busy?null:()=>_review(relink:item),child:Text(c[4])),TextButton(onPressed:_busy?null:()=>_remove(item),child:Text(c[5]))])])),
   ])));
