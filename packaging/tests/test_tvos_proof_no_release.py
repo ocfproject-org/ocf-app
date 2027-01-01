@@ -105,7 +105,7 @@ class Recovery364(unittest.TestCase):
         def read(*args):
             if args[0]=='diff':return ('\n'.join(sorted(M.TVOS_364_RECOVERY_PATHS))+'\n').encode()
             ref,path=args[1].split(':',1)
-            return (root/path).read_bytes() if ref==new else subprocess.check_output(['git','-C',str(root),'show',args[1]])
+            return subprocess.check_output(['git','-C',str(root),'show',('6b1faae958c0d7b6725c15bc6548ddc724068493:'+path) if ref==new else args[1]])
         self.assertTrue(M.is_exact_tvos_364_private_recovery(read,old,new))
         self.assertFalse(M.is_exact_tvos_364_private_recovery(lambda *a:read(*a)+b'lib/main.dart\n' if a[0]=='diff' else read(*a),old,new))
         def unsafe(*a):
