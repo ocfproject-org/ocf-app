@@ -1,0 +1,100 @@
+{
+  "package_source": "57ba4555115b8039fb4ec4b024a2606fcb5b3175",
+  "packages": {
+    "github-preview:x64": {
+      "code": 1001999,
+      "local_only_marker": true,
+      "locale_receipt_sha256": "9109e0d51a2a2788613aed9be2501e2a407f4036a16980d6eb3394efc5ea8eb1",
+      "sha256": "7438676cb769335105c369c23318d283e974c934b0287fffbc55642e14f32ea6",
+      "signed": false,
+      "verified_sdk": {
+        "abi": "x86_64",
+        "elf_load_alignment_min": 16384,
+        "jni_sha256": "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900",
+        "min_api": 28,
+        "ndk": "27.1.12297006",
+        "sdk_revision": "c9b4bb1648595a27a566f0854694332bca58dd78",
+        "sha256": "24a1a17c16db7a759fb7788035e28166ddb1eef471a48ae20a639c3a87e70a0b",
+        "vcpkg_revision": "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+      },
+      "version": "0.1.0-alpha.999999"
+    },
+    "play": {
+      "bundletool_validate": true,
+      "code": 1,
+      "local_only_marker": true,
+      "locale_receipt_sha256": "976549025fb5879f5205cbb6f1d91f197cd8e1cdd2a52c548af5bf3c9a33e4b4",
+      "sha256": "83938ec7c9215560a0ac34208c4fa55e83b9626460a063757c9d606369050d6f",
+      "signed": false,
+      "verified_sdk": {
+        "artifacts": {
+          "arm64-v8a": {
+            "abi": "arm64-v8a",
+            "elf_load_alignment_min": 16384,
+            "jni_sha256": "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900",
+            "min_api": 28,
+            "ndk": "27.1.12297006",
+            "sdk_revision": "c9b4bb1648595a27a566f0854694332bca58dd78",
+            "sha256": "c95103cf757f54722f5b17fdd1fbda060383538f061db8c682eafe346ecde1ce",
+            "vcpkg_revision": "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+          },
+          "armeabi-v7a": {
+            "abi": "armeabi-v7a",
+            "elf_load_alignment_min": 4096,
+            "jni_sha256": "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900",
+            "min_api": 28,
+            "ndk": "27.1.12297006",
+            "sdk_revision": "c9b4bb1648595a27a566f0854694332bca58dd78",
+            "sha256": "da677870d5e9e7bc142771624fafccbe0301008539219e70b31f27eded1a56cc",
+            "vcpkg_revision": "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+          },
+          "x86_64": {
+            "abi": "x86_64",
+            "elf_load_alignment_min": 16384,
+            "jni_sha256": "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900",
+            "min_api": 28,
+            "ndk": "27.1.12297006",
+            "sdk_revision": "c9b4bb1648595a27a566f0854694332bca58dd78",
+            "sha256": "24a1a17c16db7a759fb7788035e28166ddb1eef471a48ae20a639c3a87e70a0b",
+            "vcpkg_revision": "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+          }
+        },
+        "schema": 1
+      },
+      "version": "0.1.0-alpha.999999"
+    }
+  },
+  "release_authorized_by_this_receipt": false,
+  "runtime": {
+    "armv7_device_note": "All installed test images advertise x86_64 and arm64-v8a only; no 32-bit ABI.",
+    "armv7_device_runtime_tested": false,
+    "decoded_pcm_bytes": 160000,
+    "decoded_pcm_sha256": "b9ce164d30e4101b009fe4be765a070593cfbdd48f897853de159a8c177fabe8",
+    "device": "disposable Android API36 x86_64 leanback-only TV emulator",
+    "fixture_apk_sha256": "a529f1cf92cabec80eb0fe1fad98bb5a5f39f3d44bf6a7d5ee0237cd0dda974d",
+    "native_sdk_initializer": "v10.24.0 no account and no remote root",
+    "provider": "synthetic in-memory folder and delayed local generated WAV",
+    "provider_real_transfer_tested": false,
+    "verified": [
+      "remote folder browsing and breadcrumbs",
+      "TV split details and role picker",
+      "explicit metadata editor and Focus23",
+      "download progress plus remote cancel and focus restore",
+      "native preview",
+      "duplicate-save prevention and Focus update",
+      "five-second FLAC exact PCM excerpt"
+    ]
+  },
+  "schema": 1,
+  "scope": "credential-free local Sources Android ABI qualification; not release/signing input",
+  "verified": [
+    "exact native ABI inventory and SDK bytes",
+    "upstream SDK and renderer notices",
+    "package integrity and absence of signing/private-file types",
+    "ordinary direct/Play manifest identity",
+    "exact localized payload and compiled notification inventory",
+    "guided runtime assets",
+    "64-bit ELF 16 KiB alignment",
+    "32-bit ARMv7 SDK exact 4 KiB receipt"
+  ]
+}

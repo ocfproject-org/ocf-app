@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import tempfile
+import zipfile
 from pathlib import Path
 import re
 import subprocess
@@ -65,15 +66,34 @@ def main():
             manifest.write_bytes(subprocess.check_output([analyzer, "manifest", "print", path]))
             subprocess.run([sys.executable, str(Path(__file__).with_name("check-android-installer-manifest.py")),
                             "--channel", "github-preview", str(manifest)], check=True, stdout=sys.stderr)
-        subprocess.run(
-            [
-                "python3", str(Path(__file__).with_name("check-android-delivery.py")),
-                "--build-tools", str(args.build_tools), "--package", PACKAGE,
-                "--version-code", str(args.build), "--cert-sha256", signer,
-                "--abi", abi, str(path),
-            ],
-            check=True, stdout=sys.stderr,
-        )
+            sources_args=[]
+            # Signed updater receipts independently bind the actual ARMv7 SDK
+            # bytes to the protected package's exact reviewed Sources scope.
+            # The local-only qualification marker is always rejected by the
+            # signed delivery verifier.
+            if architecture=="armv7":
+                import guided_android_release_policy as guided
+                with zipfile.ZipFile(path) as archive:
+                    marker="assets/"+guided.PACKAGE_SOURCES
+                    if marker in archive.namelist():
+                        item=archive.getinfo(marker)
+                        if item.file_size>16384:parser.error("Unsafe Sources review marker")
+                        review=json.loads(archive.read(item))
+                        scope=review["expected_platforms"]
+                        if scope==guided.SOURCES_ALL:
+                            receipt=guided.verify_sources_package(Path(__file__).resolve().parents[1],path,scope,"github-preview","armv7")
+                            receipt_path=Path(root)/"sources-sdk-receipt.json"
+                            receipt_path.write_text(json.dumps(receipt))
+                            sources_args=["--sources-sdk-receipt",str(receipt_path)]
+            subprocess.run(
+                [
+                    "python3", str(Path(__file__).with_name("check-android-delivery.py")),
+                    "--build-tools", str(args.build_tools), "--package", PACKAGE,
+                    "--version-code", str(args.build), "--cert-sha256", signer,
+                    "--abi", abi, *sources_args, str(path),
+                ],
+                check=True, stdout=sys.stderr,
+            )
         badging = subprocess.check_output(
             [args.build_tools / "aapt2", "dump", "badging", path], text=True,
         )

@@ -11,6 +11,8 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 
 import sys
+import json
+import hashlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 spec = spec_from_file_location(
@@ -64,9 +66,10 @@ class AndroidDeliveryTest(TestCase):
         self.assertEqual(args[0], "-lW")
         return f"  LOAD 0x00 {alignment}\n"
 
-    def verify(self, *apks, universal=False):
+    def verify(self, *apks, universal=False, abi="arm64-v8a", play_armv7_rehearsal=False, sources_sdk_receipt=None):
         args = SimpleNamespace(
-            apk=apks, universal=universal, abi="arm64-v8a",
+            apk=apks, universal=universal, abi=abi,
+            play_armv7_rehearsal=play_armv7_rehearsal, sources_sdk_receipt=sources_sdk_receipt,
             cert_sha256=CERT, package="org.ocfproject.ocf", version_code="7",
             build_tools=self.root,
         )
@@ -75,9 +78,46 @@ class AndroidDeliveryTest(TestCase):
             delivery.check(args)
 
     def test_accepts_universal_and_selected_splits(self):
-        self.verify(self.apk("universal", delivery.ABI_MACHINES), universal=True)
+        self.verify(self.apk("universal", delivery.UNIVERSAL_ABI_MACHINES), universal=True)
         self.verify(self.apk("base"),
                     self.apk("arm", ["arm64-v8a"], split="config.arm64_v8a"))
+
+    def test_rejects_local_sources_qualification_marker(self):
+        apk=self.apk("base",delivery.UNIVERSAL_ABI_MACHINES)
+        with ZipFile(apk,"a") as archive:
+            archive.writestr("assets/ocf-sources-local-qualification.txt","LOCAL ONLY")
+        with self.assertRaisesRegex(ValueError,"local Sources qualification"):
+            self.verify(apk,universal=True)
+
+    def test_only_verified_armv7_libmega_may_use_4k(self):
+        payload=b"armeabi-v7a 0x1000"
+        receipt=self.root/"sdk.json"
+        receipt.write_text(json.dumps({
+            "abi":"armeabi-v7a","sdk_revision":"c9b4bb1648595a27a566f0854694332bca58dd78",
+            "vcpkg_revision":"9e593bb18ea69cc5095e012465dcd675a822ed0d","ndk":"27.1.12297006",
+            "min_api":28,"elf_load_alignment_min":4096,
+            "jni_sha256":"46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900",
+            "sha256":hashlib.sha256(payload).hexdigest()}))
+        def armv7(name,extra=None):
+            apk=self.apk(name,["armeabi-v7a"])
+            with ZipFile(apk,"a",compression=ZIP_STORED) as archive:
+                for lib in ("libc++_shared.so","libocf_labs_projectm.so","libprojectM-4.so"):
+                    archive.writestr("lib/armeabi-v7a/"+lib,b"armeabi-v7a 0x4000")
+                archive.writestr("lib/armeabi-v7a/libmega.so",payload)
+                if extra: archive.writestr("lib/armeabi-v7a/"+extra,payload)
+            return apk
+        safe=armv7("safe")
+        self.verify(safe,abi="armeabi-v7a",play_armv7_rehearsal=True,sources_sdk_receipt=receipt)
+        with self.assertRaisesRegex(ValueError,"libmega.so fails ELF 16 KiB"):
+            self.verify(safe,abi="armeabi-v7a",play_armv7_rehearsal=True)
+        with self.assertRaisesRegex(ValueError,"libarbitrary.so fails ELF 16 KiB"):
+            self.verify(armv7("unsafe","libarbitrary.so"),abi="armeabi-v7a",play_armv7_rehearsal=True,sources_sdk_receipt=receipt)
+        for abi in ("arm64-v8a","x86_64"):
+            apk=self.apk(abi,[abi])
+            with ZipFile(apk,"a",compression=ZIP_STORED) as archive:
+                archive.writestr("lib/"+abi+"/libmega.so",f"{abi} 0x1000")
+            with self.assertRaisesRegex(ValueError,"libmega.so fails ELF 16 KiB"):
+                self.verify(apk,abi=abi,sources_sdk_receipt=receipt)
 
     def test_rejects_unapproved_platform_language_picker(self):
         base = self.apk("base", ["arm64-v8a"], manifest=(
@@ -103,7 +143,7 @@ class AndroidDeliveryTest(TestCase):
 
     def test_rejects_partial_universal_or_mixed_device_abis(self):
         arm = self.apk("arm", ["arm64-v8a"])
-        universal = self.apk("universal", delivery.ABI_MACHINES)
+        universal = self.apk("universal", delivery.UNIVERSAL_ABI_MACHINES)
         with self.assertRaisesRegex(ValueError, "x86_64: missing native libraries"):
             self.verify(arm, universal=True)
         with self.assertRaisesRegex(ValueError, "unexpected ABI: x86_64"):
