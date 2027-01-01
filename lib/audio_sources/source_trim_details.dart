@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import '../tv_text_input.dart';
 import 'package:material_ui/material_ui.dart';
 import '../clip_page.dart' show clipTime;
 import 'provider.dart';
@@ -40,8 +41,8 @@ class _TrimDialogState extends State<_TrimDialog> {
         Text(w[5]),
         SwitchListTile(title:Text(w[17]),value:preferFlac,onChanged:(v)=>setState(()=>preferFlac=v)),
         if(preferFlac)Text(w[18]),
-        TextField(controller:start,decoration:InputDecoration(labelText:w[3]),onChanged:(_)=>setState((){})),
-        TextField(controller:end,decoration:InputDecoration(labelText:w[4]),onChanged:(_)=>setState((){})),
+        televisionTextField(controller:start,decoration:InputDecoration(labelText:w[3]),onChanged:(_)=>setState((){})),
+        televisionTextField(controller:end,decoration:InputDecoration(labelText:w[4]),onChanged:(_)=>setState((){})),
         if(chosen?.valid!=true)Text(w[9]),
         if(sourceBytes!=null&&sourceBytes>0)Text('${w[14]}: ${mib(sourceBytes)}'),
         if(estimated!=null)...[

@@ -121,21 +121,35 @@ check(privateAudioSources || privateSourcesNativeDir == null)
 check(publicAudioSources || publicSourcesNativeDir == null)
 val audioSourcesNativeDir = if (publicAudioSources) publicSourcesNativeDir else privateSourcesNativeDir
 if (audioSourcesEnabled) {
-    check(githubPreviewInstaller && previewUnsigned && !storeUnsigned && !privateLabs && !fdroidGuidedUnsigned && mainGuidedRelease &&
-        providers.gradleProperty("target-platform").orNull == "android-arm64") { "Sources requires the exact unsigned ARM64 direct Preview route." }
+    val directSources = githubPreviewInstaller && previewUnsigned && !storeUnsigned
+    val playSources = storeUnsigned && !githubPreviewInstaller && !previewUnsigned
+    val targets = providers.gradleProperty("target-platform").orNull.orEmpty().split(',')
+    val supportedTargets = mapOf("android-arm64" to "arm64-v8a", "android-x64" to "x86_64", "android-arm" to "armeabi-v7a")
+    val expectedAbis = targets.map { supportedTargets[it] ?: error("Unsupported Sources target ABI") }.toSet()
+    check(!privateLabs && !fdroidGuidedUnsigned && mainGuidedRelease && (directSources || playSources))
+    check(targets.size == expectedAbis.size && (if (directSources) targets.size == 1 else targets.size >= 2))
+    check(!privateAudioSources || (directSources && expectedAbis == setOf("arm64-v8a")))
     val nativeDir = file(requireNotNull(audioSourcesNativeDir))
-    val binary = nativeDir.resolve("arm64-v8a/libmega.so")
-    check(nativeDir.list()?.toSet() == setOf("arm64-v8a") && binary.parentFile.list()?.toSet() == setOf("libmega.so") && binary.isFile)
-    val digest = MessageDigest.getInstance("SHA-256").digest(binary.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-    if (privateAudioSources) {
-        check(digest == "f7d19443145cde0e9de2d70ae66543451b76f5d0e17bd4d542ab95466a4e2aad") { "Pinned private SDK artifact changed." }
-    } else {
-        val receipt = JsonSlurper().parse(nativeDir.parentFile.resolve("receipt.json")) as Map<*, *>
-        check(receipt["sdk_revision"] == "c9b4bb1648595a27a566f0854694332bca58dd78" &&
-            receipt["vcpkg_revision"] == "9e593bb18ea69cc5095e012465dcd675a822ed0d" &&
-            receipt["ndk"] == "27.1.12297006" && receipt["abi"] == "arm64-v8a" &&
-            receipt["min_api"] == 28 && receipt["sha256"] == digest &&
-            receipt["jni_sha256"] == "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900") { "Public Sources SDK receipt mismatch." }
+    check(nativeDir.list()?.toSet() == expectedAbis)
+    val stageReceipt = if (publicAudioSources)
+        JsonSlurper().parse(nativeDir.parentFile.resolve("receipt.json")) as Map<*, *> else null
+    val receipts = if (expectedAbis.size == 1) mapOf(expectedAbis.first() to stageReceipt)
+        else (stageReceipt?.get("artifacts") as? Map<*, *> ?: error("Missing SDK artifact-set receipt"))
+    check(receipts.keys == expectedAbis)
+    for (abi in expectedAbis) {
+        val binary = nativeDir.resolve("$abi/libmega.so")
+        check(binary.parentFile.list()?.toSet() == setOf("libmega.so") && binary.isFile)
+        val digest = MessageDigest.getInstance("SHA-256").digest(binary.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        if (privateAudioSources) {
+            check(digest == "f7d19443145cde0e9de2d70ae66543451b76f5d0e17bd4d542ab95466a4e2aad") { "Pinned private SDK artifact changed." }
+        } else {
+            val receipt = receipts[abi] as Map<*, *>
+            check(receipt["sdk_revision"] == "c9b4bb1648595a27a566f0854694332bca58dd78" &&
+                receipt["vcpkg_revision"] == "9e593bb18ea69cc5095e012465dcd675a822ed0d" &&
+                receipt["ndk"] == "27.1.12297006" && receipt["abi"] == abi &&
+                receipt["min_api"] == 28 && receipt["sha256"] == digest &&
+                receipt["jni_sha256"] == "46f079b2a95c9210c17e037472408b12c4d5194032bf5eb241f7c041ee637900") { "Public Sources SDK receipt mismatch." }
+        }
     }
 }
 // Ordinary locale builds must be explicitly staged. Empty properties keep
@@ -182,7 +196,6 @@ android {
         getByName("main").java.srcDir(
             if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
         )
-        if (githubPreviewInstaller) getByName("main").java.srcDir("src/githubPreview/java")
         getByName("main").java.srcDir(if (mainGuidedVisuals) "src/stillwater/kotlin" else "src/noStillwater/kotlin")
         if (mainGuidedVisuals) {
             val assets = file("src/stillwater/assets")
@@ -203,6 +216,7 @@ android {
             getByName("release").res.srcDir(staged)
         }
         if (audioSourcesEnabled) {
+            getByName("main").java.srcDirs("src/audioSources/kotlin", "src/audioSources/java")
             getByName("main").java.srcDirs("../audio-sources/bridge", "../audio-sources/sdk-artifacts/generated", "../audio-sources/sdk-artifacts/wrapper")
             // Desktop Swing adapters are excluded from the Android wrapper source root.
             getByName("main").jniLibs.srcDir(requireNotNull(audioSourcesNativeDir))

@@ -152,8 +152,9 @@ if [[ -n $locale_payload ]]; then
   defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
 fi
 if [[ -n $sources_sdk ]]; then
-  [[ "$abi" == arm64 && "$manifest_channel" == github-preview && ${#guided_release[@]} -ne 0 ]]
-  python3 "$root/packaging/audio-sources/verify-mega-android-arm64.py" "$sources_sdk"
+  [[ "$manifest_channel" == github-preview && ${#guided_release[@]} -ne 0 ]]
+  case "$abi" in arm64) sources_abi=arm64-v8a;; x64) sources_abi=x86_64;; armv7) sources_abi=armeabi-v7a;; *) exit 2;; esac
+  python3 "$root/packaging/audio-sources/verify-mega-android.py" "$sources_sdk" --abis "$sources_abi"
   export OCF_PUBLIC_AUDIO_SOURCES_NATIVE_DIR="$sources_sdk/libs"
   defines+=",$(encode OCF_PUBLIC_AUDIO_SOURCES=true)"
   sources_args=(-Pocf-public-audio-sources=true)
@@ -180,8 +181,9 @@ root, apk, stage = sys.argv[1:]
 with zipfile.ZipFile(apk) as z:
     names = [n for n in z.namelist() if n.endswith('/libmega.so')]
     if stage:
-        assert names == ['lib/arm64-v8a/libmega.so'], names
-        assert z.read(names[0]) == pathlib.Path(stage, 'libs/arm64-v8a/libmega.so').read_bytes()
+        expected = ['lib/' + str(p.relative_to(pathlib.Path(stage,'libs'))) for p in pathlib.Path(stage,'libs').rglob('libmega.so')]
+        assert names == expected, names
+        assert z.read(names[0]) == pathlib.Path(stage, 'libs', names[0].removeprefix('lib/')).read_bytes()
         notices = pathlib.Path(root, 'android/audio-sources/notice-assets')
         for p in notices.rglob('*'):
             if p.is_file():

@@ -1,0 +1,1 @@
+Sources TV browsing keeps the folder list and selected audio controls visible side by side, with explicit text editing, remote-focused transfer cancellation and accurate FLAC excerpt names. Additional Android ABI and Play admission remains preparation only.

@@ -197,8 +197,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         privateSourceChannel?.close()
         privateSourceChannel = null
-        if (BuildConfig.OCF_DIRECT_GITHUB_PREVIEW) {
-            // The implementation exists only in the existing private Preview
+        if (BuildConfig.OCF_PRIVATE_AUDIO_SOURCES) {
+            // The implementation exists only in an admitted Sources
             // source set. Missing or unadmitted SDK support stays unavailable.
             privateSourceChannel = runCatching {
                 Class.forName("org.ocfproject.ocf.preview.sources.SourceChannel")

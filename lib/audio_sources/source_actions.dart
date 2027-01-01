@@ -63,7 +63,7 @@ class SourceActions {
         title:item.personalTitle??audio.title,role:role,
         personalFocusLevel:role==MediaRole.signalBed?(item.personalDetailsEdited?item.personalFocusLevel:audio.personalFocusLevel):null,onStage:_stage);
       if(excerpt.role!=role)throw const SourceException(SourceFailure.roleConflict);
-      if(item.personalDetailsEdited&&excerpt.personalFocusLevel!=item.personalFocusLevel)excerpt=await library.updatePersonalDetails(excerpt,item.personalTitle??excerpt.title,item.personalFocusLevel);
+      if(item.personalDetailsEdited&&excerpt.personalFocusLevel!=item.personalFocusLevel)excerpt=await library.updatePersonalDetails(excerpt,excerpt.title,item.personalFocusLevel);
       await onSaved();
       if(action==SourcePickAction.save)return null;
       _stage(SourcePreparationPhase.preparingSession);await closeBrowse();return excerpt;
@@ -110,7 +110,7 @@ class SourceActions {
           var excerpt=await library.importPrivateSourceExcerpt(lease:lease,range:item.personalTrim!,
             title:localTitle,role:role,personalFocusLevel:localFocus,onStage:_stage);
           if(excerpt.role!=role)throw const SourceException(SourceFailure.roleConflict);
-          if(item.personalDetailsEdited&&excerpt.personalFocusLevel!=localFocus)excerpt=await library.updatePersonalDetails(excerpt,localTitle,localFocus);
+          if(item.personalDetailsEdited&&excerpt.personalFocusLevel!=localFocus)excerpt=await library.updatePersonalDetails(excerpt,excerpt.title,localFocus);
           await onSaved();
           if(action==SourcePickAction.save)return null;
           _stage(SourcePreparationPhase.preparingSession);await closeBrowse();return excerpt;
