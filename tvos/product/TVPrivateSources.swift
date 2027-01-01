@@ -141,7 +141,18 @@ final class TVPrivateSourcesModel:ObservableObject {
     func close(player:TVPlayback){guard !transferring,!busy else{return};if player.sourcePreviewActive{player.stop()};if player.active && staged != nil{return};let old=session,file=staged;session=nil;staged=nil;stagedIdentity=nil;preparedExtra=nil;items=[];path=[];query="";selected=nil;sourceName="";current=nil;offline=false;Task.detached(priority:.utility){if let file{old?.dispose(file)};old?.close()}}
     func action(save:Bool,preview:Bool,player:TVPlayback,volume:Int,onUse:@escaping (TVVisualAudioLocal)->Void,use:Bool){
         guard !busy,!transferring,let item=selected,title.count<=120,!title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return};if player.sourcePreviewActive{player.stop()};guard !player.active else{status="busy";return}
-        if !trim,let local=cachedLocal(item),local.offer.role==role {busy=true;Task{let valid=await Task.detached(priority:.utility){TVVisualAudioLibrary.verifyAsset(local)}.value;if valid{if preview{status=player.startSourcePreview(TVPrivatePreviewReceipt(url:local.url,duration:local.offer.seconds),volume:volume) ? "preview":"transfer"}else{status="saved";if use{onUse(local)}}}else{status="evicted"};busy=false};return}
+        if !trim || preview,let local=cachedLocal(item) {
+            guard preview || local.offer.role==role else{status="roleConflict";return}
+            let selectedTitle=title,selectedLevel=focusLevel
+            busy=true
+            Task{defer{busy=false}
+                do{
+                    let selected=try await Self.reuseCached(local,save:save && !preview,title:selectedTitle,focusLevel:selectedLevel,store:TVManagedAudioStore.shared)
+                    if preview{status=player.startSourcePreview(TVPrivatePreviewReceipt(url:selected.url,duration:selected.offer.seconds),volume:volume) ? "preview":"transfer"}
+                    else{status=save ? "saved":"ready";if use{onUse(selected)}}
+                }catch TVSourceError.unavailable{status="evicted"}catch{status="transfer"}
+            };return
+        }
         guard let session,!offline else{status="offline";return};let identity=item.id+"\n"+item.revision;let cached=stagedIdentity==identity ? staged:nil
         if cached==nil,let staged{session.dispose(staged);self.staged=nil;stagedIdentity=nil}
         if let extra=preparedExtra{try? FileManager.default.removeItem(at:extra);preparedExtra=nil}
@@ -159,6 +170,19 @@ final class TVPrivateSourcesModel:ObservableObject {
             else if save{guard let store=TVManagedAudioStore.shared else{throw TVSourceError.unavailable};let local=try await store.save(input:prepared.url,transferRoot:session.root,title:selectedTitle,role:selectedRole,format:prepared.format,seconds:prepared.seconds,focusLevel:selectedLevel,expectedKey:expectedKey);if let bookmark,range==nil,let store=self.store{try await store.remember(bookmark.id,item:item,local:local);bookmarks=try await store.read();current=bookmarks.first{$0.id==bookmark.id}};status="saved";if use{onUse(local)};session.dispose(file);staged=nil;stagedIdentity=nil;if let extra=preparedExtra{try? FileManager.default.removeItem(at:extra);preparedExtra=nil}}
             else{let local=try await Self.ephemeral(prepared,role:selectedRole,title:selectedTitle,level:selectedLevel);status="ready";onUse(local)}
         }catch{if let file=staged{session.dispose(file);staged=nil;stagedIdentity=nil;if let extra=preparedExtra{try? FileManager.default.removeItem(at:extra);preparedExtra=nil}};status=Task.isCancelled ? "cancelled":"transfer"};transferring=false;busy=false;task=nil}
+    }
+    /// Reuse verified cached bytes. Only the explicit Save action changes
+    /// metadata, and it keeps the same content identity and recipe references.
+    fileprivate nonisolated static func reuseCached(_ local:TVVisualAudioLocal,save:Bool,title:String,focusLevel:Int?,store:TVManagedAudioStore?)async throws->TVVisualAudioLocal{
+        guard await Task.detached(priority:.utility,operation:{TVVisualAudioLibrary.verifyAsset(local)}).value else{throw TVSourceError.unavailable}
+        guard save else{return local}
+        let title=title.trimmingCharacters(in:.whitespacesAndNewlines),old=local.offer
+        if old.title==title,old.focusLevel==focusLevel{return local}
+        guard let store else{throw TVSourceError.invalidInput}
+        let offer=TVVisualAudioOffer(key:old.key,title:title,role:old.role,sha:old.sha,bytes:old.bytes,seconds:old.seconds,origin:old.origin,focusLevel:focusLevel)
+        guard offer.valid else{throw TVSourceError.invalidInput}
+        try await store.edit(key:old.key,title:title,focusLevel:focusLevel)
+        return TVVisualAudioLocal(offer:offer,url:local.url)
     }
     private struct Prepared:Sendable{let url:URL;let format:String;let seconds:Double}
     private nonisolated static func prepare(_ file:TVSourceStagedFile,root:URL,originalName:String,trim:(Double,Double)?,preferFlac:Bool)throws->Prepared{
@@ -222,6 +246,7 @@ struct TVPrivateSourcesView:View {
             "restoreMismatch":["La revisión exacta no coincide. No se sustituyó el audio guardado.","A revisão exata não corresponde. O áudio salvo não foi substituído.","La révision exacte ne correspond pas. L’audio enregistré n’a pas été remplacé.","确切版本不匹配，已保存的音频未被替换。"],
             "evicted":["El audio ya no está en la TV. Restaura la revisión exacta.","O áudio não está mais na TV. Restaure a revisão exata.","L’audio n’est plus sur la TV. Restaurez la révision exacte.","音频已不在电视上，请恢复确切版本。"],
             "changed":["Nueva revisión. Elige guardarla por separado; no reemplaza la anterior.","Nova revisão. Salve separadamente; não substitui a anterior.","Nouvelle révision. Enregistrez-la séparément ; elle ne remplace pas l’ancienne.","新版本，请另存，不会替换原版本。"],
+            "roleConflict":["Este audio ya se guardó con otra función. Elige la función existente o recorta una copia aparte.","Este áudio já foi salvo com outra função. Escolha a função existente ou recorte uma cópia separada.","Cet audio a déjà été enregistré pour un autre usage. Choisissez l’usage existant ou découpez une copie séparée.","此音频已用于其他用途。请选择已有用途，或裁剪后另存副本。"],
             "offline":["Sin conexión: mostrando carpetas guardadas.","Off-line: mostrando pastas salvas.","Hors ligne : affichage des dossiers enregistrés.","离线：正在显示已保存的文件夹。"],
             "unavailable":["La fuente no está disponible.", "A fonte não está disponível.", "La source est indisponible.", "音源不可用。"],
             "transfer":["No se pudo preparar el audio.", "Não foi possível preparar o áudio.", "Impossible de préparer l’audio.", "无法准备音频。"],
@@ -246,7 +271,7 @@ struct TVPrivateSourcesView:View {
             "backupRestored":["Se restauraron las fuentes sin reemplazar las existentes.","Fontes restauradas sem substituir as existentes.","Sources restaurées sans remplacer celles existantes.","已恢复音源，未替换现有音源。"],
             "backupInvalid":["Copia no válida o contraseña incorrecta.","Backup inválido ou senha incorreta.","Sauvegarde invalide ou mot de passe incorrect.","备份无效或密码错误。"],
         ]
-        guard let index=["es","pt-BR","fr","zh-Hans"].firstIndex(of:copy.locale) else{return ["invalidInput":"No supported link found.","unavailable":"Source unavailable.","offline":"Offline: showing cached folders.","evicted":"Audio is no longer on this TV. Restore the exact revision.","restoreMismatch":"Exact revision does not match. Saved audio was not replaced.","lowSpace":"Insufficient storage space.","changed":"New revision. Save separately; it does not replace the earlier revision.","transfer":"Audio could not be prepared.","cancelled":"Transfer cancelled.","busy":"Stop playback before continuing.","preview":"Previewing audio.","saved":"Audio saved.","ready":"Audio ready.","preparing":"Preparing audio…","backupReady":"Backup transfer ready.","backupSent":"Backup sent.","backupRestored":"Sources restored without replacing existing sources.","backupInvalid":"Invalid backup or incorrect password."][english] ?? english};return values[english]?[index] ?? english
+        guard let index=["es","pt-BR","fr","zh-Hans"].firstIndex(of:copy.locale) else{return ["invalidInput":"No supported link found.","unavailable":"Source unavailable.","offline":"Offline: showing cached folders.","evicted":"Audio is no longer on this TV. Restore the exact revision.","restoreMismatch":"Exact revision does not match. Saved audio was not replaced.","lowSpace":"Insufficient storage space.","changed":"New revision. Save separately; it does not replace the earlier revision.","roleConflict":"This audio is already saved with another role. Choose its existing role or trim a separate copy.","transfer":"Audio could not be prepared.","cancelled":"Transfer cancelled.","busy":"Stop playback before continuing.","preview":"Previewing audio.","saved":"Audio saved.","ready":"Audio ready.","preparing":"Preparing audio…","backupReady":"Backup transfer ready.","backupSent":"Backup sent.","backupRestored":"Sources restored without replacing existing sources.","backupInvalid":"Invalid backup or incorrect password."][english] ?? english};return values[english]?[index] ?? english
     }
     private func button(_ title:String,_ id:String,localized:Bool=true,action:@escaping()->Void)->some View{Button(localized ? tr(title):title,action:action).buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("sources-"+id)}
     private var pending:Bool{model.busy || model.transferring || localTransfer.busy}
@@ -424,6 +449,18 @@ struct TVPrivateSourcesView:View {
         do{_ = try await recreated.save(input:changed,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12,expectedKey:saved.offer.key);throw TVSourceError.invalidInput}catch TVRecordingError.identity{}
         let restored=try await recreated.save(input:input,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12,expectedKey:saved.offer.key)
         guard restored.offer.key==prefs.bed,let reverified=TVVisualAudioLibrary.verify([restored],preferences:prefs) else{throw TVSourceError.transfer};guard player.startGuidedMix(reverified,prefs:prefs,scene:"synthetic-offline",volume:0) else{throw TVSourceError.transfer};player.stop()
+        // Exercise the same cached-selection path as the actual Sources UI.
+        // Preview/use leave saved details alone; explicit Save edits only
+        // metadata and preserves the exact bytes, key and recipe binding.
+        let registryBefore=TVManagedAudioStore.registryData(root:cache,defaults:defaults)
+        let used=try await TVPrivateSourcesModel.reuseCached(restored,save:false,title:"Unsaved test title",focusLevel:15,store:recreated)
+        guard used.offer==restored.offer,TVManagedAudioStore.registryData(root:cache,defaults:defaults)==registryBefore else{throw TVSourceError.transfer}
+        let edited=try await TVPrivateSourcesModel.reuseCached(restored,save:true,title:"Synthetic edited bed",focusLevel:15,store:recreated)
+        guard edited.offer.key==restored.offer.key,edited.offer.displayTitle=="Focus 15 · Synthetic edited bed",edited.offer.sha==restored.offer.sha,edited.url==restored.url,try Data(contentsOf:edited.url)==payload,TVVisualAudioLibrary.managedMetadata(defaults:defaults).first?.title=="Synthetic edited bed",TVVisualAudioLibrary.managedMetadata(defaults:defaults).first?.focusLevel==15,prefs.bed==edited.offer.key else{throw TVSourceError.transfer}
+        _=try await recreated.save(input:changed,transferRoot:transfer,title:"Synthetic existing title",role:"signalBed",format:"wav",seconds:1,focusLevel:10)
+        let beforeConflict=TVManagedAudioStore.registryData(root:cache,defaults:defaults)
+        do{_ = try await TVPrivateSourcesModel.reuseCached(edited,save:true,title:"synthetic EXISTING title",focusLevel:21,store:recreated);throw TVSourceError.invalidInput}catch TVRecordingError.identity{}
+        guard TVManagedAudioStore.registryData(root:cache,defaults:defaults)==beforeConflict,try Data(contentsOf:edited.url)==payload else{throw TVSourceError.transfer}
     }
 }
 #endif

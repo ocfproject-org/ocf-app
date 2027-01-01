@@ -116,6 +116,22 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('ENABLE_DEBUG_DYLIB=NO',build)
         self.assertIn("r['passedTests']==1 and r['failedTests']==0 and r['skippedTests']==0",build)
 
+    def test_cached_source_save_edits_verified_metadata_without_retransfer(self):
+        src=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        cached=src.split('if !trim || preview,let local=cachedLocal(item)',1)[1].split('guard let session,!offline',1)[0]
+        self.assertIn('preview || local.offer.role==role else{status="roleConflict";return}',cached)
+        self.assertIn('reuseCached(local,save:save && !preview',cached)
+        helper=src.split('static func reuseCached(',1)[1].split('private struct Prepared',1)[0]
+        self.assertIn('TVVisualAudioLibrary.verifyAsset(local)',helper)
+        self.assertLess(helper.index('guard save else{return local}'),helper.index('store.edit(key:old.key'))
+        self.assertIn('key:old.key',helper);self.assertIn('sha:old.sha',helper)
+        fixture=src.split('enum TVPrivateSourcesStorageProof',1)[1]
+        self.assertIn('save:false,title:"Unsaved test title"',fixture)
+        self.assertIn('save:true,title:"Synthetic edited bed"',fixture)
+        self.assertIn('prefs.bed==edited.offer.key',fixture)
+        self.assertIn('Data(contentsOf:edited.url)==payload',fixture)
+        self.assertIn('catch TVRecordingError.identity',fixture)
+
     def test_tv_backup_and_export_transfer_stays_explicit_and_local(self):
         transfer=(ROOT/'tvos/product/TVLocalTransfer.swift').read_text()
         backup=(ROOT/'tvos/product/TVNativeBackup.swift').read_text()

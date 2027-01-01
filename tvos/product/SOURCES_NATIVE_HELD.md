@@ -21,7 +21,11 @@ until actual TV-specific SDK/source and device qualification.
   prepare/cancel/dispose contract; no second downloader. Browser supplies
   breadcrumbs, loaded-folder search, selected transfer bytes, cancel, reuse of
   the same staged revision, bounded preview, standalone role/title/Focus
-  metadata, explicit FLAC/WAV trim and save/use handoff. No source identifier is
+  metadata, explicit FLAC/WAV trim and save/use handoff. Reusing a cached
+  revision verifies the existing bytes; explicit Save edits its title/Focus
+  details without changing the content key or downloading again. Preview and
+  session-only use do not mutate the saved details. Conflicting roles are
+  explained rather than replacing the existing item. No source identifier is
   placed in a playback/export path.
 - Quick Play uses the existing one-engine independent mixer and distinct
   complete-recording route. Durable recipe keys and small registry metadata
@@ -32,7 +36,8 @@ until actual TV-specific SDK/source and device qualification.
   optional encrypted listing cache is disposable. Limits use Apple TV defaults
   size bounds. A private Simulator fixture uses a dedicated defaults suite and
   valid synthetic silent WAV before/after eviction, explicit mismatch rejection,
-  and ciphertext/oversize checks (prepared, not yet executed natively).
+  ciphertext/oversize checks, cached title/Focus save and duplicate-title
+  rejection with unchanged bytes and recipe (prepared, not yet executed natively).
 - Full visual-session FLAC export uses a new explicitly versioned shared native
   `ocf_render_guided_visual_mix_flac_v1`. Same lane producer and queued mixer as
   live audio, fixed user-selected bed/narration/ambience/master, natural timing,
