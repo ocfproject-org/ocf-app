@@ -637,7 +637,14 @@ jobs:
             jq -e '(.expected_platforms | index("play:armv7") != null and index("play:x64") != null)' "$marker" >/dev/null
           fi
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends autoconf automake libtool swig pkg-config ninja-build
+          # The pinned ICU host port checks AX_CHECK_COMPILE_FLAG during configure.
+          # Install the macro package as well as the autotools executables before
+          # either exact SDK build path; don't rely on the runner image baseline.
+          sudo apt-get install -y --no-install-recommends autoconf automake autoconf-archive libtool swig pkg-config ninja-build
+          test "$(dpkg-query -W -f='${Status}' autoconf-archive)" = 'install ok installed'
+          command -v autoconf >/dev/null
+          command -v automake >/dev/null
+          test -s /usr/share/aclocal/ax_check_compile_flag.m4
           if [[ "$scope" == '["github-preview:arm64"]' ]]; then
             [[ "$FORMAT" == preview-arm64 ]]
             bash packaging/audio-sources/build-mega-android-arm64.sh "$RUNNER_TEMP/ocf-mega-release"
