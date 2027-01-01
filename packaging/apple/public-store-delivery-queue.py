@@ -348,10 +348,10 @@ def verify_terminal(store,github,item,proof,attest):
     data=github.read(f'actions/runs/{run}/jobs?filter=latest&per_page=100')
     jobs=data.get('jobs')
     require(isinstance(jobs,list) and len(jobs)==data.get('total_count'),'Incomplete actual Store delivery jobs')
-    candidate=[j for j in jobs if j.get('name')=='candidate' and j.get('status')=='completed' and j.get('conclusion')=='success'
+    candidate=[j for j in jobs if j.get('name')==plan.CANDIDATE_JOBS[item['platform']] and j.get('status')=='completed' and j.get('conclusion')=='success'
                and j.get('run_id')==run and j.get('head_sha')==intent['control']]
     require(len(candidate)==1,'Exact Store candidate not successful')
-    step='Validate with Apple and upload the verified IPA' if item['platform']=='IOS' else 'Validate and upload only the exact verified package'
+    step=plan.UPLOAD_STEPS[item['platform']]
     observed=[x for x in candidate[0].get('steps',[]) if x.get('name')==step and x.get('status')=='completed' and x.get('conclusion')=='success']
     require(len(observed)==1,'Actual Store upload/processing step not verified')
     require(attest(proof,intent,item) is True,'Actual protected downstream terminal attestation failed')

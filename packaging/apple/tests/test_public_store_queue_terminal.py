@@ -18,3 +18,8 @@ class TerminalTests(unittest.TestCase):
     def test_wrong_package_hash_rejected(self):
         p,e=self.fixture()
         with self.assertRaises(ValueError):m.receipt('IOS',p,'invalid',e)
+
+    def test_actual_tv_receipt_is_not_an_iphone_receipt(self):
+        p,e=self.fixture();p['platform']='TV_OS';e['item']['platform']='TV_OS'
+        self.assertEqual(m.receipt('TV_OS',p,'d'*64,e)['platform'],'TV_OS')
+        with self.assertRaises(ValueError):m.receipt('IOS',p,'d'*64,e)

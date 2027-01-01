@@ -89,7 +89,23 @@ def check_policy(p, upload=False):
                 hexvalue(proof.get('artifact_sha256'),64), 'Private signed proof not admitted')
     return c
 
+def standing_context(env,p,upload):
+    # Retain the actual first eligible TV profile/privacy and signing identity;
+    # the new build must instead be the exact ordinary queued release.
+    check_policy(p,True)
+    require(upload and env.get('OCF_TVOS_MODE')=='upload' and env.get('OCF_TVOS_SIGNING_ENABLED')=='true'
+            and env.get('OCF_TVOS_UPLOAD_ENABLED')=='true','Standing TV upload disabled')
+    source=load('standing_source',HERE.parent/'public-store-source-admission.py')
+    q=source.queue_evidence(env)
+    require(q is not None and q['item']['platform']==PLATFORM and q['item']['source']==env.get('OCF_TVOS_SOURCE_SHA')
+            and str(q['item']['build'])==env.get('OCF_TVOS_BUILD') and env.get('OCF_TVOS_VERSION')==VERSION,
+            'Wrong exact standing TV source/build')
+    source.verify_git(env['GITHUB_SHA'],q['item']['source'],str(q['item']['build']),queued=q)
+    return {'source':q['item']['source'],'build':str(q['item']['build']),'queue':q}
+
 def context(env,p,upload=False):
+    if env.get('OCF_ORIGIN_RELEASE_RUN_ID') or env.get('OCF_DELIVERY_QUEUE_INTENT_SHA256'):
+        return standing_context(env,p,upload)
     c=check_policy(p,upload)
     exact={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':REPO,'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true',
            'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1','GITHUB_WORKFLOW_REF':REPO+'/'+WORKFLOW+'@refs/heads/main',
@@ -293,7 +309,51 @@ def verify_profile_receipt(evidence,prof):
             bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z',evidence['expiry'])),
             'Unreviewed provider profile receipt')
 
+def standing_metadata(p,c,env,read=api,*,native=True):
+    # An ordinary released source is authorized only if its actual privacy
+    # declaration is still the reviewed baseline. Profile bytes and signature
+    # are independently checked again by payload.py when the app is signed.
+    policy_receipts(p,p['candidate'])
+    require(git('show',c['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout==
+            git('show',p['candidate']['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout,
+            'TV privacy declaration changed; review the actual new release')
+    actual=read('environments/'+ENV);rules=read('environments/'+ENV+'/deployment-branch-policies')
+    require(actual.get('id')==p['environment_id'] and actual.get('name')==ENV and actual.get('can_admins_bypass') is False
+            and actual.get('deployment_branch_policy')=={'protected_branches':False,'custom_branch_policies':True}
+            and all(r.get('type')=='branch_policy' for r in actual.get('protection_rules',[])),
+            'TV protected deployment environment changed')
+    require(rules.get('total_count')==1 and len(rules.get('branch_policies',[]))==1
+            and rules['branch_policies'][0].get('id')==p['environment_branch_policy_id']
+            and rules['branch_policies'][0].get('name')=='main' and rules['branch_policies'][0].get('type')=='branch','Wrong TV deployment branch')
+    run=int(env['GITHUB_RUN_ID']);control=env['GITHUB_SHA']
+    for status in ('in_progress','queued','waiting','requested','pending'):
+        rows=read('actions/runs?status='+status+'&per_page=100')
+        require(rows.get('total_count')==len(rows.get('workflow_runs',[])),'Incomplete exclusive TV uploader inventory')
+        require(all(r.get('id')==run for r in rows.get('workflow_runs',[]) if r.get('path','').split('@')[0]==WORKFLOW),'Competing TV uploader active')
+    if not native:return
+    jobs=read(f'actions/runs/{run}/jobs?filter=latest&per_page=100')
+    rows=jobs.get('jobs',[]); require(jobs.get('total_count')==len(rows),'Incomplete actual standing TV job inventory')
+    matched=[j for j in rows if j.get('name')=='standing-native' and j.get('run_id')==run and j.get('head_sha')==control and j.get('status')=='completed' and j.get('conclusion')=='success']
+    require(len(matched)==1 and any(x.get('name')=='Run actual native TV product and remote tests' and x.get('conclusion')=='success' for x in matched[0].get('steps',[])),
+            'Exact same-run native TV product acceptance missing')
+    inv=read(f'actions/runs/{run}/artifacts?per_page=100'); arts=inv.get('artifacts',[])
+    require(inv.get('total_count')==len(arts),'Incomplete TV native receipt inventory')
+    matched=[a for a in arts if a.get('name')==f'tvos-standing-native-{run}' and a.get('expired') is False]
+    require(len(matched)==1,'Missing unique standing native TV receipt')
+    a=matched[0]; require(type(a.get('id')) is int and 0<a.get('size_in_bytes',0)<=65536 and re.fullmatch('sha256:[a-f0-9]{64}',a.get('digest',''))
+            and a.get('workflow_run',{}).get('id')==run and a.get('workflow_run',{}).get('head_sha')==control,'TV native receipt identity/digest mismatch')
+    result=subprocess.run(['gh','api','--method','GET',f'repos/{REPO}/actions/artifacts/{a["id"]}/zip'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+    require(result.returncode==0 and len(result.stdout)<=65536 and 'sha256:'+sha(result.stdout)==a['digest'],'TV native receipt ZIP changed')
+    with zipfile.ZipFile(io.BytesIO(result.stdout)) as z:
+        entries=z.infolist();require(len(entries)==1 and entries[0].filename=='standing-native.json' and 0<entries[0].file_size<=16384,'Wrong TV native receipt member')
+        proof=json.loads(z.read(entries[0]))
+    expected={'schema':1,'source':c['source'],'build':c['build'],'control':control,'run':run,'native_product_passed':True,'passed_tests':4,'failed_tests':0,'skipped_tests':0,'physical':False}
+    require(set(proof)==set(expected)|{'summary_sha256','product_receipt_sha256'} and all(proof.get(k)==v for k,v in expected.items())
+            and hexvalue(proof['summary_sha256'],64) and hexvalue(proof['product_receipt_sha256'],64),'Native TV source/actual result receipt mismatch')
+
+
 def metadata(p,c,env,upload=False,read=api):
+    if c.get('queue') is not None:return standing_metadata(p,c,env,read)
     control=env['GITHUB_SHA'];policy_receipts(p,c)
     actual=read('environments/'+ENV)
     require(actual.get('id')==p['environment_id'] and actual.get('name')==ENV and actual.get('deployment_branch_policy')==
@@ -413,6 +473,8 @@ def verify_signed_control(p,proof,control):
 
 def row(env,p):
     c=context(env,p,True)
+    if c.get('queue') is not None:
+        q=c['queue'];return {'schema':1,'kind':'tv-standing-upload-burn-once','app':APP,'platform':PLATFORM,'version':VERSION,'build':c['build'],'audience':AUDIENCE,'source':c['source'],'workflow':env['GITHUB_SHA'],'run':int(env['GITHUB_RUN_ID']),'attempt':1,'origin_run':q['item']['origin_run'],'queue_intent_sha256':env['OCF_DELIVERY_QUEUE_INTENT_SHA256']}
     return {'schema':1,'kind':'tv-upload-burn-once','app':APP,'platform':PLATFORM,'version':VERSION,'build':c['build'],'audience':AUDIENCE,
             'source':c['source'],'workflow':env['GITHUB_SHA'],'run':int(env['GITHUB_RUN_ID']),'attempt':1,'signed_proof_run':p['signed_proof']['run'],'signed_proof_job':p['signed_proof']['job']}
 
@@ -452,8 +514,12 @@ def reserve(r):
     reserved(r)
 
 def main():
-    op=sys.argv[1];require(op in ('admit','reserve','reserved'),'Unknown action')
-    p=read_policy(); env=os.environ; upload=env.get('OCF_TVOS_MODE')=='upload';c=context(env,p,upload);metadata(p,c,env,upload);immutable()
+    op=sys.argv[1];require(op in ('admit','reserve','reserved','admit-origin'),'Unknown action')
+    p=read_policy(); env=os.environ; upload=env.get('OCF_TVOS_MODE')=='upload';c=context(env,p,upload)
+    if op=='admit-origin':
+        require(c.get('queue') is not None,'Origin-only admission cannot authorize a manual upload');standing_metadata(p,c,env,native=False)
+    else:metadata(p,c,env,upload)
+    immutable()
     if op=='reserve':reserve(row(env,p))
     elif op=='reserved':reserved(row(env,p))
     print('TVOS_'+op.upper()+'_VERIFIED')

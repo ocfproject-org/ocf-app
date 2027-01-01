@@ -380,6 +380,16 @@
         "fr": "Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
         "zh-Hans": "每个 Apple 平台仅执行一次商店签名构建的验证和上传，并保留提交 App Review 之前的其余原生验收检查。"
       }
+    },
+    "fix-apple-standing-store-delivery.txt": {
+      "source_sha256": "a5077eebac33d43d8be89282bf3314c92bb8da50540f97de9a0c0df2f223eed3",
+      "text": "Queue each verified ordinary release separately for iOS, macOS and tvOS Store delivery, with immutable upload ownership and actual Apple eligibility receipts.",
+      "locales": {
+        "es": "Poner cada versión normal verificada en una cola independiente para la entrega a las tiendas de iOS, macOS y tvOS, con propiedad de carga inmutable y comprobantes reales de elegibilidad de Apple.",
+        "pt-BR": "Colocar cada versão normal verificada em uma fila independente para entrega às lojas de iOS, macOS e tvOS, com propriedade de envio imutável e comprovantes reais de elegibilidade da Apple.",
+        "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
+        "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
+      }
     }
   }
 }

@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[2]
 REPO='ocfproject-org/ocf-app'
 WORKFLOWS={'.github/workflows/apple-testflight.yml','.github/workflows/apple-mac-app-store.yml',
            '.github/workflows/apple-mac-app-store-native-rehearsal-v2.yml',
-           '.github/workflows/apple-autonomous-unsigned-rehearsal.yml'}
+           '.github/workflows/apple-autonomous-unsigned-rehearsal.yml','.github/workflows/apple-tvos-store-autonomous.yml'}
 # Only this explicit Store control patch and the already-reviewed copyright-only
 # maintenance can differ. No app, audio, libraries, locale packs, assets, or
 # dependency source may change between the target published product and control.
@@ -96,6 +96,8 @@ CONTROL_PATHS=frozenset(WORKFLOWS | {
     'packaging/apple/tvos-release-draft/provider.py',
     'packaging/apple/tvos-release-draft/signing.sh',
     'packaging/apple/workflow-templates/apple-store-delivery-queue.yml.template',
+    '.github/workflows/apple-store-delivery-queue.yml',
+    'release-notes/fragments/fix-apple-standing-store-delivery.txt',
     'packaging/ordinary-store-delivery-seams.py',
     'packaging/play/recovery-scope-policy.json',
     'packaging/play/recovery_scope.py',
@@ -137,7 +139,8 @@ def queue_evidence(env):
     c,p,n=context(env)
     workflow=env.get('GITHUB_WORKFLOW_REF','')
     platforms={REPO+'/.github/workflows/apple-testflight.yml@refs/heads/main':'IOS',
-               REPO+'/.github/workflows/apple-mac-app-store.yml@refs/heads/main':'MAC_OS'}
+               REPO+'/.github/workflows/apple-mac-app-store.yml@refs/heads/main':'MAC_OS',
+               REPO+'/.github/workflows/apple-tvos-store-autonomous.yml@refs/heads/main':'TV_OS'}
     require(workflow in platforms,'Not a standing Store upload workflow')
     spec=importlib.util.spec_from_file_location('public_store_queue',Path(__file__).resolve().parent/'public-store-delivery-queue.py')
     q=importlib.util.module_from_spec(spec);spec.loader.exec_module(q)
