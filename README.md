@@ -20,6 +20,8 @@ you installed outside this channel.
 
 ## What you can do
 
+- **Personal audio Sources (Android ARM64 direct Preview, API 28+).** Open Sources from a compatible audio picker, paste your own MEGA folder link, review it, then browse its folders by name. Select a file to preview, use in a session, or add to Library. Assign a signal bed's Focus level and title, and optionally trim on save. The app keeps folder details local; browsing does not download audio. Other builds do not yet have MEGA browsing. [Sources browser documentation capture](docs/screenshots/audio-sources-arm64-source.png).
+
 - **Guided visual meditation (held ordinary qualification, not yet released).** The separate Labs .30 visual scene, reviewed recording cues, interactive preparation, energy practices, detailed Android viewer, independent audio and saved preferences are being integrated into the ordinary app. Full cross-platform detailed scenes, TV remote navigation, playback, upgrade and release checks remain required. [Qualification scope and test gates](docs/GUIDED_VISUAL_MAIN_QUALIFICATION.md). [Cross-repository regeneration and cue-sync engineering contract](docs/GUIDED_VISUAL_SYNC_CONTRACT.md).
 
 - **Android TV and Google TV remote navigation (candidate, not yet released).** Compatible Android TV builds use the app launcher, readable landscape spacing and directional focus for a four-way remote. Select opens a highlighted control; Back returns to the previous page. Use Left/Right to adjust focused sliders and Up/Down to move on. Some TVs lack a system document picker or microphone; saved and downloaded OCF media remain available. [TV compatibility, actual test scope and remaining Apple TV work](docs/TV_COMPATIBILITY.md).
@@ -63,6 +65,12 @@ For developers testing optional visual sources, see the [isolated Visualizer bui
 [Alpha.294 GitHub Preview](https://github.com/ocfproject-org/ocf-app/releases/tag/v0.1.0-alpha.294) includes signed ARM64 and x64 Android APKs, the Linux DEB and Windows ZIP/Setup. [Alpha.289 Google Play Closed Alpha](https://ocfproject.org/native-apps/#closed-alpha-on-google-play) includes the shared session features listed above; direct GitHub installer permission changes do not apply to Play. The first signed Apple iPhone build (.294) passed native packaging and Apple TestFlight processing for internal testing. At the verified processing checkpoint, France export-compliance documentation remained outstanding before internal tester eligibility. Public App Store distribution is separate; a processed build is not a public listing. The separate [Android Labs](https://github.com/ocfproject-org/ocf-app-labs/releases) is deliberately more experimental than the ordinary Preview; its Stillwater 3D and Energy Bar lessons are **not** part of the ordinary Preview or Play builds.
 
 ## Screenshots
+
+### Personal audio Sources
+
+Actual source-widget capture with a synthetic in-memory folder, no remote file download or private links. This illustrates the current ARM64 direct Preview browser layout, not installed-device evidence.
+
+<img src="docs/screenshots/audio-sources-arm64-source.png" alt="Sources breadcrumb, selected file and available import actions" width="280">
 
 The earlier Linux Browse, function detail, Create and language examples below are from the installed Alpha.277 Debian package on Pop!_OS 24.04, in an isolated 1280×720 session. Updated Android screenshots use verified signed Preview builds on a clean API 36 x86-64 emulator. Older captures and development tests are labeled separately.
 

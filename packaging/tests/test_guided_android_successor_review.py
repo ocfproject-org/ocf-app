@@ -137,4 +137,64 @@ class RollingReview(unittest.TestCase):
             self.assertRaises(ValueError,P.observe_normal_native,source,lambda k:bad[k])
         self.assertRaisesRegex(ValueError,'incomplete',P.verify_successor_ci,{'rolling_native':source},lambda k:{'total_count':0,'workflow_runs':[]})
 
+class SourcesReview(unittest.TestCase):
+    def fixture(self,root):
+        _,_,base,abi,_=RollingReview().setup_rolling(root)
+        write(root,'lib/audio_sources/browse_session.dart',b'reviewed source integration')
+        product=commit(root,'reviewed Sources feature')
+        receipt={'schema':1,'scope':'guided-android-ordinary-sources-candidate','base':base,'pr':623,'reviewed_feature':product,'expected_platforms':['github-preview:arm64'],'changes_sha256':P.sources_change_digest(P.changed_bytes(root,base,product))}
+        write(root,P.SOURCES_BOOTSTRAP,raw(receipt))
+        anchor=commit(root,'exact Sources bootstrap')
+        return anchor,abi,receipt
+    def test_normal_sources_requires_exact_gate_and_keeps_original(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);anchor,abi,r=self.fixture(root)
+            with patch.dict(sys.modules,{'android_release_abi':abi}):
+                mode,_,records=P.selected(root,anchor)
+                self.assertEqual(mode,P.PENDING)
+                self.assertEqual(records['rolling_native'],anchor)
+                self.assertEqual(records['sources_review']['anchor'],anchor)
+                self.assertIn('rolling_reviews',records)
+                write(root,'lib/audio_sources/provider.dart',b'ordinary source fix')
+                changed=commit(root,'ordinary Sources change')
+                self.assertEqual(P.selected(root,changed)[2]['rolling_native'],changed)
+                write(root,'CHANGELOG.md',b'notes')
+                docs=commit(root,'normal docs')
+                self.assertEqual(P.selected(root,docs)[2]['rolling_native'],changed)
+                write(root,'packaging/audio-sources/build-mega-android-arm64.sh',b'unreviewed build route')
+                bad=commit(root,'unreviewed SDK control')
+                self.assertRaises(ValueError,P.selected,root,bad)
+    def test_tampered_sources_review_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);anchor,abi,r=self.fixture(root)
+            r['changes_sha256']='0'*64;write(root,P.SOURCES_BOOTSTRAP,raw(r))
+            bad=commit(root,'tampered exact Sources bootstrap')
+            with patch.dict(sys.modules,{'android_release_abi':abi}):self.assertRaises(ValueError,P.selected,root,bad)
+    def test_actual_ordinary_merge_topology_provider_readback(self):
+        # GitHub may use a merge commit or squash; actual merge first parent and
+        # actual reviewed head tree, not a pre-authored merged SHA, are authority.
+        base='a'*40;old='b'*40;head='c'*40;anchor='d'*40;tree='e'*40
+        r={'pr':623,'anchor':anchor,'base':base,'tree':tree,'reviewed_feature':old}
+        repo={'full_name':P.REPO}
+        rows={'pulls/623':{'merged':True,'merge_commit_sha':anchor,'base':{'ref':'main','repo':repo},'head':{'repo':repo,'sha':head}},
+            f'git/commits/{head}':{'sha':head,'tree':{'sha':tree}},
+            f'git/commits/{anchor}':{'sha':anchor,'tree':{'sha':tree},'parents':[{'sha':base},{'sha':head}]},
+            f'compare/{old}...{head}':{'status':'ahead','merge_base_commit':{'sha':old}}}
+        P.verify_sources_merge(r,lambda key:rows[key])
+        rows[f'git/commits/{anchor}']['parents']=[{'sha':base}]
+        P.verify_sources_merge(r,lambda key:rows[key])
+        for key,field,value in [(f'git/commits/{anchor}','parents',[{'sha':old}]),(f'git/commits/{head}','tree',{'sha':old}),(f'compare/{old}...{head}','status','diverged'),('pulls/623','merge_commit_sha',old)]:
+            tampered=copy.deepcopy(rows);tampered[key][field]=value
+            self.assertRaises(ValueError,P.verify_sources_merge,r,lambda k:tampered[k])
+    def test_required_sources_package_and_unsupported_abi(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);apk=root/'candidate.apk'
+            with ZipFile(apk,'w') as z:z.writestr('lib/arm64-v8a/libocf_engine.so','fixture')
+            self.assertIsNone(P.verify_sources_package(root,apk,True,'github-preview','armv7'))
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,True,'github-preview','arm64')
+            with ZipFile(apk,'a') as z:z.writestr('lib/arm64-v8a/libmega.so','unverified fixture')
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,True,'github-preview','x64')
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,True,'play',None)
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,True,'github-preview','arm64')
+
 if __name__=='__main__':unittest.main()

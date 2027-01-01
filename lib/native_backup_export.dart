@@ -75,6 +75,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
   Set<BackupCategory>? categories,
   int? maxStagedBytes,
   Future<ReminderBackupPayload?> Function()? captureReminders,
+  Future<List<int>?> Function()? captureSources,
 }) async {
   void check() {
     if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
@@ -112,6 +113,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
       categories: categories,
       maxStagedBytes: maxStagedBytes,
       captureReminders: captureReminders,
+      captureSources: captureSources,
       onProgress: onProgress == null ? null : report,
     );
     begin(BackupExportPhase.writing);

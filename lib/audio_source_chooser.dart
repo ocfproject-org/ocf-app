@@ -2,6 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
+import 'audio_sources/source_copy.dart';
+import 'audio_sources/personal_audio_details.dart';
+import 'media.dart';
 import 'audio_import_operation.dart';
 import 'bed_audition.dart';
 import 'library_action_issue.dart';
@@ -11,11 +14,19 @@ import 'l10n/library_copy.dart';
 enum AudioSourceKind { library, preset, file }
 
 class AudioSourceChoice<T> {
-  const AudioSourceChoice(this.value, this.title, this.kind, {this.subtitle});
+  const AudioSourceChoice(this.value, this.title, this.kind, {this.subtitle,this.localAudio});
   final T value;
   final String title;
   final AudioSourceKind kind;
   final String? subtitle;
+  final LocalAudio? localAudio;
+  String? displaySubtitle(BuildContext context) {
+    final v=value;
+    final audio=localAudio??(v is LocalAudio?v:v is QuickPlayFileLease?v.audio:null);
+    final details=personalAudioMetadata(context,audio);
+    if(details==null)return subtitle;
+    return subtitle==null||subtitle==audio!.personalFocusLabel?details:'$details\n$subtitle';
+  }
 }
 
 /// Role-appropriate choices and verified IO are supplied by the caller.
@@ -31,6 +42,7 @@ class AudioSourceChooser<T> extends StatefulWidget {
     this.presetPicker,
     this.choosePreset,
     this.chooseFile,
+    this.chooseSources,
     this.discardChoice,
     required this.onChanged,
     this.allowNone = false,
@@ -50,6 +62,7 @@ class AudioSourceChooser<T> extends StatefulWidget {
   /// one-button intermediary. Mixed preset rows still use presetPicker.
   final Future<AudioSourceChoice<T>?> Function(BuildContext)? choosePreset;
   final Future<AudioSourceChoice<T>?> Function()? chooseFile;
+  final Future<AudioSourceChoice<T>?> Function(BuildContext)? chooseSources;
 
   /// Retire a transient result if the initiating screen closes or disables
   /// selection before its async adapter completes.
@@ -145,6 +158,19 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
     }
   }
 
+  Future<void> _chooseSources() async {
+    if (!_editable || widget.chooseSources == null) return;
+    final discard=widget.discardChoice;
+    FocusManager.instance.primaryFocus?.unfocus(disposition:UnfocusDisposition.scope);
+    setState((){_busy=true;_error=false;_sourceError=null;});
+    try {
+      final result=await widget.chooseSources!(context);
+      if(result!=null){if(mounted&&widget.enabled&&ModalRoute.of(context)?.isCurrent==true){widget.onChanged(result);}else{await discard?.call(result);}}
+    } on LibraryActionException catch(error){if(mounted)setState((){_error=true;_sourceError=error;});}
+      catch(_){if(mounted)setState(()=>_error=true);}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+
   Future<void> _chooseFile() async {
     if (!_editable || widget.chooseFile == null) return;
     FocusManager.instance.primaryFocus?.unfocus(disposition: UnfocusDisposition.scope);
@@ -206,7 +232,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
         else ...[
           Text(selection.title),
           Text(_sourceLabel(selection.kind)),
-          if (selection.subtitle != null) Text(selection.subtitle!),
+          if (selection.displaySubtitle(context) case final subtitle?) Text(subtitle),
         ],
         if (_fileBusy) ...[
           AudioImportStatus(operation: _operation!),
@@ -215,10 +241,10 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
           Semantics(liveRegion: true, child: Text(_sourceError == null ? copy.audioSourceFailed : libraryActionMessage(copy, _sourceError!))),
         if (!widget.enabled && widget.disabledReason != null)
           Text(widget.disabledReason!),
-        if (!hasLibrary && !hasPresets && widget.chooseFile == null)
+        if (!hasLibrary && !hasPresets && widget.chooseFile == null && widget.chooseSources == null)
           Text(copy.audioSourceUnavailable),
         if (selection != null &&
-            (hasLibrary || hasPresets || widget.chooseFile != null))
+            (hasLibrary || hasPresets || widget.chooseFile != null || widget.chooseSources != null))
           Text(copy.audioSourceReplace),
         Wrap(
           spacing: 8,
@@ -237,6 +263,8 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
                 icon: const Icon(Icons.tune),
                 label: Text(copy.audioSourcePresets),
               ),
+            if (widget.chooseSources != null)
+              OutlinedButton.icon(onPressed:_editable?_chooseSources:null,icon:const Icon(Icons.cloud_download_outlined),label:Text(sourceHubLabel(context))),
             if (widget.chooseFile != null)
               OutlinedButton.icon(
                 onPressed: _editable ? _chooseFile : null,
@@ -315,7 +343,7 @@ class _AudioChoiceDialogState<T> extends State<_AudioChoiceDialog<T>> {
             for (final choice in widget.choices) ...[
               ListTile(
                 title: Text(choice.title),
-                subtitle: choice.subtitle == null ? null : Text(choice.subtitle!),
+                subtitle: switch(choice.displaySubtitle(context)){final subtitle?=>Text(subtitle),null=>null},
                 selected: choice.value == widget.selection?.value,
                 onTap: () => _finish(choice),
               ),

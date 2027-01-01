@@ -35,6 +35,8 @@ guided_control=
 manifest_channel=preview
 locale_payload=
 locale_revision=
+sources_sdk=
+sources_args=()
 shift 5
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -60,6 +62,10 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 && -z $locale_payload ]]
       locale_payload=$(realpath -e -- "$2")
       shift
+      ;;
+    --audio-sources-sdk)
+      [[ $# -ge 2 && -z $sources_sdk ]]
+      sources_sdk=$(realpath -e -- "$2"); shift
       ;;
     --source-revision)
       [[ $# -ge 2 && -z $locale_revision && $2 =~ ^[0-9a-f]{40}$ ]]
@@ -145,11 +151,18 @@ fi
 if [[ -n $locale_payload ]]; then
   defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
 fi
+if [[ -n $sources_sdk ]]; then
+  [[ "$abi" == arm64 && "$manifest_channel" == github-preview && ${#guided_release[@]} -ne 0 ]]
+  python3 "$root/packaging/audio-sources/verify-mega-android-arm64.py" "$sources_sdk"
+  export OCF_PUBLIC_AUDIO_SOURCES_NATIVE_DIR="$sources_sdk/libs"
+  defines+=",$(encode OCF_PUBLIC_AUDIO_SOURCES=true)"
+  sources_args=(-Pocf-public-audio-sources=true)
+fi
 gradle=(
   "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
   -Pocf-preview-unsigned=true -Pocf-main-projectm=true
   -Pdisable-abi-filtering=true "-Ptarget-platform=$platform"
-  "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${direct[@]}" "${locale_args[@]}" :app:assembleRelease
+  "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${direct[@]}" "${locale_args[@]}" "${sources_args[@]}" :app:assembleRelease
 )
 (
   cd android
@@ -161,6 +174,21 @@ gradle=(
 )
 bash "$root/packaging/check-android-eyes-open-apk.sh" \
   "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$abi" "$manifest_channel" "${experimental[@]}"
+python3 - "$root" "$root/build/app/outputs/flutter-apk/app-release.apk" "$sources_sdk" <<'PYSDK'
+import pathlib, sys, zipfile
+root, apk, stage = sys.argv[1:]
+with zipfile.ZipFile(apk) as z:
+    names = [n for n in z.namelist() if n.endswith('/libmega.so')]
+    if stage:
+        assert names == ['lib/arm64-v8a/libmega.so'], names
+        assert z.read(names[0]) == pathlib.Path(stage, 'libs/arm64-v8a/libmega.so').read_bytes()
+        notices = pathlib.Path(root, 'android/audio-sources/notice-assets')
+        for p in notices.rglob('*'):
+            if p.is_file():
+                assert z.read('assets/' + str(p.relative_to(notices))) == p.read_bytes()
+    else:
+        assert not names, 'Unexpected SDK in unsupported release'
+PYSDK
 if [[ ${#guided[@]} -ne 0 ]]; then
   python3 "$root/packaging/check-guided-android-assets.py" "$root/build/app/outputs/flutter-apk/app-release.apk" --channel apk --marked
 fi

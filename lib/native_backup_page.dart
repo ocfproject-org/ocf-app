@@ -15,6 +15,9 @@ import 'export_location.dart';
 import 'native_backup_android_io.dart';
 import 'native_backup_apple_io.dart';
 import 'native_backup_archive.dart';
+import 'audio_sources/private_picker.dart';
+import 'audio_sources/source_backup_copy.dart';
+import 'audio_sources/source_backup_payload.dart';
 import 'native_backup_desktop_io.dart';
 import 'native_backup_export.dart';
 import 'native_backup_import.dart';
@@ -98,6 +101,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   PreparedNativeBackup? _export;
   Set<BackupCategory>? _exportCategories;
   bool _remindersReady = false;
+  bool _sourcesReady = false;
   late final _job =
       widget.preparation ?? NativeBackupPreparation(target: widget.root);
   late NativeBackupSaveReceipt? _lastSaved = widget.lastSaved;
@@ -261,6 +265,17 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       PreparedNativeBackup? prepared;
       try {
         _checkCancel();
+        String? sourcesPassword;
+        if (privateSourcePickerEnabled &&
+            (categories == null || categories.contains(BackupCategory.settings)) &&
+            await privateSourceBackupAvailable()) {
+          if (!mounted) return;
+          sourcesPassword = await promptSourceBackupPassword(context,creating:true);
+          if (sourcesPassword == null) {
+            _status = (messages) => messages.backupSaveCancelled;
+            return;
+          }
+        }
         await _clearReviews();
         _checkCancel();
         setState(() {
@@ -273,6 +288,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           capturedAt: capturedAt,
           categories: categories,
           captureReminders: NativeReminderPlatform.available ? _captureReminders : null,
+          captureSources: sourcesPassword == null ? null : () => capturePrivateSourceBackup(sourcesPassword!),
           maxStagedBytes: await _apple?.exportBudget(),
           cancelled: () => _cancelled || !mounted,
           onProgress: (event) {
@@ -427,6 +443,38 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     },
   );
 
+  File get _pendingSources=>File('${widget.root.path}/${SourceBackupPayload.archivePath}');
+  Future<void> _refreshPendingSources() async {
+    final exists=privateSourcePickerEnabled&&await FileSystemEntity.type(_pendingSources.path,followLinks:false)==FileSystemEntityType.file;
+    if(mounted)setState(()=>_sourcesReady=exists);
+  }
+  Future<void> _unlockSources() async {
+    if(_busy!=null||!privateSourcePickerEnabled)return;
+    final password=await promptSourceBackupPassword(context,creating:false);
+    if(password==null||!mounted)return;
+    final copy=sourceBackupCopy(context);
+    await _run((_)=>copy.unlock,()async{
+      try{
+        if(await FileSystemEntity.type(_pendingSources.path,followLinks:false)!=FileSystemEntityType.file ||
+            await _pendingSources.length()>SourceBackupPayload.maxBytes)throw const FormatException('Invalid encrypted source backup.');
+        final original=SourceBackupPayload.validate(await _pendingSources.readAsBytes());
+        await restorePrivateSourceBackup(original,password);
+        // Preserve the pending ciphertext if its reviewed bytes changed.
+        if(await FileSystemEntity.type(_pendingSources.path,followLinks:false)!=FileSystemEntityType.file ||
+            await _pendingSources.length()!=original.length)
+          throw const FormatException('Pending source backup changed.');
+        final current=await _pendingSources.readAsBytes();
+        if(current.length!=original.length)throw const FormatException('Pending source backup changed.');
+        for(var i=0;i<original.length;i++){
+          if(current[i]!=original[i])throw const FormatException('Pending source backup changed.');
+        }
+        await _pendingSources.delete();
+        if(mounted)setState(()=>_sourcesReady=false);
+        _status=(_)=>copy.restored;
+      }catch(_){_status=(_)=>copy.invalid;}
+    });
+  }
+
   Future<void> _restoreReviewed(PreparedNativeRestore review) =>
       _run((messages) => messages.backupRestoring, () async {
         if (widget.playbackBusy?.call() ?? false) {
@@ -443,6 +491,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               (Platform.isAndroid ? _android.availableRestoreBytes : null),
         );
         _remindersReady = remindersIncluded && NativeReminderPlatform.available;
+        await _refreshPendingSources();
         if (Platform.isAndroid)
           unawaited(NativeReminderPlatform.clearRestoreReviewReady());
         _job.takeReview();
@@ -470,6 +519,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   void initState() {
     super.initState();
     _job.addListener(_jobChanged);
+    if(privateSourcePickerEnabled)unawaited(_refreshPendingSources());
     if (_job.retainReady) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_resumeSavedReview());
@@ -698,6 +748,11 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                 if (backup.unresolvedMedia != 0)
                   Text(messages.backupMediaNotIncluded(backup.unresolvedMedia)),
               ],
+              if (privateSourcePickerEnabled && _sourcesReady && restore == null) ...[
+                Text(sourceBackupCopy(context).pending),
+                OutlinedButton(onPressed: busy == null ? _unlockSources : null,
+                  child: Text(sourceBackupCopy(context).unlock)),
+              ],
               if (_remindersReady && restore == null) ...[
                 Text(messages.reminderBackupPending),
                 OutlinedButton(
@@ -844,6 +899,8 @@ class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
             if (checked == true) _selected.addAll(BackupCategory.values);
           }),
         ),
+        if(widget.export&&privateSourcePickerEnabled)
+          Text(sourceBackupCopy(context).included),
         for (final category in BackupCategory.values)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,

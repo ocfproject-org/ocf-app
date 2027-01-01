@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'audio_source_roles.dart';
 import 'engine.dart';
 import 'l10n/strings.dart';
@@ -918,6 +919,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               setState(() => _include(audio));
               return _choice(audio, AudioSourceKind.preset);
             },
+            chooseSources:privateSourcePickerEnabled?(ctx)async{final audio=await pickManagedPrivateSource(ctx,widget.access.library,const {MediaRole.signalBed},accepts:(audio)=>isSignalBed(audio,acceptedTakeKeys:widget.access.acceptedTakeKeys));if(audio==null||!mounted||_busy||_saving)return null;setState(()=>_include(audio));return _choice(audio,AudioSourceKind.library);}:null,
             chooseFile: () => _file(MediaRole.signalBed),
             onChanged: (x) => setState(() {
               _bed = x?.value;
@@ -987,6 +989,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
                 choose(_choice(audio, AudioSourceKind.preset));
               },
             ),
+            chooseSources:privateSourcePickerEnabled?(ctx)async{final audio=await pickManagedPrivateSource(ctx,widget.access.library,const {MediaRole.ambience},accepts:(audio)=>isVisualAmbience(audio,widget.access.acceptedTakeKeys,_officialBedKeys));if(audio==null||!mounted||_busy||_saving)return null;setState(()=>_include(audio));return _choice(audio,AudioSourceKind.library);}:null,
             chooseFile: () => _file(MediaRole.ambience),
             onChanged: (x) => setState(() {
               _ambience = x?.value;
