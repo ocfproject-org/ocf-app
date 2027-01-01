@@ -2,7 +2,21 @@
   "schema": 1,
   "purpose": "one exact App Store eligible upload per platform; no submission or distribution",
   "platforms": {
-    "IOS": {"admitted": false, "source": null, "build": null, "exclusive_uploader": false, "authority_receipt_sha256": null, "known_burns": []},
-    "MAC_OS": {"admitted": false, "source": null, "build": null, "exclusive_uploader": false, "authority_receipt_sha256": null, "known_burns": []}
+    "IOS": {
+      "admitted": true,
+      "source": "548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2",
+      "build": "362",
+      "exclusive_uploader": true,
+      "authority_receipt_sha256": "ebc17f2b8898cc9dfb1c81319619b3c693250cf80bc2da8b683b0e3fdf247485",
+      "known_burns": []
+    },
+    "MAC_OS": {
+      "admitted": true,
+      "source": "548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2",
+      "build": "362",
+      "exclusive_uploader": true,
+      "authority_receipt_sha256": "ebc17f2b8898cc9dfb1c81319619b3c693250cf80bc2da8b683b0e3fdf247485",
+      "known_burns": []
+    }
   }
 }

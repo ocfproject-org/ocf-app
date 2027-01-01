@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tv_presentation.dart';
 import 'desktop_guided_viewport.dart' show desktopGuidedHostProof, desktopGuidedHostProduction;
+import 'tv_route_focus.dart';
 
 const _practiceSystemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
 
@@ -244,7 +245,16 @@ class PracticeStageLayout extends StatelessWidget {
   final double topFraction, bottomFraction;
   @override
   Widget build(BuildContext context) => CustomMultiChildLayout(
-    delegate: _PracticeStageDelegate(fullscreen, topFraction, bottomFraction),
+    // A TV remote can focus native viewer controls behind the overlay. While
+    // controls are visible, give both layers distinct screen space on TV.
+    // Touch/desktop fullscreen remains an overlay; hidden TV chrome restores
+    // the entire stage.
+    delegate: _PracticeStageDelegate(
+      fullscreen &&
+          !(controlsVisible &&
+              MediaQuery.navigationModeOf(context) == NavigationMode.directional),
+      topFraction, bottomFraction,
+    ),
     children: [
       LayoutId(id: 0, child: visual),
       LayoutId(id: 1, child: PracticeChromeVisibility(visible: controlsVisible,
@@ -412,6 +422,17 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
     _arm();
   }
 
+  void _restoreTvControlAfterReveal([int remainingFrames = 4]) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_visible || !_focus.hasPrimaryFocus) return;
+      if (!focusFirstVisibleTelevisionDescendant(_focus) && remainingFrames > 0) {
+        // AnimatedOpacity begins at zero. Observe the real fade frames until
+        // a control is visible; don't focus hidden controls or poll a timer.
+        _restoreTvControlAfterReveal(remainingFrames - 1);
+      }
+    });
+  }
+
   void _pointerEnd(PointerEvent event) {
     _pointers.remove(event.pointer);
     if (_pointers.isEmpty && _revealOnRelease) {
@@ -444,7 +465,12 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
     fullscreen: widget.fullscreen,
     child: Focus(
     focusNode: _focus,
-    autofocus: true,
+    // On television the ordinary guided page must open on an actionable
+    // control, not the invisible whole-stage key sink. Keep the fullscreen
+    // reveal sink available without inserting it into D-pad traversal.
+    autofocus: widget.fullscreen ||
+        MediaQuery.navigationModeOf(context) != NavigationMode.directional,
+    skipTraversal: MediaQuery.navigationModeOf(context) == NavigationMode.directional,
     onKeyEvent: (_, event) {
       if (event is! KeyDownEvent) return KeyEventResult.ignored;
       if (!widget.fullscreen || _visible) {
@@ -453,8 +479,15 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
       }
       if (event.logicalKey == LogicalKeyboardKey.tab ||
           event.logicalKey == LogicalKeyboardKey.enter ||
-          event.logicalKey == LogicalKeyboardKey.space) {
+          event.logicalKey == LogicalKeyboardKey.space ||
+          (MediaQuery.navigationModeOf(context) == NavigationMode.directional &&
+              const [LogicalKeyboardKey.select, LogicalKeyboardKey.arrowUp,
+                LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowLeft,
+                LogicalKeyboardKey.arrowRight].contains(event.logicalKey))) {
         _show();
+        if (MediaQuery.navigationModeOf(context) == NavigationMode.directional) {
+          _restoreTvControlAfterReveal();
+        }
         return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;

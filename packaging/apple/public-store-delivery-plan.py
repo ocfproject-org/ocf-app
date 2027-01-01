@@ -17,7 +17,9 @@ history=importlib.import_module('public_release_history')
 REPO='ocfproject-org/ocf-app'
 REPO_ID=1481042039
 ORIGIN='.github/workflows/app-release-candidates.yml'
-PLATFORMS={'IOS':'apple-testflight.yml','MAC_OS':'apple-mac-app-store.yml'}
+PLATFORMS={'IOS':'apple-testflight.yml','MAC_OS':'apple-mac-app-store.yml','TV_OS':'apple-tvos-store-autonomous.yml'}
+CANDIDATE_JOBS={'IOS':'candidate','MAC_OS':'candidate','TV_OS':'signed-candidate'}
+UPLOAD_STEPS={'IOS':'Validate with Apple and upload the verified IPA','MAC_OS':'Validate and upload only the exact verified package','TV_OS':'Validate and upload exact verified TV candidate once; reconcile actual processing'}
 SHA=re.compile(r'[0-9a-f]{40}\Z')
 ALPHA=re.compile(r'v0\.1\.0-alpha\.([1-9][0-9]{0,3})\Z')
 ACTIVE={'queued','requested','waiting','pending','in_progress'}
@@ -59,7 +61,7 @@ def verified_origin(run_id, control, read, git):
 
 def standing_eligible(platform, candidate, policy, flags):
     require(platform in PLATFORMS,'Unadmitted platform')
-    s=policy[platform]
+    s=policy.get(platform,{})
     # Activation is a reviewed platform capability, not a human per-build pin.
     # Same release can advance one enabled target while another remains held.
     return (s.get('admitted') is True and s.get('exclusive_uploader') is True
@@ -102,6 +104,10 @@ def dispatch_inputs(platform, item, control):
             and type(item['origin_run']) is int and item['origin_run']>0,'Invalid exact queued platform delivery')
     # New origin_run input must be read back and verified by the existing
     # protected Store workflow before its immutable upload reservation.
+    if platform=='TV_OS':
+        return {'workflow':PLATFORMS[platform],'ref':'main','inputs':{
+            'reviewed_product_sha':item['source'],'reviewed_workflow_sha':control,
+            'build_number':str(item['build']),'origin_release_run_id':str(item['origin_run']),'mode':'upload'}}
     field='upload_to_testflight' if platform=='IOS' else 'upload_to_app_store_connect'
     return {'workflow':PLATFORMS[platform],'ref':'main','inputs':{
         'reviewed_sha':item['source'],'reviewed_control_sha':control,

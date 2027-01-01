@@ -139,7 +139,8 @@ jobs:
           git archive "$SOURCE" | tar -xf - -C "$work"
           cd "$work"
           if [[ "$MARKETING_VERSION" == 1.0 ]]; then
-            python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$SOURCE" "$BUILD" --native-marketing-version 1.0
+            python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$SOURCE" "$BUILD"
+            python3 "$GITHUB_WORKSPACE/packaging/apple/public-store-native-marketing.py" "$work" ios
             notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
             python3 packaging/stage-localized-release-notes.py stage "$work" "0.1.0-alpha.$BUILD" "$notes_sha"
           else

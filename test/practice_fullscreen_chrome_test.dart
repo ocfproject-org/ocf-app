@@ -150,12 +150,10 @@ void main() {
     expect(find.text('Toggle audio').hitTestable(),findsNothing);
     expect(FocusManager.instance.primaryFocus?.debugLabel,'Guided visual practice');
     expect(await brightFocusEdge(tester,capture),0);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(find.text('Toggle audio').hitTestable(),findsOneWidget);
     expect(toggles,0,reason:'Reveal is not a transport action');
-    buttonFocus.requestFocus();
-    await tester.pumpAndSettle();
     expect(buttonFocus.hasPrimaryFocus,isTrue);
     expect(await brightFocusEdge(tester,capture),greaterThan(0));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);

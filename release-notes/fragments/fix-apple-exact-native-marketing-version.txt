@@ -1,0 +1,1 @@
+Keep the exact existing Apple Store version 1.0 in the iOS and Mac app metadata before archive and signing, without changing the app build number or frozen content.

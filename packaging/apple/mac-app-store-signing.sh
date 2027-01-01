@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Public/standard Store route: existing hard gates remain unconditional.
+# Public/standard Store upload: exact immutable allocation before signing; App Review acceptance is separate.
 set +x
 set -euo pipefail
 # All fresh standard 1.0 build numbers are above the consumed .295.
 # Use the existing v2 permissions/category/BOM fix, not the old rejected core.
 source packaging/apple/mac-app-store-signing-core-v2.sh
 gate() {
-  python3 packaging/apple/production-readiness.py macos
-  python3 packaging/apple/mac-app-store-readiness.py
   python3 packaging/apple/release.py config
   [[ "${OCF_MAC_STORE_SIGNING_ENABLED:-}" == true ]] || die 'Signing not enabled.'
   python3 packaging/apple/public-store-source-admission.py
+  python3 packaging/apple/public-store-upload-reservation.py verify MAC_OS >/dev/null
 }
 case "${1:-}" in
   provision)
@@ -64,7 +63,11 @@ case "${1:-}" in
     [[ "$rc" == 0 ]] ||
       die 'Upload outcome unknown; immutable reservation consumed. Observe provider status without retry.'
     echo 'Apple accepted Mac package upload command. Processing, review, TestFlight and installs are not verified.' >> "${GITHUB_STEP_SUMMARY:?}"
-    python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible MAC_OS "$OCF_APPLE_BUILD_NUMBER"
+    eligible=$(python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible MAC_OS "$OCF_APPLE_BUILD_NUMBER")
+    printf '%s\n' "$eligible"
+    if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+      printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" MAC_OS "$root/verified.pkg" "$(cat "$root/verified.sha256")"
+    fi
     ;;
   cleanup)
     mac_store_cleanup

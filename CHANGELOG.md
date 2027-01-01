@@ -10,6 +10,60 @@ The [supplemental source review of releases .294–.338](release-notes/historica
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.362 — public prerelease
+
+Test release.
+
+Fixes
+
+- Android TV update dialogs now keep remote focus inside the dialog and select the available update action after checking Android permission.
+
+Installation and updates
+
+- Retains guided Android Preview and existing Play Alpha verification for the exact reviewed TV updater correction, without widening distribution.
+
+## 0.1.0-alpha.360 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Keep full localized changelogs in the app and on GitHub while using concise reviewed notes in the Google Play listing when its length limit requires them.
+
+## 0.1.0-alpha.359 — public prerelease
+
+Test release.
+
+Installation and updates
+
+- Retry corrupt pinned Android SDK downloads during installer builds. Keep the future F-Droid catalog work separate from the verified Preview and Google Play Alpha release paths.
+
+## 0.1.0-alpha.358 — public prerelease
+
+Test release.
+
+New features
+
+- Prepare the ordinary guided visual meditation integration, reviewed cue timing and independent audio mixer; detailed cross-platform, television, and upgrade qualification remains pending.
+
+Fixes
+
+- Open Focus and Farfield presets directly when they are the only preset destination, preserving real choices and TV remote focus.
+- On foldables, app controls and fullscreen visuals now avoid a separating hinge or half-open fold. Flat unfolded screens keep their existing wide layout, and in-progress navigation and editing stay mounted during layout changes.
+- Restore the original animated relaxation ring, synchronized to reviewed recording body-region cues, including pause, seek and reduced motion.
+- Reduce startup work by reusing verified localized My Morning cue projections instead of recomputing them for each language, while preserving all locale validation.
+- Android TV menus now immediately focus the first visible control, preserving explicit focus and Back navigation without opening a text editor.
+- Remove the focus outline from passive fullscreen artwork while keeping it on visible TV controls, and center the navigation rail outline around the icon and label without changing the selected tab.
+- Android TV and Google TV search fields now let the remote move Up or Down out of the editor. Search submission moves focus toward the results, and the remote can select individual Focus beds and Farfield presets without touch.
+- Make recording transcripts and other reading screens scroll with the TV remote while preserving text selection, Back navigation, and access to real controls.
+- Android TV and Google TV show a high-contrast outline for remote focus. Move past text fields without opening the keyboard; press Select to edit. Fullscreen Visualizer controls stay visible while focused and can be shown, used and hidden with the remote.
+
+Installation and updates
+
+- Prepare separate protected ARMv7 Preview signing inputs and three-ABI Play admission while retaining the existing paired receipt and historical release path. Public activation remains held until physical and rollback qualification.
+- Android TV build qualification now checks 32-bit ARMv7 alongside ARM64 and x64. The ARMv7 Preview update receipt stays separate from the existing 64-bit pair, and the three-ABI Play bundle must pass its own verification before distribution.
+- Include guided visualization and TV fixes in ordinary Android Preview and Play Alpha builds, retaining exact verified package evidence even when GitHub cannot retrieve a reviewed test log.
+
 ## 0.1.0-alpha.355 — public prerelease
 
 Test release.

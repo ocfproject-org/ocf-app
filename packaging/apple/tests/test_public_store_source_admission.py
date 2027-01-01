@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 p=Path(__file__).resolve().parents[1]/'public-store-source-admission.py'
 s=importlib.util.spec_from_file_location('store_source',p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 P='a'*40;C='b'*40;N='362';REF='refs/tags/v0.1.0-alpha.'+N
@@ -33,7 +34,8 @@ class SourceAdmission(unittest.TestCase):
             self.assertIn('public-store-stage.sh',body)
             self.assertIn('public-store-source-admission.py',body)
             self.assertLess(body.index('public-store-source-admission.py'),body.index('secrets.APPLE_DISTRIBUTION'))
-            self.assertIn('production-readiness.py',body)
+            self.assertIn('public-store-delivery-admission.py',body)
+            self.assertLess(body.index('public-store-delivery-admission.py'),body.index('secrets.APPLE_DISTRIBUTION'))
         stage=(root/'packaging/apple/public-store-stage.sh').read_text()
         self.assertIn('git worktree add --detach "$product" "$1"',stage)
         self.assertIn('cd "$product"',stage)
@@ -48,3 +50,15 @@ class SourceAdmission(unittest.TestCase):
             (('diff','--no-renames','--name-status',P,C),'M\tpubspec.lock')):
             table=data();table[key]=value
             with self.subTest(key=key,value=value),self.assertRaises(ValueError):m.admission(ENV,git=lambda *args:table[args])
+
+    def test_standing_origin_binds_exact_product_ancestor_without_manual_drift_override(self):
+        table=data();table[('diff','--no-renames','--name-status',P,C)]='M\tlib/main.dart'
+        evidence={'item':{'source':P,'build':int(N)},'intent':{'control':C},'dispatch':{'run_id':1}}
+        with self.assertRaises(ValueError):m.admission(ENV,git=lambda *args:table[args])
+        with patch.object(m,'queue_evidence',return_value=evidence):
+            self.assertEqual(m.admission(ENV,git=lambda *args:table[args]),(C,P,N))
+            table[('rev-list','--first-parent',C)]=C
+            with self.assertRaises(ValueError):m.admission(ENV,git=lambda *args:table[args])
+    def test_half_queue_inputs_cannot_select_standing_path(self):
+        for change in ({'OCF_ORIGIN_RELEASE_RUN_ID':'123'},{'OCF_DELIVERY_QUEUE_INTENT_SHA256':'d'*64},{'OCF_ORIGIN_RELEASE_RUN_ID':'123','OCF_DELIVERY_QUEUE_INTENT_SHA256':'bad'}):
+            with self.assertRaises(ValueError):m.queue_evidence(dict(ENV,**change))

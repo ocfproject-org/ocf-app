@@ -8,6 +8,7 @@ not this observation, decides whether a fresh immutable allocation may proceed.
 """
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -27,6 +28,8 @@ asc = load('internal-qa-asc')
 metadata = load('store-required-metadata')
 APP, BUNDLE, VERSIONS = metadata.APP, metadata.BUNDLE, metadata.VERSIONS
 VERSION, AUDIENCE = '1.0', 'APP_STORE_ELIGIBLE'
+# Upload alone never replaces a selected review build or a released train.
+UPLOAD_STATES={'PREPARE_FOR_SUBMISSION','WAITING_FOR_REVIEW','IN_REVIEW','PENDING_DEVELOPER_RELEASE','REJECTED','METADATA_REJECTED','DEVELOPER_REJECTED','INVALID_BINARY'}
 FIELDS = 'version,processingState,buildAudienceType,expired,usesNonExemptEncryption'
 require = asc.require
 
@@ -54,7 +57,7 @@ def attrs(row, kind, ident=None):
     return row['attributes']
 
 
-def draft(key, platform, read):
+def draft(key, platform, read, *, upload_only=False):
     require(platform in VERSIONS,'Unexpected platform')
     rows=read(key,'/v1/apps',{'filter[bundleId]':BUNDLE,'fields[apps]':'bundleId','limit':'2'})
     require(len(rows)==1 and attrs(rows[0],'apps',APP).get('bundleId')==BUNDLE,'Wrong exact app')
@@ -62,7 +65,7 @@ def draft(key, platform, read):
         'fields[appStoreVersions]':'platform,versionString,appStoreState,releaseType','limit':'2'})
     require(len(rows)==1,'Expected one existing draft')
     a=attrs(rows[0],'appStoreVersions',VERSIONS[platform])
-    require(a.get('platform')==platform and a.get('versionString')==VERSION and a.get('appStoreState')=='PREPARE_FOR_SUBMISSION'
+    require(a.get('platform')==platform and a.get('versionString')==VERSION and a.get('appStoreState') in (UPLOAD_STATES if upload_only else {'PREPARE_FOR_SUBMISSION'})
             and a.get('releaseType')=='AFTER_APPROVAL','Existing editable Store 1.0 not verified')
     for row in read(key,f'/v1/apps/{APP}/betaGroups',{'fields[betaGroups]':'hasAccessToAllBuilds,publicLinkEnabled','limit':'200'}):
         a=attrs(row,'betaGroups')
@@ -107,8 +110,8 @@ def pending_uploads(key,platform,read,one):
     return uploads,'AUTHORITATIVE_RECONCILED'
 
 
-def preflight(key,platform,build,read=asc.get,prior_burns=(),one=asc.get_document):
-    n=number(build); vid=draft(key,platform,read); rows=builds(key,platform,read)
+def preflight(key,platform,build,read=asc.get,prior_burns=(),one=asc.get_document,*,upload_only=False):
+    n=number(build); vid=draft(key,platform,read,upload_only=upload_only); rows=builds(key,platform,read)
     require(all(number(row['attributes']['version'])<n for row in rows),'Equal or higher build exists')
     pending,pending_status=pending_uploads(key,platform,read,one)
     uploads=() if pending is None else pending
@@ -151,8 +154,8 @@ def observe(key,platform,build,read=asc.get,one=asc.get_document):
     return out
 
 
-def await_eligible(key,platform,build,read=asc.get,clock=time.monotonic,sleep=time.sleep):
-    number(build);draft(key,platform,read)
+def await_eligible(key,platform,build,read=asc.get,clock=time.monotonic,sleep=time.sleep,*,upload_only=False):
+    number(build);draft(key,platform,read,upload_only=upload_only)
     deadline=clock()+300
     while clock()<deadline:
         rows=builds(key,platform,read,build)
@@ -164,7 +167,7 @@ def await_eligible(key,platform,build,read=asc.get,clock=time.monotonic,sleep=ti
                     a.get('buildAudienceType') in (None,AUDIENCE),'Wrong or failed exact Store build')
             if a['processingState']=='VALID':
                 require(a['buildAudienceType']==AUDIENCE,'Apple did not admit Store eligible audience')
-                draft(key,platform,read)
+                draft(key,platform,read,upload_only=upload_only)
                 return {'platform':platform,'version':VERSION,'build':build,'build_id':rows[0]['id'],
                         'eligible':True,'processing':'VALID','audience':AUDIENCE,
                         'submission_authorized':False}
@@ -177,13 +180,16 @@ if __name__=='__main__':
     try:
         require(len(sys.argv) in (5,6) and sys.argv[2] in ('preflight','observe','await-eligible'),'Unexpected operation')
         key,op,platform,build=Path(sys.argv[1]),*sys.argv[2:5]
+        queued=False
+        if op!='observe' and (os.environ.get('OCF_ORIGIN_RELEASE_RUN_ID') or os.environ.get('OCF_DELIVERY_QUEUE_INTENT_SHA256')):
+            queued=load('public-store-source-admission').queue_evidence(os.environ) is not None
         if op=='preflight':
             prior=json.loads(sys.argv[5]) if len(sys.argv)==6 else []
             require(isinstance(prior,list) and len(set(prior))==len(prior),'Invalid prior reservation inventory')
-            result=preflight(key,platform,build,prior_burns=prior)
+            result=preflight(key,platform,build,prior_burns=prior,upload_only=queued)
         else:
             require(len(sys.argv)==5,'Unexpected observation arguments')
-            result=(observe if op=='observe' else await_eligible)(key,platform,build)
+            result=observe(key,platform,build) if op=='observe' else await_eligible(key,platform,build,upload_only=queued)
         print(json.dumps(result,sort_keys=True))
         if op=='await-eligible' and not result['eligible']:sys.exit(2)
     except (ValueError,OSError,KeyError,TypeError,AttributeError,subprocess.CalledProcessError):
