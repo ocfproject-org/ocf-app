@@ -156,7 +156,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
     _background = draft.background;
     _backgroundAudioKey = draft.backgroundAudioKey;
     _cue = draft.transitionCue;
-    _library = widget.library;
+    _library = {...RealtimeFocusAudio.available, ...widget.library};
     _shared = widget.shared;
   }
 
@@ -379,7 +379,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         _prep = _prep.withStep(
           selection.step.withDuration(step.durationFrames),
         );
-        _library = selection.library;
+        _library = {...RealtimeFocusAudio.available, ...selection.library};
         _shared = selection.shared;
       });
     } catch (_) {
@@ -827,7 +827,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         throw const FormatException('Invalid selected audio source.');
       }
       setState(() {
-        _library = result.library;
+        _library = {...RealtimeFocusAudio.available, ...result.library};
         _shared = result.shared;
       });
       return audio;
@@ -855,8 +855,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           (selected?.bed.origin != JourneyBedOrigin.local ||
               selected?.bed.audioKey != audio.key)) continue;
       libraryChoices.add(AudioSourceChoice(
-        'local:${audio.key}', audio.title, AudioSourceKind.library,
-        subtitle: match == null
+        'local:${audio.key}', audio.title, audio is RealtimeFocusAudio ? AudioSourceKind.live : AudioSourceKind.library,
+        subtitle: audio is RealtimeFocusAudio ? null : match == null
             ? _s('localBed', 'User-owned bed')
             : _s('matchingCatalogAudio', 'Matching catalog audio'),
       ));
@@ -914,9 +914,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       children: [
         AudioSourceChooser<String>(
           key: ValueKey(id),
+          liveValue: (audio) => 'local:${audio.key}',
           label: _s('preparationBed', 'Preparation sound bed'),
           selection: selection,
-          libraryChoices: libraryChoices,
+          libraryChoices: libraryChoices.where((choice) => choice.kind == AudioSourceKind.library).toList(),
           presetChoices: presets,
           auditionSettings: widget.bedAudition,
           canAudition: (choice) => _canAuditionBed(choice, signalOnly: false),
@@ -1036,8 +1037,8 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
           hold.level, JourneyBedReference(audioKey: audio.key, origin: JourneyBedOrigin.local), _library) != null &&
           (hold.bed?.origin != JourneyBedOrigin.local || hold.bed?.audioKey != audio.key)) continue;
       libraryChoices.add(AudioSourceChoice(
-        'local:${audio.key}', audio.title, AudioSourceKind.library,
-        subtitle: widget.catalog.matchingInstalledPreset(audio) == null
+        'local:${audio.key}', audio.title, audio is RealtimeFocusAudio ? AudioSourceKind.live : AudioSourceKind.library,
+        subtitle: audio is RealtimeFocusAudio ? null : widget.catalog.matchingInstalledPreset(audio) == null
             ? _s('localBed', 'User-owned bed')
             : _s('matchingCatalogAudio', 'Matching catalog audio'),
       ));
@@ -1078,6 +1079,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               );
     final levels = <int>{
       ...widget.catalog.availableLevels,
+      ...RealtimeFocusAudio.available.values.map((audio) => audio.focusLevel).whereType<int>(),
       18,
       20,
       hold.level,
@@ -1168,9 +1170,10 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
                 ),
               AudioSourceChooser<String>(
                 key: ValueKey('hold-bed-$id'),
+                liveValue: (audio) => 'local:${audio.key}',
                 label: _s('bed', 'Exact bed or variant'),
                 selection: selection,
-                libraryChoices: libraryChoices,
+                libraryChoices: libraryChoices.where((choice) => choice.kind == AudioSourceKind.library).toList(),
                 presetChoices: presetChoices,
                 auditionSettings: widget.bedAudition,
                 canAudition: (choice) => _canAuditionBed(choice, signalOnly: true),
@@ -1367,7 +1370,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
         throw const FormatException('Invalid count narration.');
       }
       _change(() {
-        _library = result.library;
+        _library = {...RealtimeFocusAudio.available, ...result.library};
         _shared = result.shared;
         row.hold = _hold(row.hold, count: words.edit(audioKey: result.audio.key));
         if (words.wording != cue.wording) _countWordReset[row.id] = (_countWordReset[row.id] ?? 0) + 1;
@@ -1513,13 +1516,14 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
       Text(_s('endFadeHelp', 'Fades the full mix at the natural end.')),
       AudioSourceChooser<Object>(
         key: const ValueKey('journey-background'),
+        liveValue: (audio) => audio.key,
         label: _s('background', 'Background ambience'),
         selection: _backgroundAudioKey != null
             ? AudioSourceChoice(
                 _backgroundAudioKey!,
                 _library[_backgroundAudioKey]?.title ??
                     _s('unavailableBed', 'Selected bed is unavailable'),
-                AudioSourceKind.library,
+                RealtimeFocusAudio.known(_backgroundAudioKey) ? AudioSourceKind.live : AudioSourceKind.library,
               )
             : _background == null
             ? null
@@ -1530,7 +1534,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
               ),
         libraryChoices: [
           for (final audio in _library.values)
-            if (_genericBed(audio))
+            if (audio is! RealtimeFocusAudio && _genericBed(audio))
               AudioSourceChoice(
                 audio.key,
                 audio.title,
@@ -1647,6 +1651,7 @@ class _FocusJourneySetupPageState extends State<FocusJourneySetupPage> {
   Widget build(BuildContext context) {
     final targetLevels = <int>{
       ...widget.catalog.availableLevels,
+      ...RealtimeFocusAudio.available.values.map((audio) => audio.focusLevel).whereType<int>(),
       18,
       20,
       _target,

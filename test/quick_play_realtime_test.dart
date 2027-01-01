@@ -100,7 +100,7 @@ void main() {
         expect(generate, live ? findsOneWidget : findsNothing);
         await tap(live ? generate : find.text('Focus 11 · Farfield'));
         expect(saves, live ? 0 : 1);
-        expect(favorite, live ? findsNothing : findsOneWidget);
+        expect(favorite, findsOneWidget);
         await tap(find.text('Start playback'));
         expect(request!.isFocusSource, isTrue);
         expect(request!.audioTimeLimit, 3600);

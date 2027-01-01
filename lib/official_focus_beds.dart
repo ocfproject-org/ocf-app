@@ -724,23 +724,6 @@ class QuickPresetDownloadStatus extends StatelessWidget {
   );
 }
 
-/// Temporary Quick Play source. Only an explicit picker action can create
-/// this marker. It has no Library file, content hash or portable favorite.
-final class RealtimeFocusAudio extends LocalAudio {
-  RealtimeFocusAudio._(OfficialFocusBed bed, AppLocalizations copy)
-      : presetId = bed.realtimeId,
-        super(
-          '',
-          'ffbd',
-          '${bed.displayTitle(copy)} · ${copy.quickRealtimeBed}',
-          MediaRole.signalBed,
-          bed.seconds.toDouble(),
-        );
-
-  final String presetId;
-  String get nativeSource => 'ocf-farfield:$presetId';
-}
-
 /// Open the same verified catalog route directly when it is the only preset
 /// destination. Loading and failure stay on that route; Back cancels without
 /// selecting, and the existing download/audition ownership is unchanged.
@@ -1221,7 +1204,8 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
           ? () => _useSaved(bed)
           : () => _get(bed),
       ),
-      if (widget.supportsRealtime?.call(bed.realtimeId) == true)
+      if (RealtimeFocusAudio.known('ocf-farfield:${bed.realtimeId}') &&
+          widget.supportsRealtime?.call(bed.realtimeId) == true)
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 12),
           child: TextButton.icon(
@@ -1232,7 +1216,8 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
             onPressed: !_canUseCached ? null : () {
               _audition?.stop();
               Navigator.of(context).pop<(OfficialFocusBed, LocalAudio)>(
-                (bed, RealtimeFocusAudio._(bed, copy)),
+                (bed, RealtimeFocusAudio(bed.realtimeId,
+                  displayTitle: bed.displayTitle(copy))),
               );
             },
           ),

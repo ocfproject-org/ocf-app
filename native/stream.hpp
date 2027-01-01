@@ -1,20 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "pcm_queue.hpp"
-#include "audio_file.hpp"
-#include "third_party/miniaudio.h"
-
-#if defined(OCF_FARFIELD)
-#include <cmath>
-#include <string_view>
-#include "farfield.h"
-#include "ocf_farfield_plans.hpp"
-#endif
+#include "pcm_decoder.hpp"
 
 #include <array>
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <thread>
 #include <vector>
 
@@ -34,25 +27,27 @@ class PcmStream {
                                         std::uint32_t sample_rate,
                                         ma_result& result,
                                         std::uint32_t crossfade_frames = 0,
-                                        std::uint64_t start_frame = 0) {
+                                        std::uint64_t start_frame = 0,
+                                        std::optional<std::uint64_t> hold = std::nullopt) {
     if (!path || !*path || sample_rate == 0) {
       result = MA_INVALID_ARGS;
       return nullptr;
     }
     auto stream = std::unique_ptr<PcmStream>(new PcmStream);
     const auto config = ma_decoder_config_init(ma_format_f32, 2, sample_rate);
-    result = open_decoder(path, &config, &stream->decoder_);
+    result = stream->decoder_.open(path, config,
+        hold.value_or(repeat ? 0 : PcmDecoder::single_pass));
     if (result != MA_SUCCESS) return nullptr;
-    stream->initialized_ = true;
     stream->repeat_ = repeat;
     if (start_frame) {
       result = repeat ? MA_INVALID_ARGS :
-          ma_decoder_seek_to_pcm_frame(&stream->decoder_, start_frame);
+          stream->decoder_.seek(start_frame);
       if (result != MA_SUCCESS) return nullptr;
     }
-    if (repeat && crossfade_frames >= 2) {
+    // Continuous synthesis has no file boundary to crossfade.
+    if (repeat && crossfade_frames >= 2 && !stream->decoder_.generated()) {
       ma_uint64 length = 0;
-      result = ma_decoder_get_length_in_pcm_frames(&stream->decoder_, &length);
+      result = stream->decoder_.length(&length);
       if (result != MA_SUCCESS || length < 5) {
         if (result == MA_SUCCESS) result = MA_INVALID_FILE;
         return nullptr;
@@ -69,17 +64,9 @@ class PcmStream {
   static std::unique_ptr<PcmStream> open_farfield(std::string_view id, bool repeat,
                                                  std::uint32_t sample_rate,
                                                  ma_result& result) {
-    const auto plan = farfield_plan(id);
-    result = MA_INVALID_ARGS;
-    if (!plan.data) return nullptr;
     auto stream = std::unique_ptr<PcmStream>(new PcmStream);
-    stream->bed_.reset(ff_open_bed(plan.data, plan.size, 0));
-    auto* bed = stream->bed_.get();
-    result = MA_INVALID_FILE;
-    // A single Quick Play pass lasts 20 minutes. Shorter timers, fades and
-    // wall deadlines still belong to the mixer, downstream of the queue.
-    if (!bed || ff_rate(bed) != sample_rate ||
-        (!repeat && !ff_set_hold(bed, 1200ull * sample_rate))) return nullptr;
+    result = stream->decoder_.open_farfield(id, sample_rate, repeat ? 0 : PcmDecoder::single_pass);
+    if (result != MA_SUCCESS) return nullptr;
     return start(std::move(stream), result);
   }
 #endif
@@ -110,7 +97,6 @@ class PcmStream {
   ~PcmStream() {
     stopping_.store(true, std::memory_order_release);
     if (worker_.joinable()) worker_.join();
-    if (initialized_) ma_decoder_uninit(&decoder_);
   }
 
   // Callback-side only: no allocation, waiting, file handles or decoder use.
@@ -146,22 +132,6 @@ class PcmStream {
   void write_once() noexcept {
     auto want = std::min(batch, queue_.write_space());
     if (!want) return;
-#if defined(OCF_FARFIELD)
-    if (bed_) {
-      const auto n = ff_read_f32(bed_.get(), raw_.data(), want);
-      for (std::size_t i = 0; i < n; ++i) {
-        const float l = raw_[2*i], r = raw_[2*i+1];
-        if (!std::isfinite(l) || !std::isfinite(r)) return finish(MA_INVALID_FILE);
-        // Link both ears, including the peak guard, before OCF lane gains.
-        const float peak = std::max(std::abs(l), std::abs(r));
-        const float gain = peak > 2.5f ? 0.5f / peak : 0.2f;
-        pcm_[i] = {l * gain, r * gain};
-      }
-      queue_.push(pcm_.data(), static_cast<std::uint32_t>(n));
-      if (n < want) finish(MA_SUCCESS);
-      return;
-    }
-#endif
     const auto cross_start = length_ - crossfade_;
     if (crossfade_) {
       const auto boundary = position_ < cross_start ? cross_start : length_;
@@ -169,7 +139,7 @@ class PcmStream {
       if (want == 0) return finish(MA_INVALID_FILE);
     }
     ma_uint64 frames = 0;
-    const auto result = ma_decoder_read_pcm_frames(&decoder_, raw_.data(), want, &frames);
+    const auto result = decoder_.read(raw_.data(), want, &frames);
     if (result != MA_SUCCESS && result != MA_AT_END) {
       finish(result);
       return;
@@ -193,7 +163,7 @@ class PcmStream {
     if (crossfade_) {
       position_ += frames;
       if (position_ == length_) {
-        const auto seek = ma_decoder_seek_to_pcm_frame(&decoder_, crossfade_);
+        const auto seek = decoder_.seek(crossfade_);
         if (seek != MA_SUCCESS) return finish(seek);
         position_ = crossfade_;
       }
@@ -203,7 +173,7 @@ class PcmStream {
     if (result == MA_AT_END || frames == 0) {
       if (decoded_ == 0) return finish(MA_INVALID_FILE);
       if (!repeat_) return finish(MA_SUCCESS);
-      const auto seek = ma_decoder_seek_to_pcm_frame(&decoder_, 0);
+      const auto seek = decoder_.seek(0);
       if (seek != MA_SUCCESS) return finish(seek);
       decoded_ = 0;
     }
@@ -219,12 +189,9 @@ class PcmStream {
     }
   }
 
-#if defined(OCF_FARFIELD)
   // Access transfers to the producer after prebuffering. The destructor
   // joins it before this member releases the stream.
-  std::unique_ptr<ff_stream, decltype(&ff_close)> bed_{nullptr, &ff_close};
-#endif
-  ma_decoder decoder_{};
+  PcmDecoder decoder_;
   PcmQueue<capacity> queue_;
   std::array<float, 2 * batch> raw_{};
   std::array<Stereo, batch> pcm_{};
@@ -235,6 +202,6 @@ class PcmStream {
   std::vector<Stereo> head_;
   std::uint32_t crossfade_ = 0;
   std::uint64_t decoded_ = 0, position_ = 0, length_ = 0;
-  bool repeat_ = false, initialized_ = false;
+  bool repeat_ = false;
 };
 }  // namespace ocf

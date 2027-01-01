@@ -158,7 +158,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
       if (!mounted) return;
       setState(() {
         _catalog = catalog;
-        _media = {for (final item in media) item.key: item};
+        _media = {...RealtimeFocusAudio.available, for (final item in media) item.key: item};
         _accepted = accepted;
         if (initial && _id == null) {
           final requested = widget.template?.origin.functionId;
@@ -336,16 +336,21 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
     return AudioSourceChooser<String>(
     key: ValueKey('personal-source-${focus ?? 'premix'}'),
     label: label,
+    liveValue: focus == null ? null : (audio) {
+      _media[audio.key] = audio;
+      _verifiedFocusSelections[focus] = audio.key;
+      return audio.key;
+    },
     selection: selected == null
         ? null
         : AudioSourceChoice(
             selected,
             '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${_media[selected]?.title ?? ocfStrings(context).segMissing}',
-            verified ? AudioSourceKind.preset : AudioSourceKind.library,
+            RealtimeFocusAudio.known(selected) ? AudioSourceKind.live : verified ? AudioSourceKind.preset : AudioSourceKind.library,
             subtitle: legacy ? ocfStrings(context).fjLegacySourceHelp : null,
           ),
     libraryChoices: [
-      for (final item in choices)
+      for (final item in choices.where((item) => item is! RealtimeFocusAudio))
         AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
     ],
     auditionSettings: focus == null ? null : widget.focusDownloads?.bedAudition,

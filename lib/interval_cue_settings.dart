@@ -199,15 +199,18 @@ class _IntervalCueSettingsState extends State<IntervalCueSettings> {
         if (value != null) ...[
           AudioSourceChooser<String>(
             key: const ValueKey('interval-cue-source'),
+            liveValue: (audio) => 'audio:${audio.key}',
             label: w.sound,
             selection: AudioSourceChoice(
               chosen,
               value.audioKey != null
-                  ? items[value.audioKey] ?? w.missing
+                  ? RealtimeFocusAudio.available[value.audioKey]?.title ?? items[value.audioKey] ?? w.missing
                   : value.kind == IntervalCueKind.chime
                   ? w.chime
                   : w.gong,
-              value.audioKey != null
+              RealtimeFocusAudio.known(value.audioKey)
+                  ? AudioSourceKind.live
+                  : value.audioKey != null
                   ? AudioSourceKind.library
                   : AudioSourceKind.preset,
             ),

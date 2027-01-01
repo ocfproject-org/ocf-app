@@ -44,7 +44,7 @@ class SavedBedReplacementPage extends StatefulWidget {
 
 class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
   late final _uses = savedBedUses(widget.timeline, widget.oldBed.key);
-  late final _media = {for (final audio in widget.media) audio.key: audio};
+  late final _media = {...RealtimeFocusAudio.available, for (final audio in widget.media) audio.key: audio};
   String? _newKey;
   AudioSourceKind _kind = AudioSourceKind.library;
   String? _error;
@@ -106,7 +106,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
     ];
     bool accepts(LocalAudio item) =>
         item.key != widget.oldBed.key && isReplacementBed(item);
-    final choices = _media.values.where(accepts);
+    final choices = _media.values.where((item) => item is! RealtimeFocusAudio && accepts(item));
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -160,6 +160,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
               Text(l10n.managedSourceImportHelp),
               AudioSourceChooser<String>(
                 label: l10n.audioReplaceChoose,
+                liveValue: (audio) => audio.key,
                 selection: proposed == null
                     ? null
                     : managedSourceChoice(proposed, _kind),

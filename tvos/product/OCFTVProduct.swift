@@ -11,6 +11,7 @@ struct TVProductView: View {
     @AppStorage("ocftv.reducedMotion") private var reducedMotion = false
     @AppStorage("ocftv.language") private var language = "auto"
     @AppStorage("ocftv.favoriteFunctionIDs") private var favoriteFunctionIDs = ""
+    @AppStorage("ocftv.lessonPreset") private var lessonPresetID = ""
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.resetFocus) private var resetFocus
@@ -24,15 +25,20 @@ struct TVProductView: View {
     @State private var favoritesOnly = false
     @State private var selectedFunctionID: String?
     @State private var functionPage = 0
+    @State private var liveReturn: Page = .library
+    @State private var livePage = 0
+    @State private var liveSelection = ""
+    @State private var liveMinutes = 0
     @FocusState private var focus: Control?
 
-    private enum Page: Equatable { case library, lesson, guide, settings, catalog, functionGuide }
+    private enum Page: Equatable { case library, lesson, guide, settings, catalog, functionGuide, live }
     private enum Control: Hashable {
         case open, guide, settings, back, transport, back10, forward10, stop
         case volumeDown, volumeUp, motion, rainDown, rainUp, cueDown, cueUp
         case languageBack, languageNext, guideBack, guideNext, left, right
         case catalog, categoryBack, categoryNext, catalogBack, catalogNext, favoriteFilter, favoriteToggle, related
         case function(String), detailBack, detailNext, visual
+        case live, preset(String), lessTime, moreTime, duration, usePreset, useRain
     }
 
     private var copy: TVContent { TVContent(locale: TVContent.language(language)) }
@@ -66,6 +72,7 @@ struct TVProductView: View {
                 case .settings: settings.onExitCommand { go(.library) }
                 case .catalog: catalog.onExitCommand { go(.library) }
                 case .functionGuide: functionGuide.onExitCommand { returnToCatalog() }
+                case .live: livePlayer.onExitCommand { go(liveReturn) }
                 } }
             }
             .padding(.horizontal, visualPresented ? 0 : 90)
@@ -97,7 +104,9 @@ struct TVProductView: View {
     }
 
     private func updateDisplayPolicy() {
-        let audioWake = page == .lesson && motionEnabled && player.source == .lesson && player.transport == .playing && !player.seeking
+        let animatedLesson = page == .lesson && motionEnabled && player.source == .lesson
+        let standaloneLive = page == .live && player.source == .live
+        let audioWake = (animatedLesson || standaloneLive) && player.transport == .playing && !player.seeking
         UIApplication.shared.isIdleTimerDisabled = scenePhase == .active && (audioWake || (visualPresented && visualMotionActive))
     }
 
@@ -112,6 +121,7 @@ struct TVProductView: View {
         case .settings: focus = .motion
         case .catalog: focus = visibleFunctions.first.map { Control.function($0.id) } ?? Control.favoriteFilter
         case .functionGuide: focus = .detailNext
+        case .live: focus = .preset(liveSelection)
         }
         updateDisplayPolicy()
     }
@@ -150,7 +160,8 @@ struct TVProductView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(copy["lesson"]).font(.system(size: 54, weight: .bold)).accessibilityIdentifier("lessonTitle")
                     Text("\(copy["practiceDuration"])  ·  \(copy["offline"])").font(.system(size: 30, weight: .semibold)).foregroundStyle(.cyan)
-                    Text(copy["lessonDescription"]).font(.system(size: 32)).fixedSize(horizontal: false, vertical: true)
+                    Text(lessonPreset.map { copy["liveLesson"] + " · " + $0.title } ?? copy["lessonDescription"])
+                        .font(.system(size: 32)).fixedSize(horizontal: false, vertical: true)
                     Text(copy["lessonScope"]).font(.system(size: 26)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -163,7 +174,12 @@ struct TVProductView: View {
                 button(copy["browseFunctions"], .catalog, identifier: "openCatalog") { enterCatalog() }
                 button(copy["visualTitle"], .visual, identifier: "openVisualPractice") { visualPresented = true }
             }.defaultFocus($focus, .open)
-            Text(copy["noAudio"]).font(.system(size: 26)).foregroundStyle(.secondary)
+            HStack(spacing: 30) {
+                if !TVPlayback.presets.isEmpty {
+                    button(copy["liveTitle"], .live, identifier: "openLive") { openLive() }
+                }
+                Text(copy["noAudio"]).font(.system(size: 26)).foregroundStyle(.secondary)
+            }
             Spacer(minLength: 0)
         }
         .onAppear { focus = .open }
@@ -382,12 +398,128 @@ struct TVProductView: View {
         }.onAppear { focus = .detailNext }
     }
 
+    private var lessonPreset: TVPlayback.Preset? {
+        TVPlayback.presets.first { $0.id == lessonPresetID }
+    }
+
+    private func openLive() {
+        guard let preset = lessonPreset ?? TVPlayback.presets.first else { return }
+        liveReturn = page
+        liveSelection = preset.id
+        livePage = (TVPlayback.presets.firstIndex { $0.id == preset.id } ?? 0) / catalogPageSize
+        go(.live)
+    }
+
+    private func toggleLive() {
+        switch player.transport {
+        case .playing: player.pause()
+        case .paused: player.resume()
+        default:
+            if let preset = TVPlayback.presets.first(where: { $0.id == liveSelection }) {
+                player.startLive(preset, minutes: liveMinutes, volume: volume)
+            }
+        }
+    }
+
+    // Browsing and playing a standalone preset never changes the lesson.
+    // Only the explicit practice actions below replace its saved background.
+    private var livePicker: some View {
+        let presets = TVPlayback.presets
+        let count = (presets.count + catalogPageSize - 1) / catalogPageSize
+        let visible = Array(presets.dropFirst(livePage * catalogPageSize).prefix(catalogPageSize))
+        return VStack(spacing: 24) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 24), count: 3), spacing: 22) {
+                ForEach(visible) { preset in
+                    Button {
+                        liveSelection = preset.id
+                        focus = .transport
+                    } label: {
+                        HStack {
+                            if preset.id == liveSelection { Image(systemName: "checkmark") }
+                            Text(preset.title).font(.system(size: 29, weight: .semibold)).lineLimit(2)
+                        }.frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .focused($focus, equals: .preset(preset.id))
+                    .accessibilityIdentifier("live-" + preset.id)
+                }
+            }
+            HStack(spacing: 24) {
+                button("‹", .catalogBack, identifier: "livePrevious") { livePage = max(0, livePage - 1) }
+                    .disabled(livePage == 0).accessibilityLabel(Text(copy["previous"]))
+                Text("\(copy["page"]) \(livePage + 1) / \(count)").font(.system(size: 30, design: .monospaced))
+                button("›", .catalogNext, identifier: "liveNext") { livePage = min(count - 1, livePage + 1) }
+                    .disabled(livePage + 1 >= count).accessibilityLabel(Text(copy["next"]))
+                Spacer()
+                button(copy["liveUse"], .usePreset, identifier: "useLiveInLesson") {
+                    lessonPresetID = liveSelection
+                    go(.lesson)
+                }
+                button(copy["liveReset"], .useRain, identifier: "useRainInLesson") {
+                    lessonPresetID = ""
+                    go(.lesson)
+                }
+            }
+        }.disabled(player.active)
+    }
+
+    private var liveTransportRow: some View {
+        let durations = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 480, 720, 1440]
+        let unit = copy.locale == "zh-Hans" ? " 分钟" : " min"
+        let duration = liveMinutes == 0 ? copy["liveContinuous"] : String(liveMinutes) + unit
+        return HStack(spacing: 24) {
+            Text(copy["duration"]).font(.system(size: 32))
+            button("−", .lessTime, identifier: "liveShorter") { liveMinutes = max(0, liveMinutes - 1) }
+                .disabled(player.active || liveMinutes == 0)
+                .accessibilityLabel(Text(copy["decrease"] + " " + copy["duration"]))
+            button(duration, .duration, identifier: "liveDuration") {
+                liveMinutes = durations.first { $0 > liveMinutes } ?? 0
+            }.disabled(player.active)
+            button("+", .moreTime, identifier: "liveLonger") { liveMinutes = min(1440, liveMinutes + 1) }
+                .disabled(player.active || liveMinutes >= 1440)
+                .accessibilityLabel(Text(copy["increase"] + " " + copy["duration"]))
+            button(copy[player.transport == .playing ? "pause" : player.transport == .paused ? "resume" : "start"],
+                   .transport, identifier: "liveTransport") { toggleLive() }
+            button(copy["stop"], .stop, identifier: "liveStop") { player.stop(); focus = .transport }
+                .disabled(!player.active)
+        }
+    }
+
+    private var livePlayer: some View {
+        let title = TVPlayback.presets.first { $0.id == liveSelection }?.title ?? ""
+        return VStack(alignment: .leading, spacing: 24) {
+            HStack {
+                Text(copy["liveTitle"]).font(.system(size: 46, weight: .bold))
+                Spacer()
+                button(copy[liveReturn == .lesson ? "visualBack" : "back"], .back, identifier: "liveBack") {
+                    go(liveReturn)
+                }
+            }
+            livePicker
+            Text(title).font(.system(size: 36, weight: .semibold)).foregroundStyle(.cyan)
+                .accessibilityIdentifier("liveSelection")
+            liveTransportRow
+            HStack(spacing: 30) {
+                levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "liveVolume")
+                    .frame(maxWidth: 750)
+                Text(status).font(.system(size: 29)).accessibilityIdentifier("liveStatus")
+                if let seconds = player.remaining {
+                    Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+                        .font(.system(size: 30, design: .monospaced))
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .onAppear { focus = .preset(liveSelection) }
+        .onPlayPauseCommand { toggleLive() }
+    }
+
     private func toggleTransport() {
         guard !player.seeking else { return }
         switch player.transport {
         case .playing: player.pause()
         case .paused: player.resume()
-        default: player.startLesson(volume: volume, rain: rain, cue: cue)
+        default: player.startLesson(volume: volume, rain: rain, cue: cue, preset: lessonPreset)
         }
         updateDisplayPolicy()
     }
@@ -431,8 +563,14 @@ struct TVProductView: View {
                     .disabled(!player.lessonActive)
                 button(copy["visualTitle"], .visual, identifier: "lessonVisualPractice") { visualPresented = true }
             }.defaultFocus($focus, .transport)
-            levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "lessonVolume")
-                .frame(maxWidth: 780, alignment: .leading)
+            HStack(spacing: 40) {
+                levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "lessonVolume")
+                    .frame(maxWidth: 780, alignment: .leading)
+                if !TVPlayback.presets.isEmpty {
+                    button(lessonPreset?.title ?? copy["liveTitle"], .live, identifier: "lessonLive") { openLive() }
+                        .disabled(player.active)
+                }
+            }
             Spacer(minLength: 0)
         }
         .onAppear { focus = .transport }
@@ -488,9 +626,9 @@ struct TVProductView: View {
                     .prefersDefaultFocus(true, in: settingsFocus)
             }
             levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "volume")
-            levelRow(copy["rain"], value: $rain, down: .rainDown, up: .rainUp, identifier: "rain")
+            levelRow(lessonPreset?.title ?? copy["rain"], value: $rain, down: .rainDown, up: .rainUp, identifier: "rain")
             levelRow(copy["cue"], value: $cue, down: .cueDown, up: .cueUp, identifier: "cue")
-            Text(copy["setupAudio"]).font(.system(size: 26)).foregroundStyle(.secondary)
+            Text(copy[lessonPreset == nil ? "setupAudio" : "liveSetup"]).font(.system(size: 26)).foregroundStyle(.secondary)
             HStack {
                 Text(copy["language"]).font(.system(size: 33, weight: .semibold))
                 Spacer()

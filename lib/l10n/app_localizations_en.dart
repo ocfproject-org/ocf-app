@@ -4910,7 +4910,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickRealtimeBed =>
-      'If Generate live appears, Quick Play can synthesize this bed on your device without downloading it. The live choice is temporary. To save a favorite, use the downloaded version.';
+      'Generate live plays a preset on this device without a download. Favorites remember the preset. Playback continues until the timer ends or you stop it.';
 
   @override
   String get quickFocusBedVolume => 'Focus bed level';

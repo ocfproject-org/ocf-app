@@ -37,7 +37,9 @@ const _intervalCueCapability = 'ocf.timeline.interval-cue.v1';
 const _guidedVisualCapability = 'ocf.timeline.labs-visual-guidance.v1';
 const _maxTimelineMedia = 128;
 
+const _farfieldCapability = 'ocf.farfield.live.v1';
 const _capabilities = {
+  _farfieldCapability,
   'ocf.mix.v1',
   _timelineCapability,
   _bedTransitionCapability,
@@ -79,12 +81,16 @@ class PackRecipe {
   final Map<String, Object?> extensions;
   final SessionTimeline? timeline;
 
+  Set<String> get liveSources => (timeline?.sources ?? mix.sourceKeys)
+      .where(RealtimeFocusAudio.known).toSet();
+
   Map<String, Object?> encode() => {
     for (final entry in extensions.entries)
       if (entry.key != 'timeline') entry.key: entry.value,
     'format': 'org.ocfproject.session',
     'schemaVersion': 1,
     'requiredCapabilities': [
+      if (liveSources.isNotEmpty) _farfieldCapability,
       if (timeline != null) _timelineCapability else 'ocf.mix.v1',
       if (timeline?.bedTransitionFrames != null) _bedTransitionCapability,
       if (timeline?.endFadeFrames != null) _endFadeCapability,
@@ -254,7 +260,12 @@ class PackRecipe {
         'Invalid field recording background capability.',
       );
     }
-    final wanted = timeline?.sources ?? draft.files.whereType<String>().toSet();
+    final sources = timeline?.sources ?? draft.sourceKeys;
+    final live = sources.where(RealtimeFocusAudio.known).toSet();
+    if (live.isNotEmpty != required.contains(_farfieldCapability)) {
+      throw const FormatException('Invalid live Farfield capability.');
+    }
+    final wanted = sources.difference(live);
     final items = <LocalAudio>[];
     final unique = <String>{};
     for (final row in media) {
@@ -269,7 +280,10 @@ class PackRecipe {
     if (unique.length != wanted.length)
       throw const FormatException('Recipe source metadata is missing.');
     if (timeline != null) {
-      timeline.resolveDurations({for (final item in items) item.key: item});
+      timeline.resolveDurations({
+        for (final key in live) key: RealtimeFocusAudio.describe(key)!,
+        for (final item in items) item.key: item,
+      });
     }
     final assets = included.cast<String>().toSet();
     if (assets.length != included.length || !unique.containsAll(assets)) {
@@ -709,10 +723,14 @@ class SessionPack {
         await File('$path.json')
             .writeAsString(jsonEncode(actual.toJson()), flush: true);
       }
+      if (!RealtimeFocusAudio.available.keys.toSet().containsAll(recipe.liveSources)) {
+        throw const FormatException('This device cannot generate a required Farfield preset.');
+      }
       if (recipe.timeline case final timeline?) {
         // Use current managed timings where available, independent of the
         // supplied JSON. Included inputs have just been independently decoded.
         timeline.resolveDurations({
+          ...RealtimeFocusAudio.available,
           for (final item in recipe.media)
             item.key: local[item.key] ?? measured[item.key] ?? item,
         });

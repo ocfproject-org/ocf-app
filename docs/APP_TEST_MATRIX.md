@@ -79,9 +79,15 @@ On builds with Original presets enabled, consent and start a first download, the
 
 In an ordinary marked Android or Linux Preview, start Quick Play in **Until stopped** mode (no seekable track/timeline clock). Select Independent signal and Smooth flow. Verify the independent control samples and actual smooth-flow frames change while playing, freeze when playback or visuals pause, and resume without jumping through the paused interval. Switch to a manually selected Focus reference, measured stereo and Audio; audio transport, volume, preset and timer remain unchanged. A layered stereo bed can legitimately produce multiple measurement candidates; never drive measured visual control from an arbitrary pair. Check fullscreen and offline preset navigation. `labs_projectm_viewer_test.dart` includes an untimed mixed playback regression in both marked and unmarked widget runs. Actual installed rendering must also be checked.
 
-### Quick Play realtime Farfield builds
+### Live Farfield audio
 
-Test both the default native build and one linked with Farfield and all 17 compiled beds. In the default build, verify the existing download and cached-file actions with no realtime option. In the optional build, start a missing preset offline through its realtime action. Verify stereo output, pause and resume, timed stop, and continuous playback past 20 minutes in **Until stopped** mode. Check independent background and Focus levels. Confirm no download, Library entry or temporary favorite is created, and that an existing file-backed favorite still reopens. Repeat on a physical device to check output level and uninterrupted playback.
+Run the file-only and live-enabled builds from [the build guide](FARFIELD.md). Check both a preset with a matching download and a live-only one. Run `test/farfield_sources_test.dart`, `test/quick_play_realtime_test.dart` and the native tests. On a device, verify the following.
+
+- Check offline search, preview cancellation, independent gain and stereo output. Keep an existing file-backed favorite and its original Library copy.
+- Exercise a one-minute timer, wall deadline, pause/resume, and **Until stopped** beyond 20 minutes. Reopen a favorite with a generated background. Check routing changes, lock screen and interruption recovery.
+- Play adjacent identical and different beds, reusable blocks, background, interval reminders, fades and a long seek. Confirm continuous synthesis at the identical join. Check a recorded function, affirmation, guided and unguided holds and a visual practice. Compare exported FLAC timing.
+- Reopen saved mixes, journeys and pinned sessions. Import a ZIP without synthetic media files. Verify missing-plan handling on a file-only device. Keep official and Smart Play masters intact.
+- Repeat on Android, Android TV, iPhone, iPad, macOS, Windows and Linux. Test standalone and practice playback on tvOS. Measure sustained CPU, battery, heat and underruns with multiple layers and visuals before default rollout.
 
 ### Quick Play queued Focus presets
 

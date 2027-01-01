@@ -140,7 +140,7 @@ void main() {
           expect(draft.files[lane], eligible.first.key);
           expect(draft.noise, NoiseColor.pink);
         }
-        final generated = find.byType(AudioSourceChooser<NoiseColor>);
+        final generated = find.byKey(const ValueKey('mix-generated-source'));
         await _tap(
           tester,
           find.descendant(

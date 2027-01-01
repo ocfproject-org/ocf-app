@@ -42,13 +42,13 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
   bool _failed = false;
 
   bool _accepts(LocalAudio row) =>
-      row.role == widget.original.role &&
+      (row is RealtimeFocusAudio || row.role == widget.original.role) &&
       ReplaceAudioReferences.compatible(widget.original, row) &&
-      (widget.library?.isStandalone(row) ?? true);
+      (row is RealtimeFocusAudio || (widget.library?.isStandalone(row) ?? true));
 
   Future<void> _choose(AudioSourceChoice<String>? choice) async {
     if (_busy || choice == null) return;
-    final selected = _choices[choice.value];
+    final selected = RealtimeFocusAudio.available[choice.value] ?? _choices[choice.value];
     if (selected == null || !_accepts(selected)) return;
     _kind = choice.kind;
     setState(() {
@@ -103,6 +103,7 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
               if (widget.library != null) Text(copy.managedSourceImportHelp),
               AudioSourceChooser<String>(
                 label: copy.audioReplaceChoose,
+                liveValue: isReplacementBed(widget.original) ? (audio) => audio.key : null,
                 selection: _selected == null
                     ? null
                     : managedSourceChoice(_selected!, _kind),

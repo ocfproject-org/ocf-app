@@ -337,16 +337,17 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
     return AudioSourceChooser<String>(
     key: ValueKey('custom-source-$level'),
     label: _word(label),
+    liveValue: (audio) => audio.key,
     selection: selected == null
         ? null
         : AudioSourceChoice(
             selected,
             '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${prior?.title ?? ocfStrings(context).segMissing}',
-            verified ? AudioSourceKind.preset : AudioSourceKind.library,
+            prior is RealtimeFocusAudio ? AudioSourceKind.live : verified ? AudioSourceKind.preset : AudioSourceKind.library,
             subtitle: legacy ? ocfStrings(context).fjLegacySourceHelp : null,
           ),
     libraryChoices: [
-      for (final bed in choices)
+      for (final bed in choices.where((item) => item is! RealtimeFocusAudio))
         AudioSourceChoice(bed.key, bed.title, AudioSourceKind.library),
     ],
     auditionSettings: widget.focusDownloads?.bedAudition,

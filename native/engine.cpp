@@ -30,6 +30,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
+#include <iterator>
 #include <mutex>
 #include <new>
 #include <string>
@@ -661,18 +662,34 @@ void ocf_engine_free(ocf_engine* e) {
   delete e;
 }
 
+int32_t ocf_farfield_available([[maybe_unused]] const char* id) {
 #if defined(OCF_FARFIELD)
-int32_t ocf_farfield_available(const char* id) {
   return id && *id && ocf::farfield_plan(id).data != nullptr;
-}
+#else
+  return 0;
 #endif
+}
+
+const char* ocf_farfield_preset_id([[maybe_unused]] uint32_t index) {
+#if defined(OCF_FARFIELD)
+  if (index < std::size(ocf::farfield_ids)) return ocf::farfield_ids[index];
+#endif
+  return nullptr;
+}
+
+const char* ocf_farfield_preset_title([[maybe_unused]] uint32_t index) {
+#if defined(OCF_FARFIELD)
+  static_assert(std::size(ocf::farfield_titles) == std::size(ocf::farfield_ids));
+  if (index < std::size(ocf::farfield_titles)) return ocf::farfield_titles[index].data();
+#endif
+  return nullptr;
+}
 
 static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
                     std::uint64_t start_frame = 0, std::uint64_t practice_id = 0,
                     bool direct_recording = false, std::int64_t wall_deadline_ms = 0,
                     const char* ambience = nullptr, bool reserve_quick_primary = false,
-                    ocf::PeriodicInterval interval = {},
-                    [[maybe_unused]] bool quick_play = false) {
+                    ocf::PeriodicInterval interval = {}) {
   if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 3 ||
       mix->loop_mask > 7 ||
       (ambience && (!*ambience || mix->noise_color >= 0 || track_single || direct_recording)) ||
@@ -706,7 +723,17 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
   std::shared_ptr<const std::string> track_path;
   bool any = mix->noise_color >= 0;
   try {
-    if (track_single) track_path = std::make_shared<const std::string>(mix->files[0]);
+    const auto hold = mix->stop_after > 0
+        ? start_frame + static_cast<std::uint64_t>(std::llround(mix->stop_after * rate))
+        : wall_deadline_ms ? 0 : ocf::PcmDecoder::single_pass;
+    if (track_single) {
+      // Retain a configured finite hold for duration probes and paused seeks.
+      std::string path(mix->files[0]);
+      if (ocf::PcmDecoder::is_preset(path) && mix->stop_after > 0 &&
+          path.find('?') == std::string::npos)
+        path += "?frames=" + std::to_string(hold);
+      track_path = std::make_shared<const std::string>(std::move(path));
+    }
     if (ambience) {
       ma_result status{};
       staged_ambience = ocf::PcmStream::open(ambience, true, rate, status);
@@ -719,20 +746,11 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
         const bool repeat = (mix->loop_mask & (1u << lane)) != 0;
         const auto crossfade = lane == 0 ? static_cast<std::uint32_t>(
             std::llround(rate * mix->ambience_crossfade)) : 0;
-#if defined(OCF_FARFIELD)
-        constexpr std::string_view prefix = "ocf-farfield:";
-        const std::string_view source = mix->files[lane];
-        if (source.substr(0, prefix.size()) == prefix) {
-          if (!quick_play || lane != 0 || mix->files[2] || mix->ambience_crossfade != 0)
-            return MA_INVALID_ARGS;
-          staged[lane] = ocf::PcmStream::open_farfield(source.substr(prefix.size()),
-                                                       repeat, rate, status);
-        } else
-#endif
-        {
-          staged[lane] = ocf::PcmStream::open(mix->files[lane], repeat, rate, status,
-                                              crossfade, lane == 0 ? start_frame : 0);
-        }
+        // Repeated scheduled clips still need a release at each speech gap.
+        // A repeating background has no such boundary and never restarts.
+        const auto lane_hold = lane == 2 ? speech.length : repeat ? 0 : hold;
+        staged[lane] = ocf::PcmStream::open(mix->files[lane], repeat, rate, status,
+            crossfade, lane == 0 ? start_frame : 0, lane_hold);
         if (!staged[lane]) return status;
         any = true;
       }
@@ -786,8 +804,7 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
 }
 
 int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix) {
-  return play_mix(e, mix, false, 0, 0, false, 0, nullptr, false, {},
-                  mix && !mix->files[1] && mix->noise_color < 0);
+  return play_mix(e, mix, false);
 }
 
 // Mixed Quick Play keeps its original full-level primary reserve even
@@ -795,7 +812,7 @@ int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix) {
 int ocf_play_quick_mix(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms) {
   if (!mix || !mix->files[0] || mix->files[2] || epoch_ms < 0 ||
       (mix->files[1] != nullptr) == (mix->noise_color >= 0)) return MA_INVALID_ARGS;
-  return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, true, {}, true);
+  return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, true);
 }
 
 int ocf_play_quick_mix_v2(ocf_engine* e,const ocf_mix_config* mix,int64_t epoch_ms,
@@ -811,16 +828,15 @@ int ocf_play_quick_mix_v2(ocf_engine* e,const ocf_mix_config* mix,int64_t epoch_
     ocf::PeriodicInterval cue;
     cue.period=input->period_frames;cue.kind=input->kind;cue.gain=input->gain;
     if(cue.kind==3) {
-      ma_decoder decoder{};
+      ocf::PcmDecoder decoder;
       const auto cfg=ma_decoder_config_init(ma_format_f32,2,rate);
-      auto status=ocf::open_decoder(input->path,&cfg,&decoder);
+      auto status=decoder.open(input->path,cfg);
       if(status!=MA_SUCCESS)return status;
-      struct Guard{ma_decoder& d;~Guard(){ma_decoder_uninit(&d);}} guard{decoder};
       ma_uint64 span=0,got=0;
-      if(ma_decoder_get_length_in_pcm_frames(&decoder,&span)!=MA_SUCCESS || !span ||
+      if(decoder.length(&span)!=MA_SUCCESS || !span ||
           span>ocf::TimelineStream::max_interval_span) return MA_INVALID_FILE;
       auto samples=std::make_shared<std::vector<ocf::Stereo>>(span);
-      status=ma_decoder_read_pcm_frames(&decoder,samples->data(),span,&got);
+      status=decoder.read(samples->data(),span,&got);
       if((status!=MA_SUCCESS && status!=MA_AT_END)||got!=span)return MA_INVALID_FILE;
       float peak=1.f;
       for(const auto& p:*samples){
@@ -830,7 +846,7 @@ int ocf_play_quick_mix_v2(ocf_engine* e,const ocf_mix_config* mix,int64_t epoch_
       if(peak>1.f)for(auto& p:*samples){p.left/=peak;p.right/=peak;}
       cue.span=span;cue.samples=samples;
     } else cue.span=cue.kind==2?7ull*rate/10:38ull*rate/100;
-    return play_mix(e,mix,false,0,0,false,epoch_ms,nullptr,reserve_primary!=0,std::move(cue),true);
+    return play_mix(e,mix,false,0,0,false,epoch_ms,nullptr,reserve_primary!=0,std::move(cue));
   } catch (...) {return MA_OUT_OF_MEMORY;}
 }
 
@@ -841,8 +857,7 @@ int ocf_play_mix_ambience(ocf_engine* e, const ocf_mix_config* mix, const char* 
 
 int ocf_play_mix_until(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms) {
   if (epoch_ms <= 0) return MA_INVALID_ARGS;
-  return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, false, {},
-                  mix && !mix->files[1] && mix->noise_color < 0);
+  return play_mix(e, mix, false, 0, 0, false, epoch_ms);
 }
 
 int ocf_play_timeline_v2(ocf_engine* e, const ocf_timeline_block* blocks,
@@ -1117,14 +1132,13 @@ void ocf_gain(ocf_engine* e, unsigned int lane, float gain) {
 
 double ocf_file_duration(const char* path) {
   if (!path || !*path) return -1;
-  ma_decoder decoder{};
+  ocf::PcmDecoder decoder;
   const auto cfg = ma_decoder_config_init(ma_format_f32, 2, rate);
-  if (ocf::open_decoder(path, &cfg, &decoder) != MA_SUCCESS) return -1;
+  if (decoder.open(path, cfg) != MA_SUCCESS) return -1;
   ma_uint64 length = 0, sample_frames = 0;
   std::array<float, 1024> first{};
-  const auto result = ma_decoder_get_length_in_pcm_frames(&decoder, &length);
-  const auto sample = ma_decoder_read_pcm_frames(&decoder, first.data(), 512, &sample_frames);
-  ma_decoder_uninit(&decoder);
+  const auto result = decoder.length(&length);
+  const auto sample = decoder.read(first.data(), 512, &sample_frames);
   const bool valid = result == MA_SUCCESS && length >= sample_frames &&
                      sample_frames == std::min<ma_uint64>(512, length) && sample_frames > 0 &&
                      (sample == MA_SUCCESS || sample == MA_AT_END);
@@ -1133,6 +1147,8 @@ double ocf_file_duration(const char* path) {
 
 double ocf_inspect_file(const char* path) {
   if (!path || !*path) return -1;
+  // A compiled plan has a known hold and no file payload to scan.
+  if (ocf::PcmDecoder::is_preset(path)) return ocf_file_duration(path);
   ma_decoder decoder{};
   const auto cfg = ma_decoder_config_init(ma_format_f32, 2, rate);
   if (ocf::open_decoder(path, &cfg, &decoder) != MA_SUCCESS) return -1;

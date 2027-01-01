@@ -27,7 +27,7 @@ enum VisualAudioScene {
   paths,
 }
 
-/// Only managed content keys and bounded gains persist. No absolute paths,
+/// Only managed content keys, compiled plan IDs and bounded gains persist. No absolute paths,
 /// script, URL, recording contents or identity is written to this document.
 class EnergyBarAudioPreferences {
   const EnergyBarAudioPreferences({
@@ -105,6 +105,7 @@ class EnergyBarAudioPreferences {
     String? key(String field) {
       final value = x[field];
       if (value == null) return null;
+      if (field != 'narration' && value is String && RealtimeFocusAudio.known(value)) return value;
       if (value is! String ||
           !RegExp(r'^[a-f0-9]{64}\.(flac|mp3|wav)$').hasMatch(value))
         throw const FormatException('Invalid audio key');
@@ -318,11 +319,11 @@ resolveVisualAudioForPlayback(
       throw const FormatException('Selected Focus bed is unavailable.');
     }
   }
-  if (resolved.ambience != null && !library.isStandalone(resolved.ambience!)) {
+  if (resolved.ambience != null && resolved.ambience is! RealtimeFocusAudio && !library.isStandalone(resolved.ambience!)) {
     throw const FormatException('Selected background is unavailable.');
   }
   for (final source in [resolved.bed, resolved.narration, resolved.ambience]) {
-    if (source == null) continue;
+    if (source == null || source is RealtimeFocusAudio) continue;
     final path = library.pathOf(source);
     if (await FileSystemEntity.type(path, followLinks: false) !=
             FileSystemEntityType.file ||
@@ -606,7 +607,7 @@ resolveEnergyBarAudio(
   Set<String> acceptedTakeKeys, {
   Set<String> officialBedKeys = const {},
 }) {
-  final bed = media
+  final bed = RealtimeFocusAudio.available[settings.bedKey] ?? media
       .where(
         (x) =>
             x.key == settings.bedKey &&
@@ -620,7 +621,7 @@ resolveEnergyBarAudio(
             isOrdinaryNarration(x, acceptedTakeKeys: acceptedTakeKeys),
       )
       .firstOrNull;
-  final ambience = media
+  final ambience = RealtimeFocusAudio.available[settings.ambienceKey] ?? media
       .where(
         (x) =>
             x.key == settings.ambienceKey &&
@@ -706,11 +707,11 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
       setState(() {
         _media = list;
         _officialBedKeys = official.map((bed) => bed.key).toSet();
-        _bed = _beds.where((x) => x.key == widget.initial.bedKey).firstOrNull;
+        _bed = RealtimeFocusAudio.available[widget.initial.bedKey] ?? _beds.where((x) => x.key == widget.initial.bedKey).firstOrNull;
         _narration = _narrations
             .where((x) => x.key == widget.initial.narrationKey)
             .firstOrNull;
-        _ambience = _ambiences
+        _ambience = RealtimeFocusAudio.available[widget.initial.ambienceKey] ?? _ambiences
             .where((x) => x.key == widget.initial.ambienceKey)
             .firstOrNull;
         _missing =
@@ -747,7 +748,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   AudioSourceChoice<LocalAudio> _choice(
     LocalAudio audio, [
     AudioSourceKind kind = AudioSourceKind.library,
-  ]) => AudioSourceChoice(audio, audio.title, kind);
+  ]) => AudioSourceChoice(audio, audio.title, audio is RealtimeFocusAudio ? AudioSourceKind.live : kind);
   void _include(LocalAudio audio) {
     if (!_media.any((x) => x.key == audio.key)) _media = [..._media, audio];
   }
@@ -896,6 +897,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               ),
             ),
           AudioSourceChooser<LocalAudio>(
+            liveValue: (audio) => audio,
             key: const Key('energy-bar-bed-source'),
             label: t(
               'Focus sound bed',
@@ -966,6 +968,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             ),
           ],
           AudioSourceChooser<LocalAudio>(
+            liveValue: (audio) => audio,
             key: const Key('visual-ambience-source'),
             label: visualAmbienceLabel(context),
             selection: _ambience == null ? null : _choice(_ambience!),

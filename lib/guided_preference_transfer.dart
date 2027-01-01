@@ -259,6 +259,7 @@ final class GuidedPreferenceTransfer {
     ]) {
       final (role, key) = pair;
       if (key == null) continue;
+      if (role != MediaRole.narration && RealtimeFocusAudio.available.containsKey(key)) continue;
       final item = media.where((x) => x.key == key).firstOrNull;
       if (item == null ||
           !isVisualAudioChoice(item, role, takeKeys, officialKeys) ||

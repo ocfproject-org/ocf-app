@@ -88,7 +88,13 @@
     "visualBack": "Return",
     "visualSeekBack": "Visual timer back 30 seconds",
     "visualSeekForward": "Visual timer forward 30 seconds",
-    "visualRemote": "Play/Pause controls the visual timer. Return to the lesson for audio controls."
+    "visualRemote": "Play/Pause controls the visual timer. Return to the lesson for audio controls.",
+    "liveTitle": "Farfield · Generate live",
+    "liveUse": "Use in practice",
+    "liveReset": "Use rain in practice",
+    "liveContinuous": "Until stopped",
+    "liveLesson": "Live practice background",
+    "liveSetup": "Set background and cue levels before starting. Volume can change during playback."
   },
   "es": {
     "library": "Biblioteca",
@@ -179,7 +185,13 @@
     "visualBack": "Volver",
     "visualSeekBack": "Retroceder 30 segundos en el temporizador visual",
     "visualSeekForward": "Avanzar 30 segundos en el temporizador visual",
-    "visualRemote": "Reproducir/pausar controla el temporizador visual. Vuelve a la lección para controlar el audio."
+    "visualRemote": "Reproducir/pausar controla el temporizador visual. Vuelve a la lección para controlar el audio.",
+    "liveTitle": "Farfield · Generar en vivo",
+    "liveUse": "Usar en la práctica",
+    "liveReset": "Usar lluvia en la práctica",
+    "liveContinuous": "Hasta detener",
+    "liveLesson": "Fondo en vivo para la práctica",
+    "liveSetup": "Ajusta el fondo y las señales antes de iniciar. El volumen se puede cambiar durante la reproducción."
   },
   "pt-BR": {
     "library": "Biblioteca",
@@ -270,7 +282,13 @@
     "visualBack": "Voltar",
     "visualSeekBack": "Voltar 30 segundos no temporizador visual",
     "visualSeekForward": "Avançar 30 segundos no temporizador visual",
-    "visualRemote": "Reproduzir/pausar controla o temporizador visual. Volte à lição para controlar o áudio."
+    "visualRemote": "Reproduzir/pausar controla o temporizador visual. Volte à lição para controlar o áudio.",
+    "liveTitle": "Farfield · Gerar ao vivo",
+    "liveUse": "Usar na prática",
+    "liveReset": "Usar chuva na prática",
+    "liveContinuous": "Até parar",
+    "liveLesson": "Som de fundo ao vivo para a prática",
+    "liveSetup": "Ajuste os níveis de fundo e dos sinais antes de iniciar. O volume pode ser alterado durante a reprodução."
   },
   "fr": {
     "library": "Bibliothèque",
@@ -361,7 +379,13 @@
     "visualBack": "Retour",
     "visualSeekBack": "Reculer de 30 secondes sur le minuteur visuel",
     "visualSeekForward": "Avancer de 30 secondes sur le minuteur visuel",
-    "visualRemote": "Lecture/pause commande le minuteur visuel. Revenez à la séance pour régler l’audio."
+    "visualRemote": "Lecture/pause commande le minuteur visuel. Revenez à la séance pour régler l’audio.",
+    "liveTitle": "Farfield · Générer en direct",
+    "liveUse": "Utiliser pour la séance",
+    "liveReset": "Pluie pour la séance",
+    "liveContinuous": "Jusqu’à l’arrêt",
+    "liveLesson": "Fond sonore en direct pour la séance",
+    "liveSetup": "Réglez le fond sonore et les repères avant de commencer. Le volume peut être modifié en cours de lecture."
   },
   "zh-Hans": {
     "library": "资料库",
@@ -452,6 +476,12 @@
     "visualBack": "返回",
     "visualSeekBack": "视觉计时器后退 30 秒",
     "visualSeekForward": "视觉计时器前进 30 秒",
-    "visualRemote": "播放/暂停键控制视觉计时器。返回课程可控制音频。"
+    "visualRemote": "播放/暂停键控制视觉计时器。返回课程可控制音频。",
+    "liveTitle": "Farfield · 实时生成",
+    "liveUse": "用于练习",
+    "liveReset": "练习时使用雨声",
+    "liveContinuous": "直到手动停止",
+    "liveLesson": "实时生成的练习背景音",
+    "liveSetup": "请在开始前设置背景音和提示音的音量。播放时可以调整总音量。"
   }
 }

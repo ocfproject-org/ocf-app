@@ -16,6 +16,7 @@ val fdroidGuidedUnsigned = providers.gradleProperty("ocf-fdroid-guided-unsigned"
 check(!fdroidGuidedUnsigned || (!storeUnsigned && !previewUnsigned)) { "F-Droid qualification is a separate unsigned identity route." }
 check(!(storeUnsigned && previewUnsigned)) { "Select a single unsigned package identity." }
 val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
+val farfieldSdk = providers.environmentVariable("OCF_FARFIELD_ROOT").orNull.orEmpty()
 val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
 check(!mainProjectM || labsNativeLibs != null) {
     "Main Eyes Open requires the verified, bundled Android renderer libraries."
@@ -202,6 +203,15 @@ android {
         buildConfigField("String", "OCF_REGULAR_LOCALE_APP_REVISION", "\"$regularLocaleRevision\"")
         minSdk = 24
         targetSdk = 36
+        if (labsNativeLibs == null) {
+            // Track the opt-in as a Gradle input, including when it is cleared.
+            // Prebuilt Labs engines receive the same setting during native staging.
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DOCF_FARFIELD_ROOT=$farfieldSdk"
+                }
+            }
+        }
         if (storeUnsigned) {
             check(providers.gradleProperty("disable-abi-filtering").orNull == "true") {
                 "Store build requires explicit ABI filtering."

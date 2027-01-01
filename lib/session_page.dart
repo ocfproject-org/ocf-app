@@ -59,7 +59,9 @@ class _SessionPageState extends State<SessionPage> {
       (ApplePortableFiles.available ? ApplePortableFiles(widget.library.root) : null);
 
   late final _title = TextEditingController(text: widget.initialTitle);
-  late final _selected = <String>{...?widget.timeline?.sources};
+  late final _selected = <String>{
+    ...?widget.timeline?.sources.where((key) => !RealtimeFocusAudio.known(key)),
+  };
   late Uint8List? _artwork = widget.initialArtwork;
   bool _working = false;
   NativeFlacExport? _audioJob;
@@ -76,7 +78,7 @@ class _SessionPageState extends State<SessionPage> {
     final ids =
         widget.timeline?.sources ??
         widget.mix.files.whereType<String>().toSet();
-    return widget.media.where((item) => ids.contains(item.key)).toList();
+    return widget.media.where((item) => item is! RealtimeFocusAudio && ids.contains(item.key)).toList();
   }
 
   PackRecipe _recipe(Set<String> included) {
@@ -223,9 +225,8 @@ class _SessionPageState extends State<SessionPage> {
     Directory? temp;
     try {
       final items = _items;
-      final required =
-          widget.timeline?.sources.length ??
-          widget.mix.files.whereType<String>().toSet().length;
+      final required = (widget.timeline?.sources ?? widget.mix.files.whereType<String>().toSet())
+          .where((key) => !RealtimeFocusAudio.known(key)).length;
       if (items.length != required) {
         throw const FormatException(
           'Restore every source before exporting the current session.',
@@ -234,7 +235,7 @@ class _SessionPageState extends State<SessionPage> {
       final recipe = _recipe(zip ? Set<String>.of(_selected) : {});
       Uint8List? cover = _artwork;
       if (zip && cover == null) {
-        final byId = {for (final item in items) item.key: item};
+        final byId = {...RealtimeFocusAudio.available, for (final item in items) item.key: item};
         final timeline = recipe.timeline;
         final presentation = timeline == null
             ? CustomPresentation.fromMix(
@@ -687,7 +688,7 @@ class _SessionPageState extends State<SessionPage> {
                         }
                       }),
               ),
-            if (widget.timeline != null)
+            if (widget.timeline != null && !widget.timeline!.sources.any(RealtimeFocusAudio.known))
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _preferCompact && _canCompact,

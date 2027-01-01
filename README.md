@@ -20,7 +20,7 @@ you installed outside this channel.
 
 ## What you can do
 
-- **Live Farfield beds (optional build).** In Quick Play, open Presets and choose **Generate live** to play a supported bed offline without downloading it. Choose the usual file option to save a favorite. [Build and playback guide](docs/FARFIELD.md).
+- **Live Farfield beds (optional build).** Choose **Generate live** in a sound bed or background picker to search 43 presets offline. Quick Play runs for a timer, until a clock time or until stopped. Save the selection in a favorite, timeline or mix. Existing recordings and downloads stay available. [Build and playback guide](docs/FARFIELD.md).
 
 <img src="docs/screenshots/farfield-picker-light.png" alt="Quick Play preset picker with separate download and Generate live actions in light mode" width="245"> <img src="docs/screenshots/farfield-picker-dark.png" alt="Dark mode Quick Play picker with live generation below each supported Focus bed" width="245">
 

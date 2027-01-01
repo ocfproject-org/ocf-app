@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 
-#include "audio_file.hpp"
+#include "pcm_decoder.hpp"
 #include "engine.h"
 #include "pcm_queue.hpp"
 
@@ -33,6 +33,8 @@ class TimelineStream {
   static constexpr std::uint64_t blend_max = 3ull * rate / 2;
   static constexpr std::uint64_t minimum_requested_blend = rate / 4;
   static constexpr std::uint64_t maximum_requested_blend = 10ull * rate;
+  // Unreachable by any finite source, even with an offset and two joins.
+  static constexpr std::uint64_t continuous_length = 2 * (frame_limit + maximum_requested_blend);
   // Live and offline-export timelines share a fixed session-wide gain
   // budget. Only the final shared stereo overshoot guard uses sample peaks.
   static constexpr float live_mix_peak = 1.f;
@@ -239,18 +241,17 @@ class TimelineStream {
         const auto found=loaded.find(spec.path);
         if(found!=loaded.end()) cue.samples=found->second;
         else {
-          ma_decoder decoder{};
+          PcmDecoder decoder;
           const auto cfg=ma_decoder_config_init(ma_format_f32,2,rate);
-          result=open_decoder(spec.path.c_str(),&cfg,&decoder);
+          result=decoder.open(spec.path.c_str(),cfg);
           if(result!=MA_SUCCESS) return {};
-          struct Guard {ma_decoder& value;~Guard(){ma_decoder_uninit(&value);}} guard{decoder};
           ma_uint64 span=0;
-          result=ma_decoder_get_length_in_pcm_frames(&decoder,&span);
+          result=decoder.length(&span);
           if(result!=MA_SUCCESS || !span || span>max_interval_span ||
               span*sizeof(Stereo)>32*1024*1024-cue_bytes) {result=MA_INVALID_FILE;return {};}
           auto samples=std::make_shared<std::vector<Stereo>>(span);
           ma_uint64 got=0;
-          result=ma_decoder_read_pcm_frames(&decoder,samples->data(),span,&got);
+          result=decoder.read(samples->data(),span,&got);
           if((result!=MA_SUCCESS && result!=MA_AT_END) || got!=span) {result=MA_INVALID_FILE;return {};}
           float peak=1.f;
           for(const auto& p:*samples) {
@@ -270,23 +271,27 @@ class TimelineStream {
     }
     // Validate each source initially. Each seek still reopens and checks
     // the target and next block, without rereading all the earlier audio.
-    for (const auto& block : plan->blocks) {
+    for (auto& block : plan->blocks) {
       auto checked = stream->prepare(block, result);
       if (!checked) return {};
+      if (checked->bed) block.bed_length = checked->bed->length;
     }
-    if (blend_sweep_beds || live_timeline_mix) {
+    {
       auto where = std::uint64_t{0};
       for (std::size_t i = 0; i + 1 < count; ++i) {
         const auto& from = plan->blocks[i];
         const auto& to = plan->blocks[i+1];
         where += from.frames;
-        if (from.bed.empty() || to.bed.empty() ||
-            (!live_timeline_mix && std::none_of(plan->sweeps.begin(), plan->sweeps.end(),
+        if (from.bed.empty() || to.bed.empty()) continue;
+        const bool continuous = from.bed_length == continuous_length && from.bed == to.bed &&
+            !from.bed_offset && !to.bed_offset;
+        if (!continuous && !live_timeline_mix &&
+            (!blend_sweep_beds || std::none_of(plan->sweeps.begin(), plan->sweeps.end(),
                 [where](const Sweep& effect) {
                   return effect.start + sweep_before == where;
                 }))) continue;
-        const auto out_len = stream->lengths_.at(from.bed);
-        const auto in_len = stream->lengths_.at(to.bed);
+        const auto out_len = from.bed_length;
+        const auto in_len = to.bed_length;
         auto& blend = plan->joins[i];
         const auto previous_advance = i ? plan->joins[i-1].advance : 0;
         const auto out_end = from.bed_offset + previous_advance + from.frames;
@@ -305,6 +310,15 @@ class TimelineStream {
             ? joins[i].bed_transition_frames : blend_max)
             : bed_transition_frames.value_or(blend_max);
         const auto time = std::min({preferred, from.frames / 4, to.frames / 4});
+        if (continuous) {
+          // Adjacent sections of the same live bed share one oscillator and
+          // noise state. Keep the accumulated position for a seek into this
+          // run. Only gain changes need the usual transition envelope.
+          blend.continuous = true;
+          blend.advance = out_end;
+          blend.overlap = time;
+          continue;
+        }
         const auto overlap = std::min({time, out_room, in_room});
         if (!live_timeline_mix) {
           const auto legacy_room = loops ? 3ull * rate / 4 : out_room;
@@ -425,11 +439,13 @@ class TimelineStream {
     bool repeat;
     std::vector<Voice> voices;
     std::uint64_t bed_offset, window_start, original_frames;
+    std::uint64_t bed_length = 0; // A continuous bed can also appear as a finite voice.
   };
 
   struct BedJoin {
     bool enabled = false;
     bool loop_out = false;
+    bool continuous = false;
     std::uint64_t overlap = 0, early = 0, pre_start = 0, advance = 0;
   };
 
@@ -503,8 +519,7 @@ class TimelineStream {
       result = p->ambience_->open(p->plan_->mix.ambience, p->lengths_);
       if (result != MA_SUCCESS) return {};
       ma_uint32 input_rate = 0, channels = 0;
-      result = ma_data_source_get_data_format(p->ambience_->file.pBackend,
-          nullptr, &channels, &input_rate, nullptr, 0);
+      result = p->ambience_->source.input_format(&channels, &input_rate);
       if (result != MA_SUCCESS) return {};
       // Bundled field recordings may be genuinely mono; Decoder already
       // maps the source into the stereo output without synthetic spatialization.
@@ -557,25 +572,29 @@ class TimelineStream {
   }
 
   struct Decoder {
-    ma_decoder file{};
+    PcmDecoder source;
     std::uint64_t length = 0, at = 0, window_start = 0, original_frames = 0;
-    bool initialized = false;
-    ~Decoder() { if (initialized) ma_decoder_uninit(&file); }
 
     ma_result open(const std::string& path,
-                   std::unordered_map<std::string, std::uint64_t>& lengths) {
+                   std::unordered_map<std::string, std::uint64_t>& lengths,
+                   std::uint64_t hold = 0) {
       const auto config = ma_decoder_config_init(ma_format_f32, 2, rate);
-      auto code = open_decoder(path.c_str(), &config, &file);
+      auto code = source.open(path.c_str(), config, hold);
       if (code != MA_SUCCESS) return code;
-      initialized = true;
       const auto cached = lengths.find(path);
-      if (cached != lengths.end()) {
+      if (!source.generated() && cached != lengths.end()) {
         length = cached->second;
         return MA_SUCCESS;
       }
       ma_uint64 probed = 0;
-      code = ma_decoder_get_length_in_pcm_frames(&file, &probed);
+      code = source.length(&probed);
       if (code != MA_SUCCESS) return code;
+      if (source.generated() && !probed) {
+        // The session clock, including any offset and join continuation,
+        // bounds the read. Never wrap or fade at the one-shot hold.
+        length = continuous_length;
+        return MA_SUCCESS;
+      }
       if (probed == 0 || probed > frame_limit) return MA_INVALID_FILE;
       length = probed;
       lengths.emplace(path, length);
@@ -585,7 +604,7 @@ class TimelineStream {
     ma_result position(std::uint64_t offset) {
       if (offset == length) { at = length; return MA_SUCCESS; }
       if (offset == 0) return MA_SUCCESS;
-      const auto code = ma_decoder_seek_to_pcm_frame(&file, offset);
+      const auto code = source.seek(offset);
       if (code == MA_SUCCESS) at = offset;
       return code;
     }
@@ -596,15 +615,14 @@ class TimelineStream {
       for (std::uint32_t i = 0; i < count;) {
         if (at == length) {
           if (!loop) return MA_SUCCESS;
-          const auto seek = ma_decoder_seek_to_pcm_frame(&file, 0);
+          const auto seek = source.seek(0);
           if (seek != MA_SUCCESS) return seek;
           at = 0;
         }
         const auto requested = static_cast<std::uint32_t>(
             std::min<std::uint64_t>(count - i, length - at));
         ma_uint64 got = 0;
-        const auto status = ma_decoder_read_pcm_frames(
-            &file, scratch.data(), requested, &got);
+        const auto status = source.read(scratch.data(), requested, &got);
         if (status != MA_SUCCESS && status != MA_AT_END) return status;
         // The reported duration of a resampled file can differ by one frame;
         // preserve that gap rather than shifting the next cue/block.
@@ -645,9 +663,10 @@ class TimelineStream {
   }
 
   std::unique_ptr<Prepared> prepare(const Block& block, ma_result& result,
-                                    std::uint64_t frame = 0, std::uint64_t advance = 0) {
+                                    std::uint64_t frame = 0, std::uint64_t advance = 0,
+                                    bool reuse_bed = false) {
     auto p = std::make_unique<Prepared>();
-    if (!block.bed.empty()) {
+    if (!block.bed.empty() && !reuse_bed) {
       p->bed = std::make_unique<Decoder>();
       result = p->bed->open(block.bed, lengths_);
       if (result != MA_SUCCESS) return {};
@@ -665,8 +684,7 @@ class TimelineStream {
       }
       if (block.original_frames) {
         ma_uint32 rate_in = 0;
-        const auto status = ma_data_source_get_data_format(
-            p->bed->file.pBackend, nullptr, nullptr, &rate_in, nullptr, 0);
+        const auto status = p->bed->source.input_format(nullptr, &rate_in);
         if (status != MA_SUCCESS || rate_in != rate) {
           result = MA_FORMAT_NOT_SUPPORTED;
           return {};
@@ -681,7 +699,7 @@ class TimelineStream {
     }
     for (const auto& voice : block.voices) {
       auto d = std::make_unique<Decoder>();
-      result = d->open(voice.path, lengths_);
+      result = d->open(voice.path, lengths_, PcmDecoder::single_pass);
       if (result != MA_SUCCESS) return {};
       if (d->length > block.frames - voice.start) {
         result = MA_OUT_OF_RANGE;
@@ -703,8 +721,7 @@ class TimelineStream {
     result = d->open(plan_->sweeps[i].path, lengths_);
     if (result != MA_SUCCESS) return {};
     ma_uint32 input_rate = 0, channels = 0;
-    result = ma_data_source_get_data_format(d->file.pBackend, nullptr, &channels,
-                                           &input_rate, nullptr, 0);
+    result = d->source.input_format(&channels, &input_rate);
     if (result != MA_SUCCESS) return {};
     if (d->length != sweep_frames || input_rate != rate || channels != 2) {
       result = MA_FORMAT_NOT_SUPPORTED;
@@ -778,13 +795,14 @@ class TimelineStream {
   bool prepare_next(ma_result& result) {
     next_.reset();
     if (index_ + 1 == plan_->blocks.size()) return true;
-    next_ = prepare(plan_->blocks[index_ + 1], result, 0, plan_->joins[index_].advance);
+    const auto& join = plan_->joins[index_];
+    next_ = prepare(plan_->blocks[index_ + 1], result, 0, join.advance, join.continuous);
     return bool(next_);
   }
 
   // Decode the outgoing continuation off the device thread. Do not shift
   // the next bed's offset, replay a voice, or invent a loop at a hard end.
-  bool prepare_blend(ma_result& result) {
+  bool prepare_blend(ma_result& result, std::unique_ptr<Decoder> continuation = {}) {
     outgoing_.reset();
     incoming_.reset();
     const auto& leave = plan_->joins[index_];
@@ -801,7 +819,13 @@ class TimelineStream {
     }
     if (!index_) return true;
     const auto& join = plan_->joins[index_ - 1];
-    if (frame_ >= join.overlap) return true;
+    if (join.continuous || frame_ >= join.overlap) return true;
+    if (continuation && continuation->source.generated()) {
+      // Carry the exact live oscillator/noise state through a join. A seek
+      // into the overlap still prepares the outgoing source independently.
+      outgoing_ = std::move(continuation);
+      return true;
+    }
     const auto& previous = plan_->blocks[index_ - 1];
     auto ready = std::make_unique<Decoder>();
     result = ready->open(previous.bed, lengths_);
@@ -841,7 +865,7 @@ class TimelineStream {
       const auto& block = plan_->blocks[i];
       if (block.bed.empty()) return 0;
       const auto advance = i ? plan_->joins[i - 1].advance : 0;
-      const auto length = lengths_.at(block.bed);
+      const auto length = block.bed_length;
       const auto room = block.bed_offset + advance >= length
           ? 0 : length - block.bed_offset - advance;
       return block.repeat ? block.frames : std::min(block.frames, room);
@@ -935,10 +959,10 @@ class TimelineStream {
     const auto remaining = b.frames - 1 - at;
     const auto from = !enter.enabled
         ? static_cast<float>(std::min(at, ordinary))/ordinary
-        : enter.early ? 1.f : smooth(at, enter.overlap ? enter.overlap : fallback);
+        : enter.continuous || enter.early ? 1.f : smooth(at, enter.overlap ? enter.overlap : fallback);
     const auto to = !leave.enabled
         ? static_cast<float>(std::min(remaining, ordinary))/ordinary
-        : leave.overlap ? 1.f : smooth(remaining, leave.early ? leave.early : fallback);
+        : leave.continuous || leave.overlap ? 1.f : smooth(remaining, leave.early ? leave.early : fallback);
     return std::min(from, to);
   }
 
@@ -1134,7 +1158,7 @@ class TimelineStream {
     if (shape) std::fill_n(bed_mix_.data(), count, Stereo{});
     if (active_->bed) {
       const auto code = active_->bed->mix(shape ? bed_mix_.data() : buffer_.data(),
-          count, b.gain, b.repeat, raw_);
+          count, enter.continuous ? 1.f : b.gain, b.repeat, raw_);
       if (code != MA_SUCCESS) return finish(code);
     }
     for (std::size_t i = 0; i < b.voices.size(); ++i) {
@@ -1151,14 +1175,18 @@ class TimelineStream {
       buffer_[j].right *= gain;
     }
     if (shape) {
+      const auto target = active_->headroom * (enter.continuous ? b.gain : 1.f);
+      const auto initial = enter.continuous
+          ? headroom(plan_->blocks[index_ - 1]) * plan_->blocks[index_ - 1].gain : target;
       for (std::uint32_t j = 0; j < count; ++j) {
         const auto at = frame_ + j;
         // Retain absolute position under seek. Narration and authored cues
         // bypass this bed envelope, as do existing explicit timer fades.
         const auto ending_gain = !soften ? 1.f :
             at < bed_end ? smooth(bed_end - 1 - at, fade_span) : 0.f;
-        const auto gain = active_->headroom *
-            std::min(shaped_bed(b, enter, leave, at), ending_gain);
+        const auto level = enter.continuous && at < enter.overlap
+            ? initial + (target - initial) * smooth(at, enter.overlap) : target;
+        const auto gain = level * std::min(shaped_bed(b, enter, leave, at), ending_gain);
         buffer_[j].left += bed_mix_[j].left * gain;
         buffer_[j].right += bed_mix_[j].right * gain;
       }
@@ -1233,9 +1261,12 @@ class TimelineStream {
     if (frame_ != b.frames) return;
     if (++index_ == plan_->blocks.size()) return finish(MA_SUCCESS);
     frame_ = 0;
+    auto continuation = std::move(active_->bed);
+    if (leave.continuous) next_->bed = std::move(continuation);
+    else if (incoming_ && incoming_->source.generated()) next_->bed = std::move(incoming_);
     active_ = std::move(next_);
     ma_result code = MA_SUCCESS;
-    if (!prepare_next(code) || !prepare_blend(code)) finish(code);
+    if (!prepare_next(code) || !prepare_blend(code, std::move(continuation))) finish(code);
   }
 
   void run() noexcept {

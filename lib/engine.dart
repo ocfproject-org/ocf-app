@@ -578,8 +578,11 @@ final class NativeEngine {
     return using((arena) => duration(path.toNativeUtf8(allocator: arena)));
   }
 
-  // Older engines and builds without the optional registry have no symbol.
-  late final _farfieldAvailable = _lib.providesSymbol('ocf_farfield_available')
+  // The original Quick Play engine lacks support for shared live sources.
+  // Require the new registry API too. File-only builds report no plans.
+  late final _farfieldAvailable =
+      _lib.providesSymbol('ocf_farfield_preset_id') &&
+          _lib.providesSymbol('ocf_farfield_available')
       ? _lib.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>(
           'ocf_farfield_available',
         )
@@ -607,7 +610,10 @@ final class NativeEngine {
     bool reserveQuickPrimaryHeadroom = false,
     NativeIntervalCue? intervalCue,
   }) {
-    if ((noise?.isNatural == true) != (ambiencePath != null) ||
+    final liveAmbience = noise == null && ambiencePath != null &&
+        ambiencePath.startsWith('ocf-farfield:') &&
+        supportsRealtimeBed(ambiencePath.substring('ocf-farfield:'.length));
+    if ((noise?.isNatural == true || liveAmbience) != (ambiencePath != null) ||
         (ambiencePath != null && endAt != null)) {
       throw const FormatException('Invalid bundled mix background.');
     }

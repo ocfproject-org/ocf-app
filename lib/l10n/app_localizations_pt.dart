@@ -4977,7 +4977,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickRealtimeBed =>
-      'Se aparecer Gerar ao vivo, a reprodução rápida poderá sintetizar esta base no dispositivo sem precisar baixá-la. A escolha é temporária. Para salvar um favorito, use a versão baixada.';
+      'Gerar ao vivo reproduz uma predefinição neste dispositivo sem baixar arquivos. Os favoritos guardam a predefinição. A reprodução continua até o fim do temporizador ou até você pará-la.';
 
   @override
   String get quickFocusBedVolume => 'Nível da base de Focus';

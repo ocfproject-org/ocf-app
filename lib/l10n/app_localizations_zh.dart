@@ -4621,7 +4621,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpQuickRealtimeBed =>
-      '如果显示“实时生成”，快速播放可以在设备上合成此底音，无需下载。实时选择仅临时有效。如要收藏，请使用已下载的版本。';
+      '“实时生成”可直接在本设备上播放预设，无需下载。收藏时会保存预设。播放会持续到计时器结束或您手动停止。';
 
   @override
   String get quickFocusBedVolume => 'Focus 声底音量';
@@ -11805,7 +11805,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get helpQuickRealtimeBed =>
-      '如果显示“实时生成”，快速播放可以在设备上合成此底音，无需下载。实时选择仅临时有效。如要收藏，请使用已下载的版本。';
+      '“实时生成”可直接在本设备上播放预设，无需下载。收藏时会保存预设。播放会持续到计时器结束或您手动停止。';
 
   @override
   String get quickFocusBedVolume => 'Focus 声底音量';

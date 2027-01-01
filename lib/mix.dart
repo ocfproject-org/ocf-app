@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'media.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,6 +14,11 @@ class MixDraft {
   final muted = List<bool>.filled(4, false);
   final repeats = List<bool>.filled(3, false);
   NoiseColor? noise = NoiseColor.pink;
+  String? liveBackground;
+  Set<String> get sourceKeys => {
+    ...files.whereType<String>(),
+    if (liveBackground case final key?) key,
+  };
   double offset = 0;
   double gap = 30;
   double ambienceCrossfade = 0;
@@ -23,7 +29,7 @@ class MixDraft {
   int get loopMask {
     var mask = 0;
     for (var n = 0; n < repeats.length; n++) {
-      if (repeats[n]) mask |= 1 << n;
+      if (repeats[n] || RealtimeFocusAudio.known(files[n])) mask |= 1 << n;
     }
     return mask;
   }
@@ -31,12 +37,13 @@ class MixDraft {
   double gain(int i) => muted[i] ? 0 : gains[i];
 
   Map<String, Object?> encode() => {
-    'schemaVersion': noise?.isFieldRecording == true ? 4 : noise == NoiseColor.sweepingPink ? 3 : noise?.isNatural == true ? 2 : 1,
+    'schemaVersion': liveBackground != null ? 5 : noise?.isFieldRecording == true ? 4 : noise == NoiseColor.sweepingPink ? 3 : noise?.isNatural == true ? 2 : 1,
     'sources': files,
     'levels': gains,
     'muted': muted,
     'repeats': repeats,
     'noise': noise?.name,
+    if (liveBackground != null) 'liveBackground': liveBackground,
     'speechOffsetSeconds': offset,
     'speechGapSeconds': gap,
     'ambienceCrossfadeSeconds': ambienceCrossfade,
@@ -47,7 +54,7 @@ class MixDraft {
 
   factory MixDraft.decode(Map<String, Object?> data) {
     final version = data['schemaVersion'];
-    if (version != 1 && version != 2 && version != 3 && version != 4) {
+    if (version != 1 && version != 2 && version != 3 && version != 4 && version != 5) {
       throw const FormatException('This mix format is not supported.');
     }
     final sources = data['sources'];
@@ -55,6 +62,12 @@ class MixDraft {
     final muted = data['muted'];
     final repeats = data['repeats'];
     final noise = data['noise'];
+    final live = data['liveBackground'];
+    if (version == 5
+        ? !RealtimeFocusAudio.known(live) || noise != null
+        : data.containsKey('liveBackground')) {
+      throw const FormatException('Invalid live mix background.');
+    }
     final timer = data['timerSeconds'];
     final fade = data['fade'];
     final master = data['masterVolume'];
@@ -64,9 +77,10 @@ class MixDraft {
         x is num && x.isFinite && x >= 0 && x <= max;
     if (sources is! List<Object?> ||
         sources.length != 3 ||
+        RealtimeFocusAudio.known(sources[2]) ||
         !sources.every(
           (x) =>
-              x == null ||
+              x == null || RealtimeFocusAudio.known(x) ||
               x is String &&
                   RegExp(r'^[a-f0-9]{64}\.(flac|wav|mp3)$').hasMatch(x),
         ) ||
@@ -96,6 +110,7 @@ class MixDraft {
     d.gains.setAll(0, levels.cast<num>().map((x) => x.toDouble()));
     d.muted.setAll(0, muted.cast<bool>());
     d.repeats.setAll(0, repeats.cast<bool>());
+    d.liveBackground = live as String?;
     d.noise = noise == null ? null : NoiseColor.values.byName(noise as String);
     if ((version == 2) != (d.noise?.isNatural == true && d.noise?.isFieldRecording != true) ||
         (version == 4) != (d.noise?.isFieldRecording == true) ||

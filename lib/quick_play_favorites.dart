@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'media.dart';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'timeline.dart';
 
 /// A named, local-only Quick Play configuration. Audio references are
-/// content-addressed Library keys, never provider URLs or external paths.
+/// Library keys or compiled Farfield IDs, never provider URLs or external paths.
 /// A wall-clock stop stores a clock minute, not yesterday's expired instant.
 class QuickPlayFavorite {
   QuickPlayFavorite({
@@ -25,10 +26,10 @@ class QuickPlayFavorite {
     if (name.trim() != name ||
         name.isEmpty ||
         name.length > 120 ||
-        !_mediaKey.hasMatch(sourceKey) ||
+        (!_mediaKey.hasMatch(sourceKey) && !RealtimeFocusAudio.known(sourceKey)) ||
         !_backgrounds.contains(background) ||
         (background == 'customFile') != (backgroundKey != null) ||
-        (backgroundKey != null && !_mediaKey.hasMatch(backgroundKey!)) ||
+        (backgroundKey != null && !_mediaKey.hasMatch(backgroundKey!) && !RealtimeFocusAudio.known(backgroundKey)) ||
         !_gain(primaryGain) ||
         !_gain(backgroundGain) ||
         (durationSeconds != null &&

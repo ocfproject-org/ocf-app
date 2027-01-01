@@ -5031,7 +5031,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpQuickRealtimeBed =>
-      'Si Générer en direct apparaît, la lecture rapide peut synthétiser ce fond sur votre appareil sans téléchargement. Ce choix est temporaire. Pour ajouter un favori, utilisez la version téléchargée.';
+      'Générer en direct joue un préréglage sur cet appareil sans téléchargement. Les favoris conservent ce préréglage. La lecture continue jusqu’à la fin du minuteur ou jusqu’à ce que vous l’arrêtiez.';
 
   @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';

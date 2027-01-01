@@ -23,8 +23,8 @@ class _NativeBedPreviewPlayer implements BedPreviewPlayer {
   @override
   void play(String verifiedPath, double volume) {
     _engine.setVolume(volume);
-    // Play actual audio bytes, not a synthesized approximation. Limit the
-    // sample to 30 seconds; natural stereo and the current OCF volume remain.
+    // Preview the selected file or compiled live plan for at most 30 seconds
+    // with natural stereo and the current OCF volume.
     _engine.playRecording(verifiedPath, false, 30, .1);
   }
   @override
@@ -213,6 +213,8 @@ class BedAuditionCopy {
       switch (copy.localeName.split(RegExp('[-_]')).first) {
         'es' => es, 'pt' => pt, 'fr' => fr, 'zh' => zh, _ => en,
       };
+  String get livePlay => _text('Preview live bed (up to 30 seconds)', 'Escuchar fondo en vivo (hasta 30 segundos)',
+      'Ouvir base ao vivo (até 30 segundos)', 'Écouter le fond en direct (jusqu’à 30 secondes)', '试听实时生成的声底（最长 30 秒）');
   String get play => _text('Preview saved bed (up to 30 seconds)', 'Escuchar fondo guardado (hasta 30 segundos)',
       'Ouvir base salva (até 30 segundos)', 'Écouter le fond enregistré (jusqu’à 30 secondes)', '试听已保存的声底（最长 30 秒）');
   String get checking => _text('Verifying saved bed…', 'Verificando el fondo guardado…',
@@ -234,12 +236,12 @@ class BedAuditionCopy {
 class BedAuditionControl extends StatelessWidget {
   const BedAuditionControl({
     super.key, required this.controller, required this.identity,
-    required this.verify, this.enabled = true,
+    required this.verify, this.enabled = true, this.live = false,
   });
   final BedAuditionController controller;
   final Object identity;
   final Future<String> Function() verify;
-  final bool enabled;
+  final bool enabled, live;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -253,11 +255,11 @@ class BedAuditionControl extends StatelessWidget {
         BedAuditionState.playing => (Icons.pause, copy.recPauseAudition),
         BedAuditionState.paused => (Icons.play_arrow, copy.recResumeAudition),
         BedAuditionState.checking => (Icons.close, copy.cancel),
-        _ => (Icons.play_arrow, words.play),
+        _ => (Icons.play_arrow, live ? words.livePlay : words.play),
       };
       final status = switch (state) {
-        BedAuditionState.checking => words.checking,
-        BedAuditionState.failed => words.failed,
+        BedAuditionState.checking => live ? copy.audioSourceLoading : words.checking,
+        BedAuditionState.failed => live ? copy.audioSourceFailed : words.failed,
         BedAuditionState.blocked => words.blocked,
         _ => null,
       };

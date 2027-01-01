@@ -97,6 +97,8 @@ String _title(Object? value) {
   return value.trim();
 }
 
+String _bedSource(Object? value) => RealtimeFocusAudio.known(value) ? value as String : _source(value);
+
 String _source(Object? value) {
   if (value is! String || !_mediaKey.hasMatch(value)) {
     throw const FormatException('Select an audio file from the library.');
@@ -176,13 +178,21 @@ final class IntervalFocusCue {
     if(minutes<1 || minutes>60 || (kind==IntervalCueKind.audioFile)!=(audioKey!=null)) {
       throw const FormatException('Choose a reminder sound and interval from 1 to 60 minutes.');
     }
-    if(audioKey != null) _source(audioKey);
+    if(audioKey != null) _bedSource(audioKey);
   }
   final int minutes;
   final IntervalCueKind kind;
   final String? audioKey;
   final double gain;
   static const maxSeconds=8;
+  // The reminder is a short independent sound, not another continuous lane.
+  static const liveSeconds = 4;
+  bool accepts(LocalAudio? audio) => audio != null && audio.key == audioKey &&
+      (audio is RealtimeFocusAudio || audio.seconds <= maxSeconds);
+  String nativePath(ManagedLibrary library, LocalAudio audio) =>
+      audio is RealtimeFocusAudio
+          ? '${audio.nativeSource}?frames=${liveSeconds * timelineRate}'
+          : library.pathOf(audio);
   int get frames => minutes*60*timelineRate;
   Map<String,Object?> toJson()=>{'minutes':minutes,'kind':kind.name,'gain':gain,
     if(audioKey!=null) 'audio':audioKey};
@@ -196,7 +206,7 @@ final class IntervalFocusCue {
     if(kind==null) throw const FormatException('Unknown reminder sound.');
     if((kind==IntervalCueKind.audioFile)!=data.containsKey('audio')) throw const FormatException('Invalid reminder source.');
     return IntervalFocusCue(minutes:data['minutes'] as int,kind:kind,
-      gain:_gain(data['gain']),audioKey:data['audio']==null?null:_source(data['audio']));
+      gain:_gain(data['gain']),audioKey:data['audio']==null?null:_bedSource(data['audio']));
   }
 }
 
@@ -219,7 +229,7 @@ class SessionSegment {
     this.intervalCue,
     int? exitSignalFrames,
   }) : title = _title(title),
-       bedKey = bedKey == null ? null : _source(bedKey),
+       bedKey = bedKey == null ? null : _bedSource(bedKey),
        loopBed = loopBed,
        bedGain = _gain(bedGain),
        bedOffsetFrames = _frames(bedOffsetFrames),
@@ -237,7 +247,7 @@ class SessionSegment {
     if (bedKey == null && (loopBed || intervalCue!=null) ||
         fixedFrames == null && voices.isEmpty ||
         fixedFrames != null && tailFrames != 0 ||
-        bedKey == null && hasBedRange ||
+        (bedKey == null || RealtimeFocusAudio.known(bedKey)) && hasBedRange ||
         bedWindowStart > 0 && bedWindowStart >= bedOriginalFrames ||
         (bedOriginalFrames != 0) != (this.bedOriginalKey != null) ||
         bedOriginalFrames != 0 && !(this.bedKey?.endsWith('.wav') ?? false)) {
@@ -342,7 +352,7 @@ class SessionSegment {
     }
     if(intervalCue?.audioKey case final key?) {
       final source=library[key];
-      if(source==null || source.seconds>IntervalFocusCue.maxSeconds) {
+      if(!intervalCue!.accepts(source)) {
         throw FormatException('Restore a reminder sound of at most eight seconds for “$title”.');
       }
     }
@@ -381,7 +391,7 @@ class SessionSegment {
     }
     final segment = SessionSegment(
       title: _title(data['title']),
-      bedKey: data['bed'] == null ? null : _source(data['bed']),
+      bedKey: data['bed'] == null ? null : _bedSource(data['bed']),
       loopBed: data['loopBed'] as bool,
       bedGain: _gain(data['bedGain']),
       bedOffsetFrames: data.containsKey('bedOffsetFrames')
@@ -488,7 +498,7 @@ class SessionTimeline {
        limitFrames = _frames(limitFrames),
        backgroundAudioKey = backgroundAudioKey == null
            ? null
-           : _source(backgroundAudioKey),
+           : _bedSource(backgroundAudioKey),
        arrangement = null {
     if (background != null && this.backgroundAudioKey != null) {
       throw const FormatException(
@@ -983,7 +993,7 @@ class SessionTimeline {
       personalFunctionId: personalId as String?,
       background: background,
       backgroundAudioKey: hasCustomBackground
-          ? _source(data['backgroundAudioKey'])
+          ? _bedSource(data['backgroundAudioKey'])
           : null,
       transitionCue: transitionCue,
       endFadeFrames: hasEndFade ? _endFade(data['endFadeFrames']) : null,

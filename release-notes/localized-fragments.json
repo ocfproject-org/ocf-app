@@ -402,13 +402,13 @@
       }
     },
     "feature-farfield-realtime.txt": {
-      "source_sha256": "30d3308c0aae5717a321de513e32f2589e704f1d347aced4c15d86ff5c87094c",
-      "text": "In builds with optional Farfield support, Quick Play can generate Focus beds on your device without downloading a preset. Standard builds and saved favorites still use audio files.",
+      "source_sha256": "77bba802f7b64e94890479a06dfd9e1ce6870261ce373f7152a6e52c2150d45e",
+      "text": "In Farfield-enabled builds, choose from 43 live presets for Quick Play, mixes, timelines and guided practices. Save live favorites or keep using your recordings.",
       "locales": {
-        "es": "En las versiones con soporte opcional para Farfield, Reproducción rápida puede generar fondos de Focus en tu dispositivo sin descargar un ajuste. Las versiones estándar y los favoritos guardados siguen usando archivos de audio.",
-        "pt-BR": "Nas versões com suporte opcional ao Farfield, a Reprodução rápida pode gerar bases de Focus no dispositivo sem baixar uma predefinição. As versões padrão e os favoritos salvos continuam usando arquivos de áudio.",
-        "fr": "Dans les versions avec prise en charge facultative de Farfield, Lecture rapide peut générer des fonds sonores Focus sur votre appareil sans télécharger de préréglage. Les versions standard et les favoris enregistrés utilisent toujours des fichiers audio.",
-        "zh-Hans": "在启用了可选 Farfield 支持的版本中，快速播放可直接在设备上生成 Focus 声底，无需下载预设。标准版本和已保存的收藏仍使用音频文件。"
+        "es": "En las versiones con Farfield, elige entre 43 ajustes en vivo para la reproducción rápida, mezclas, líneas de tiempo y prácticas guiadas. Guarda favoritos en vivo o sigue usando tus grabaciones.",
+        "pt-BR": "Nas versões com Farfield, escolha entre 43 predefinições ao vivo para reprodução rápida, mixagens, linhas do tempo e práticas guiadas. Salve favoritos ao vivo ou continue usando suas gravações.",
+        "fr": "Dans les versions avec Farfield, choisissez parmi 43 préréglages en direct pour la lecture rapide, les mixages, les chronologies et les pratiques guidées. Enregistrez des favoris en direct ou continuez à utiliser vos enregistrements.",
+        "zh-Hans": "在启用 Farfield 的版本中，您可以为快速播放、混音、时间线和引导练习选择 43 种实时生成的预设。您可以收藏实时预设，也可以继续使用自己的录音。"
       }
     },
     "fix-guided-release-successor-qualification.txt": {

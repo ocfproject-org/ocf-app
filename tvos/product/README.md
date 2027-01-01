@@ -25,8 +25,8 @@ device compatibility claim; hosted Xcode tests must establish actual runtime.
   Rain and cue levels are independently adjustable before the next practice,
   including complete mute for either source; the timeline ABI currently mixes
   these lanes at assembly, so the UI honestly does not promise live independent
-  lane changes. Full narration and Focus-bed mixing remain future native TV
-  features. Left/right stereo check uses the existing ordinary OCF files; this
+  lane changes. Optional Farfield builds can substitute a live preset for
+  rain. Left/right stereo check uses the existing ordinary OCF files; this
   does not certify physical headphone routing, HDMI or Bluetooth.
 - **Browse functions:** all 59 current public written function guides and 73
   canonical documented cue procedures, grouped in 12 categories, in five
@@ -68,8 +68,8 @@ device compatibility claim; hosted Xcode tests must establish actual runtime.
 - **Settings:** native UserDefaults retain app volume, independent next-session
   rain/cue gains, language and reduced motion across process launches. Respect
   the system accessibility Reduce Motion preference. The screen wake override
-  is limited to active animated playback, released for pause, seek, stop,
-  static presentation and background. No account, cloud service, recording,
+  applies to active animated playback and standalone live listening. It is
+  released for pause, seek, stop and background. No account, cloud service, recording,
   third-party analytics, network or microphone access.
 
 The lesson's `Copy.json`, current source-bound `Guide.json`, reviewed public
@@ -96,6 +96,53 @@ python3 tvos/product/generate_resources.py  # when intentionally updating guide/
 python3 tvos/product/project_catalog.py      # when intentionally updating reviewed guide pins
 python3 -m unittest discover -s packaging/apple/tests -p 'test_tvos*.py' -v
 ```
+
+## Optional live Farfield playback
+
+The Apple TV product uses the same embedded plans and native engine as the
+Flutter app. With a matching SDK, open **Library → Farfield · Generate live**
+or the background button on the practice page. Browse the 43 presets using
+the page arrows. Select a preset, then use **Start** or the remote Play/Pause
+button. Standalone playback defaults to **Until stopped**. Select the duration
+button to cycle common times and use −/+ for individual minutes, up to 24 hours.
+Pause freezes the native timer. Back stops playback.
+
+**Use in practice** saves only the selected preset ID as the background of
+the one-minute lesson. It retains the caption clock, cue positions, seek,
+volume and the separate visual practice. **Use rain in practice** restores
+the bundled rain file. Standalone listening never overwrites this choice.
+The default build shows only the original rain practice. When a saved live
+preset is unavailable, the lesson shows and plays rain without erasing the ID.
+
+Build the [Farfield SDK](../../docs/FARFIELD.md) with `--bundle apple`.
+Set `OCF_FARFIELD_ROOT` to its absolute output directory before running
+the existing development rehearsal. CMake picks the `appletvos` or
+`appletvsimulator` archive and includes it in the static engine. All TV
+projects include Farfield's LICENSE and NOTICE. Use a clean build when
+switching SDKs. Do not enable the null device on TV.
+
+To check the Swift transport on a Mac, use a separate **host** Farfield SDK,
+the null output device and the same Swift playback source as the TV app.
+From the app root, with `OCF_HOST_FARFIELD` pointing at that SDK, run
+
+```sh
+work="$(mktemp -d)"
+cmake -S native -B "$work" -DOCF_FARFIELD_ROOT="$OCF_HOST_FARFIELD" \
+  -DOCF_TEST_FARFIELD=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build "$work" --target ocf_engine --parallel 2
+cp tvos/product/Resources/SettleCue.wav assets/ambience/rain.flac "$work/"
+xcrun swiftc -parse-as-library -import-objc-header native/engine.h \
+  tvos/product/TVPlayback.swift tvos/product/Tests/Farfield/main.swift \
+  -L "$work" -locf_engine -Xlinker -rpath -Xlinker "$work" -o "$work/playback"
+"$work/playback" --expiry
+```
+
+The exercise checks every live source, pause/resume with and without a
+timer, natural expiry after a minute, a paused lesson seek, caption selection
+and switching back to rain. Omit `--expiry` for a shorter test.
+The executable also accepts `--file-only` when linked to a plain engine to
+check that the live picker is hidden. Test actual remote focus, playback
+quality, routing and wake behavior separately on Apple TV.
 
 ## Evidence and verification
 

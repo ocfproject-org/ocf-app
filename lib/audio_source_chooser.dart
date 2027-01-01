@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/playback_copy.dart';
+import 'tv_presentation.dart';
+import 'media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
@@ -8,7 +11,7 @@ import 'library_action_issue.dart';
 import 'l10n/library_copy.dart';
 
 /// Selection presentation, not a portable source reference or media role.
-enum AudioSourceKind { library, preset, file }
+enum AudioSourceKind { library, preset, file, live }
 
 class AudioSourceChoice<T> {
   const AudioSourceChoice(this.value, this.title, this.kind, {this.subtitle});
@@ -30,6 +33,7 @@ class AudioSourceChooser<T> extends StatefulWidget {
     this.presetChoices = const [],
     this.presetPicker,
     this.choosePreset,
+    this.liveValue,
     this.chooseFile,
     this.discardChoice,
     required this.onChanged,
@@ -41,6 +45,9 @@ class AudioSourceChooser<T> extends StatefulWidget {
     this.canAudition,
     this.resolveAudition,
   }) : assert(choosePreset == null || presetPicker == null);
+  /// Opt in only for lanes that accept synthesized beds. Adapt the selected
+  /// plan to the existing per-screen source type after the picker closes.
+  final T Function(RealtimeFocusAudio)? liveValue;
   final String label;
   final AudioSourceChoice<T>? selection;
   final List<AudioSourceChoice<T>> libraryChoices;
@@ -86,6 +93,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
       AudioSourceKind.library => copy.audioSourceLibrary,
       AudioSourceKind.preset => copy.audioSourcePresets,
       AudioSourceKind.file => copy.audioSourceFile,
+      AudioSourceKind.live => copy.quickRealtimeBed,
     };
   }
 
@@ -145,6 +153,47 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
     }
   }
 
+  Future<void> _chooseLive() async {
+    if (!_editable || widget.liveValue == null) return;
+    final copy = ocfStrings(context);
+    final words = PlaybackCopy(copy);
+    widget.auditionSettings?.stopCurrent();
+    setState(() {
+      _busy = true;
+      _error = false;
+    });
+    try {
+      final choice = await showDialog<AudioSourceChoice<RealtimeFocusAudio>>(
+        context: context,
+        builder: (_) => _AudioChoiceDialog<RealtimeFocusAudio>(
+          title: copy.quickRealtimeBed,
+          selection: null,
+          searchable: true,
+          choices: [
+            for (final audio in RealtimeFocusAudio.available.values)
+              AudioSourceChoice(
+                audio,
+                words.focusPreset(audio.presetId, audio.presetTitle),
+                AudioSourceKind.live,
+              ),
+          ],
+          auditionSettings: widget.auditionSettings,
+          resolveAudition: (row) async => row.value.nativeSource,
+        ),
+      );
+      if (!mounted || !widget.enabled || choice == null ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !RealtimeFocusAudio.available.containsKey(choice.value.key)) return;
+      final adapt = widget.liveValue;
+      if (adapt == null) return;
+      widget.onChanged(AudioSourceChoice(
+        adapt(choice.value), choice.value.title, AudioSourceKind.live,
+      ));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _chooseFile() async {
     if (!_editable || widget.chooseFile == null) return;
     FocusManager.instance.primaryFocus?.unfocus(disposition: UnfocusDisposition.scope);
@@ -187,6 +236,7 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     final selection = widget.selection;
+    final hasLive = widget.liveValue != null && RealtimeFocusAudio.available.isNotEmpty;
     final hasLibrary = widget.libraryChoices.isNotEmpty;
     assert(widget.choosePreset == null || widget.presetChoices.isEmpty);
     final hasPresets =
@@ -215,10 +265,10 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
           Semantics(liveRegion: true, child: Text(_sourceError == null ? copy.audioSourceFailed : libraryActionMessage(copy, _sourceError!))),
         if (!widget.enabled && widget.disabledReason != null)
           Text(widget.disabledReason!),
-        if (!hasLibrary && !hasPresets && widget.chooseFile == null)
+        if (!hasLive && !hasLibrary && !hasPresets && widget.chooseFile == null)
           Text(copy.audioSourceUnavailable),
         if (selection != null &&
-            (hasLibrary || hasPresets || widget.chooseFile != null))
+            (hasLive || hasLibrary || hasPresets || widget.chooseFile != null))
           Text(copy.audioSourceReplace),
         Wrap(
           spacing: 8,
@@ -236,6 +286,13 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
                 onPressed: _editable ? () => _chooseList(presets: true) : null,
                 icon: const Icon(Icons.tune),
                 label: Text(copy.audioSourcePresets),
+              ),
+            if (hasLive)
+              OutlinedButton.icon(
+                key: const ValueKey('farfield-live-picker'),
+                onPressed: _editable ? _chooseLive : null,
+                icon: const Icon(Icons.graphic_eq),
+                label: Text(copy.quickRealtimeBed),
               ),
             if (widget.chooseFile != null)
               OutlinedButton.icon(
@@ -266,9 +323,11 @@ class _AudioSourceChooserState<T> extends State<AudioSourceChooser<T>> {
 class _AudioChoiceDialog<T> extends StatefulWidget {
   const _AudioChoiceDialog({
     required this.title, required this.choices, required this.selection,
+    this.searchable = false,
     this.extra, this.auditionSettings, this.canAudition, this.resolveAudition,
   });
   final String title;
+  final bool searchable;
   final List<AudioSourceChoice<T>> choices;
   final AudioSourceChoice<T>? selection;
   final Widget Function(ValueChanged<AudioSourceChoice<T>>)? extra;
@@ -280,6 +339,7 @@ class _AudioChoiceDialog<T> extends StatefulWidget {
 }
 
 class _AudioChoiceDialogState<T> extends State<_AudioChoiceDialog<T>> {
+  String _query = '';
   BedAuditionController? _audition;
   @override
   void initState() {
@@ -312,7 +372,16 @@ class _AudioChoiceDialogState<T> extends State<_AudioChoiceDialog<T>> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final choice in widget.choices) ...[
+            if (widget.searchable)
+              TelevisionSearchField(
+                decoration: InputDecoration(labelText: ocfStrings(context).quickPresetSearch),
+                onChanged: (value) {
+                  _audition?.stop();
+                  setState(() => _query = value.trim().toLowerCase());
+                },
+              ),
+            for (final choice in widget.choices)
+              if (_query.isEmpty || choice.title.toLowerCase().contains(_query)) ...[
               ListTile(
                 title: Text(choice.title),
                 subtitle: choice.subtitle == null ? null : Text(choice.subtitle!),
@@ -324,6 +393,7 @@ class _AudioChoiceDialogState<T> extends State<_AudioChoiceDialog<T>> {
                 BedAuditionControl(
                   controller: audition,
                   identity: choice,
+                  live: choice.kind == AudioSourceKind.live,
                   verify: () => widget.resolveAudition!(choice),
                 ),
             ],
