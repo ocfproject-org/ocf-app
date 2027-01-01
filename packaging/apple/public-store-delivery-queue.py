@@ -63,7 +63,7 @@ def queue_item(row,policy):
 def checked_item(item,control,policy,flags,read,git):
     require(item.get('event')=='QUEUED' and item.get('schema')==1,'Not an ordinary queue item')
     candidate=plan.verified_origin(item['origin_run'],control,read,git)
-    require(candidate is not None and plan.standing_eligible(item['platform'],candidate,policy,flags),'Standing/actual release admission absent')
+    require(candidate is not None and plan.standing_eligible(item['platform'],candidate,policy,flags,git),'Standing/actual release admission absent')
     require(item==queue_item(dict(candidate,platform=item['platform']),policy),'Queued release/authority changed')
     return item
 
@@ -81,6 +81,7 @@ def policy_file(path=P/'public-store-delivery-standing-policy.json'):
     require(set(d)=={'schema','purpose','platforms'} and d['schema']==1
             and d['purpose']=='automatic verified ordinary Apple Store build delivery; never review submission'
             and set(d['platforms'])==set(plan.PLATFORMS),'Malformed standing policy')
+    for row in d['platforms'].values():plan.parity_floor(row)
     return d['platforms']
 
 class GitStore:
@@ -418,10 +419,13 @@ def inventory(store,platform):
 def catch_up(store,github,control,policy,flags,git):
     """Recover missed/cancelled workflow_run enqueue from exact published
     ordinary release inventory, not release-created event or latest alias."""
-    enabled=[p for p in plan.PLATFORMS if flags.get(p) is True and policy[p].get('admitted') is True
-             and type(policy[p].get('minimum_build')) is int]
+    floors={p:plan.standing_floor(p,policy,flags) for p in plan.PLATFORMS}
+    enabled=[p for p in plan.PLATFORMS if floors[p] is not None]
     if not enabled:return []
-    minimum=min(policy[p]['minimum_build'] for p in enabled)
+    # Do not look up deficient historical product origins below the actual
+    # independently reviewed parity floor. They cannot block a later eligible
+    # build, nor may a catch-up enqueue them when another platform qualifies.
+    minimum=min(floors[p] for p in enabled)
     published=[];seen=set()
     for page in range(1,21):
         rows=github.read(f'releases?per_page=100&page={page}')
@@ -436,7 +440,7 @@ def catch_up(store,github,control,policy,flags,git):
     else:raise ValueError('Incomplete bounded published release inventory')
     outcomes=[]
     for build,tag in sorted(published):
-        missing=[p for p in enabled if build>=policy[p]['minimum_build']
+        missing=[p for p in enabled if build>=floors[p]
                  and store.get(item_key(p,build)+'queued') is None]
         if not missing:continue
         try:
@@ -444,18 +448,19 @@ def catch_up(store,github,control,policy,flags,git):
             require(ref.get('ref')=='refs/tags/'+tag and ref.get('object',{}).get('type')=='commit'
                     and SHA.fullmatch(ref['object'].get('sha','')),'Published tag changed')
             source=ref['object']['sha']
-            data=github.read(f'actions/workflows/app-release-candidates.yml/runs?event=push&branch=main&head_sha={source}&status=success&per_page=100')
+            data=github.read(f'actions/workflows/app-release-candidates.yml/runs?event=push&branch=main&head_sha={source}&status=completed&per_page=100')
             runs=data.get('workflow_runs')
             require(isinstance(runs,list) and len(runs)==data.get('total_count'),'Incomplete original release-run lookup')
             originals=[r for r in runs if r.get('head_sha')==source and r.get('run_attempt')==1 and r.get('event')=='push'
-                       and r.get('head_branch')=='main' and r.get('conclusion')=='success']
-            require(len(originals)==1,'No unique successful original release run')
+                       and r.get('head_branch')=='main' and r.get('status')=='completed'
+                       and r.get('conclusion') in plan.ORIGIN_CONCLUSIONS]
+            require(len(originals)==1,'No unique terminal original release run')
             candidate=plan.verified_origin(originals[0]['id'],control,github.read,git)
             require(candidate is not None and candidate['tag']==tag and candidate['source']==source,'Recovered origin does not match published tag')
         except (ValueError,TypeError,KeyError,AttributeError,subprocess.CalledProcessError):
             outcomes.extend({'platform':p,'build':build,'state':'BLOCKED_ORIGIN_EVIDENCE'} for p in missing)
             continue
-        for row in plan.queued(candidate,policy,flags):
+        for row in plan.queued(candidate,policy,flags,git):
             if row['platform'] in missing:
                 # Independent platform allocation; a conflict cannot suppress
                 # the other platform or silently become a successful enqueue.
@@ -521,8 +526,10 @@ def cli():
         event=json.loads(Path(env['GITHUB_EVENT_PATH']).read_text())
         require(event.get('action')=='completed','Not completed original release event')
         origin=event['workflow_run']['id']
+        if not any(plan.standing_floor(p,policy,flags) is not None for p in plan.PLATFORMS):
+            print(json.dumps({'outcomes':[{'platform':p,'state':'HELD_PRODUCT_PARITY' if flags[p] and policy[p].get('admitted') is True else 'DISABLED'} for p in plan.PLATFORMS]}));return
         c=plan.verified_origin(origin,control,github.read,git)
-        print(json.dumps({'outcomes':enqueue_independent(store,plan.queued(c,policy,flags),policy)}));return
+        print(json.dumps({'outcomes':enqueue_independent(store,plan.queued(c,policy,flags,git),policy)}));return
     if op=='catch-up':
         require(len(sys.argv)==2,'Unexpected catch-up argument')
         print(json.dumps(catch_up(store,github,control,policy,flags,git)));return
@@ -536,6 +543,8 @@ def cli():
         print(json.dumps(recover_head(store,github,platform,items)));return
     if op=='plan':
         require(len(sys.argv)==3,'Unexpected plan argument')
+        if plan.standing_floor(platform,policy,flags) is None:
+            print(json.dumps({'state':'HELD_PRODUCT_PARITY','platform':platform}));return
         # Recovery is mandatory before choosing a queue head: a missed B
         # cannot be overtaken by a persisted C, even after controller restart.
         recovery=catch_up(store,github,control,policy,flags,git)
