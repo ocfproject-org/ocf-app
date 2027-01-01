@@ -57,6 +57,39 @@ class AppleGuidedQualification(unittest.TestCase):
             self.assertIn('GUIDED_APPLE_CHECK view=model ready',result.stdout)
             self.assertIn('GUIDED_APPLE_PIXEL stillwater 64x64',result.stdout)
 
+    def test_ordinary_native_lifecycle_never_waits_for_disabled_frame(self):
+        proof=(ROOT/'packaging/apple/apple_guided_host_test.dart.template').read_text()
+        paused=proof.index('tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused)')
+        resumed=proof.index('tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed)',paused)
+        interval=proof[paused:resumed]
+        self.assertNotIn('tester.pump',interval)
+        self.assertIn('expect(tester.binding.framesEnabled,isFalse)',interval)
+        self.assertIn('Future<void>.delayed',interval)
+        self.assertIn('finally',interval)
+        self.assertIn('expect(tester.binding.framesEnabled,isTrue)',proof[resumed:])
+        self.assertIn('await tester.pump(const Duration(milliseconds:350))',proof[resumed:])
+        for marker in ('action().timeout(Duration(seconds: seconds))',
+                       "await clear('paths')", "disk('ordinary-create-root'",
+                       "disk('ordinary-seed-preferences'", "disk('ordinary-saved-preferences'",
+                       "disk('ordinary-final-preferences'", 'tester.runAsync(action)'):
+            self.assertIn(marker,proof)
+        self.assertIn("ordinaryModuleControls':true",proof)
+
+    def test_real_driver_failure_retains_rejection_and_route_boundaries(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raw=Path(temp)/'raw.log'
+            driver=ROOT/'packaging/apple/run-guided-host-drive.py'
+            command=("print('GUIDED_APPLE_CHECK command=sync rejected'); "
+                     "print('GUIDED_APPLE_CHECK stage=clear-paths pass'); "
+                     "print('GUIDED_APPLE_CHECK stage=ordinary-create-root start'); "
+                     "print('GUIDED_APPLE_CHECK stage=ordinary-create-root timeout'); "
+                     "[print('Error: unrelated diagnostic context') for _ in range(60)]; raise SystemExit(1)")
+            result=subprocess.run([sys.executable,str(driver),'--log',str(raw),'--',sys.executable,'-c',command],capture_output=True,text=True)
+            self.assertEqual(result.returncode,1)
+            for marker in ('command=sync rejected','stage=clear-paths pass',
+                           'stage=ordinary-create-root start','stage=ordinary-create-root timeout'):
+                self.assertIn('GUIDED_APPLE_CHECK '+marker,result.stdout)
+
     def test_exact_asset_bytes_and_existing_unmarked_scope(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);self.archive(root)

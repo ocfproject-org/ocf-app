@@ -75,9 +75,45 @@ void main() {
       } on TimeoutException {
         debugPrintSynchronously('GUIDED_APPLE_CHECK command=$method timeout');
         rethrow;
+      } on PlatformException {
+        // An intentional malformed command may throw instead of responding.
+        // The caller must still verify the actual exception.
+        debugPrintSynchronously('GUIDED_APPLE_CHECK command=$method rejected');
+        rethrow;
       }
     }
-    Future<void> clear() async { await tester.pumpWidget(const SizedBox()); await tester.pump(); }
+    // Preserve a real native failure, but never let an uninstrumented widget
+    // transition or file operation consume the entire outer driver deadline.
+    // This helper is test-only; the native 44s ready gate is unchanged.
+    Future<T> stage<T>(String name, Future<T> Function() action, {int seconds = 45}) async {
+      debugPrintSynchronously('GUIDED_APPLE_CHECK stage=$name start');
+      try {
+        final value = await action().timeout(Duration(seconds: seconds));
+        debugPrintSynchronously('GUIDED_APPLE_CHECK stage=$name pass');
+        return value;
+      } on TimeoutException {
+        debugPrintSynchronously('GUIDED_APPLE_CHECK stage=$name timeout');
+        rethrow;
+      } catch (_) {
+        debugPrintSynchronously('GUIDED_APPLE_CHECK stage=$name fail');
+        rethrow;
+      }
+    }
+    Future<void> clear(String name) => stage<void>('clear-$name', () async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    }, seconds: 20);
+    // The existing ordinary Stillwater widget tests use runAsync for genuine
+    // filesystem futures. The native integration proof must not await real I/O
+    // in a widget-test clock zone; use the same scoped real-I/O boundary, not
+    // a mock store or precomputed result.
+    Future<T> disk<T extends Object>(String name, Future<T> Function() action) =>
+        stage<T>(name, () async {
+          final result = await tester.runAsync(action);
+          expect(result, isNotNull, reason: 'Actual ordinary preference I/O failed: $name');
+          return result!;
+        }, seconds: 20);
+
     final witnesses=<Map<String,Object?>>[];
     Future<String> pixels(MethodChannel ch, String runtime) async {
       await tester.pump(const Duration(milliseconds: 350));
@@ -89,7 +125,7 @@ void main() {
       expect(m['colors'],greaterThanOrEqualTo(12)); expect(m['nonDark'],greaterThanOrEqualTo(32)); expect(m['opaque'],greaterThanOrEqualTo(128));
       final hash = m['sha256'] as String; expect(hash,matches(RegExp(r'^[a-f0-9]{64}$')));
       witnesses.add({for(final key in ['runtime','width','height','colors','nonDark','opaque','sha256']) key:m[key]});
-      debugPrint('GUIDED_APPLE_PIXEL $runtime ${m['width']}x${m['height']} colors=${m['colors']} nonDark=${m['nonDark']} sha256=$hash');
+      debugPrintSynchronously('GUIDED_APPLE_PIXEL $runtime ${m['width']}x${m['height']} colors=${m['colors']} nonDark=${m['nonDark']} sha256=$hash');
       return hash;
     }
     final model = await show('model', 'org.ocfproject.ocf.labs/stillwater', {'locale':'en'});
@@ -100,7 +136,7 @@ void main() {
     expect(await pixels(model,'stillwater'),isNot(modelFirst));
     expect(await request(model,'snapshot'),isA<String>());
     await expectLater(request(model,'appearance','{"pose":"invalid"}'),throwsA(isA<PlatformException>()));
-    await request(model,'suspend'); await request(model,'resume'); await request(model,'pause'); await clear();
+    await request(model,'suspend'); await request(model,'resume'); await request(model,'pause'); await clear('model');
     final bar = await show('energy-bar', 'org.ocfproject.ocf.labs/stillwater', {'locale':'en','mode':'energyBar'});
     final lesson = EnergyBarLesson();
     expect(await request(bar,'lessonTiming',jsonEncode(lesson.timing)),true,reason:'GUIDED_APPLE_CHECK bar lessonTiming');
@@ -111,7 +147,7 @@ void main() {
     final barFirst=await pixels(bar,'stillwater');
     expect(await request(bar,'lessonPosition',26000.0),true,reason:'GUIDED_APPLE_CHECK bar lessonPosition');
     expect(await pixels(bar,'stillwater'),isNot(barFirst));
-    await request(bar,'pause'); await clear();
+    await request(bar,'pause'); await clear('energy-bar');
     final box = await show('box', 'org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
     expect(await request(box,'duration',80.0),true,reason:'GUIDED_APPLE_CHECK box duration');
     expect(await request(box,'position',20.0),true,reason:'GUIDED_APPLE_CHECK box position');
@@ -123,10 +159,10 @@ void main() {
     expect(await pixels(box,'stillwater-light-box'),isNot(boxFirst));
     expect(await request(box,'pause'),true,reason:'GUIDED_APPLE_CHECK box pause');
     final saved=await request(box,'qualificationDesignDigest'); expect(saved,isA<String>());
-    expect(await request(box,'saveDesignAndWait'),true,reason:'GUIDED_APPLE_CHECK box saveDesignAndWait'); await clear();
+    expect(await request(box,'saveDesignAndWait'),true,reason:'GUIDED_APPLE_CHECK box saveDesignAndWait'); await clear('box');
     final reopened=await show('box-reopened', 'org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'box'});
     expect(await request(reopened,'restoreDesignAndWait'),true,reason:'GUIDED_APPLE_CHECK reopened restoreDesignAndWait'); expect(await request(reopened,'qualificationDesignDigest'),saved);
-    await clear();
+    await clear('box-reopened');
     final trip = await show('trip', 'org.ocfproject.ocf.labs/light-and-box', {'locale':'en','mode':'trip'});
     expect(await request(trip,'focus',{'level':18,'progress':0.5}),true,reason:'GUIDED_APPLE_CHECK trip focus');
     expect(await request(trip,'status'),isA<String>());
@@ -134,7 +170,7 @@ void main() {
     final tripFirst=await pixels(trip,'stillwater-light-box');
     expect(await request(trip,'focus',{'level':21,'progress':0.9}),true,reason:'GUIDED_APPLE_CHECK trip focus');
     expect(await pixels(trip,'stillwater-light-box'),isNot(tripFirst));
-    expect(await request(trip,'pause'),true,reason:'GUIDED_APPLE_CHECK trip pause'); await clear();
+    expect(await request(trip,'pause'),true,reason:'GUIDED_APPLE_CHECK trip pause'); await clear('trip');
     final map = PathsMap(views: {'focus.10': const PathsRecipe(scene: PathsScene.beach), 'focus.21': const PathsRecipe(scene: PathsScene.falls)});
     final paths = await show('paths', 'org.ocfproject.ocf.labs/paths', {'map':jsonEncode(map.kitJson()),'slot':'focus.10','seconds':0.0});
     expect(await request(paths,'setMap',jsonEncode(map.kitJson())),true,reason:'GUIDED_APPLE_CHECK paths setMap');
@@ -145,42 +181,72 @@ void main() {
     expect(await pixels(paths,'stillwater-paths'),isNot(pathsFirst));
     expect(await request(paths,'sync',{'slot':'focus.10','seconds':8.0,'running':false}),true,reason:'GUIDED_APPLE_CHECK paths sync');
     await expectLater(request(paths,'sync',{'slot':'focus.999','seconds':0.0,'running':false}),throwsA(isA<PlatformException>()));
-    expect(await request(paths,'pause'),true,reason:'GUIDED_APPLE_CHECK paths pause'); await clear();
+    expect(await request(paths,'pause'),true,reason:'GUIDED_APPLE_CHECK paths pause'); await clear('paths');
     // Actual ordinary Visual Practice module entry and its real detailed
     // control surface, with a synthetic independent preference root.
-    final root = await Directory.systemTemp.createTemp('ocf-apple-guided-route-');
-    addTearDown(() => root.delete(recursive:true));
+    final root = await disk('ordinary-create-root', () => Directory.systemTemp.createTemp('ocf-apple-guided-route-'));
+    // Only the owned synthetic preference directory is removed.
+    addTearDown(() => root.deleteSync(recursive:true));
     final store=LocalStillwaterAppearance(root);
-    await store.save(const StillwaterAppearance(pose:'standing',field:'sphere',tint:'lilac'));
-    await tester.pumpWidget(MaterialApp(home: VisualPracticeModulesHome(root: root)));
-    for (var i=0;i<40 && find.byKey(const Key('stillwater-entry')).evaluate().isEmpty;i++) { await tester.pump(const Duration(milliseconds:150)); }
-    await tester.tap(find.byKey(const Key('stillwater-entry')));
+    await disk('ordinary-seed-preferences', () async {
+      await store.save(const StillwaterAppearance(pose:'standing',field:'sphere',tint:'lilac'));
+      return true;
+    });
+    await stage<void>('ordinary-home', () async {
+      await tester.pumpWidget(MaterialApp(home: VisualPracticeModulesHome(root: root)));
+      for (var i=0;i<40 && find.byKey(const Key('stillwater-entry')).evaluate().isEmpty;i++) { await tester.pump(const Duration(milliseconds:150)); }
+      expect(find.byKey(const Key('stillwater-entry')),findsOneWidget);
+    });
     final save=find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Save appearance');
-    for (var i=0;i<70 && (save.evaluate().isEmpty || tester.widget<IconButton>(save).onPressed==null);i++) { await tester.pump(const Duration(milliseconds:250)); }
-    expect(tester.widget<IconButton>(save).onPressed,isNotNull);
-    await tester.tap(save); await tester.pump(const Duration(seconds:1));
-    expect((await store.load()).pose,'standing'); expect((await store.load()).tint,'lilac');
+    await stage<void>('ordinary-open', () async {
+      await tester.tap(find.byKey(const Key('stillwater-entry')));
+      for (var i=0;i<70 && (save.evaluate().isEmpty || tester.widget<IconButton>(save).onPressed==null);i++) { await tester.pump(const Duration(milliseconds:250)); }
+      expect(tester.widget<IconButton>(save).onPressed,isNotNull);
+      await tester.tap(save); await tester.pump(const Duration(seconds:1));
+    }, seconds: 60);
+    final persisted = await disk('ordinary-saved-preferences', store.load);
+    expect(persisted.pose,'standing'); expect(persisted.tint,'lilac');
     final toggle=find.byKey(const Key('stillwater-guide-toggle'));
-    expect(toggle,findsOneWidget,reason:'Ordinary viewer must expose its guide chooser');
-    await tester.ensureVisible(toggle); await tester.tap(toggle); await tester.pump(const Duration(milliseconds:350));
     final practice=find.byKey(const ValueKey('stillwater-practice-energyBall'));
-    expect(practice,findsOneWidget,reason:'Ordinary practice chooser must offer Energy Ball');
-    await tester.ensureVisible(practice); await tester.tap(practice); await tester.pump(const Duration(milliseconds:350));
-    final play=find.byKey(const Key('stillwater-guide-play'));
-    for (var i=0;i<40 && (play.evaluate().isEmpty || tester.widget<FilledButton>(play).onPressed==null);i++) {
-      await tester.pump(const Duration(milliseconds:150));
-    }
-    expect(play,findsOneWidget,reason:'Selecting Energy Ball must expose actual visual playback');
-    expect(tester.widget<FilledButton>(play).onPressed,isNotNull);
+    // Keep actual chooser selection before exposing playback controls.
+    final play = await stage<Finder>('ordinary-choose', () async {
+      expect(toggle,findsOneWidget,reason:'Ordinary viewer must expose its guide chooser');
+      await tester.ensureVisible(toggle); await tester.tap(toggle); await tester.pump(const Duration(milliseconds:350));
+      expect(practice,findsOneWidget,reason:'Ordinary practice chooser must offer Energy Ball');
+      await tester.ensureVisible(practice); await tester.tap(practice); await tester.pump(const Duration(milliseconds:350));
+      final play=find.byKey(const Key('stillwater-guide-play'));
+      for (var i=0;i<40 && (play.evaluate().isEmpty || tester.widget<FilledButton>(play).onPressed==null);i++) {
+        await tester.pump(const Duration(milliseconds:150));
+      }
+      expect(play,findsOneWidget,reason:'Selecting Energy Ball must expose actual visual playback');
+      expect(tester.widget<FilledButton>(play).onPressed,isNotNull);
+      return play;
+    });
     debugPrintSynchronously('GUIDED_APPLE_CHECK ordinary=practice-selected');
-    await tester.ensureVisible(play); await tester.tap(play); await tester.pump(const Duration(seconds:1));
-    expect(find.text('Pause visuals'),findsOneWidget); await tester.tap(play); await tester.pump(const Duration(milliseconds:350));
-    final seek=find.byKey(const Key('stillwater-guide-position')); await tester.ensureVisible(seek); await tester.tapAt(tester.getCenter(seek)); await tester.pump(const Duration(milliseconds:350));
-    expect(tester.widget<Slider>(seek).value,greaterThan(0));
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused); await tester.pump(const Duration(milliseconds:250));
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed); await tester.pump(const Duration(milliseconds:350));
-    expect(find.byType(GuidedNativeViewport),findsOneWidget); await clear();
-    expect((await store.load()).pose,'standing');
+    await stage<void>('ordinary-play-seek', () async {
+      await tester.ensureVisible(play); await tester.tap(play); await tester.pump(const Duration(seconds:1));
+      expect(find.text('Pause visuals'),findsOneWidget); await tester.tap(play); await tester.pump(const Duration(milliseconds:350));
+      final seek=find.byKey(const Key('stillwater-guide-position')); await tester.ensureVisible(seek); await tester.tapAt(tester.getCenter(seek)); await tester.pump(const Duration(milliseconds:350));
+      expect(tester.widget<Slider>(seek).value,greaterThan(0));
+    });
+    await stage<void>('ordinary-lifecycle', () async {
+      // Flutter's live IntegrationTest binding cannot pump while paused:
+      // SchedulerBinding disables frames in that state and pump waits for one.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      try {
+        expect(tester.binding.lifecycleState,AppLifecycleState.paused);
+        expect(tester.binding.framesEnabled,isFalse);
+        await Future<void>.delayed(const Duration(milliseconds:250));
+      } finally {
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      }
+      expect(tester.binding.lifecycleState,AppLifecycleState.resumed);
+      expect(tester.binding.framesEnabled,isTrue);
+      await tester.pump(const Duration(milliseconds:350));
+      expect(find.byType(GuidedNativeViewport),findsOneWidget);
+    });
+    await clear('ordinary');
+    expect((await disk('ordinary-final-preferences', store.load)).pose,'standing');
     binding.reportData={'schema':1,'platform':platform,'marked':true,'nativeAvailable':true,
       'pixels':witnesses,'privateDesignRestored':true,'ordinaryModuleControls':true,
       'flutterLifecycle':true,'physicalVerified':false,'distributionAuthorized':false};
