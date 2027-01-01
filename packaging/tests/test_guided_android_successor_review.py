@@ -164,6 +164,58 @@ class SourcesReview(unittest.TestCase):
                 write(root,'packaging/audio-sources/build-mega-android-arm64.sh',b'unreviewed build route')
                 bad=commit(root,'unreviewed SDK control')
                 self.assertRaises(ValueError,P.selected,root,bad)
+    def test_exact_multi_abi_successor_preserves_original_arm64_review(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);anchor,abi,r=self.fixture(root)
+            write(root,'lib/audio_sources/provider.dart',b'new reviewed ABI set')
+            feature=commit(root,'reviewed Sources ABI feature')
+            next_receipt={'schema':1,'scope':r['scope'],'base':anchor,'pr':624,
+                'reviewed_feature':feature,'expected_platforms':P.SOURCES_ALL,
+                'changes_sha256':P.sources_change_digest(P.changed_bytes(root,anchor,feature))}
+            write(root,P.SOURCES_BOOTSTRAP,raw(next_receipt))
+            successor=commit(root,'reviewed exact all-ABI Sources successor')
+            with patch.dict(sys.modules,{'android_release_abi':abi}):
+                mode,_,records=P.selected(root,successor)
+                self.assertEqual(mode,P.PENDING)
+                self.assertEqual([v['pr'] for v in records['sources_reviews']],[623,624])
+                self.assertEqual(records['sources_review']['expected_platforms'],P.SOURCES_ALL)
+                self.assertEqual(records['sources_review']['anchor'],successor)
+            next_receipt['expected_platforms']=['github-preview:arm64','play:x64']
+            write(root,P.SOURCES_BOOTSTRAP,raw(next_receipt))
+            bad=commit(root,'partial ABI promotion')
+            with patch.dict(sys.modules,{'android_release_abi':abi}):
+                self.assertRaises(ValueError,P.selected,root,bad)
+
+    def test_only_exact_byte_identical_source_set_moves_in_reviewed_abi_successor(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);anchor,abi,r=self.fixture(root)
+            src,dst=next(iter(P.SOURCES_RELOCATIONS.items()))
+            write(root,src,b'existing Sources channel')
+            old=commit(root,'synthetic Sources channel')
+            write(root,dst,b'existing Sources channel');(root/src).unlink()
+            moved=commit(root,'exact source set relocation')
+            self.assertRaises(ValueError,P.changed_bytes,root,old,moved)
+            changes=P.changed_bytes(root,old,moved,allow_sources_relocations=True)
+            self.assertEqual(changes[src],{'before':P.sha(b'existing Sources channel'),'after':None})
+            self.assertEqual(changes[dst],{'before':None,'after':P.sha(b'existing Sources channel')})
+            write(root,dst,b'changed source');bad=commit(root,'different destination bytes')
+            self.assertRaises(ValueError,P.changed_bytes,root,old,bad,allow_sources_relocations=True)
+            write(root,dst,b'existing Sources channel');write(root,'unrelated',b'keep me')
+            base2=commit(root,'unrelated file exists');(root/'unrelated').unlink();bad2=commit(root,'unrelated deletion')
+            self.assertRaises(ValueError,P.changed_bytes,root,base2,bad2,allow_sources_relocations=True)
+
+    def test_multi_abi_package_requires_exact_all_sdk_members(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);apk=root/'candidate.apk'
+            with ZipFile(apk,'w') as z:
+                z.writestr('lib/arm64-v8a/libmega.so','fixture')
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,P.SOURCES_ALL,'github-preview','x64')
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,P.SOURCES_ALL,'play',None)
+            with ZipFile(apk,'w') as z:
+                z.writestr('base/lib/arm64-v8a/libmega.so','fixture')
+                z.writestr('base/lib/x86_64/libmega.so','fixture')
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,P.SOURCES_ALL,'play',None)
+
     def test_tampered_sources_review_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);anchor,abi,r=self.fixture(root)

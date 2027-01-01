@@ -37,6 +37,7 @@ locale_payload=
 locale_revision=
 sources_sdk=
 sources_args=()
+sources_qualification=false
 shift 5
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -63,6 +64,7 @@ while [[ $# -gt 0 ]]; do
       locale_payload=$(realpath -e -- "$2")
       shift
       ;;
+    --sources-qualification) [[ "$sources_qualification" == false ]]; sources_qualification=true ;;
     --audio-sources-sdk)
       [[ $# -ge 2 && -z $sources_sdk ]]
       sources_sdk=$(realpath -e -- "$2"); shift
@@ -76,7 +78,7 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
-if [[ ${#guided[@]} -ne 0 && $manifest_channel != preview ]]; then
+if [[ ${#guided[@]} -ne 0 && $manifest_channel != preview && $sources_qualification == false ]]; then
   echo 'Guided visual qualification is not a direct publication/signing input.' >&2
   exit 2
 fi
@@ -152,12 +154,20 @@ if [[ -n $locale_payload ]]; then
   defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
 fi
 if [[ -n $sources_sdk ]]; then
-  [[ "$abi" == arm64 && "$manifest_channel" == github-preview && ${#guided_release[@]} -ne 0 ]]
-  python3 "$root/packaging/audio-sources/verify-mega-android-arm64.py" "$sources_sdk"
+  [[ "$manifest_channel" == github-preview ]]
+  if [[ $sources_qualification == true ]]; then
+    [[ "$version" == 0.1.0-alpha.999999 && ${#guided[@]} -ne 0 && ${#guided_release[@]} == 0 && ${#offline[@]} -ne 0 ]]
+  else
+    [[ ${#guided_release[@]} -ne 0 ]]
+  fi
+  case "$abi" in arm64) sources_abi=arm64-v8a;; x64) sources_abi=x86_64;; armv7) sources_abi=armeabi-v7a;; *) exit 2;; esac
+  python3 "$root/packaging/audio-sources/verify-mega-android.py" "$sources_sdk" --abis "$sources_abi"
   export OCF_PUBLIC_AUDIO_SOURCES_NATIVE_DIR="$sources_sdk/libs"
   defines+=",$(encode OCF_PUBLIC_AUDIO_SOURCES=true)"
   sources_args=(-Pocf-public-audio-sources=true)
+  if [[ $sources_qualification == true ]]; then sources_args+=(-Pocf-audio-sources-qualification=true); fi
 fi
+[[ $sources_qualification == false || -n $sources_sdk ]]
 gradle=(
   "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
   -Pocf-preview-unsigned=true -Pocf-main-projectm=true
@@ -174,14 +184,16 @@ gradle=(
 )
 bash "$root/packaging/check-android-eyes-open-apk.sh" \
   "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$abi" "$manifest_channel" "${experimental[@]}"
-python3 - "$root" "$root/build/app/outputs/flutter-apk/app-release.apk" "$sources_sdk" <<'PYSDK'
+python3 - "$root" "$root/build/app/outputs/flutter-apk/app-release.apk" "$sources_sdk" "$sources_qualification" <<'PYSDK'
 import pathlib, sys, zipfile
-root, apk, stage = sys.argv[1:]
+root, apk, stage, qualification = sys.argv[1:]
 with zipfile.ZipFile(apk) as z:
+    assert ('assets/ocf-sources-local-qualification.txt' in z.namelist()) == (qualification=='true')
     names = [n for n in z.namelist() if n.endswith('/libmega.so')]
     if stage:
-        assert names == ['lib/arm64-v8a/libmega.so'], names
-        assert z.read(names[0]) == pathlib.Path(stage, 'libs/arm64-v8a/libmega.so').read_bytes()
+        expected = ['lib/' + str(p.relative_to(pathlib.Path(stage,'libs'))) for p in pathlib.Path(stage,'libs').rglob('libmega.so')]
+        assert names == expected, names
+        assert z.read(names[0]) == pathlib.Path(stage, 'libs', names[0].removeprefix('lib/')).read_bytes()
         notices = pathlib.Path(root, 'android/audio-sources/notice-assets')
         for p in notices.rglob('*'):
             if p.is_file():
