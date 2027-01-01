@@ -73,6 +73,12 @@ jobs:
             if($LASTEXITCODE -ne 0){throw 'Pinned official source fetch failed.'};git -C $path checkout --detach FETCH_HEAD
             if($LASTEXITCODE -ne 0 -or (git -C $path rev-parse HEAD) -cne $item[2]){throw 'Pinned source mismatch.'}
           }
+      - name: Restore only pinned public SDK dependency build cache
+        id: sdk-cache
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/ocf-desktop-mega/build-work/binary-cache
+          key: ocf-held-desktop-mega-v1-${{ matrix.os }}-c9b4bb1648595a27a566f0854694332bca58dd78-9e593bb18ea69cc5095e012465dcd675a822ed0d
       - name: Build exact official SDK bridge and dependency notices (Linux)
         if: matrix.platform == 'linux'
         shell: bash
@@ -90,6 +96,12 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Pinned Windows SDK native bridge failed.'}
           python packaging/audio-sources/stage-desktop-sources.py --prepared (Join-Path $root 'build-work/bridge') --target windows-x64
           if($LASTEXITCODE -ne 0){throw 'Exact bridge receipt failed.'}
+      - name: Save pinned public dependency cache after exact bridge link
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/ocf-desktop-mega/build-work/binary-cache
+          key: ${{ steps.sdk-cache.outputs.cache-primary-key }}
       - name: Actual linked Linux SDK and isolated Secret Service smoke
         if: matrix.platform == 'linux'
         shell: bash
@@ -98,11 +110,22 @@ jobs:
           scratch="$RUNNER_TEMP/ocf-synthetic-private-sources"
           mkdir -m700 "$scratch" "$scratch/home" "$scratch/data" "$scratch/config" "$scratch/cache" "$scratch/runtime"
           export OCF_SYNTHETIC_XDG_ROOT="$scratch" HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime"
-          dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; python packaging/audio-sources/desktop-source-native-test.py "$RUNNER_TEMP/ocf-desktop-mega/build-work/bridge"'
+          dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; python packaging/audio-sources/desktop-source-native-test.py "$RUNNER_TEMP/ocf-desktop-mega/build-work/bridge"' | tee "$RUNNER_TEMP/ocf-desktop-mega/build-work/native-runtime-proof.json"
       - name: Actual linked Windows SDK and hosted user DPAPI smoke
         if: matrix.platform == 'windows'
         shell: pwsh
-        run: python packaging/audio-sources/desktop-source-native-test.py "$env:RUNNER_TEMP/ocf-desktop-mega/build-work/bridge"
+        run: |
+          python packaging/audio-sources/desktop-source-native-test.py "$env:RUNNER_TEMP/ocf-desktop-mega/build-work/bridge" | Tee-Object -FilePath "$env:RUNNER_TEMP/ocf-desktop-mega/build-work/native-runtime-proof.json"
+          if($LASTEXITCODE -ne 0){throw 'Actual linked SDK/DPAPI smoke failed.'}
+      - name: Retain compact native build and runtime receipts independently of package UI
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-desktop-sources-native-held-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/bridge/bridge-receipt.json
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/native-runtime-proof.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Prepare exact ordinary Flutter and locale projector inputs (Linux)
         if: matrix.platform == 'linux'
         shell: bash
@@ -141,10 +164,11 @@ jobs:
           python packaging/with-ordinary-desktop-source.py --repo "$PWD" --scratch "$RUNNER_TEMP" --source "$REVIEWED_SOURCE" --channel github-linux-deb --version 0.1.0-alpha.9000 --build 9000 --notes "$notes" --notes-sha "$(sha256sum "$notes"|cut -d' ' -f1)" -- bash packaging/build-linux-preview.sh "$deb" --staged-locale-source
           sudo apt-get install -y "$deb"
           cmp /usr/lib/ocf-preview/lib/libocf_desktop_audio_sources.so "$OCF_DESKTOP_SOURCES_BUNDLE/libocf_desktop_audio_sources.so"
+          printf '{"actualOrdinaryDebInstalled":true,"source":"%s","packageSha256":"%s","nativeBridgeMatch":true}\n' "$REVIEWED_SOURCE" "$(sha256sum "$deb"|cut -d' ' -f1)" > "$root/build-work/package-proof.json"
           scratch="$RUNNER_TEMP/ocf-installed-synthetic-private-sources"
           mkdir -m700 "$scratch" "$scratch/home" "$scratch/data" "$scratch/config" "$scratch/cache" "$scratch/runtime"
           export OCF_SYNTHETIC_XDG_ROOT="$scratch" HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime" GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always LC_ALL=en_US.UTF-8
-          xvfb-run -a -s '-screen 0 1440x1000x24' dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; /usr/bin/python3 packaging/audio-sources/linux-installed-sources-test.py'
+          xvfb-run -a -s '-screen 0 1440x1000x24' dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; /usr/bin/python3 packaging/audio-sources/linux-installed-sources-test.py' | tee "$root/build-work/ui-proof.log"
       - name: Build ordinary Windows package and exercise actual packaged Sources UI
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -163,12 +187,16 @@ jobs:
           $zip=Join-Path $out 'ocf-preview_0.1.0-alpha.9000_windows-x64.zip'
           $extract=Join-Path $out 'extracted';Expand-Archive -LiteralPath $zip -DestinationPath $extract
           if((Get-FileHash (Join-Path $extract 'ocf_desktop_audio_sources.dll')).Hash -cne (Get-FileHash (Join-Path $env:OCF_DESKTOP_SOURCES_BUNDLE 'ocf_desktop_audio_sources.dll')).Hash){throw 'Packaged Sources DLL differs.'}
-          & packaging/audio-sources/windows-installed-sources-test.ps1 -App (Join-Path $extract 'ocf_preview.exe')
-      - name: Retain compact native build receipt only, no distribution
-        if: success()
+          $proofRoot=Join-Path $env:RUNNER_TEMP 'ocf-desktop-mega/build-work'
+          [ordered]@{actualOrdinaryZipBuilt=$true;source=$env:REVIEWED_SOURCE;packageSha256=(Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant();nativeBridgeMatch=$true}|ConvertTo-Json -Compress|Set-Content (Join-Path $proofRoot 'package-proof.json')
+          & packaging/audio-sources/windows-installed-sources-test.ps1 -App (Join-Path $extract 'ocf_preview.exe') | Tee-Object -FilePath (Join-Path $proofRoot 'ui-proof.log')
+      - name: Retain available compact ordinary package and UI proof even after UI failure
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ocf-desktop-sources-held-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/ocf-desktop-mega/build-work/bridge/bridge-receipt.json
-          if-no-files-found: error
+          name: ocf-desktop-sources-package-held-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/package-proof.json
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/ui-proof.log
+          if-no-files-found: ignore
           retention-days: 7

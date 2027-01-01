@@ -500,6 +500,16 @@
         "fr": "Vérifier le véritable flux de presse-papiers des sources sur ordinateur avec champ sélectionné, relecture exacte du texte, enregistrement et réouverture des favoris chiffrés dans un profil jetable.",
         "zh-Hans": "在一次性配置文件中，通过聚焦输入框、精确读回文本以及保存和重新打开加密书签，验证真实的桌面来源剪贴板工作流程。"
       }
+    },
+    "install-held-desktop-sources-current-main-qualification.txt": {
+      "source_sha256": "2a558c3b5764888e9ba5a637095c4f421270677298f559b90238508c1d7d9c01",
+      "text": "Keep the desktop Sources successor aligned with the merged app, retaining native and package proofs independently of later UI observations and reusing only pinned public build dependencies.",
+      "locales": {
+        "es": "Mantener la preparación de fuentes de escritorio alineada con la aplicación fusionada, conservando las pruebas nativas y del paquete independientemente de las observaciones posteriores de la interfaz y reutilizando únicamente dependencias públicas de compilación fijadas.",
+        "pt-BR": "Manter a preparação de fontes no desktop alinhada ao aplicativo integrado, preservando as provas nativas e de pacote independentemente das observações posteriores da interface e reutilizando somente dependências públicas de compilação fixadas.",
+        "fr": "Maintenir la préparation des sources de bureau en accord avec l’application fusionnée, en conservant les preuves natives et de paquet indépendamment des observations ultérieures de l’interface et en réutilisant uniquement les dépendances publiques de compilation épinglées.",
+        "zh-Hans": "使桌面来源功能的后续准备与已合并应用保持一致，独立保留原生和软件包验证证据，不受后续界面观察结果影响，并仅复用固定版本的公开构建依赖项。"
+      }
     }
   }
 }
