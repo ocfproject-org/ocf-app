@@ -627,6 +627,7 @@ private struct TVGuidedAudioPanel:View {
     let payload:TVGuidedPayload;let copy:TVContent;@ObservedObject var player:TVPlayback;@Binding var volume:Int;let scene:String;let close:()->Void
     @AppStorage private var saved:String
     @State private var prefs=TVVisualAudioPreferences();@State private var sources=[TVVisualAudioLocal]();@State private var busy=false;@State private var failed=false;@State private var invalid=false
+    @State private var bedDownload:Task<Void,Never>?;@State private var bedProgress:Int64=0;@State private var bedStatus:String?;@State private var bedActive:TVOfficialBedDescriptor?
     @FocusState private var focus:String?
     init(payload:TVGuidedPayload,copy:TVContent,player:TVPlayback,volume:Binding<Int>,scene:String,close:@escaping()->Void){self.payload=payload;self.copy=copy;self.player=player;self._volume=volume;self.scene=scene;self.close=close;_saved=AppStorage(wrappedValue:"","ocftv.guided.visualAudio."+scene)}
     private func label(_ key:String)->String{payload.paths.label(key,locale:copy.locale)}
@@ -634,16 +635,43 @@ private struct TVGuidedAudioPanel:View {
     private var laneLabels:[String]{["es":["Fondo Focus","Narración","Ambiente","Volumen general"],"pt-BR":["Base Focus","Narração","Ambiente","Volume geral"],"fr":["Fond Focus","Narration","Ambiance","Volume général"],"zh-Hans":["Focus 音床","旁白","环境音","总音量"]][copy.locale] ?? ["Focus bed","Narration","Ambience","Overall volume"]}
     private var sourceUnavailable:String{["es":"No hay archivos locales verificados para este tipo","pt-BR":"Não há arquivos locais verificados para este tipo","fr":"Aucun fichier local vérifié pour ce type","zh-Hans":"此类型没有已验证的本地文件"][copy.locale] ?? "No verified local files for this source type"}
     private func control(_ title:String,_ id:String,action:@escaping()->Void)->some View{Button(action:action){Text(title).font(.system(size:28,weight:.semibold)).lineLimit(2)}.buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("guidedAudio-"+id)}
-    private var canSelect:Bool{!owned && !busy}
+    private var canSelect:Bool{!owned && !busy && bedDownload==nil}
     private func persist(){if !invalid,let json=prefs.encode(){saved=json}}
-    private func selection(_ lane:Int)->[TVVisualAudioLocal]{sources.filter{$0.offer.lane==lane}}
-    private func title(_ lane:Int)->String{guard let key=prefs.key(lane) else{return label("off")};return selection(lane).first{$0.offer.key==key}?.offer.title ?? label("failure")}
-    private func cycle(_ lane:Int){let choices:[String?]=[nil]+selection(lane).map{Optional($0.offer.key)};let index=choices.firstIndex(of:prefs.key(lane)) ?? 0;prefs.setKey(lane,choices[(index+1)%choices.count]);persist()}
+    private func selection(_ lane:Int)->[TVVisualAudioOffer]{
+        let local=sources.filter{$0.offer.lane==lane}.map(\.offer)
+        let remote=lane==0 ? payload.visualAudio.filter{$0.origin=="official" && TVOfficialBedCatalog.resolve($0) != nil && !local.contains($0)}:[]
+        return (local+remote).sorted{$0.title<$1.title}
+    }
+    private var selectedBed:TVOfficialBedDescriptor?{guard let key=prefs.bed,let offer=selection(0).first(where:{$0.key==key}) else{return nil};return TVOfficialBedCatalog.resolve(offer)}
+    private var bedAvailable:Bool{guard let key=prefs.bed else{return true};return sources.contains{$0.offer.key==key && $0.offer.lane==0}}
+    private var allAvailable:Bool{(0..<3).allSatisfy{lane in guard let key=prefs.key(lane) else{return true};return sources.contains{$0.offer.key==key && $0.offer.lane==lane}}}
+    private func title(_ lane:Int)->String{guard let key=prefs.key(lane) else{return label("off")};return selection(lane).first{$0.key==key}?.title ?? label("failure")}
+    private func downloadBed(_ item:TVOfficialBedDescriptor){
+        guard canSelect,let cache=TVOfficialBedCache.shared else{return}
+        bedActive=item;bedProgress=0;bedStatus="recordingDownloading";focus="bedCancel"
+        bedDownload=Task {
+            do {
+                try await cache.fetch(item){count in
+                    if count==item.bytes || count % 1_048_576 < 65_536 { Task{@MainActor in if bedActive?.key==item.key{bedProgress=count}} }
+                }
+                bedStatus="recordingSaved"
+            } catch {
+                bedStatus=Task.isCancelled ? "recordingCancelled":((error as? TVRecordingError)==.capacity ? "recordingCapacity":"recordingFailed")
+            }
+            sources=TVVisualAudioLibrary.catalog(payload);bedActive=nil;bedDownload=nil
+            focus="bedDownload"
+        }
+    }
+    private func removeBed(_ item:TVOfficialBedDescriptor){
+        guard canSelect,let cache=TVOfficialBedCache.shared else{return};busy=true
+        Task{do{try await cache.remove(item);bedStatus="recordingRemoved"}catch{bedStatus="recordingFailed"};sources=TVVisualAudioLibrary.catalog(payload);busy=false;focus="bedDownload"}
+    }
+    private func cycle(_ lane:Int){let choices:[String?]=[nil]+selection(lane).map{Optional($0.key)};let index=choices.firstIndex(of:prefs.key(lane)) ?? 0;prefs.setKey(lane,choices[(index+1)%choices.count]);if lane==0{bedStatus=nil};persist()}
     private func gain(_ lane:Int,_ delta:Double){let next=min(1,max(0,prefs.gain(lane)+delta));if owned,!player.setGuidedMixGain(lane,next,scene:scene){failed=true;return};prefs.setGain(lane,next);persist()}
     private func master(_ delta:Int){let old=Int((prefs.masterGain ?? Double(volume)/100)*100),next=min(100,max(0,old+delta));prefs.masterGain=Double(next)/100;if owned{volume=next};persist()}
     private func toggle(){
         if owned{if player.transport == .playing{player.pause()}else if player.transport == .paused{player.resume()};return}
-        guard !player.active,!busy,prefs.hasAudio else{return};busy=true;failed=false
+        guard !player.active,!busy,bedDownload==nil,prefs.hasAudio,allAvailable else{return};busy=true;failed=false
         let snapshot=prefs,local=sources,scene=scene,minimum=scene=="energyBar" ? 80.0:26.0
         Task {let verified=await Task.detached(priority:.utility){TVVisualAudioLibrary.verify(local,preferences:snapshot,minimum:minimum)}.value
             guard let verified,!player.active else{busy=false;failed=true;return}
@@ -653,19 +681,32 @@ private struct TVGuidedAudioPanel:View {
     }
     var body:some View {
         VStack(alignment:.leading,spacing:25){
-            HStack{Text(label("audioSettings")).font(.system(size:42,weight:.bold));Spacer();control(label("done"),"close",action:close)}
+            HStack{Text(label("audioSettings")).font(.system(size:42,weight:.bold));Spacer();control(label("done"),"close",action:close).disabled(bedDownload != nil || busy)}
             Text(label("chooseAudioNote")).font(.system(size:28)).lineLimit(3)
             if invalid{Text(label("failure"));control(label("restart"),"reset"){prefs=TVVisualAudioPreferences();invalid=false;persist()}}
             else{
                 ForEach(0..<3,id:\.self){lane in
                     HStack{Text(laneLabels[lane]).font(.system(size:32,weight:.semibold));control(title(lane),"source-\(lane)"){cycle(lane)}.disabled(!canSelect || selection(lane).isEmpty && prefs.key(lane)==nil);Text("\(Int((prefs.gain(lane)*100).rounded()))%").font(.system(size:27));control("−","gainDown-\(lane)"){gain(lane,-0.05)}.disabled(busy);control("+","gainUp-\(lane)"){gain(lane,0.05)}.disabled(busy);if selection(lane).isEmpty{Text(sourceUnavailable).font(.system(size:23)).lineLimit(2)}}
                 }
+                if let item=selectedBed{
+                    HStack{
+                        if bedDownload != nil,let active=bedActive{
+                            ProgressView(value:Double(bedProgress),total:Double(active.bytes)).frame(maxWidth:350)
+                            Text("\(bedProgress/1_048_576)/\(active.bytes/1_048_576) MiB").font(.system(size:24))
+                            control(copy["recordingCancel"],"bedCancel"){bedDownload?.cancel()}
+                        }else{
+                            control(copy[bedAvailable ? "recordingRemove":"recordingDownload"],"bedDownload"){if bedAvailable{removeBed(item)}else{downloadBed(item)}}.disabled(!canSelect)
+                            if !bedAvailable {Text("\(item.bytes/1_048_576) MiB").font(.system(size:24));if let path=TVOfficialBedCache.defaultRoot?.appendingPathComponent(item.key+".part"),FileManager.default.fileExists(atPath:path.path){control(copy["recordingRemove"],"bedRemovePartial"){removeBed(item)}.disabled(!canSelect)}}
+                        }
+                        if let status=bedStatus{Text(copy[status]).font(.system(size:23)).lineLimit(2)}
+                    }.focusSection()
+                }
                 HStack{Text(laneLabels[3]);Text("\(Int(((prefs.masterGain ?? Double(volume)/100)*100).rounded()))%");control("−","masterDown"){master(-5)};control("+","masterUp"){master(5)};control(label("resetSlot"),"masterReset"){prefs.masterGain=nil;persist()}.disabled(owned)}
                 HStack{Text(label("duration")+": \(prefs.durationSeconds/60) "+label("minutes"));control("−","durationDown"){prefs.durationSeconds=max(60,prefs.durationSeconds-60);persist()}.disabled(!canSelect);control("+","durationUp"){prefs.durationSeconds=min(3600,prefs.durationSeconds+60);persist()}.disabled(!canSelect)}
-                HStack{control(label(owned ? (player.transport == .playing ? "pauseAudio":"resumeAudio"):"startAudio"),"play",action:toggle).disabled(busy || !owned && (player.active || !prefs.hasAudio));control(label("stopAudio"),"stop"){if owned{player.stop()}}.disabled(!owned);if busy{ProgressView()};if failed{Text(label("audioFailed"))};if owned{Text("\(Int(player.elapsed))/\(Int(player.guidedMixDuration)) s").font(.system(size:27)).accessibilityIdentifier("guidedAudioClock")}}
+                HStack{control(label(owned ? (player.transport == .playing ? "pauseAudio":"resumeAudio"):"startAudio"),"play",action:toggle).disabled(busy || bedDownload != nil || !owned && (player.active || !prefs.hasAudio || !allAvailable));control(label("stopAudio"),"stop"){if owned{player.stop()}}.disabled(!owned);if busy{ProgressView()};if failed{Text(label("audioFailed"))};if owned{Text("\(Int(player.elapsed))/\(Int(player.guidedMixDuration)) s").font(.system(size:27)).accessibilityIdentifier("guidedAudioClock")}}
             }
             Spacer()
-        }.padding(.horizontal,86).padding(.vertical,40).onAppear{sources=TVVisualAudioLibrary.catalog(payload);if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}};focus="source-0"}.onExitCommand{if !busy{close()}}.onPlayPauseCommand{toggle()}
+        }.padding(.horizontal,86).padding(.vertical,40).onAppear{sources=TVVisualAudioLibrary.catalog(payload);if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}};focus="source-0"}.onExitCommand{if !busy && bedDownload==nil{close()}}.onDisappear{bedDownload?.cancel()}.onPlayPauseCommand{toggle()}
     }
 }
 #endif

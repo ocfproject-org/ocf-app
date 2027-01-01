@@ -185,7 +185,7 @@ struct TVGuidedPayload: Decodable {
               Set(payload.poses.keys) == Set(["seated", "standing", "supine"]),
               payload.modules.systems.count == 15, payload.modules.barRecords.count==12,
               payload.barBuffer(root:root) != nil, payload.preparationBuffer(root:root) != nil,payload.relaxationBuffer(root:root) != nil,payload.relaxationRing.source=="e6ab991f6f7e77339f2645d4cd07ebf8e4290fce",payload.currentRegularSource==payload.relaxationRing.source,payload.relaxationRing.recoveredSource=="0efa7a698eb68bc7c48fa24be1044db1a5a9fa8e",payload.relaxationRing.original=="ef10646b1c5ca598677c5988609e955d74872234",payload.relaxationRing.depths==TVRelaxationRing.depths, payload.pathsNoise(root:root) != nil,payload.fallsShader(root:root) != nil,payload.woodsShader(root:root) != nil,payload.woodsAtlas(root:root) != nil,Set(payload.woods.scenes.keys)==Set(["forest","meadow"]),payload.sea.files.keys.allSatisfy({payload.seaFile($0,root:root) != nil}),Set(payload.falls.scenes.keys)==Set(["cave","passage","falls"]), Set(payload.cosmos.keys)==Set(["stars","nebula","lightTunnel"]), payload.cosmos.keys.allSatisfy({payload.cosmic($0,root:root) != nil}),
-              payload.cueRecords.count == 60,payload.visualAudio.count==18,payload.visualAudio.allSatisfy({$0.valid}), payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
+              payload.cueRecords.count == 60,payload.visualAudio.count==18,payload.visualAudio.allSatisfy({$0.valid && ($0.origin != "official" || TVOfficialBedCatalog.resolve($0) != nil)}), payload.box.box.groups.count == 12, payload.box.tokens.groups.count == 13,
               Set(payload.box.symbols).count == 13,
               payload.boxBuffer("box",root:root) != nil,payload.personalBox.groups.count==10,payload.personalBox.templates.count==10,payload.personalBox.trayCapacity==13,payload.personalBox.personalCapacity==12,payload.personalBuffer(root:root) != nil,payload.boxNoise(root:root) != nil, payload.boxBuffer("tokens",root:root) != nil,
               payload.poses.keys.allSatisfy({ payload.buffer($0, root: root) != nil }) else { return nil }
@@ -478,8 +478,8 @@ struct TVPathsPlanClock {
     mutating func change(_ next:TVPathsMap){if next.duration != map.duration{cumulative=position/map.duration*next.duration};map=next}
     func slot(_ override:String?=nil)->String{let mode=override ?? map.last;if mode=="journey"{return "focus.\(15+min(6,max(0,Int((position/map.duration*7).rounded(.down)))))"};if mode != "prep"{return TVPathsMap.slots.contains(mode) ? mode:"free"};let target=position/map.duration*Double(map.weights.reduce(0,+));var total=0;for (i,w) in map.weights.enumerated(){total+=w;if target<Double(total){return TVPathsMap.prepSlots[i]}};return TVPathsMap.prepSlots.last!}
 }
-/// Source role metadata only. No official audio is fetched; a selected source
-/// must already be installed as an authorized local managed file or bundle.
+/// Exact role metadata. Official beds may be explicitly acquired through the
+/// pinned cache; managed tracks still require authorized on-device import.
 struct TVVisualAudioOffer:Decodable,Equatable,Sendable,Identifiable {
     let key:String;let title:String;let role:String;let sha:String;let bytes:Int64;let seconds:Double;let origin:String
     var id:String{key}
@@ -513,12 +513,12 @@ enum TVVisualAudioLibrary {
     /// The native TV product has no managed-importer admission yet. This is
     /// a closed app-owned local receipt boundary, not arbitrary path access.
     static var root:URL?{FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask).first?.appendingPathComponent("OCFVisualAudio",isDirectory:true)}
-    static func regular(_ url:URL,bytes:Int64)->Bool {guard let r=try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),r.isRegularFile==true,r.isSymbolicLink != true,let n=r.fileSize,Int64(n)==bytes else{return false};return true}
+    static func regular(_ url:URL,bytes:Int64)->Bool {guard let r=try? tvRecordingFreshResourceValues(url,forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),r.isRegularFile==true,r.isSymbolicLink != true,let n=r.fileSize,Int64(n)==bytes else{return false};return true}
     static func catalog(_ payload:TVGuidedPayload)->[TVVisualAudioLocal]{
         var result=[TVVisualAudioLocal]();let managed=root
         let official=Set(payload.visualAudio.filter{$0.origin=="official"}.map{$0.key})
         for row in payload.visualAudio where row.valid {
-            let url:URL?=row.origin=="bundledRain" ? Bundle.main.url(forResource:"rain",withExtension:"flac"):managed?.appendingPathComponent(row.key)
+            let url:URL?=row.origin=="bundledRain" ? Bundle.main.url(forResource:"rain",withExtension:"flac"):TVOfficialBedCache.defaultRoot?.appendingPathComponent(row.key)
             if let url,regular(url,bytes:row.bytes){result.append(TVVisualAudioLocal(offer:row,url:url))}
         }
         if let managed,let raw=try? Data(contentsOf:managed.appendingPathComponent("library.json")),raw.count<=65536,let m=(try? JSONSerialization.jsonObject(with:raw)) as? [String:Any],Set(m.keys)==Set(["schema","entries"]),m["schema"] as? String=="ocf-tvos-managed-visual-audio-v1",let rows=m["entries"] as? [[String:Any]],rows.count<=500 {

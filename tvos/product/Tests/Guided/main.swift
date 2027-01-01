@@ -71,6 +71,48 @@ precondition(TVVisualAudioPreferences.decode(audio.encode()!)==audio)
 precondition(TVVisualAudioPreferences.decode(audio.encode()!.replacingOccurrences(of:rain.key,with:"file:///arbitrary.flac"))==nil)
 precondition(p.visualAudio.filter{$0.lane==0}.count==17 && p.visualAudio.filter{$0.lane==1}.isEmpty)
 precondition(TVVisualAudioLibrary.verify([],preferences:audio)==nil)
+// The official bed catalog is exact and role-separated from the composites.
+let official = p.visualAudio.filter { $0.origin == "official" }
+precondition(official.count == 17 && official.allSatisfy { TVOfficialBedCatalog.resolve($0)?.valid == true })
+precondition(TVOfficialBedCatalog.resolve(rain) == nil)
+let bed = official[0]
+let changed = TVVisualAudioOffer(key:bed.key,title:bed.title,role:"narration",sha:bed.sha,bytes:bed.bytes,seconds:bed.seconds,origin:"official")
+precondition(TVOfficialBedCatalog.resolve(changed) == nil)
+// Synthetic data only, no audio decode, no official or external fetch.
+let bytes = Data(repeating: 0x2b, count: 240_000)
+let item = TVOfficialBedDescriptor(sha:tvRecordingSHA(bytes),bytes:Int64(bytes.count),seconds:20,tag:"focus-beds-0.3.0",filename:"ocf-focus-12-farfield.flac")
+let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("ocf-tv-bed-test-"+UUID().uuidString,isDirectory:true)
+try FileManager.default.createDirectory(at:scratch,withIntermediateDirectories:false)
+defer { try? FileManager.default.removeItem(at:scratch) }
+let target = scratch.appendingPathComponent(item.key), part = scratch.appendingPathComponent(item.key+".part")
+let interrupted=TVOfficialBedCache(root:scratch,budget:500_000,transport:{ selected, file, offset, progress in
+    precondition(selected.key==item.key && offset==0)
+    try bytes.prefix(80_000).write(to:file);progress(80_000);throw CancellationError()
+})
+do{try await interrupted.fetch(item,progress:{_ in});fatalError("Cancelled bed promoted")}catch is CancellationError{}
+let partial = try Data(contentsOf:part)
+precondition(partial.count==80_000 && !FileManager.default.fileExists(atPath:target.path))
+let cache = TVOfficialBedCache(root:scratch,budget:500_000,transport:{ selected, file, offset, progress in
+    precondition(selected.key==item.key && offset==80_000)
+    let handle=try FileHandle(forWritingTo:file);defer{try? handle.close()};try handle.seek(toOffset:UInt64(offset));try handle.write(contentsOf:bytes.dropFirst(Int(offset)));try handle.synchronize();progress(Int64(bytes.count))
+})
+try await cache.fetch(item,progress:{_ in})
+let downloaded = try Data(contentsOf:target)
+precondition(downloaded==bytes && !FileManager.default.fileExists(atPath:part.path))
+// Cold cache hit cannot invoke a transport, even on a re-created actor.
+let offline=TVOfficialBedCache(root:scratch,budget:500_000,transport:{_,_,_,_ in fatalError("Verified cold cache made a network request")})
+try await offline.fetch(item,progress:{_ in})
+try await offline.remove(item)
+precondition(!FileManager.default.fileExists(atPath:target.path))
+let corrupt=TVOfficialBedCache(root:scratch,budget:500_000,transport:{_,file,_,_ in try Data(repeating:0,count:bytes.count).write(to:file)})
+do{try await corrupt.fetch(item,progress:{_ in});fatalError("Corrupt bed promoted")}catch TVRecordingError.checksum{}
+precondition(!FileManager.default.fileExists(atPath:target.path) && !FileManager.default.fileExists(atPath:part.path))
+let small=TVOfficialBedCache(root:scratch,budget:100,transport:{_,_,_,_ in fatalError("Over-budget cache made a network request")})
+do{try await small.fetch(item,progress:{_ in});fatalError("Over-budget bed promoted")}catch TVRecordingError.capacity{}
+try FileManager.default.createSymbolicLink(at:part,withDestinationURL:target)
+do{try await offline.fetch(item,progress:{_ in});fatalError("Symlink accepted")}catch TVRecordingError.storage{}
+print("PASS pinned beds, role separation, synthetic resume/corruption/capacity/symlink and offline cache")
+
 for r in p.cueRecords{for c in r.cues where c.scene=="settle"{let mid=Double(c.startMs+c.endMs)/2000;let a=TVGuidedSample.at(r,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(r,elapsed:mid,reducedMotion:true);precondition(a.scene == .settle && b.scene == .settle && b.extent==1 && b.motionSeconds==0);precondition(abs(a.extent-TVGuidedBoxState.ease(a.motionSeconds/min(a.cueDuration*0.45,8)))<0.0000001)}}
 precondition(TVGuidedDisplayRetention.holds(foreground:true,visible:true,active:true,playing:true))
 for (f,v,a,r) in [(false,true,true,true),(true,false,true,true),(true,true,false,true),(true,true,true,false)]{precondition(!TVGuidedDisplayRetention.holds(foreground:f,visible:v,active:a,playing:r))}

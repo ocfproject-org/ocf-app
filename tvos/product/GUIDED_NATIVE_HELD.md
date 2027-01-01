@@ -150,6 +150,28 @@ compiler diagnosis if it fails again. No rerun or remote action in this patch.
 
 **Serial native admission ordering:** keep prior exact #574 recording/cache and real remote gates intact; on authorized Mac source-model compile/tests first, then compile four native MSL source programs (three generated family files `Paths-Falls.metal`, `Paths-Sea.metal`, `Paths-Woods.metal` and source-inline Aurora string in `TVGuidedManual.swift`) under tvOS SDK, then unsigned native dev app with both `OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV` Swift flags and development Clang `OCF_GUIDED_VISUAL_AUDIO` from exact shared #591. Run native mix regression with authorized synthetic fixtures before any real playback. Stage exact data only through `stage_guided_development_payload.py`; don't install/sign/publish automatically. Actual model checks use `TVGuidedNativeData.swift`, `TVRecordingCache.swift`, and `Tests/Guided/main.swift` on Apple host, then genuine tvOS simulator/physical device checks for every one of eight original landscapes, all three cosmos, original ring at actual reviewed jaw/neck 4:15 and every group, original resonant animation, actual exact body-comfort/Focus Ten, separate visual/audio clocks, scene/map/order/skin/stamp persistence, actual remote focus and true playback/seek/pause/mixer/lifecycle. Do not count existing synthetic silence as any verified guided recording. Owner-only local source and generated data remain held until coordinator admits serial run. See historical increments below for detailed provenance and gaps; they are snapshots, not current partial scope.
 
+## Current Focus/Farfield acquisition increment (source; native proof pending)
+
+The existing explicit Guided audio sheet now lists all 17 approved official
+Focus/Farfield signal-bed choices (as well as local role-specific sources).
+The pinned metadata identifiers, release tags and filenames are checked against
+`assets/focus/official-beds.json` and `assets/focus/farfield-presets.json`; the
+original schema-16 visual payload and hashes are unchanged. Selection alone
+never makes a request. Download, cancel, remaining bounded partial, removal
+and byte progress are explicit focused actions. The shared official HTTPS
+identity-encoded range-transfer implementation is reused, while a separate
+2 GiB disposable tvOS bed cache handles the larger FLAC sizes without
+relaxing composite manifest or size checks. Promotion requires exact streamed
+size and SHA-256, fresh regular file metadata and no symlink; absent/purged
+files cannot be started. Playback remains the existing single independent
+native mixer with all selected lanes verified before start. No audio has been
+fetched or rendered for this increment. Native synthetic partial cancellation,
+resume, cold hit, removal, digest corruption, capacity and symlink checks are
+wired to the existing proof harness; actual Apple compilation and simulator
+interaction remain pending. Managed/imported narration and ambience transfer,
+Quick Play parity and distribution admission are not implemented by this
+increment. No independent publication or release gate changed.
+
 ## Exact admitted runtime inputs and actual implemented increment
 
 - `project_guided_native.py` reads only the exact Git objects for the approved

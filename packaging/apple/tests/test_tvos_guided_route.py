@@ -2,11 +2,34 @@
 """Source-only opt-in native qualification routing and staging guards."""
 import re
 import hashlib
+import json
 from pathlib import Path
 import unittest
 
 ROOT=Path(__file__).resolve().parents[3]
 class GuidedRoute(unittest.TestCase):
+    def test_official_bed_catalog_equals_ordinary_pins_and_uses_real_picker(self):
+        transfer=(ROOT/'tvos/product/TVRecordingTransfer.swift').read_text()
+        native=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        beds=json.loads((ROOT/'assets/focus/official-beds.json').read_text())['beds']
+        presets=json.loads((ROOT/'assets/focus/farfield-presets.json').read_text())
+        expected=[(r['sha256'],str(r['bytes']),str(r['seconds']),r['tag'],f"ocf-focus-{r['level']}-farfield.flac") for r in beds]
+        expected += [(r['sha256'],str(r['bytes']),str(r['seconds']),presets['tag'],r['asset']) for r in presets['presets']]
+        actual=re.findall(r'\.init\(sha: "([a-f0-9]{64})", bytes: ([0-9]+), seconds: ([0-9]+), tag: "([a-z0-9.-]+)", filename: "([a-z0-9.-]+)"\)',transfer)
+        self.assertEqual(len(set(actual)),17); self.assertEqual(actual,expected)
+        self.assertIn('TVOfficialBedCatalog.resolve($0)',native)
+        self.assertIn('TVOfficialBedCache.defaultRoot?.appendingPathComponent(row.key)',native)
+        self.assertIn('try await cache.fetch(item)',ui)
+        self.assertIn('try await cache.remove(item)',ui)
+        self.assertIn('bedDownload?.cancel()',ui)
+        self.assertIn('allAvailable',ui)
+        self.assertIn('TVVisualAudioLibrary.verify(local',ui)
+        self.assertIn('player.startGuidedMix(verified',ui)
+        self.assertIn('downloadPinnedAsset(url: offer.url',transfer)
+        self.assertIn('guard try matches(part,item)',transfer)
+        self.assertIn('try fm.moveItem(at: part, to: target)',transfer)
+
     def test_exact_current_head_draft_route(self):
         s=(ROOT/'.github/workflows/apple-tvos-guided-native-rehearsal.yml').read_text()
         self.assertIn("github.event.pull_request.head.ref == 'supervisor/tvos-recording-cache-proof'",s)
