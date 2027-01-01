@@ -45,32 +45,7 @@ failure() {
   echo "Apple Sources stage failure: $phase ($rc)" >&2
   diagnostics="${RUNNER_TEMP:-/tmp}/apple-source-sdk-failure"
   mkdir -p "$diagnostics"
-  python3 -I - "$work" "$diagnostics" "$phase" <<'PYLOG'
-from pathlib import Path
-import sys,re
-work,out=map(Path,sys.argv[1:3]);phase=sys.argv[3]
-candidates=list(work.glob('*.log'))+list(work.glob('build-*/vcpkg-manifest-install.log'))
-buildtrees=work/'vcpkg/buildtrees'
-if buildtrees.is_dir():
-    errors=[p for p in buildtrees.rglob('*.log') if p.is_file() and (p.name.endswith('-err.log') or 'error' in p.name.lower())]
-    errors.sort(key=lambda p:p.stat().st_mtime,reverse=True)
-    candidates+=errors[:8]
-total=0
-for index,file in enumerate(candidates[-18:]):
-    if not file.is_file():continue
-    lines=file.read_text(errors='replace').splitlines()
-    selected=set(range(max(0,len(lines)-90),len(lines)))
-    for i,line in enumerate(lines):
-        if re.search(r'error:|failed|fatal|could not|not found|assertion',line,re.I):selected.update(range(max(0,i-2),min(len(lines),i+3)))
-    data='\n'.join(lines[i] for i in sorted(selected)[-220:]).replace(str(work),'<owned-sdk-stage>')
-    encoded=data.encode()[:150000]
-    if total+len(encoded)>2*1024*1024:break
-    total+=len(encoded)
-    name=f'{index:02d}-{file.name}'
-    (out/name).write_bytes(encoded)
-    print('---',name,'---',file=sys.stderr);print(data[-18000:],file=sys.stderr)
-(out/'terminal.txt').write_text(phase+' failed\n')
-PYLOG
+  python3 -I "$here/capture-dependency-failure.py" "$work" "$diagnostics" "$phase"
   rm -rf -- "$work"
   exit "$rc"
 }
@@ -88,6 +63,30 @@ checkout() {
 checkout "$work/sdk" https://github.com/meganz/sdk.git "$sdk_sha"
 checkout "$work/vcpkg" https://github.com/microsoft/vcpkg.git "$vcpkg_sha"
 python3 -I "$here/patch-mega-apple.py" "$work/sdk" > "$work/sdk-platform-patch.log"
+phase=icu-host-prerequisites
+# The exact pinned ICU overlay explicitly requires these Homebrew packages.
+# Resolve only missing supported host tools; no SDK version or dependency pin changes.
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+missing=()
+for package in autoconf automake autoconf-archive; do
+  if [[ -z "$(brew list --versions "$package" 2>/dev/null || true)" ]];then missing+=("$package");fi
+done
+if [[ ${#missing[@]} != 0 ]];then brew install "${missing[@]}" > "$work/icu-host-install.log" 2>&1;fi
+{ brew list --versions autoconf automake autoconf-archive; command -v autoreconf; command -v automake; autoreconf --version | head -1; automake --version | head -1; } > "$work/icu-host-tools.log" 2>&1
+# ICU 74.2 configure.ac requires AX_CHECK_COMPILE_FLAG, not just autoreconf.
+# Confirm the installed formula and the default autoreconf/aclocal lookup
+# using an owned host compiler probe before starting the expensive SDK build.
+archive_macro="$(brew --prefix autoconf-archive)/share/aclocal/ax_check_compile_flag.m4"
+test -r "$archive_macro"
+mkdir "$work/icu-host-probe"
+cat > "$work/icu-host-probe/configure.ac" <<'HOST_PROBE'
+AC_INIT([ocf-icu-host-prerequisites],[1])
+AC_PROG_CC
+m4_ifndef([AX_CHECK_COMPILE_FLAG], [AC_MSG_ERROR(['autoconf-archive' is missing])])
+AX_CHECK_COMPILE_FLAG([-Wall], [], [AC_MSG_ERROR([host compiler flag check failed])])
+AC_OUTPUT
+HOST_PROBE
+(cd "$work/icu-host-probe"; autoreconf -fi; ./configure) > "$work/icu-host-probe.log" 2>&1
 phase=bootstrap
 "$work/vcpkg/bootstrap-vcpkg.sh" -disableMetrics > "$work/bootstrap.log" 2>&1
 mkdir "$work/aggregates" "$work/notices" "$work/headers"
