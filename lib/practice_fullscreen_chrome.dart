@@ -137,7 +137,16 @@ class PracticeStageLayout extends StatelessWidget {
   final double topFraction, bottomFraction;
   @override
   Widget build(BuildContext context) => CustomMultiChildLayout(
-    delegate: _PracticeStageDelegate(fullscreen, topFraction, bottomFraction),
+    // A TV remote can focus native viewer controls behind the overlay. While
+    // controls are visible, give both layers distinct screen space on TV.
+    // Touch/desktop fullscreen remains an overlay; hidden TV chrome restores
+    // the entire stage.
+    delegate: _PracticeStageDelegate(
+      fullscreen &&
+          !(controlsVisible &&
+              MediaQuery.navigationModeOf(context) == NavigationMode.directional),
+      topFraction, bottomFraction,
+    ),
     children: [
       LayoutId(id: 0, child: visual),
       LayoutId(id: 1, child: PracticeChromeVisibility(visible: controlsVisible,

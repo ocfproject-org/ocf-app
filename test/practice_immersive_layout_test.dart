@@ -5,6 +5,43 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/practice_fullscreen_chrome.dart';
 
 void main() {
+
+  testWidgets('TV fullscreen visible chrome never overlaps native viewer entry', (tester) async {
+    const canvasKey = Key('tv-stage-canvas'), topKey = Key('tv-stage-top'), bottomKey = Key('tv-stage-bottom');
+    const entryKey = Key('tv-viewer-entry');
+    await tester.binding.setSurfaceSize(const Size(960, 540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final (tv, visible) in [(true, true), (true, false), (false, true)]) {
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          navigationMode: tv ? NavigationMode.directional : NavigationMode.traditional,
+        ),
+        child: Scaffold(body: PracticeStageLayout(
+          fullscreen: true, controlsVisible: visible,
+          visual: ColoredBox(key: canvasKey, color: Colors.blue, child: Column(children: [
+            OutlinedButton(key: entryKey, onPressed: () {}, child: const Text('Viewer controls')),
+          ])),
+          top: const SizedBox(key: topKey, height: 140),
+          bottom: const SizedBox(key: bottomKey, height: 48),
+        )),
+      ))));
+      await tester.pumpAndSettle();
+      final canvas = tester.getRect(find.byKey(canvasKey));
+      final top = tester.getRect(find.byKey(topKey));
+      final bottom = tester.getRect(find.byKey(bottomKey));
+      final entry = tester.getRect(find.byKey(entryKey));
+      if (tv && visible) {
+        expect(canvas.top, greaterThanOrEqualTo(top.bottom));
+        expect(canvas.bottom, lessThanOrEqualTo(bottom.top));
+        expect(entry.top, greaterThanOrEqualTo(top.bottom));
+      } else {
+        expect(canvas.top, 0);
+        expect(canvas.bottom, 540);
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('immersive chrome owns bars only while the current foreground route is fullscreen', (tester) async {
     const channel = MethodChannel('org.ocfproject.ocf.labs/system-bars');
     final calls = <bool>[];
