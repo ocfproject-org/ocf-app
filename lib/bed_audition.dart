@@ -207,19 +207,20 @@ class BedAuditionController extends ChangeNotifier with WidgetsBindingObserver {
 /// Localized copy for the shared picker. These additions are intentionally
 /// isolated from generated localization files shared by other editor changes.
 class BedAuditionCopy {
-  const BedAuditionCopy(this.copy);
+  const BedAuditionCopy(this.copy,{this.libraryAudio=false});
+  final bool libraryAudio;
   final AppLocalizations copy;
   String _text(String en, String es, String pt, String fr, String zh) =>
       switch (copy.localeName.split(RegExp('[-_]')).first) {
         'es' => es, 'pt' => pt, 'fr' => fr, 'zh' => zh, _ => en,
       };
-  String get play => _text('Preview saved bed (up to 30 seconds)', 'Escuchar fondo guardado (hasta 30 segundos)',
+  String get play => libraryAudio?_text('Preview audio (up to 30 seconds)','Escuchar audio (hasta 30 segundos)','Ouvir áudio (até 30 segundos)','Écouter l’audio (jusqu’à 30 secondes)','试听音频（最长 30 秒）'):_text('Preview saved bed (up to 30 seconds)', 'Escuchar fondo guardado (hasta 30 segundos)',
       'Ouvir base salva (até 30 segundos)', 'Écouter le fond enregistré (jusqu’à 30 secondes)', '试听已保存的声底（最长 30 秒）');
-  String get checking => _text('Verifying saved bed…', 'Verificando el fondo guardado…',
+  String get checking => libraryAudio?_text('Verifying saved audio…','Verificando audio guardado…','Verificando áudio salvo…','Vérification de l’audio enregistré…','正在验证已保存音频…'):_text('Verifying saved bed…', 'Verificando el fondo guardado…',
       'Verificando a base salva…', 'Vérification du fond enregistré…', '正在验证已保存的声底…');
-  String get blocked => _text('Stop current playback before previewing a bed.', 'Detén la reproducción actual antes de escuchar un fondo.',
+  String get blocked => libraryAudio?_text('Stop current playback before previewing.','Detén la reproducción actual antes de escuchar.','Pare a reprodução atual antes de ouvir.','Arrêtez la lecture en cours avant l’aperçu.','试听前请停止当前播放。'):_text('Stop current playback before previewing a bed.', 'Detén la reproducción actual antes de escuchar un fondo.',
       'Pare a reprodução atual antes de ouvir uma base.', 'Arrêtez la lecture en cours avant d’écouter un fond.', '试听声底前请停止当前播放。');
-  String get failed => _text('Could not verify or play the saved bed. Check the file and audio output.', 'No se pudo verificar o reproducir el fondo guardado. Comprueba el archivo y la salida de audio.',
+  String get failed => libraryAudio?_text('Could not verify or play this recording.','No se pudo verificar o reproducir esta grabación.','Não foi possível verificar ou reproduzir esta gravação.','Impossible de vérifier ou de lire cet enregistrement.','无法验证或播放此录音。'):_text('Could not verify or play the saved bed. Check the file and audio output.', 'No se pudo verificar o reproducir el fondo guardado. Comprueba el archivo y la salida de audio.',
       'Não foi possível verificar ou reproduzir a base salva. Confira o arquivo e a saída de áudio.', 'Impossible de vérifier ou de lire le fond enregistré. Vérifiez le fichier et la sortie audio.', '无法验证或播放已保存的声底。请检查文件及音频输出。');
   String get help => _text(
     'In a saved Focus bed picker, tap Preview saved bed to hear up to 30 seconds of the actual file at the current OCF volume. Pause, resume or stop the sample. Tap the bed row separately to choose it. Preview does not save a session, start the main player, or download audio; leaving the picker stops the sample.',
@@ -234,19 +235,20 @@ class BedAuditionCopy {
 class BedAuditionControl extends StatelessWidget {
   const BedAuditionControl({
     super.key, required this.controller, required this.identity,
-    required this.verify, this.enabled = true,
+    required this.verify, this.enabled = true,this.libraryAudio=false,
   });
   final BedAuditionController controller;
   final Object identity;
   final Future<String> Function() verify;
   final bool enabled;
+  final bool libraryAudio;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
       final copy = ocfStrings(context);
-      final words = BedAuditionCopy(copy);
+      final words = BedAuditionCopy(copy,libraryAudio:libraryAudio);
       final active = controller.current == identity;
       final state = active ? controller.state : BedAuditionState.idle;
       final (IconData icon, String label) = switch (state) {

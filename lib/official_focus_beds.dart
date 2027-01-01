@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'bed_audition.dart';
 import 'audio_source_roles.dart';
+import 'audio_sources/personal_audio_details.dart';
 import 'personal_takes.dart';
 import 'portable_store_access.dart';
 import 'l10n/app_localizations.dart';
@@ -382,7 +383,7 @@ Future<LocalAudio> _installOfficialFocusBed(
     final item = await library.importFile(
       file,
       '${bed.title}.flac',
-      MediaRole.signalBed,
+      MediaRole.signalBed,preserveTitle:true,
     );
     if (!_canUseAsFocusBed(item.role) || item.key != bed.key) {
       throw const FormatException(
@@ -767,6 +768,24 @@ Future<(OfficialFocusBed, LocalAudio)?> pickOfficialFocusBed(
   );
 }
 
+/// Same Presets screen with a personal local section. The nullable official
+/// catalog identity stays null for every user-labelled bed; never manufacture
+/// a catalog entry, download pin or official Focus status from a filename.
+Future<({LocalAudio audio,OfficialFocusBed? bed})?> pickQuickPlayFocusBed(
+  BuildContext context,{required ManagedLibrary library,
+  Future<List<OfficialFocusBed>> Function() load=loadOfficialFocusBeds,
+  QuickPresetDownloads? quickDownloads}) {
+  quickDownloads?.bedAudition?.stopCurrent();
+  final available=load();
+  return Navigator.of(context).push<({LocalAudio audio,OfficialFocusBed? bed})>(MaterialPageRoute(builder:(context)=>FutureBuilder(
+    future:available,builder:(context,snapshot){
+      final copy=ocfStrings(context);
+      if(snapshot.connectionState!=ConnectionState.done)return Scaffold(appBar:AppBar(title:Text(copy.quickPresetPicker)),body:LinearProgressIndicator(semanticsLabel:copy.ofbedChecking));
+      return _FocusBedPicker(choices:snapshot.data??const [],searchable:true,quickDownloads:quickDownloads,library:library,
+        save:(bed,transfer,progress)=>installOfficialFocusBed(library,bed,transfer,progress),personalSelection:true);
+    })));
+}
+
 class OfficialFocusBedButton extends StatefulWidget {
   const OfficialFocusBedButton({
     super.key,
@@ -858,7 +877,9 @@ class _FocusBedPicker extends StatefulWidget {
     required this.library,
     required this.save,
     this.quickDownloads,
+    this.personalSelection=false,
   });
+  final bool personalSelection;
   final List<OfficialFocusBed> choices;
   final bool searchable;
   final ManagedLibrary library;
@@ -982,7 +1003,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
         setState(() => _error = (copy) => copy.ofbedGone);
         return;
       }
-      Navigator.of(context).pop((bed, item));
+      _finishSelection(bed,item);
     } on FormatException catch (error) {
       if (mounted)
         setState(
@@ -997,6 +1018,28 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     }
   }
 
+  void _finishSelection(OfficialFocusBed bed,LocalAudio item){
+    if(widget.personalSelection)Navigator.of(context).pop((audio:item,bed:bed as OfficialFocusBed?));
+    else Navigator.of(context).pop((bed,item));
+  }
+  Future<void> _usePersonal(LocalAudio item)async{
+    if(!_canUseCached)return;_audition?.stop();setState((){_checkingKey=item.key;_error=null;});
+    try{
+      await verifyStandaloneBedForAudition(widget.library,item.key,signalOnly:true);
+      final current=await widget.library.readStandaloneByKey(item.key);
+      if(!mounted||ModalRoute.of(context)?.isCurrent!=true)return;
+      if(current==null||!isSignalBed(current)||current.personalFocusLevel==null){setState(()=>_error=(copy)=>copy.ofbedGone);return;}
+      Navigator.of(context).pop((audio:current,bed:null as OfficialFocusBed?));
+    }catch(_){if(mounted)setState(()=>_error=(copy)=>copy.ofbedSavedRead);}
+    finally{if(mounted)setState(()=>_checkingKey=null);}
+  }
+  Widget _personalTile(LocalAudio item){
+    final audition=_audition;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      ListTile(title:Text(item.title),subtitle:Text(personalFocusLabel(context,item.personalFocusLevel!)),enabled:_canUseCached,onTap:()=>_usePersonal(item),trailing:const Icon(Icons.check_circle_outline)),
+      if(audition!=null)Padding(padding:const EdgeInsetsDirectional.only(start:12),child:BedAuditionControl(controller:audition,identity:item.key,enabled:_canUseCached,verify:()=>verifyStandaloneBedForAudition(widget.library,item.key,signalOnly:true))),
+    ]);
+  }
   bool _canDownload(OfficialFocusBed bed) {
     if (_checking || _bulkPlanning) return false;
     final queue = widget.quickDownloads;
@@ -1021,7 +1064,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
         [bed], widget.save, ocfStrings(context), batch: false,
       );
       if (mounted && item != null && ModalRoute.of(context)?.isCurrent == true)
-        Navigator.of(context).pop((bed, item));
+        _finishSelection(bed,item);
       return;
     }
     final transfer = OfficialTransfer();
@@ -1040,7 +1083,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
       });
       if (mounted) {
         setState(() => _transfer = null);
-        Navigator.of(context).pop((bed, item));
+        _finishSelection(bed,item);
       }
     } on TransferCancelled {
       if (mounted) setState(() => _error = (copy) => copy.ofbedCanceled);
@@ -1127,8 +1170,10 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
                   final missing = widget.choices.any(
                     (bed) => _findStandaloneBed(widget.library, items, bed) == null,
                   );
+                  final personal=widget.personalSelection?items.where((item)=>item.personalFocusLevel!=null&&isSignalBed(item)&&widget.library.isStandalone(item)&&(_query.isEmpty||_focusSearchKey(item.title,copy).contains(_query)||_focusSearchKey(item.personalFocusLabel,copy).contains(_query))).toList():<LocalAudio>[];
                   return Column(
                     children: [
+                      if(personal.isNotEmpty)...[Align(alignment:Alignment.centerLeft,child:Text(personalBedsLabel(context),style:Theme.of(context).textTheme.titleMedium)),for(final item in personal)_personalTile(item),const Divider()],
                       if (widget.searchable && widget.quickDownloads != null && missing)
                         OutlinedButton.icon(
                           icon: const Icon(Icons.download_outlined),

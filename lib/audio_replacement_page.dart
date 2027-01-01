@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio_replacement.dart';
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'managed_source_picker.dart';
 import 'official_focus_beds.dart';
 import 'saved_bed_replacement.dart';
@@ -144,6 +145,9 @@ class _AudioReplacementPageState extends State<AudioReplacementPage> {
                         },
                       )
                     : null,
+                chooseSources:widget.library!=null&&privateSourceRolesEligible({widget.original.role})?(ctx)async{
+                  final item=await pickManagedPrivateSource(ctx,widget.library!,{widget.original.role},audition:widget.focusDownloads?.bedAudition,accepts:_accepts);if(item==null||!mounted)return null;_choices[item.key]=item;return managedSourceChoice(item,AudioSourceKind.library);
+                }:null,
                 chooseFile: widget.library == null
                     ? null
                     : () async {
