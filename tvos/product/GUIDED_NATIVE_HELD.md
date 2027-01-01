@@ -168,7 +168,9 @@ native mixer with all selected lanes verified before start. No audio has been
 fetched or rendered for this increment. Native synthetic partial cancellation,
 resume, cold hit, removal, digest corruption, capacity and symlink checks are
 wired to the existing proof harness; actual Apple compilation and simulator
-interaction remain pending. Managed/imported narration and ambience transfer,
+interaction remain pending. The remote smoke selects an official bed on the real
+sheet and checks Download is enabled while Start audio remains disabled, then
+closes the panel without making a media request. Managed/imported narration and ambience transfer,
 Quick Play parity and distribution admission are not implemented by this
 increment. No independent publication or release gate changed.
 

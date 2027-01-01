@@ -484,6 +484,20 @@ final class TVRemoteTests: XCTestCase {
         let open=app.buttons["openManualDetailedVisual"]
         XCTAssertTrue(open.waitForExistence(timeout:12),"Exact staged guided data must expose the native practice route")
         focusViaRemote(open,preferVertical:true);remote.press(.select)
+        // The real couch workflow must expose the official bed selector and
+        // its explicit download action without making any request on selection.
+        let audioSettings=app.buttons["manualVisualAudio"]
+        XCTAssertTrue(audioSettings.waitForExistence(timeout:8))
+        focusViaRemote(audioSettings,preferVertical:true);remote.press(.select)
+        let bed=app.buttons["guidedAudio-source-0"],download=app.buttons["guidedAudio-bedDownload"],audioPlay=app.buttons["guidedAudio-play"]
+        XCTAssertTrue(bed.waitForExistence(timeout:8));focusViaRemote(bed,preferVertical:true)
+        // Fresh artifact/Simulator defaults to Off. Select one exact metadata
+        // offer, not a downloaded recording or bundled audio substitute.
+        remote.press(.select)
+        XCTAssertTrue(download.waitForExistence(timeout:8));XCTAssertTrue(bed.label.contains("Farfield"));XCTAssertTrue(download.isEnabled)
+        XCTAssertFalse(audioPlay.isEnabled,"Absent official bed must not start or trigger network automatically")
+        screenshot("guided-native-official-bed-selection")
+        focusViaRemote(app.buttons["guidedAudio-close"],preferVertical:true);remote.press(.select)
         let mode=app.buttons["manualDetailedMode"],transport=app.buttons["manualDetailedTransport"]
         let identifiers=["manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualPathsAuroraSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsSeaSurface","manualPathsSeaSurface","manualPathsWoodsSurface","manualPathsWoodsSurface"]
         for (i,identifier) in identifiers.enumerated(){
