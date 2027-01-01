@@ -28,7 +28,12 @@ def load(name):
 def context(platform,env):
     c,s,b=load('public-store-source-admission').context(env)
     require(platform in WORKFLOWS and env.get('GITHUB_WORKFLOW_REF')==REPO+'/.github/workflows/'+WORKFLOWS[platform]+'@refs/heads/main','Wrong direct Store workflow')
-    require((s,b)==(SOURCE,BUILD) and env.get('OCF_PUBLIC_UPLOAD_REQUESTED')=='true' and env.get('OCF_PUBLIC_UPLOAD_ENABLED')=='true' and env.get('OCF_PUBLIC_COMPETING_UPLOAD_ENABLED')=='false','Exact authorized direct Store upload only; no competing route')
+    require(env.get('OCF_PUBLIC_UPLOAD_REQUESTED')=='true' and env.get('OCF_PUBLIC_UPLOAD_ENABLED')=='true' and env.get('OCF_PUBLIC_COMPETING_UPLOAD_ENABLED')=='false','Authorized Store upload only; no competing route')
+    q=load('public-store-source-admission').queue_evidence(env)
+    if q is not None:
+        require(q['item']['platform']==('IOS' if platform=='ios' else 'MAC_OS') and q['item']['source']==s and q['item']['build']==int(b),'Wrong standing queue platform/source')
+        return c
+    require((s,b)==(SOURCE,BUILD),'Exact authorized direct Store build only')
     policy=load('public-store-upload-reservation')
     policy.policy('IOS' if platform=='ios' else 'MAC_OS',s,b)
     return c
@@ -81,8 +86,10 @@ def evidence(platform,readfn=read,download=blob):
     media_check(receipt(media,'ocf-store-media-proof.json',digest,download),platform)
 
 def main():
-    platform=sys.argv[1];control=context(platform,os.environ);load('public-store-source-admission').verify_git(control,SOURCE,BUILD)
-    evidence(platform);print('Exact Store signed validation/upload admitted; App Review submission remains held for recording/picker/physical and other required acceptance.')
+    platform=sys.argv[1];control=context(platform,os.environ);source=load('public-store-source-admission');c,p,b=source.context(os.environ);q=source.queue_evidence(os.environ)
+    source.verify_git(c,p,b,queued=q)
+    if q is None:evidence(platform)
+    print('Exact Store signed validation/upload admitted; App Review submission remains held for recording/picker/physical and other required acceptance.')
 if __name__=='__main__':
     try:main()
     except (ValueError,KeyError,IndexError,TypeError,OSError,subprocess.CalledProcessError,zipfile.BadZipFile) as e:sys.exit('Exact Store delivery admission rejected: '+str(e))

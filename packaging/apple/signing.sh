@@ -181,7 +181,11 @@ case "${1:-}" in
       die 'Upload outcome unknown; one-use public allocation remains consumed. Observe provider status; never retry this build.'
     echo 'Apple upload command accepted the IPA. Processing, tester availability and installation are not verified.' >> "$GITHUB_STEP_SUMMARY"
     if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
-      python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible IOS "$OCF_APPLE_BUILD_NUMBER"
+      eligible=$(python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible IOS "$OCF_APPLE_BUILD_NUMBER")
+      printf '%s\n' "$eligible"
+      if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+        printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" IOS "$root/verified.ipa" "$(cat "$root/verified-sha256")"
+      fi
     fi
     ;;
   cleanup)

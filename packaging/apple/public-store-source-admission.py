@@ -7,6 +7,7 @@ history clearance, upload reservation, or submission permission. Existing produc
 staging independently replays the actual provider-published tag and frozen notes.
 """
 import os
+import importlib.util
 from pathlib import Path
 import re
 import subprocess
@@ -58,6 +59,8 @@ CONTROL_PATHS=frozenset(WORKFLOWS | {
     'packaging/apple/public-store-altool-result.py',
     'packaging/apple/public-store-delivery-plan.py',
     'packaging/apple/public-store-delivery-queue.py',
+    'packaging/apple/public-store-queue-terminal.py',
+    'packaging/apple/tests/test_public_store_queue_terminal.py',
     'packaging/apple/public-store-delivery-standing-policy.json',
     'packaging/apple/tests/fixture_tv362_upload_order.txt',
     'packaging/apple/tests/test_mac_store_signed_only_proof.py',
@@ -125,7 +128,26 @@ def context(env):
     return control,product,build
 
 
-def verify_git(control,product,build,root=ROOT,git=None):
+def queue_evidence(env):
+    origin=env.get('OCF_ORIGIN_RELEASE_RUN_ID','')
+    intent=env.get('OCF_DELIVERY_QUEUE_INTENT_SHA256','')
+    if not origin and not intent:return None
+    require(re.fullmatch(r'[1-9][0-9]*',origin) and re.fullmatch(r'[a-f0-9]{64}',intent),
+            'Both exact queue origin and intent are required')
+    c,p,n=context(env)
+    workflow=env.get('GITHUB_WORKFLOW_REF','')
+    platforms={REPO+'/.github/workflows/apple-testflight.yml@refs/heads/main':'IOS',
+               REPO+'/.github/workflows/apple-mac-app-store.yml@refs/heads/main':'MAC_OS'}
+    require(workflow in platforms,'Not a standing Store upload workflow')
+    spec=importlib.util.spec_from_file_location('public_store_queue',Path(__file__).resolve().parent/'public-store-delivery-queue.py')
+    q=importlib.util.module_from_spec(spec);spec.loader.exec_module(q)
+    evidence=q.downstream_context(platforms[workflow],int(n),intent,env)
+    require(evidence['item']['source']==p and evidence['intent']['control']==c and evidence['dispatch']['run_id']==int(env['GITHUB_RUN_ID']),
+            'Queue identity differs from the exact reviewed source/control/run')
+    return evidence
+
+
+def verify_git(control,product,build,root=ROOT,git=None,queued=None):
     if git is None:
         def git(*args):
             return subprocess.check_output(['git','--no-replace-objects','-C',str(root),*args],text=True).strip()
@@ -135,7 +157,10 @@ def verify_git(control,product,build,root=ROOT,git=None):
     require(git('cat-file','-t',ref)=='commit' and git('rev-parse',ref)==product,
             'Exact released Preview tag must point directly to the reviewed product')
     require(product in git('rev-list','--first-parent',control).splitlines(),'Product is not on reviewed main first-parent history')
-    if control!=product:
+    if queued is not None:
+        require(queued['item']['source']==product and queued['item']['build']==int(build) and queued['intent']['control']==control,
+                'Verified queue source mismatch')
+    if control!=product and queued is None:
         for line in git('diff','--no-renames','--name-status',product,control).splitlines():
             parts=line.split('\t')
             require(len(parts)==2 and parts[0] in ('A','M') and parts[1] in CONTROL_PATHS,
@@ -144,8 +169,9 @@ def verify_git(control,product,build,root=ROOT,git=None):
 
 
 def admission(env=None,root=ROOT,git=None):
-    c,p,n=context(os.environ if env is None else env)
-    verify_git(c,p,n,root,git)
+    env=os.environ if env is None else env
+    c,p,n=context(env)
+    verify_git(c,p,n,root,git,queued=queue_evidence(env))
     return c,p,n
 
 

@@ -105,13 +105,15 @@ class MacSignedOnlyProofTest(unittest.TestCase):
         gate=production[production.index("gate() {"):production.index('case "${1:-}" in')]
         upload=production[production.index("  upload)\n"):production.index("  cleanup)\n")]
         self.assertEqual(hashlib.sha256(gate.encode()).hexdigest(),'6b14867deec627d3e80a4b309bc9dfdd95f3e724d10dfe3173d014f4f14cdb55')
-        self.assertEqual(hashlib.sha256(upload.encode()).hexdigest(),'4752c80da5cb00d99f026a672c887a374ba9c505cc96d2d8941fdd7e47b97322')
+        self.assertEqual(hashlib.sha256(upload.encode()).hexdigest(),'29dea71235d781d82f7bfcb7c4f858038ced11871cb26b650a46ae85ead552ca')
         self.assertIn('public-store-upload-reservation.py verify MAC_OS',gate)
         self.assertIn('release.py config',gate)
         self.assertIn('public-store-source-admission.py',gate)
         self.assertIn('OCF_MAC_STORE_SIGNING_ENABLED',gate)
         self.assertIn('OCF_MAC_STORE_UPLOAD_REQUESTED',upload)
         self.assertIn('OCF_MAC_STORE_UPLOAD_ENABLED',upload)
+        self.assertLess(upload.index('await-eligible MAC_OS'),upload.index('public-store-queue-terminal.py'))
+        self.assertIn('verified.sha256',upload[upload.index('public-store-queue-terminal.py'):])
         self.assertLess(upload.index('public-store-upload-reservation.py'),upload.index('--validate-app'))
         self.assertLess(upload.index('--validate-app'),upload.index('Package changed after provider validation.'))
         self.assertLess(upload.index('Package changed after provider validation.'),upload.index('--upload-app'))
