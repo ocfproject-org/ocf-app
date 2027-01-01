@@ -12,6 +12,7 @@ import 'reminder_backup_payload.dart';
 import 'portable_store_access.dart';
 import 'session_pack.dart';
 import 'quick_play_favorites.dart';
+import 'audio_sources/source_backup_payload.dart';
 
 /// Capture portable data while the managed root is exclusively leased.
 /// File checks also reject concurrent changes made outside the app lease.
@@ -28,6 +29,7 @@ final class NativeBackupSnapshot {
     Set<BackupCategory>? categories,
     int? maxStagedBytes,
     Future<ReminderBackupPayload?> Function()? captureReminders,
+    Future<List<int>?> Function()? captureSources,
     NativeBackupByteProgress? onProgress,
   }) {
     final selected = selectsFullPortableBackup(categories)
@@ -45,6 +47,7 @@ final class NativeBackupSnapshot {
         selected,
         maxStagedBytes,
         captureReminders,
+        captureSources,
         onProgress,
       ),
     );
@@ -57,6 +60,7 @@ final class NativeBackupSnapshot {
     Set<BackupCategory>? selected,
     int? maxStagedBytes,
     Future<ReminderBackupPayload?> Function()? captureReminders,
+    Future<List<int>?> Function()? captureSources,
     NativeBackupByteProgress? onProgress,
   ) async {
     void checkCancel() {
@@ -73,6 +77,13 @@ final class NativeBackupSnapshot {
     final reminderBytes = captureReminders != null && canIncludeReminders
         ? (await captureReminders())?.encode()
         : null;
+    // Capture explicitly selected sources as an authenticated encrypted
+    // envelope. A pending restore file is never recaptured automatically.
+    final sourcesPath = SourceBackupPayload.archivePath;
+    final rawSources = captureSources != null &&
+        (selected == null || selected.contains(BackupCategory.settings))
+        ? await captureSources() : null;
+    final sourceBytes = rawSources == null ? null : SourceBackupPayload.validate(rawSources);
     checkCancel();
     final before = <String, FileStat>{};
     final sessionMedia = <String>{};
@@ -152,8 +163,8 @@ final class NativeBackupSnapshot {
         jsonEncode(selectBackupLibrary(library, selected)),
       );
     }
-    var total = reminderBytes?.length ?? 0;
-    if (total > ReminderBackupPayload.maxBytes) _tooLarge();
+    if ((reminderBytes?.length ?? 0) > ReminderBackupPayload.maxBytes) _tooLarge();
+    var total = (reminderBytes?.length ?? 0) + (sourceBytes?.length ?? 0);
     for (final path in files) {
       checkCancel();
       final stat = await _regularFile(File('${source.path}/$path'));
@@ -231,6 +242,14 @@ final class NativeBackupSnapshot {
           'sha256': sha256.convert(reminderBytes).toString(),
         });
       }
+      if (sourceBytes != null) {
+        checkCancel();
+        await File('${stage.path}/$sourcesPath').writeAsBytes(sourceBytes);
+        totalCopied += sourceBytes.length;
+        onProgress?.call(totalCopied, total);
+        rows.add({'path':sourcesPath,'bytes':sourceBytes.length,
+          'sha256':sha256.convert(sourceBytes).toString()});
+      }
       final after = await _inventory(source, checkCancel);
       if (after.length != available.length) _changed();
       for (var i = 0; i < available.length; i++) {
@@ -286,7 +305,11 @@ final class NativeBackupSnapshot {
         item.uri.pathSegments.where((part) => part.isNotEmpty).last;
 
     void add(String path, FileSystemEntity item) {
-      if (NativeBackupInventory.maxFileSize(path) == null) return;
+      if (path == SourceBackupPayload.archivePath || NativeBackupInventory.maxFileSize(path) == null) return;
+      // Explicitly saved managed audio is portable, including source audio.
+      // Only the strict inventory allowlist decides which files are portable;
+      // source links, keys, passwords, cached names and local provenance
+      // markers remain excluded.
       if (item is! File) _changed();
       paths.add(path);
       if (paths.length > NativeBackupInventory.maxEntries) {

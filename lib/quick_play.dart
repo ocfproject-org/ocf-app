@@ -257,6 +257,7 @@ class QuickPlayPage extends StatefulWidget {
     this.focusPicker,
     this.chooseFocus,
     this.pickExternalAudio,
+    this.pickSources,
     this.importReminderAudio,
     this.now = DateTime.now,
     this.pickTime,
@@ -276,6 +277,7 @@ class QuickPlayPage extends StatefulWidget {
   )? focusPicker;
   final Future<({LocalAudio audio, OfficialFocusBed? bed})?> Function(BuildContext)? chooseFocus;
   final Future<QuickPlayFileLease?> Function()? pickExternalAudio;
+  final Future<Object?> Function(BuildContext,{required bool background})? pickSources;
   final Future<LocalAudio?> Function()? importReminderAudio;
   final DateTime Function() now;
   final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
@@ -331,12 +333,14 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       _focus = initial.source;
       _focusBed = initial.focusBed;
     } else {
-      _file = initial.source;
+      _externalFile = initial.externalFile;
+      _file = _externalFile==null?initial.source:null;
     }
     _loop = initial.loop;
     _intervalCue=initial.intervalCue;
     _background = initial.background;
-    _backgroundFile = initial.backgroundFile;
+    _backgroundExternalFile=initial.backgroundExternalFile;
+    _backgroundFile = _backgroundExternalFile==null?initial.backgroundFile:null;
     _backgroundGain = initial.backgroundGain;
     _primaryGain = initial.primaryGain;
     _loopBackground = initial.loopBackground;
@@ -421,6 +425,17 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           _pickingBackground = null;
         });
     }
+  }
+
+  Future<AudioSourceChoice<Object>?> _pickSources(BuildContext ctx,{required bool background}) async {
+    if(_importing||widget.pickSources==null)return null;
+    setState((){_importing=true;_pickingBackground=background;_error=null;});
+    try{
+      final result=await widget.pickSources!(ctx,background:background);
+      if(result is QuickPlayFileLease){if(!mounted){await result.close();return null;}return AudioSourceChoice<Object>(result,result.audio.title,AudioSourceKind.file);}
+      if(result is LocalAudio&&mounted)return AudioSourceChoice<Object>(result,result.title,AudioSourceKind.library);
+      return null;
+    }finally{if(mounted)setState((){_importing=false;_pickingBackground=null;});}
   }
 
   Future<void> _discardChoice(AudioSourceChoice<Object> choice) async {
@@ -619,7 +634,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                     (audio: source, bed: _focusBed),
                     _focusBed?.displaySelectionTitle(copy, source.title) ??
                         source.title,
-                    AudioSourceKind.preset,
+                    AudioSourceKind.preset,localAudio:source,
                   )
                 : AudioSourceChoice<Object>(
                     _externalFile ?? source,
@@ -634,6 +649,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   item,
                   item.title,
                   AudioSourceKind.library,
+                  localAudio:item,
                 ),
             ],
             auditionSettings: widget.auditionSettings,
@@ -663,6 +679,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             chooseFile: widget.pickExternalAudio == null
                 ? null
                 : () => _pickFile(background: false),
+            chooseSources:widget.pickSources==null?null:(ctx)=>_pickSources(ctx,background:false),
             discardChoice: _discardChoice,
             enabled: !_importing || _pickingBackground == false,
             onChanged: _choosePrimary,
@@ -712,6 +729,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   item,
                   item.title,
                   AudioSourceKind.library,
+                  localAudio:item,
                 ),
             ],
             auditionSettings: widget.auditionSettings,
@@ -733,6 +751,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             chooseFile: widget.pickExternalAudio == null
                 ? null
                 : () => _pickFile(background: true),
+            chooseSources:widget.pickSources==null?null:(ctx)=>_pickSources(ctx,background:true),
             discardChoice: _discardChoice,
             allowNone: true,
             emptyLabel: copy.quickNoBackground,

@@ -70,9 +70,10 @@ class PublicStoreControl(unittest.TestCase):
             return v+b'\n' if a[0]=='show' and a[1]==new+':.github/workflows/apple-store-delivery-queue.yml' else v
         self.assertFalse(m.is_exact_public_store_standing_delivery(tamper,old,new))
     def test_exact_queue_origin_control_no_product_release(self):
-        old='cc9e718b54310b6b5128740a0347ab3253715cf8';new='f'*40
+        old='3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c';new='f'*40
         note='release-notes/fragments/fix-apple-queue-publication-parity.txt'
-        introduction=subprocess.check_output(['git','-C',str(ROOT),'log','--diff-filter=A','-1','--format=%H','HEAD','--',note],text=True).strip()
+        history=subprocess.check_output(['git','-C',str(ROOT),'log','--ancestry-path','--reverse','--format=%H',old+'..HEAD'],text=True).splitlines()
+        introduction=next((ref for ref in history if subprocess.run(['git','-C',str(ROOT),'cat-file','-e',ref+':'+note],stderr=subprocess.DEVNULL).returncode==0),None)
         def read(*args):
             if args[0]=='diff':return ('\n'.join(sorted(m.PUBLIC_STORE_QUEUE_ORIGIN_FIX_PATHS))+'\n').encode()
             ref,path=args[1].split(':',1)
