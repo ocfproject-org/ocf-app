@@ -461,6 +461,16 @@
         "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
       }
     },
+    "fix-apple-queue-publication-parity.txt": {
+      "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
+      "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
+      "locales": {
+        "es": "Corregir la comprobación del historial de versiones de la cola automática de Apple; las versiones anteriores de Apple permanecen retenidas hasta verificar la paridad de visualización guiada y Fuentes en cada plataforma.",
+        "pt-BR": "Corrigir a verificação do histórico de versões na fila automática da Apple; versões anteriores da Apple permanecem retidas até a paridade de visualização guiada e Fontes ser verificada em cada plataforma.",
+        "fr": "Corriger la vérification de l’historique des versions pour la file automatique Apple ; les anciennes versions Apple restent en attente jusqu’à la validation de la parité des visualisations guidées et des Sources sur chaque plateforme.",
+        "zh-Hans": "修正 Apple 商店自动交付队列的发布历史检查；旧版 Apple 构建仍暂停交付，直到各平台的引导可视化和来源功能均通过一致性验证。"
+      }
+    },
     "fix-public-release-history-capacity.txt": {
       "source_sha256": "6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f",
       "text": "Installer changelog preparation preserves up to 1,000 verified public release chapters within existing snapshot limits, without dropping or rewriting older notes.",

@@ -14,7 +14,7 @@ spec.loader.exec_module(m)
 
 class HistoryCapacityControl(unittest.TestCase):
     def test_reviewed_exact_control_only(self):
-        old = "96ad3c52daab0d46a57e0e66709d0f7b0248b51b"
+        old = "a42079fbc6c92a9db13de564ff4b4b5f0543082f"
         new = "a" * 40
         note = "release-notes/fragments/fix-public-release-history-capacity.txt"
         history = subprocess.check_output(["git", "-C", str(ROOT), "log", "--ancestry-path", "--reverse", "--format=%H", old + "..HEAD"], text=True).splitlines()
