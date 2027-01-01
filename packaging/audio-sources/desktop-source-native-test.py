@@ -24,7 +24,7 @@ def main():
         finally:free(ptr)
     require(invoke('capabilities')=={'value':{'available':True,'protocol':1,'provider':'mega'}})
     require(invoke('read')=={'value':None})
-    synthetic=b'{"schema":1,"rows":[]}'
+    synthetic=b'{"version":1,"rows":[]}'
     require(invoke('replace',data=synthetic)=={'value':None})
     require(bytes.fromhex(invoke('read')['value'])==synthetic)
     password='synthetic-passphrase-🔑';envelope=bytes.fromhex(invoke('sealBackup',password,data=synthetic)['value'])

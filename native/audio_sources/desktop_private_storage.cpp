@@ -45,7 +45,7 @@ UserSid user_sid(){HANDLE token=nullptr;require(OpenProcessToken(GetCurrentProce
 bool reparse(const fs::path& p){auto a=GetFileAttributesW(p.c_str());return a!=INVALID_FILE_ATTRIBUTES&&(a&FILE_ATTRIBUTE_REPARSE_POINT)!=0;}
 void private_dir(const fs::path& p){
  auto user=user_sid();LPWSTR sid_string=nullptr;require(ConvertSidToStringSidW(user.get(),&sid_string)!=0);LocalMemory sid_mem{sid_string};
- std::wstring sddl=L"D:P(A;OICI;FA;;;"+std::wstring(sid_string)+L")(A;OICI;FA;;;SY)";
+ std::wstring sddl=L"O:"+std::wstring(sid_string)+L"D:P(A;OICI;FA;;;"+std::wstring(sid_string)+L")(A;OICI;FA;;;SY)";
  PSECURITY_DESCRIPTOR descriptor=nullptr;require(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(),SDDL_REVISION_1,&descriptor,nullptr)!=0);LocalMemory desc{descriptor};
  SECURITY_ATTRIBUTES attr{sizeof(SECURITY_ATTRIBUTES),descriptor,FALSE};
  if(!CreateDirectoryW(p.c_str(),&attr))require(GetLastError()==ERROR_ALREADY_EXISTS);

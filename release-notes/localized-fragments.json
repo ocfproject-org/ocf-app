@@ -401,6 +401,16 @@
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
     },
+    "fix-guided-release-successor-qualification.txt": {
+      "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
+      "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+      "locales": {
+        "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "pt-BR": "As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+        "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+      }
+    },
     "feature-android-arm64-audio-sources.txt": {
       "source_sha256": "38aa8559921274e19e1dbf08b6f3532013edb2bf78d49692a074d8702f6eabad",
       "text": "Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
@@ -419,6 +429,16 @@
         "pt-BR": "Preparar a integração nativa de fontes de áudio privadas no Linux e Windows, os favoritos criptografados, o backup portátil e as dependências verificadas do SDK para a validação em desktop.",
         "fr": "Préparer le pont natif des sources audio privées pour Linux et Windows, les favoris chiffrés, la sauvegarde portable et les dépendances vérifiées du SDK pour la qualification de bureau.",
         "zh-Hans": "为桌面平台验证准备 Linux 和 Windows 原生私人音频来源桥接、加密书签、可移植备份以及经过验证的 SDK 依赖项。"
+      }
+    },
+    "install-held-desktop-sources-qualification.txt": {
+      "source_sha256": "35e6228a88cf13b5ec5adce65edf99f362a89cc1d70b8f25a4e5b995901c55e7",
+      "text": "Qualify ordinary Linux and Windows package Sources with exact native SDK and OS-keystore smoke checks, including a synthetic source review and reopen without downloading external audio.",
+      "locales": {
+        "es": "Validar las fuentes de los paquetes habituales de Linux y Windows mediante comprobaciones del SDK nativo exacto y el almacén de claves del sistema, incluida la revisión y reapertura de una fuente sintética sin descargar audio externo.",
+        "pt-BR": "Validar as fontes nos pacotes comuns do Linux e Windows com verificações do SDK nativo exato e do armazenamento de chaves do sistema, incluindo revisar e reabrir uma fonte sintética sem baixar áudio externo.",
+        "fr": "Qualifier les sources des paquets ordinaires Linux et Windows à l’aide du SDK natif exact et de vérifications du magasin de clés du système, y compris la révision et la réouverture d’une source synthétique sans télécharger d’audio externe.",
+        "zh-Hans": "通过精确的原生 SDK 和操作系统密钥存储冒烟检查，验证常规 Linux 和 Windows 软件包的来源功能，包括在不下载外部音频的情况下审核并重新打开合成来源。"
       }
     }
   }
