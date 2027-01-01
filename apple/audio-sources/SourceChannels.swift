@@ -82,7 +82,7 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
                     if reply["error"] != nil {transport.close()}
                     DispatchQueue.main.async {
                         session.busy=false
-                        guard let self else {transport.close();result(Self.failure("CLOSED"));return}
+                        guard let self else {result(Self.failure("CLOSED"));return}
                         if reply["error"] != nil {self.sessions.removeValue(forKey:id);Self.finish(reply,result)}
                         else {result(id)}
                     }

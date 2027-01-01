@@ -1,7 +1,7 @@
 name: Apple Sources native qualification (credential-free)
 on:
   pull_request:
-    branches: [main]
+    branches: [main, supervisor/audio-sources-arm64-public-20270101]
     paths:
       - 'apple/audio-sources/**'
       - 'native/audio_sources/**'
@@ -23,6 +23,7 @@ jobs:
     if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         platform: [ios, macos]
     runs-on: macos-26
