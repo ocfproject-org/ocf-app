@@ -7,3 +7,4 @@
 # Preserve byte-identical generated SDK sources and upstream legal notices.
 /android/audio-sources/sdk-artifacts/** -text -whitespace
 /android/audio-sources/notice-assets/** -text -whitespace
+/apple/audio-sources/Notices/** -text -whitespace
