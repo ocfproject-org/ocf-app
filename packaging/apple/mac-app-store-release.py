@@ -137,6 +137,9 @@ def inspect(root, entitlement_file, fields, now):
              info.get("CFBundleShortVersionString"), info.get("CFBundleVersion"),
              info.get("CFBundleSupportedPlatforms")) == (bundle, "APPL", version, build, ["MacOSX"]),
             "Mac production identity, version, platform or build differs")
+    if version == "1.0":
+        require(info.get("TFInternalTestingOnly", False) is False,
+                "Public Store candidate is marked internal-only; do not upload")
     require(info.get("CFBundleExecutable") == "OCF" and str(info.get("LSMinimumSystemVersion", "")).startswith("12.")
             and re.fullmatch(r"macosx(?:2[6-9]|[3-9][0-9])\.[0-9]+(?:\.[0-9]+)?", info.get("DTSDKName", "")),
             "Unexpected native executable, deployment target or SDK")

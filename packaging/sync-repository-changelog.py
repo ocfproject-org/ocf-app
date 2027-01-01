@@ -743,8 +743,71 @@ def is_exact_tvos_364_private_recovery(git,before,after):
         return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
+PUBLIC_STORE_CONTROL_PATHS=frozenset({
+    '.github/workflows/apple-autonomous-unsigned-rehearsal.yml',
+    '.github/workflows/apple-mac-app-store-native-rehearsal-v2.yml',
+    '.github/workflows/apple-mac-app-store.yml',
+    '.github/workflows/apple-testflight.yml',
+    'docs/milestones/APPLE_PRODUCTION_PREPARATION.md',
+    'docs/milestones/APPLE_STORE_AUTOMATIC_DELIVERY_PLAN.md',
+    'docs/milestones/ORDINARY_STORE_DELIVERY_CATCHUP.md',
+    'packaging/apple/autonomous-qa-native-receipt.py',
+    'packaging/apple/mac-app-store-native-rehearsal-v2.sh',
+    'packaging/apple/mac-app-store-release.py',
+    'packaging/apple/mac-app-store-signing-core-v2.sh',
+    'packaging/apple/mac-app-store-signing.sh',
+    'packaging/apple/public-store-altool-result.py',
+    'packaging/apple/public-store-build-asc.py',
+    'packaging/apple/public-store-delivery-plan.py',
+    'packaging/apple/public-store-delivery-queue.py',
+    'packaging/apple/public-store-delivery-standing-policy.json',
+    'packaging/apple/public-store-source-admission.py',
+    'packaging/apple/public-store-stage.sh',
+    'packaging/apple/public-store-upload-policy.json',
+    'packaging/apple/public-store-upload-reservation.py',
+    'packaging/apple/release.py',
+    'packaging/apple/signing.sh',
+    'packaging/apple/tests/test_autonomous_qa_native_receipt.py',
+    'packaging/apple/tests/test_mac_app_store_release.py',
+    'packaging/apple/tests/test_mac_store_payload_permissions.py',
+    'packaging/apple/tests/test_mac_store_signed_only_proof.py',
+    'packaging/apple/tests/test_public_store_altool_result.py',
+    'packaging/apple/tests/test_public_store_build_asc.py',
+    'packaging/apple/tests/test_public_store_delivery_plan.py',
+    'packaging/apple/tests/test_public_store_delivery_queue.py',
+    'packaging/apple/tests/test_public_store_source_admission.py',
+    'packaging/apple/tests/test_public_store_upload_reservation.py',
+    'packaging/apple/tests/test_release.py',
+    'packaging/apple/workflow-templates/apple-store-delivery-queue.yml.template',
+    'packaging/ordinary-store-delivery-seams.py',
+    'packaging/play/recovery-scope-policy.json',
+    'packaging/play/recovery_scope.py',
+    'packaging/play/test_recovery_scope.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_ordinary_store_delivery_seams.py',
+    'packaging/tests/test_public_store_control_no_release.py',
+    'release-notes/fragments/install-apple-public-store-source-control.txt',
+    'release-notes/localized-fragments.json',
+})
+
+def is_exact_public_store_source_control(git,before,after):
+    """A dormant exact Store control-only preparation is not a product release."""
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_STORE_CONTROL_PATHS:return False
+        for filename in ('public-store-upload-policy.json','public-store-delivery-standing-policy.json'):
+            policy=json.loads(git('show',after+':packaging/apple/'+filename))
+            if set(policy['platforms'])!={'IOS','MAC_OS'} or any(v.get('admitted') is not False or v.get('exclusive_uploader') is not False for v in policy['platforms'].values()):return False
+        old=json.loads(git('show',before+':release-notes/localized-fragments.json'));new=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(old)!=set(new) or old['schema']!=new['schema']:return False
+        a,b=old['fragments'],new['fragments'];key='install-apple-public-store-source-control.txt'
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after)
 
 
 def main():

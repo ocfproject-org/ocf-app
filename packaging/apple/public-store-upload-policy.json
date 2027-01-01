@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "purpose": "one exact App Store eligible upload per platform; no submission or distribution",
+  "platforms": {
+    "IOS": {"admitted": false, "source": null, "build": null, "exclusive_uploader": false, "authority_receipt_sha256": null, "known_burns": []},
+    "MAC_OS": {"admitted": false, "source": null, "build": null, "exclusive_uploader": false, "authority_receipt_sha256": null, "known_burns": []}
+  }
+}

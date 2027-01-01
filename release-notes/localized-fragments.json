@@ -340,6 +340,16 @@
         "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
         "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
       }
+    },
+    "install-apple-public-store-source-control.txt": {
+      "source_sha256": "43ed214e28456b79923decd38d86be08c5b8dff0e3e4b966072bda51c161d327",
+      "text": "Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.",
+      "locales": {
+        "es": "Prepara la identidad de compilación 1.0 de Apple Store y vincula el código fuente exacto de Preview existente, sin cambiar las versiones dentro de la app ni admitir cargas antes de la revisión.",
+        "pt-BR": "Prepara a identidade de compilação 1.0 da Apple Store e vincula a origem exata do Preview existente, sem alterar as versões no app nem autorizar envios antes da revisão.",
+        "fr": "Prépare l’identité de compilation 1.0 de l’Apple Store et la liaison au code source Preview existant exact, sans modifier les versions dans l’application ni autoriser de téléversement avant la revue.",
+        "zh-Hans": "准备 Apple Store 1.0 构建标识并绑定现有 Preview 的确切源代码，不更改应用内版本，也不在审核前授权上传。"
+      }
     }
   }
 }

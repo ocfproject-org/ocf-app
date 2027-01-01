@@ -10,6 +10,17 @@ on:
         description: Exact published candidate alpha build number
         required: true
         type: string
+      reviewed_control_sha:
+        description: Exact approved protected-main control for public 1.0 proof
+        required: false
+        default: ''
+        type: string
+      marketing_version:
+        description: Exact native marketing, with legacy 0.1.0 owner QA default
+        required: true
+        default: '0.1.0'
+        type: choice
+        options: ['0.1.0', '1.0']
       runner:
         description: Exact qualified hosted runner label
         required: true
@@ -24,6 +35,12 @@ env:
   SOURCE: ${{ inputs.source }}
   BUILD: ${{ inputs.build }}
   RUNNER_LABEL: ${{ inputs.runner }}
+  MARKETING_VERSION: ${{ inputs.marketing_version }}
+  OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_control_sha }}
+  OCF_REVIEWED_SHA: ${{ inputs.source }}
+  OCF_APPLE_BUILD_NUMBER: ${{ inputs.build }}
+  OCF_APPLE_VERSION: ${{ inputs.marketing_version }}
+  OCF_APPLE_PUBLIC_STORE_VERSION: ${{ inputs.marketing_version == '1.0' && '1.0' || '' }}
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   FLUTTER_VERSION: '3.50.1'
@@ -31,7 +48,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
   public-stage:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.marketing_version == '0.1.0' || (inputs.marketing_version == '1.0' && github.run_attempt == 1 && inputs.reviewed_control_sha == github.sha))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,14 +63,23 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SOURCE" =~ ^[0-9a-f]{40}$ && "$BUILD" =~ ^[1-9][0-9]{0,3}$ && ( "$RUNNER_LABEL" == macos-26-intel || "$RUNNER_LABEL" == macos-26 ) ]]
-          git merge-base --is-ancestor "$SOURCE" "$GITHUB_SHA"
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            python3 packaging/apple/public-store-source-admission.py
+          else
+            test "$MARKETING_VERSION" = 0.1.0
+            git merge-base --is-ancestor "$SOURCE" "$GITHUB_SHA"
+          fi
           python3 -m venv "$RUNNER_TEMP/ocf-public-python"
           "$RUNNER_TEMP/ocf-public-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
           export PATH="$RUNNER_TEMP/ocf-public-python/bin:$PATH"
           export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-public-python/bin/python"
-          git worktree add --detach "$RUNNER_TEMP/ocf-product" "$SOURCE"
-          cd "$RUNNER_TEMP/ocf-product"
-          bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            bash packaging/apple/public-store-stage.sh "$SOURCE" "$BUILD" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+          else
+            git worktree add --detach "$RUNNER_TEMP/ocf-product" "$SOURCE"
+            cd "$RUNNER_TEMP/ocf-product"
+            bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: autonomous-unsigned-public-stage
@@ -62,7 +88,7 @@ jobs:
           retention-days: 1
   device-package:
     needs: public-stage
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.marketing_version == '0.1.0' || (inputs.marketing_version == '1.0' && github.run_attempt == 1 && inputs.reviewed_control_sha == github.sha))
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     permissions:
@@ -105,11 +131,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            python3 packaging/apple/public-store-source-admission.py
+          fi
           work="$RUNNER_TEMP/ocf-product"
           mkdir "$work"
           git archive "$SOURCE" | tar -xf - -C "$work"
           cd "$work"
-          python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$SOURCE" "$BUILD"
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$SOURCE" "$BUILD" --native-marketing-version 1.0
+            notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
+            python3 packaging/stage-localized-release-notes.py stage "$work" "0.1.0-alpha.$BUILD" "$notes_sha"
+          else
+            python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$SOURCE" "$BUILD"
+          fi
           # Change only the Runner Release bundle in disposable unsigned source.
           python3 - <<'PY'
           from pathlib import Path
@@ -125,14 +160,14 @@ jobs:
           before=$(shasum -a 256 pubspec.lock)
           flutter pub get --enforce-lockfile
           test "$before" = "$(shasum -a 256 pubspec.lock)"
-          flutter build ipa --release --no-codesign --no-pub --build-name 0.1.0 --build-number "$BUILD" --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD"
+          flutter build ipa --release --no-codesign --no-pub --build-name "$MARKETING_VERSION" --build-number "$BUILD" --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=0.1.0-alpha.$BUILD" --dart-define="OCF_APP_BUILD=$BUILD"
           app="$work/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
           test -d "$app" && test ! -e "$app/embedded.mobileprovision"
           python3 - "$app" <<'PY'
           from pathlib import Path
           import os, plistlib, sys
           app=Path(sys.argv[1]); info=plistlib.loads((app/'Info.plist').read_bytes())
-          assert tuple(info[k] for k in ('CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','DTXcodeBuild'))==('org.ocfproject.ocf','0.1.0',os.environ['BUILD'],'17F42')
+          assert tuple(info[k] for k in ('CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','DTXcodeBuild'))==('org.ocfproject.ocf',os.environ['MARKETING_VERSION'],os.environ['BUILD'],'17F42')
           assert info['CFBundleSupportedPlatforms']==['iPhoneOS'] and info['DTSDKName'].startswith('iphoneos26.')
           assert info['CFBundleDisplayName']=='OCF' and info['CFBundleName']=='OCF'
           assert plistlib.loads((app/'PrivacyInfo.xcprivacy').read_bytes())==plistlib.loads(Path('ios/Runner/PrivacyInfo.xcprivacy').read_bytes())
@@ -140,6 +175,11 @@ jobs:
           assets="$app/Frameworks/App.framework/flutter_assets"
           python3 packaging/regular-locale-payload.py --channel apple-ios-production --app-revision "$SOURCE" --version-name "0.1.0-alpha.$BUILD" --version-code "$BUILD" verify-apple-tree "$assets"
           cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" || { echo "Bundled notes byte comparison failed"; exit 1; }
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            for locale in es fr pt-BR zh-Hans; do
+              cmp "$assets/assets/help/release-notes-$locale.json" "$work/assets/help/release-notes-$locale.json"
+            done
+          fi
           echo AUTONOMOUS_UNSIGNED_NOTES_MATCH
           python3 "$GITHUB_WORKSPACE/packaging/apple/verify-native-localized-permissions.py" "$work" "$app" ios
           exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
@@ -151,15 +191,20 @@ jobs:
           done
           xcrun dyld_info -exports "$app/$exe" > "$RUNNER_TEMP/runtime-exports"
           python3 "$GITHUB_WORKSPACE/packaging/apple/verify-runtime-native-exports.py" "$work" "$app/$exe" "$RUNNER_TEMP/runtime-exports"
-          python3 "$GITHUB_WORKSPACE/packaging/apple/autonomous-qa-native-receipt.py" "$work" "$app" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" "$RUNNER_TEMP/runtime-exports" "$SOURCE" "$BUILD" "$RUNNER_LABEL" "$RUNNER_TEMP/ocf-native-receipt.json"
-          echo "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS $SOURCE $BUILD $RUNNER_LABEL XCODE_26_5_17F42"
+          if [[ "$MARKETING_VERSION" == 1.0 ]]; then
+            python3 "$GITHUB_WORKSPACE/packaging/apple/autonomous-qa-native-receipt.py" "$work" "$app" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" "$RUNNER_TEMP/runtime-exports" "$SOURCE" "$BUILD" "$RUNNER_LABEL" "$RUNNER_TEMP/ocf-native-receipt.json" --public-store-marketing-version 1.0
+            echo "PUBLIC_STORE_UNSIGNED_DEVICE_CAPABILITY_PASS $SOURCE $BUILD $RUNNER_LABEL XCODE_26_5_17F42 1.0"
+          else
+            python3 "$GITHUB_WORKSPACE/packaging/apple/autonomous-qa-native-receipt.py" "$work" "$app" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" "$RUNNER_TEMP/runtime-exports" "$SOURCE" "$BUILD" "$RUNNER_LABEL" "$RUNNER_TEMP/ocf-native-receipt.json"
+            echo "AUTONOMOUS_UNSIGNED_DEVICE_CAPABILITY_PASS $SOURCE $BUILD $RUNNER_LABEL XCODE_26_5_17F42"
+          fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: ${{ runner.temp }}/ocf-native-receipt.json
           show-summary: false
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: autonomous-unsigned-native-terminal-receipt
+          name: ${{ inputs.marketing_version == '1.0' && 'public-store-unsigned-native-terminal-receipt' || 'autonomous-unsigned-native-terminal-receipt' }}
           path: ${{ runner.temp }}/ocf-native-receipt.json
           if-no-files-found: error
           retention-days: 30
