@@ -28,7 +28,7 @@ for i,item in enumerate(items):
         existing=next((f for f in possible if f.is_file() and f.resolve().is_relative_to(owned)),None)
         if existing:include(existing)
         else:
-            assert name in {'c++','System','m','z','iconv','resolv','bz2','xml2','compression','sqlite3'},f'Unexpected unowned library flag: {name}'
+            assert name in {'c++','System','m','z','iconv','resolv','bz2','xml2','compression','sqlite3','dl'},f'Unexpected unowned library flag: {name}'
             flags.append(item)
 assert any('libocf_apple_source_transport.a' in f for f in archives)
 assert any('libSDKlib.a' in f for f in archives)

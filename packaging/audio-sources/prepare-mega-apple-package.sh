@@ -243,7 +243,7 @@ system=shlex.split(flags.read_text())
 frameworks={'Foundation','CoreFoundation','Security','SystemConfiguration','AudioToolbox','UIKit','CoreGraphics','CoreImage','ImageIO','AVFoundation','QuickLookThumbnailing','UniformTypeIdentifiers','Cocoa','CoreServices','DiskArbitration'}
 for i,v in enumerate(system):
     if v=='-framework':assert system[i+1] in frameworks
-    elif v.startswith('-l'):assert v[2:] in {'c++','System','m','z','iconv','resolv','bz2','xml2','compression','sqlite3'}
+    elif v.startswith('-l'):assert v[2:] in {'c++','System','m','z','iconv','resolv','bz2','xml2','compression','sqlite3','dl'}
     else:assert i>0 and system[i-1]=='-framework' and v in frameworks
 # All target-installed dependency notices are exact vcpkg output, including
 # public ICU. Internal SDK source dependencies have the pinned Android copies.

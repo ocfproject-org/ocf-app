@@ -45,12 +45,19 @@ class AppleSourcesScope(unittest.TestCase):
             transport=build/'libocf_apple_source_transport.a';sdk=build/'libSDKlib.a'
             for p in [transport,sdk,*[libs/n for n in ('libicui18n.a','libicuuc.a','libicudata.a')]]:p.write_bytes(b'fixture')
             link=build/'link.txt';archive=owned/'list.txt';flags=owned/'flags.txt'
-            line=['clang++','probe.o',str(transport),str(sdk),'-L'+str(libs),'-licui18n','-licuuc','-licudata','-framework','Foundation','-lz']
+            line=['clang++','probe.o',str(transport),str(sdk),'-L'+str(libs),'-licui18n','-licuuc','-licudata','-framework','Foundation','-lz','-ldl']
             link.write_text(shlex.join(line))
             cmd=[sys.executable,'-I',str(collector),str(link),str(build),str(owned),str(archive),str(flags)]
             subprocess.run(cmd,check=True)
             self.assertEqual(set(Path(p).name for p in archive.read_text().splitlines()),{'libocf_apple_source_transport.a','libSDKlib.a','libicui18n.a','libicuuc.a','libicudata.a'})
             self.assertIn('-framework Foundation',flags.read_text())
+            # The actual macOS probe linked Darwin's libdl alias into libSystem.
+            # Preserve it through collection, receipt validation and SwiftPM.
+            self.assertIn('-ldl',shlex.split(flags.read_text()))
+            self.assertIn("'sqlite3','dl'}",(ROOT/'packaging/audio-sources/prepare-mega-apple-package.sh').read_text())
+            self.assertIn('.linkedLibrary("dl")',(PACKAGE/'Package.swift').read_text())
+            link.write_text(shlex.join(line+['-lnotowned']))
+            self.assertNotEqual(subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE).returncode,0)
             link.write_text(shlex.join(line+['/usr/local/lib/libnotowned.a']))
             self.assertNotEqual(subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE).returncode,0)
 

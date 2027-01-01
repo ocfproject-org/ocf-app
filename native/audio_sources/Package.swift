@@ -14,7 +14,7 @@ let package = Package(
     targets:[
         .binaryTarget(name:"OCFAppleSourceTransport",path:"staged-mega-sdk/OCFAppleSourceTransport.xcframework"),
         .target(name:"OCFAppleSourceLinkage",dependencies:["OCFAppleSourceTransport"],path:"apple/Linkage",linkerSettings:[
-            .linkedLibrary("c++"),.linkedLibrary("z"),.linkedLibrary("bz2"),.linkedLibrary("iconv"),.linkedLibrary("resolv"),.linkedLibrary("sqlite3"),.linkedLibrary("compression"),.linkedLibrary("xml2"),
+            .linkedLibrary("c++"),.linkedLibrary("z"),.linkedLibrary("bz2"),.linkedLibrary("iconv"),.linkedLibrary("resolv"),.linkedLibrary("sqlite3"),.linkedLibrary("compression"),.linkedLibrary("xml2"),.linkedLibrary("dl"),
             .linkedFramework("Foundation"),.linkedFramework("CoreFoundation"),.linkedFramework("Security"),.linkedFramework("AudioToolbox"),.linkedFramework("SystemConfiguration"),
             .linkedFramework("UIKit",.when(platforms:[.iOS])),.linkedFramework("AVFoundation",.when(platforms:[.iOS])),.linkedFramework("CoreGraphics",.when(platforms:[.iOS])),.linkedFramework("CoreImage",.when(platforms:[.iOS])),.linkedFramework("ImageIO",.when(platforms:[.iOS])),.linkedFramework("QuickLookThumbnailing",.when(platforms:[.iOS])),.linkedFramework("UniformTypeIdentifiers",.when(platforms:[.iOS])),
             .linkedFramework("Cocoa",.when(platforms:[.macOS])),.linkedFramework("CoreServices",.when(platforms:[.macOS])),.linkedFramework("DiskArbitration",.when(platforms:[.macOS]))
