@@ -170,6 +170,22 @@ class SourcesReview(unittest.TestCase):
             r['changes_sha256']='0'*64;write(root,P.SOURCES_BOOTSTRAP,raw(r))
             bad=commit(root,'tampered exact Sources bootstrap')
             with patch.dict(sys.modules,{'android_release_abi':abi}):self.assertRaises(ValueError,P.selected,root,bad)
+    def test_actual_ordinary_merge_topology_provider_readback(self):
+        # GitHub may use a merge commit or squash; actual merge first parent and
+        # actual reviewed head tree, not a pre-authored merged SHA, are authority.
+        base='a'*40;old='b'*40;head='c'*40;anchor='d'*40;tree='e'*40
+        r={'pr':623,'anchor':anchor,'base':base,'tree':tree,'reviewed_feature':old}
+        repo={'full_name':P.REPO}
+        rows={'pulls/623':{'merged':True,'merge_commit_sha':anchor,'base':{'ref':'main','repo':repo},'head':{'repo':repo,'sha':head}},
+            f'git/commits/{head}':{'sha':head,'tree':{'sha':tree}},
+            f'git/commits/{anchor}':{'sha':anchor,'tree':{'sha':tree},'parents':[{'sha':base},{'sha':head}]},
+            f'compare/{old}...{head}':{'status':'ahead','merge_base_commit':{'sha':old}}}
+        P.verify_sources_merge(r,lambda key:rows[key])
+        rows[f'git/commits/{anchor}']['parents']=[{'sha':base}]
+        P.verify_sources_merge(r,lambda key:rows[key])
+        for key,field,value in [(f'git/commits/{anchor}','parents',[{'sha':old}]),(f'git/commits/{head}','tree',{'sha':old}),(f'compare/{old}...{head}','status','diverged'),('pulls/623','merge_commit_sha',old)]:
+            tampered=copy.deepcopy(rows);tampered[key][field]=value
+            self.assertRaises(ValueError,P.verify_sources_merge,r,lambda k:tampered[k])
     def test_required_sources_package_and_unsupported_abi(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);apk=root/'candidate.apk'

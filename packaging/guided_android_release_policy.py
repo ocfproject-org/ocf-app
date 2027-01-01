@@ -526,6 +526,18 @@ def verify_normal_native_archive(source,metadata,read_archive=None):
 
 
 
+def verify_sources_merge(r,read):
+    pr=read(f'pulls/{r["pr"]}')
+    require(pr.get('merged') is True and pr.get('merge_commit_sha')==r['anchor'] and pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('repo',{}).get('full_name')==REPO,'Exact reviewed Sources integration PR does not match protected main')
+    head=pr.get('head',{}).get('sha')
+    require(isinstance(head,str) and SHA.fullmatch(head),'Missing exact reviewed Sources PR head')
+    head_commit=read(f'git/commits/{head}')
+    merged_commit=read(f'git/commits/{r["anchor"]}')
+    require(head_commit.get('sha')==head and merged_commit.get('sha')==r['anchor'] and head_commit.get('tree',{}).get('sha')==merged_commit.get('tree',{}).get('sha')==r['tree'] and merged_commit.get('parents',[{}])[0].get('sha')==r['base'],'Reviewed Sources PR tree or protected-main parent differs')
+    if head!=r['reviewed_feature']:
+        comparison=read(f'compare/{r["reviewed_feature"]}...{head}')
+        require(comparison.get('status')=='ahead' and comparison.get('merge_base_commit',{}).get('sha')==r['reviewed_feature'],'Approved Sources review ancestry differs')
+
 def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
     if read is None:read=gh
     if 'successor' in records:
@@ -543,18 +555,7 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
         else:verify_exact_ci(r['reviewed_product'],r['ci'],read)
         proof=r['runtime'];pr=read(f'pulls/{proof["pr"]}')
         require(pr.get('merged') is True and pr.get('merge_commit_sha')==r['reviewed_product'] and pr.get('head',{}).get('sha')==proof['source'] and pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('repo',{}).get('full_name')==REPO,'Runtime witness does not bind exact merged reviewed product')
-    r=records.get('sources_review')
-    if r is not None:
-        pr=read(f'pulls/{r["pr"]}')
-        require(pr.get('merged') is True and pr.get('merge_commit_sha')==r['anchor'] and pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('repo',{}).get('full_name')==REPO,'Exact reviewed Sources integration PR does not match protected main')
-        head=pr.get('head',{}).get('sha')
-        require(isinstance(head,str) and SHA.fullmatch(head),'Missing exact reviewed Sources PR head')
-        head_commit=read(f'git/commits/{head}')
-        merged_commit=read(f'git/commits/{r["anchor"]}')
-        require(head_commit.get('sha')==head and merged_commit.get('sha')==r['anchor'] and head_commit.get('tree',{}).get('sha')==merged_commit.get('tree',{}).get('sha')==r['tree'] and merged_commit.get('parents',[{}])[0].get('sha')==r['base'],'Reviewed Sources PR tree or protected-main parent differs')
-        if head!=r['reviewed_feature']:
-            comparison=read(f'compare/{r["reviewed_feature"]}...{head}')
-            require(comparison.get('status')=='ahead' and comparison.get('merge_base_commit',{}).get('sha')==r['reviewed_feature'],'Approved Sources review ancestry differs')
+    if 'sources_review' in records:verify_sources_merge(records['sources_review'],read)
     native=records.get('rolling_native')
     if native is not None:
         deadline=monotonic()+ROLLING_WAIT_SECONDS
