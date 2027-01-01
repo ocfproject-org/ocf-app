@@ -2,12 +2,18 @@
 # Actual production identity/bytes, but no Apple credential or real signed pkg.
 set -euo pipefail
 umask 077
-[[ $# == 4 && "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == macOS &&
+[[ ( $# == 4 || $# == 5 ) && "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == macOS &&
    "${GITHUB_REPOSITORY:-}" == ocfproject-org/ocf-app && "${GITHUB_REF:-}" == refs/heads/main &&
    "${GITHUB_REF_PROTECTED:-}" == true && "${GITHUB_RUN_ATTEMPT:-}" == 1 ]]
-control=$1 stage=$2 source=$3 number=$4
-[[ "$source" =~ ^[0-9a-f]{40}$ && "$number" =~ ^[1-9][0-9]{0,3}$ &&
-   "$source" == "$(git -C "$control" rev-parse HEAD)" && "$number" -gt 295 ]]
+control=$1 stage=$2 source=$3 number=$4 marketing=${5:-0.1.0}
+[[ "$marketing" == 0.1.0 || "$marketing" == 1.0 ]]
+[[ "$source" =~ ^[0-9a-f]{40}$ && "$number" =~ ^[1-9][0-9]{0,3}$ && "$number" -gt 295 ]]
+if [[ "$marketing" == 1.0 ]]; then
+  [[ "$source" == "$OCF_REVIEWED_SHA" && "$number" == "$OCF_APPLE_BUILD_NUMBER" ]]
+  (cd "$control" && python3 packaging/apple/public-store-source-admission.py)
+else
+  [[ "$source" == "$(git -C "$control" rev-parse HEAD)" ]]
+fi
 root=$(mktemp -d "${RUNNER_TEMP:?}/ocf-mac-native-v2.XXXXXXXX")
 trap 'rm -rf -- "$root"' EXIT
 work="$root/public-product"
@@ -16,7 +22,11 @@ mkdir "$work"
 umask 022
 git -C "$control" archive "$source" | tar -xf - -C "$work"
 cd "$work"
-python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number"
+if [[ "$marketing" == 1.0 ]]; then
+  python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number"
+else
+  python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number"
+fi
 notes_sha=$(shasum -a 256 "$stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
 python3 packaging/stage-localized-release-notes.py stage "$work" "0.1.0-alpha.$number" "$notes_sha"
 python3 "$control/packaging/apple/mac-store-payload-permissions.py" normalize-source "$work" "$root"
@@ -24,7 +34,7 @@ before=$(shasum -a 256 pubspec.lock)
 flutter pub get --enforce-lockfile
 [[ "$before" == "$(shasum -a 256 pubspec.lock)" ]]
 flutter build macos --release --config-only --no-pub \
-  --build-name 0.1.0 --build-number "$number" \
+  --build-name "$marketing" --build-number "$number" \
   --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true \
   --dart-define="OCF_APP_VERSION=0.1.0-alpha.$number" --dart-define="OCF_APP_BUILD=$number"
 python3 "$control/packaging/apple/mac-store-payload-permissions.py" normalize-source "$work" "$root"
@@ -37,12 +47,12 @@ cd "$work"
 app="$root/OCF.xcarchive/Products/Applications/OCF.app"
 [[ -d "$app" && ! -L "$app" && ! -e "$app/Contents/embedded.provisionprofile" ]]
 python3 "$control/packaging/apple/mac-store-payload-permissions.py" verify-app "$app"
-python3 - "$app" "$number" <<'PY'
+python3 - "$app" "$number" "$marketing" <<'PY'
 import plistlib,re,sys
 from pathlib import Path
-app=Path(sys.argv[1]);num=sys.argv[2]
+app=Path(sys.argv[1]);num=sys.argv[2];marketing=sys.argv[3]
 obj=plistlib.loads((app/'Contents/Info.plist').read_bytes())
-assert tuple(obj[k] for k in ('CFBundleIdentifier','CFBundleExecutable','CFBundleShortVersionString','CFBundleVersion','CFBundlePackageType','CFBundleSupportedPlatforms'))==('org.ocfproject.ocf','OCF','0.1.0',num,'APPL',['MacOSX'])
+assert tuple(obj[k] for k in ('CFBundleIdentifier','CFBundleExecutable','CFBundleShortVersionString','CFBundleVersion','CFBundlePackageType','CFBundleSupportedPlatforms'))==('org.ocfproject.ocf','OCF',marketing,num,'APPL',['MacOSX'])
 assert re.fullmatch(r'macosx26\.\d+(?:\.\d+)?',obj['DTSDKName'])
 PY
 bash packaging/apple/mac-app-store-runtime-check.sh "$work" "$app"
@@ -80,5 +90,9 @@ if python3 packaging/apple/mac-app-store-release.py package-signature "$root/uns
   echo 'Unsigned production rehearsal incorrectly admitted for Store signing.' >&2
   exit 1
 fi
-printf 'MAC_STORE_NATIVE_UNSIGNED_PACKAGE_V2_PASS %s %s %s\n' "$source" "$number" "$RUNNER_LABEL" > "$RUNNER_TEMP/ocf-mac-native-witness"
+if [[ "$marketing" == 1.0 ]]; then
+  printf 'MAC_STORE_NATIVE_UNSIGNED_PACKAGE_V2_PASS %s %s %s 1.0\n' "$source" "$number" "$RUNNER_LABEL" > "$RUNNER_TEMP/ocf-mac-native-witness"
+else
+  printf 'MAC_STORE_NATIVE_UNSIGNED_PACKAGE_V2_PASS %s %s %s\n' "$source" "$number" "$RUNNER_LABEL" > "$RUNNER_TEMP/ocf-mac-native-witness"
+fi
 echo 'Actual production identity universal unsigned archive and exact unsigned installer payload verified; no signed package, upload or install claim.'

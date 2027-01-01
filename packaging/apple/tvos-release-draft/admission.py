@@ -210,11 +210,15 @@ def verify_proof_reviews(p,c,privacy,build):
     require(privacy.get('status')=='SOURCE_REVIEWED_FOR_PRIVATE_PROOF' and
             privacy.get('final_privacy_approved') is False and privacy.get('provider_upload_allowed') is False and
             hexvalue(privacy.get('privacy_manifest_sha256'),64),'Proof-only privacy review missing')
+    deferred=(p.get('proof_only') is True and c['build']=='364' and
+              build.get('provider_history_observation')=='DEFERRED_TO_EXACT_UPLOAD_PREFLIGHT' and
+              'processed_builds' in build and build['processed_builds'] is None and
+              build.get('pending_uploads_http_status') is None)
     require(build.get('build')==c['build'] and build.get('version_state')=='PREPARE_FOR_SUBMISSION' and
-            build.get('processed_builds')==[] and 'pending_uploads' in build and build['pending_uploads'] is None and
-            build.get('pending_uploads_http_status')==403 and
+            (deferred or (build.get('processed_builds')==[] and build.get('pending_uploads_http_status')==403)) and
+            'pending_uploads' in build and build['pending_uploads'] is None and
             build.get('provider_upload_allowed') is False and build.get('reservation_created') is False,
-            'Proof build receipt must preserve unknown pending uploads')
+            'Proof-only receipt must preserve actual or explicitly deferred provider history')
     prior=build.get('ledger_burns')
     require(isinstance(prior,list) and all(buildvalue(n) and int(n)<int(c['build']) for n in prior) and len(prior)==len(set(prior)),
             'Invalid reviewed TV ledger history')
@@ -224,7 +228,8 @@ def validate_363_altool_capability(review,c,proof):
     # Actual modern CLI evidence from successful credential-free pinned
     # runner capture. The older --type parser intentionally returned null;
     # current installed altool(1) declares --platform appletvos.
-    expect={'schema':2,'build':'363','source':c['source'],'workflow':proof['workflow'],
+    require(c['build'] in ('363','364') and proof['build']==c['build'],'Unexpected modern TV proof build')
+    expect={'schema':2,'build':c['build'],'source':c['source'],'workflow':proof['workflow'],
             'run':proof['run'],'job':proof['job'],'evidence_access':'INDEPENDENT_AUTHORIZED_REVIEWED_LOG'}
     require(isinstance(review,dict) and set(review)==set(expect)|{'raw_job_log_sha256','raw_job_log_bytes','witness'}
             and all(review.get(k)==v for k,v in expect.items()) and hexvalue(review.get('raw_job_log_sha256'),64)
@@ -259,11 +264,11 @@ def policy_receipts(p,c):
         review=json.loads(privacy)
         require(all(review.get(k)==v for k,v in {'status':'APPROVED','source':c['source'],'app':APP,'platform':PLATFORM,'version_record':p['version_record_id'],'version':VERSION}.items()) and
                 hexvalue(review.get('privacy_manifest_sha256'),64),'Missing exact final privacy review')
-        if c['build']=='363':
-            proof=p['signed_proof'];cap=(HERE/'altool-capability-363.json').read_bytes()
+        if c['build'] in ('363','364'):
+            proof=p['signed_proof'];cap=(HERE/f"altool-capability-{c['build']}.json").read_bytes()
             require(sha(cap)==p.get('altool_capability_review_sha256'),'Exact TV 363 altool receipt digest mismatch')
             validate_363_altool_capability(json.loads(cap),c,proof)
-            require(all(review.get(k)==v for k,v in {'build':'363','signed_payload_verified':True,
+            require(all(review.get(k)==v for k,v in {'build':c['build'],'signed_payload_verified':True,
                 'signed_proof_run':proof['run'],'signed_proof_job':proof['job'],
                 'signed_proof_receipt_sha256':proof['receipt_sha256'],'provider_disclosure_submission_authorized':False}.items()),'Final TV 363 privacy review not bound to actual proof')
     manifest=git('show',c['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout
@@ -335,7 +340,7 @@ def metadata(p,c,env,upload=False,read=api):
                 sj.get('run_id')==proof['run'] and sj.get('name')=='signed-candidate' and sj.get('conclusion')=='success' and
                 all(any(s.get('name')==n and s.get('conclusion')=='success' for s in sj.get('steps',[])) for n in ('Build and verify private signed tvOS candidate','Require signed proof witness without uploading','Destroy private signing state')),
                 'Private signed proof not verified')
-        if c['build']=='363':
+        if c['build'] in ('363','364'):
             require(any(s.get('name')=='Capture actual pinned altool public usage before signing' and s.get('conclusion')=='success' for s in sj.get('steps',[])),
                     'Actual signed runner TV 363 altool capability step missing')
         artifact=read('actions/artifacts/'+str(proof['artifact']))

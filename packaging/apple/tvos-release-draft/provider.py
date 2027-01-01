@@ -20,6 +20,8 @@ def scope_entry(path, params=None):
 asc.scope_entry=scope_entry
 spec_prior=importlib.util.spec_from_file_location('prior_no_send',a.HERE/'prior-no-send.py')
 prior_no_send=importlib.util.module_from_spec(spec_prior);spec_prior.loader.exec_module(prior_no_send)
+spec_prior_363=importlib.util.spec_from_file_location('prior_363_no_send',a.HERE/'prior-363-no-send.py')
+prior_363_no_send=importlib.util.module_from_spec(spec_prior_363);spec_prior_363.loader.exec_module(prior_363_no_send)
 
 def records(key,read=asc.get,version_id=None,*,allow_pending_scope_mismatch=False):
     apps=read(key,'/v1/apps',{'filter[bundleId]':a.BUNDLE,'fields[apps]':'bundleId','limit':'2'})
@@ -82,6 +84,8 @@ def main():
     if op in ('preflight','preflight-reserved'):
         prior=a.previous_burns(a.row(os.environ,p),allow_current=op=='preflight-reserved')
         proven=prior_no_send.verify(a,p,c['build'],prior) if '362' in prior and p.get('prior_362_no_send_receipt_sha256') is not None else set()
+        if '363' in prior and p.get('prior_363_no_send_receipt_sha256') is not None:
+            proven |= prior_363_no_send.verify(a,p,c['build'],prior)
         state=preflight(key,c['build'],prior=prior,version_id=p['version_record_id'],allow_pending_scope_mismatch=allow_pending,verified_no_send=proven)
         print('TVOS_PROVIDER_PREFLIGHT_VERIFIED pending_history='+state)
     elif op=='reconcile':

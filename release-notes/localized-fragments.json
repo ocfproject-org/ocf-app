@@ -330,6 +330,46 @@
         "fr": "Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
         "zh-Hans": "改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
       }
+    },
+    "install-tvos-store-recovery-364.txt": {
+      "text": "Prepare a fresh private Apple TV signed candidate with precise build diagnostics, retaining the consumed 362 and 363 allocations and leaving public delivery unchanged.",
+      "source_sha256": "aa7f69792f6320fef9fd9fab47884b81b4e1cf28819d64a423c6615c4ea81886",
+      "locales": {
+        "es": "Preparar una nueva compilación privada firmada de Apple TV con diagnósticos precisos, conservando las asignaciones 362 y 363 ya utilizadas y sin modificar la distribución pública.",
+        "pt-BR": "Preparar uma nova compilação privada assinada do Apple TV com diagnósticos precisos, preservando as alocações 362 e 363 já utilizadas e mantendo a distribuição pública inalterada.",
+        "fr": "Préparer un nouveau build Apple TV privé signé avec des diagnostics précis, conserver les allocations 362 et 363 déjà utilisées et laisser la distribution publique inchangée.",
+        "zh-Hans": "准备新的 Apple TV 私有签名构建并提供精确的构建诊断，保留已使用的 362 和 363 编号，不更改公开分发。"
+      }
+    },
+    "install-tvos-store-upload-364.txt": {
+      "text": "Prepare verified Apple TV build 364 for a single App Store Connect upload, preserving prior consumed builds 362 and 363 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "7f3c9b886ac607b99963bece99da04b07cd9c6a90beee5628345439e8c050af9",
+      "locales": {
+        "es": "Preparar la compilación verificada 364 de Apple TV para una única carga en App Store Connect, conservando las compilaciones 362 y 363 ya consumidas y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 364 do Apple TV para um único envio ao App Store Connect, preservando as compilações 362 e 363 já utilizadas e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
+      }
+    },
+    "install-apple-public-store-source-control.txt": {
+      "source_sha256": "43ed214e28456b79923decd38d86be08c5b8dff0e3e4b966072bda51c161d327",
+      "text": "Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.",
+      "locales": {
+        "es": "Prepara la identidad de compilación 1.0 de Apple Store y vincula el código fuente exacto de Preview existente, sin cambiar las versiones dentro de la app ni admitir cargas antes de la revisión.",
+        "pt-BR": "Prepara a identidade de compilação 1.0 da Apple Store e vincula a origem exata do Preview existente, sem alterar as versões no app nem autorizar envios antes da revisão.",
+        "fr": "Prépare l’identité de compilation 1.0 de l’Apple Store et la liaison au code source Preview existant exact, sans modifier les versions dans l’application ni autoriser de téléversement avant la revue.",
+        "zh-Hans": "准备 Apple Store 1.0 构建标识并绑定现有 Preview 的确切源代码，不更改应用内版本，也不在审核前授权上传。"
+      }
+    },
+    "fix-apple-frozen-production-prepare.txt": {
+      "text": "Use the published product’s supported preparation command in iOS and Mac package and signed delivery paths while keeping native Store version 1.0 and the frozen app content.",
+      "source_sha256": "ce8f3717d63b4d37050d0c7971b350df1bfafa13f95026a7004e10712d7ddb9c",
+      "locales": {
+        "es": "Usar el comando de preparación compatible del producto publicado en los flujos de paquetes y distribución firmada de iOS y Mac, conservando la versión nativa 1.0 y el contenido congelado.",
+        "pt-BR": "Usar o comando de preparação compatível do produto publicado nos fluxos de pacotes e distribuição assinada do iOS e Mac, preservando a versão nativa 1.0 e o conteúdo congelado.",
+        "fr": "Utiliser la commande de préparation compatible du produit publié pour les paquets et la distribution signée iOS et Mac, en conservant la version native 1.0 et le contenu figé.",
+        "zh-Hans": "在 iOS 和 Mac 打包及签名分发流程中使用已发布产品支持的准备命令，同时保留原生商店版本 1.0 和冻结的应用内容。"
+      }
     }
   }
 }

@@ -18,7 +18,11 @@ mac_store_build() {
     (
     umask 022
     git archive "$OCF_REVIEWED_SHA" | tar -xf - -C "$work"
-    python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-macos-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 && "$OCF_APPLE_VERSION" == 1.0 ]]; then
+      python3 "$work/packaging/apple/prepare-production.py" "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-macos-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+    else
+      python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-macos-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+    fi
     notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
     python3 "$work/packaging/stage-localized-release-notes.py" stage "$work" "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" "$notes_sha"
     python3 "$helper" project "$work" "$OCF_APPLE_TEAM_ID" "$app_sha" "$uuid"

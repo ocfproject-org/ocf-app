@@ -1,0 +1,42 @@
+{
+  "app": "6852250373",
+  "build": "363",
+  "conclusion": "UPLOAD_STEP_SKIPPED_BEFORE_PROVIDER_VALIDATION_PENDING_HISTORY_UNKNOWN",
+  "control": "18e9dd627c30f0e6c0e131b0e1b85336c3da83d0",
+  "immutable_blob": "449bec1d3b0efe8e2422a253ff18d486bbab8c04",
+  "immutable_ref": "tags/ocf-apple-ledger/v1/tv-upload-app-6852250373-1.0-363",
+  "job": 164260405064,
+  "kind": "reviewed-exact-tv363-burn-no-send",
+  "platform": "TV_OS",
+  "raw_job_log_bytes": 147974,
+  "raw_job_log_sha256": "1b1374a891e15447167322293580976689812ff6dab02283843b0139a6d71c95",
+  "reservation_row": {
+    "app": "6852250373",
+    "attempt": 1,
+    "audience": "APP_STORE_ELIGIBLE",
+    "build": "363",
+    "kind": "tv-upload-burn-once",
+    "platform": "TV_OS",
+    "run": 53046979677,
+    "schema": 1,
+    "signed_proof_job": 164216966716,
+    "signed_proof_run": 53033919503,
+    "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+    "version": "1.0",
+    "workflow": "18e9dd627c30f0e6c0e131b0e1b85336c3da83d0"
+  },
+  "reusable_build_number": false,
+  "run": 53046979677,
+  "schema": 1,
+  "signing_blob": "6685280221b410a300040327ffe5a083dffb2232",
+  "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
+  "steps": {
+    "Build and verify private signed tvOS candidate": "failure",
+    "Destroy private signing state": "success",
+    "Import only reviewed Apple Distribution identity and dedicated TV profile": "success",
+    "Validate and upload exact verified TV candidate once; reconcile actual processing": "skipped",
+    "Verify one-run reservation for upload mode": "success"
+  },
+  "version": "1.0",
+  "workflow_blob": "b0005c693bde12da96aee9cb4f801b8bb0e5d604"
+}
