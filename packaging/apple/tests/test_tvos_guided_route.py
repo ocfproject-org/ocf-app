@@ -87,7 +87,7 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('TARGET_OS_TV',patch)
         self.assertIn('native/audio_sources/mega_folder_session.cpp',cmake)
         self.assertIn("github.event.pull_request.draft == true",workflow)
-        self.assertIn("github.base_ref == 'supervisor/tvos-recording-cache-proof'",workflow)
+        self.assertIn("github.base_ref == 'supervisor/apple-sources-native-successor-20270101'",workflow)
         self.assertIn("ocf-tvos-sources-proof: queue {0}",workflow)
         self.assertNotIn('workflow_dispatch:',workflow)
         self.assertNotIn('open(link:',(folder/'link-probe.mm').read_text())

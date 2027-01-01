@@ -1,0 +1,1 @@
+Prepared the credential-free Apple TV Sources build verification on the existing shared Apple source dependency, without repeating unrelated native host tests. Actual TV SDK and distribution verification remain pending.

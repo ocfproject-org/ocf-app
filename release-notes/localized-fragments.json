@@ -480,6 +480,16 @@
         "fr": "La lecture rapide, les sources privées, l’audio géré, les sauvegardes chiffrées et l’exportation de sessions mixées complètes natifs d’Apple TV ont été préparés dans la cible de développement. Les validations du SDK, de l’appareil et de la distribution restent en attente.",
         "zh-Hans": "已在开发目标中准备 Apple TV 原生快速播放、私有音源、托管音频、加密备份及完整混音会话导出。Apple TV SDK、设备和分发验证仍未完成。"
       }
+    },
+    "install-tvos-sources-dependent-proof-routing.txt": {
+      "source_sha256": "4170e9ec64d6619c5ad6ca7dce81fd215de77ea165637cbc0fe87fc999dd460f",
+      "text": "Prepared the credential-free Apple TV Sources build verification on the existing shared Apple source dependency, without repeating unrelated native host tests. Actual TV SDK and distribution verification remain pending.",
+      "locales": {
+        "es": "Se preparó la verificación de compilación de fuentes para Apple TV sin credenciales sobre la dependencia compartida existente de Apple, sin repetir pruebas nativas de anfitrión ajenas. La validación del SDK de TV y la distribución sigue pendiente.",
+        "pt-BR": "Foi preparada a verificação de compilação de fontes da Apple TV sem credenciais sobre a dependência compartilhada existente da Apple, sem repetir testes nativos de host não relacionados. A validação do SDK de TV e da distribuição continua pendente.",
+        "fr": "La validation de compilation des sources Apple TV sans identifiants a été préparée à partir de la dépendance Apple partagée existante, sans répéter les tests natifs sans rapport. Les validations du SDK TV et de la distribution restent en attente.",
+        "zh-Hans": "已基于现有 Apple 共享音源依赖准备无需凭据的 Apple TV 音源编译验证，不重复无关的原生主机测试。实际电视 SDK 和分发验证仍未完成。"
+      }
     }
   }
 }

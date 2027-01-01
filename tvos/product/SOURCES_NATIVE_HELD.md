@@ -1,7 +1,10 @@
 # Native Apple TV Sources successor (development only)
 
-This successor is a dependent development draft targeting #574 and is
-independent of its active guided native proof. The exact canonical shared
+This successor is a dependent development draft carrying #574 exact
+`e16847b61fff25a6cebdd5b97a5e55bbba3cebb9` and is independent of
+its active guided native proof. The GitHub base is the existing #626 branch
+so its unrelated Apple reminder and iOS/macOS SDK workflows are not re-queued;
+retarget to main only after both parent sources are integrated. The exact canonical shared
 Apple Sources #626 ancestor `a94882ac89e9ed1a5540bdf8866c116390cd54d8`
 contains the common #623 Sources feature, portable MEGA core, native Apple
 transport, TV-only secure defaults backend and localized provider privacy
