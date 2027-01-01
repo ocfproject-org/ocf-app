@@ -155,7 +155,18 @@ PY
     python3 "$helper/altool-diagnostic.py" result upload "$state/upload.log" "$upload_rc" || :
     [[ "$upload_rc" == 0 ]] || fail
     echo 'TVOS_ALTOOL_UPLOAD_COMMAND_ACCEPTED'
-    python3 "$helper/provider.py" "$key" reconcile
+    if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+      eligible=$(python3 "$helper/provider.py" "$key" reconcile)
+      printf '%s\n' "$eligible"
+      expected=$(python3 - "$state/signed-receipt.json" <<'PY'
+import json,sys
+print(json.load(open(sys.argv[1]))['ipa_sha256'])
+PY
+      )
+      printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" TV_OS "$state/verified.ipa" "$expected"
+    else
+      python3 "$helper/provider.py" "$key" reconcile
+    fi
     ;;
   cleanup)
     if [[ -s "$state/installed-profile-uuid" ]]; then

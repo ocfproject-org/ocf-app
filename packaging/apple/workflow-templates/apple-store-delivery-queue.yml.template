@@ -1,9 +1,9 @@
-# Source-only dormant template. Do not install as an active workflow until
-# reviewed standing eligibility and downstream origin/terminal integration.
+# Standing queue for verified ordinary Apple releases; switches remain off
+# until the exact protected-main source is reviewed and activated.
 name: Apple Store automatic delivery queue
 on:
   workflow_run:
-    workflows: ["App release candidates", "Prepare Apple TestFlight candidate", "Prepare native Mac App Store candidate (held)"]
+    workflows: ["App release candidates", "Prepare Apple TestFlight candidate", "Prepare native Mac App Store candidate (held)", "Exact Apple TV Store signed candidate and autonomous upload"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -15,6 +15,7 @@ permissions:
 env:
   OCF_AUTOMATIC_IOS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_IOS_STORE_ENABLED }}
   OCF_AUTOMATIC_MAC_OS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_MAC_OS_STORE_ENABLED }}
+  OCF_AUTOMATIC_TV_OS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_TV_OS_STORE_ENABLED }}
 jobs:
   enqueue:
     if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.event_name == 'workflow_run' && github.event.workflow_run.name == 'App release candidates' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
@@ -39,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [IOS, MAC_OS]
+        platform: [IOS, MAC_OS, TV_OS]
     # The queue is durable; this group is merely a concurrency buffer, not the
     # source of pending intent truth. Catch-up recreates a lost enqueue.
     concurrency:

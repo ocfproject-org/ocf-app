@@ -63,7 +63,11 @@ case "${1:-}" in
     [[ "$rc" == 0 ]] ||
       die 'Upload outcome unknown; immutable reservation consumed. Observe provider status without retry.'
     echo 'Apple accepted Mac package upload command. Processing, review, TestFlight and installs are not verified.' >> "${GITHUB_STEP_SUMMARY:?}"
-    python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible MAC_OS "$OCF_APPLE_BUILD_NUMBER"
+    eligible=$(python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible MAC_OS "$OCF_APPLE_BUILD_NUMBER")
+    printf '%s\n' "$eligible"
+    if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+      printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" MAC_OS "$root/verified.pkg" "$(cat "$root/verified.sha256")"
+    fi
     ;;
   cleanup)
     mac_store_cleanup

@@ -348,10 +348,10 @@ def verify_terminal(store,github,item,proof,attest):
     data=github.read(f'actions/runs/{run}/jobs?filter=latest&per_page=100')
     jobs=data.get('jobs')
     require(isinstance(jobs,list) and len(jobs)==data.get('total_count'),'Incomplete actual Store delivery jobs')
-    candidate=[j for j in jobs if j.get('name')=='candidate' and j.get('status')=='completed' and j.get('conclusion')=='success'
+    candidate=[j for j in jobs if j.get('name')==plan.CANDIDATE_JOBS[item['platform']] and j.get('status')=='completed' and j.get('conclusion')=='success'
                and j.get('run_id')==run and j.get('head_sha')==intent['control']]
     require(len(candidate)==1,'Exact Store candidate not successful')
-    step='Validate with Apple and upload the verified IPA' if item['platform']=='IOS' else 'Validate and upload only the exact verified package'
+    step=plan.UPLOAD_STEPS[item['platform']]
     observed=[x for x in candidate[0].get('steps',[]) if x.get('name')==step and x.get('status')=='completed' and x.get('conclusion')=='success']
     require(len(observed)==1,'Actual Store upload/processing step not verified')
     require(attest(proof,intent,item) is True,'Actual protected downstream terminal attestation failed')
@@ -465,12 +465,9 @@ def catch_up(store,github,control,policy,flags,git):
                 else:outcomes.append({'platform':row['platform'],'build':build,'state':'QUEUED' if created else 'DUPLICATE'})
     return outcomes
 
-def downstream_cli(env):
-    # This executes from the existing protected signer before reservation.
-    # The signer retains all original native/readiness, environment and
-    # public upload admission checks; this adds exact queue origin ownership.
-    require(len(sys.argv)==5 and sys.argv[2] in plan.PLATFORMS,'Expected exact downstream platform, build and intent')
-    platform=sys.argv[2];build=int(sys.argv[3]);intent_sha=sys.argv[4]
+def downstream_context(platform,build,intent_sha,env):
+    # Actual immutable origin and dispatch identity; used at every signer gate.
+    require(platform in plan.PLATFORMS and type(build) is int and 0<build<=9999,'Expected exact downstream platform/build')
     exact={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':REPO,'GITHUB_REF':'refs/heads/main',
            'GITHUB_REF_PROTECTED':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1',
            'GITHUB_WORKFLOW_REF':REPO+'/.github/workflows/'+plan.PLATFORMS[platform]+'@refs/heads/main',
@@ -497,9 +494,15 @@ def downstream_cli(env):
         require(len(candidates)==1,'No exact immutable dispatch intent')
         intent=candidates[0]
         if f"dispatched-{intent['attempt']}" in r:
-            print(json.dumps(verify_downstream(store,github,item,intent,int(run))));return
+            receipt=verify_downstream(store,github,item,intent,int(run))
+            return {'item':item,'intent':intent,'dispatch':receipt}
         time.sleep(5)
     raise ValueError('Immutable dispatch run receipt not yet confirmed')
+
+def downstream_cli(env):
+    require(len(sys.argv)==5 and sys.argv[2] in plan.PLATFORMS,'Expected exact downstream platform, build and intent')
+    value=downstream_context(sys.argv[2],int(sys.argv[3]),sys.argv[4],env)
+    print(json.dumps(value['dispatch']))
 
 def cli():
     env=os.environ

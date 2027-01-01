@@ -52,3 +52,13 @@ class Plan(unittest.TestCase):
                  {'platform':'MAC_OS','build':371,'state':'QUEUED'}]
         self.assertIsNone(m.next_delivery('IOS',records));self.assertEqual(m.next_delivery('MAC_OS',records)['build'],371)
         records[0]['state']='BURNED_NOT_SENT';self.assertEqual(m.next_delivery('IOS',records)['build'],371)
+
+    def test_three_independent_platforms_and_tv_input_contract(self):
+        _,read,git=self.fixture();candidate=m.verified_origin(RUN,C,read,git)
+        eligible={'admitted':True,'exclusive_uploader':True,'marketing':'1.0','first_eligible_build_verified':True,'minimum_build':365,'authority_receipt_sha256':D}
+        p={x:dict(eligible) for x in m.PLATFORMS};rows=m.queued(candidate,p,{x:True for x in p})
+        self.assertEqual({r['platform'] for r in rows},{'IOS','MAC_OS','TV_OS'})
+        tv=next(r for r in rows if r['platform']=='TV_OS');dispatch=m.dispatch_inputs('TV_OS',tv,C)
+        self.assertEqual(dispatch,{'workflow':'apple-tvos-store-autonomous.yml','ref':'main','inputs':{'reviewed_product_sha':S,'reviewed_workflow_sha':C,'build_number':'370','origin_release_run_id':str(RUN),'mode':'upload'}})
+        self.assertIsNone(m.next_delivery('TV_OS',[{'platform':'TV_OS','build':370,'state':'UNKNOWN'}]))
+        self.assertEqual(m.next_delivery('IOS',[{'platform':'IOS','build':370,'state':'QUEUED'}])['build'],370)
