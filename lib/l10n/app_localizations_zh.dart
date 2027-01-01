@@ -4617,6 +4617,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '在背景声音中，使用预设选择内置声音，使用媒体库选择已保存的音轨，或选择文件，从系统选择器打开 WAV、FLAC、MP3 或 M4A 文件。它是独立的立体声音频层，不会替换 Focus 声底。循环背景音频默认开启；关闭后背景声可结束，而主音频继续播放。开始前可清除选择或选择其他文件。直接选择的文件仅临时使用，除非明确保存为收藏。音频源和背景声的音量仍可独立调整。自定义背景名称仅显示在应用播放器中；系统播放控件和通知显示通用背景标签。Android 和 Linux 也接受兼容的 OGG 文件。M4A 和 OGG 会在本地解码为临时 WAV 文件，可能需要更多存储空间。';
 
   @override
+  String get quickRealtimeBed => '实时生成';
+
+  @override
+  String get helpQuickRealtimeBed =>
+      '如果显示“实时生成”，快速播放可以在设备上合成此底音，无需下载。实时选择仅临时有效。如要收藏，请使用已下载的版本。';
+
+  @override
   String get quickFocusBedVolume => 'Focus 声底音量';
 
   @override
@@ -11792,6 +11799,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get helpQuickCustomBackground =>
       '在背景声音中，使用预设选择内置声音，使用媒体库选择已保存的音轨，或选择文件，从系统选择器打开 WAV、FLAC、MP3 或 M4A 文件。它是独立的立体声音频层，不会替换 Focus 声底。循环背景音频默认开启；关闭后背景声可结束，而主音频继续播放。开始前可清除选择或选择其他文件。直接选择的文件仅临时使用，除非明确保存为收藏。音频源和背景声的音量仍可独立调整。自定义背景名称仅显示在应用播放器中；系统播放控件和通知显示通用背景标签。Android 和 Linux 也接受兼容的 OGG 文件。M4A 和 OGG 会在本地解码为临时 WAV 文件，可能需要更多存储空间。';
+
+  @override
+  String get quickRealtimeBed => '实时生成';
+
+  @override
+  String get helpQuickRealtimeBed =>
+      '如果显示“实时生成”，快速播放可以在设备上合成此底音，无需下载。实时选择仅临时有效。如要收藏，请使用已下载的版本。';
 
   @override
   String get quickFocusBedVolume => 'Focus 声底音量';

@@ -10,6 +10,11 @@ extern "C" {
 #define OCF_API __attribute__((visibility("default")))
 #endif
 typedef struct ocf_engine ocf_engine;
+#if defined(OCF_FARFIELD)
+// Pass a bare embedded ID here. Quick Play accepts "ocf-farfield:<id>"
+// in files[0] only. Loop bit 0 selects continuous playback.
+OCF_API int32_t ocf_farfield_available(const char* id);
+#endif
 #if defined(OCF_LABS_VISUAL_AUDIO)
 // Single visual consumer. Read returns interleaved floating-point stereo at
 // the native 48 kHz output clock. Stop the consumer before destroying e.

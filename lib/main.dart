@@ -2019,6 +2019,7 @@ class _ListeningPageState extends State<ListeningPage>
             final picked = await pickOfficialFocusBed(context,
               library: library, load: loadQuickPlayFocusBeds,
               quickDownloads: _quickPresetDownloads, searchable: true,
+              supportsRealtime: engine.supportsRealtimeBed,
             );
             return picked == null ? null : (audio: picked.$2, bed: picked.$1);
           },
@@ -2048,8 +2049,10 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
-      final selected = external?.audio ?? media
-          .where((item) => item.key == selection.source.key)
+      final source = selection.source;
+      final realtime = source is RealtimeFocusAudio ? source : null;
+      final selected = realtime ?? external?.audio ?? media
+          .where((item) => item.key == source.key)
           .firstOrNull;
       if (selected == null) throw FormatException(l10n.quickStartFailed);
       final ambienceAsset = selection.background.asset;
@@ -2099,7 +2102,11 @@ class _ListeningPageState extends State<ListeningPage>
           path:source==null?null:library.pathOf(source));
       }
       engine.playMix(
-        files: [external?.path ?? library.pathOf(selected), ambience, null],
+        files: [
+          realtime?.nativeSource ?? external?.path ?? library.pathOf(selected),
+          ambience,
+          null,
+        ],
         gains: selection.nativeGains,
         reserveQuickPrimaryHeadroom: selection.hasBackground,
         intervalCue:interval,
@@ -2136,7 +2143,7 @@ class _ListeningPageState extends State<ListeningPage>
             )
           : null;
       _playingQuickFocusBed = selection.focusBed;
-      _playingQuickFavoriteRequest = selection;
+      _playingQuickFavoriteRequest = realtime == null ? selection : null;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
       setState(() => _media = media);

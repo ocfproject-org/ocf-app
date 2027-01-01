@@ -37,6 +37,7 @@ class OfficialFocusBed {
   final OfficialFarfieldPreset? preset;
   final String tag, sha;
   String get key => '$sha.flac';
+  String get realtimeId => preset?.id ?? 'focus-$level';
   String get title => preset == null
       ? 'Focus $level · Farfield'
       : '${preset!.title} · Farfield';
@@ -723,6 +724,23 @@ class QuickPresetDownloadStatus extends StatelessWidget {
   );
 }
 
+/// Temporary Quick Play source. Only an explicit picker action can create
+/// this marker. It has no Library file, content hash or portable favorite.
+final class RealtimeFocusAudio extends LocalAudio {
+  RealtimeFocusAudio._(OfficialFocusBed bed, AppLocalizations copy)
+      : presetId = bed.realtimeId,
+        super(
+          '',
+          'ffbd',
+          '${bed.displayTitle(copy)} · ${copy.quickRealtimeBed}',
+          MediaRole.signalBed,
+          bed.seconds.toDouble(),
+        );
+
+  final String presetId;
+  String get nativeSource => 'ocf-farfield:$presetId';
+}
+
 /// Open the same verified catalog route directly when it is the only preset
 /// destination. Loading and failure stay on that route; Back cancels without
 /// selecting, and the existing download/audition ownership is unchanged.
@@ -734,6 +752,7 @@ Future<(OfficialFocusBed, LocalAudio)?> pickOfficialFocusBed(
   SaveOfficialFocusBed? save,
   bool searchable = false,
   QuickPresetDownloads? quickDownloads,
+  bool Function(String id)? supportsRealtime,
 }) {
   quickDownloads?.bedAudition?.stopCurrent();
   final available = load();
@@ -747,6 +766,7 @@ Future<(OfficialFocusBed, LocalAudio)?> pickOfficialFocusBed(
         if (choices != null && choices.isNotEmpty) {
           return _FocusBedPicker(
             choices: choices, searchable: searchable,
+            supportsRealtime: supportsRealtime,
             quickDownloads: quickDownloads, library: library,
             save: save ?? (bed, transfer, progress) =>
                 installOfficialFocusBed(library, bed, transfer, progress),
@@ -858,7 +878,9 @@ class _FocusBedPicker extends StatefulWidget {
     required this.library,
     required this.save,
     this.quickDownloads,
+    this.supportsRealtime,
   });
+  final bool Function(String id)? supportsRealtime;
   final List<OfficialFocusBed> choices;
   final bool searchable;
   final ManagedLibrary library;
@@ -1199,6 +1221,22 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
           ? () => _useSaved(bed)
           : () => _get(bed),
       ),
+      if (widget.supportsRealtime?.call(bed.realtimeId) == true)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12),
+          child: TextButton.icon(
+            key: ValueKey('quick-realtime-${bed.realtimeId}'),
+            icon: const Icon(Icons.music_note),
+            label: Text(copy.quickRealtimeBed,
+                semanticsLabel: '${copy.quickRealtimeBed} · ${bed.displayTitle(copy)}'),
+            onPressed: !_canUseCached ? null : () {
+              _audition?.stop();
+              Navigator.of(context).pop<(OfficialFocusBed, LocalAudio)>(
+                (bed, RealtimeFocusAudio._(bed, copy)),
+              );
+            },
+          ),
+        ),
       if (verifying)
         Semantics(liveRegion: true, child: Text(BedAuditionCopy(copy).selecting)),
       if (saved && audition != null)

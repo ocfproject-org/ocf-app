@@ -545,7 +545,8 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
 
   Future<void> _saveFavorite() async {
     final selection = _validatedSelection();
-    if (selection == null || widget.saveFavorite == null) return;
+    if (selection == null || selection.source is RealtimeFocusAudio ||
+        widget.saveFavorite == null) return;
     final copy = ocfStrings(context);
     final chosen = await askQuickPlayFavoriteName(
       context, selection, initialName: widget.initialFavoriteName,
@@ -577,6 +578,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     final source = _source;
+    final canSave = widget.saveFavorite != null && source is! RealtimeFocusAudio;
     final chosen = _endAt;
     final format = MaterialLocalizations.of(context);
     final deadlineLabel = chosen == null
@@ -604,9 +606,11 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(copy.quickPlayHelp),
-          Text(widget.saveFavorite == null
-              ? copy.localSourceTemporaryHelp
-              : copy.quickFavoriteTemporaryHelp),
+          Text(source is RealtimeFocusAudio
+              ? copy.helpQuickRealtimeBed
+              : canSave
+                  ? copy.quickFavoriteTemporaryHelp
+                  : copy.localSourceTemporaryHelp),
           if (widget.downloadStatus case final status?) status,
           const SizedBox(height: 12),
           AudioSourceChooser<Object>(
@@ -835,7 +839,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 const LinearProgressIndicator(),
                 Semantics(liveRegion: true, child: Text(copy.quickFavoriteSaving)),
               ],
-              if (widget.saveFavorite != null)
+              if (canSave)
                 OutlinedButton.icon(
                   key: const ValueKey('quick-save-favorite'),
                   onPressed: _importing ? null : _saveFavorite,

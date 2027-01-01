@@ -34,5 +34,6 @@ cmake -S "${SRCROOT:?}/../native" -B "$build" -G "Unix Makefiles" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$minimum" \
   -DCMAKE_OSX_ARCHITECTURES="$architectures" \
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+  -DOCF_FARFIELD_ROOT="${OCF_FARFIELD_ROOT:-}" \
   -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON
 cmake --build "$build" --target ocf_engine --parallel 4

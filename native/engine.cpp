@@ -661,11 +661,18 @@ void ocf_engine_free(ocf_engine* e) {
   delete e;
 }
 
+#if defined(OCF_FARFIELD)
+int32_t ocf_farfield_available(const char* id) {
+  return id && *id && ocf::farfield_plan(id).data != nullptr;
+}
+#endif
+
 static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
                     std::uint64_t start_frame = 0, std::uint64_t practice_id = 0,
                     bool direct_recording = false, std::int64_t wall_deadline_ms = 0,
                     const char* ambience = nullptr, bool reserve_quick_primary = false,
-                    ocf::PeriodicInterval interval = {}) {
+                    ocf::PeriodicInterval interval = {},
+                    [[maybe_unused]] bool quick_play = false) {
   if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 3 ||
       mix->loop_mask > 7 ||
       (ambience && (!*ambience || mix->noise_color >= 0 || track_single || direct_recording)) ||
@@ -712,7 +719,20 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
         const bool repeat = (mix->loop_mask & (1u << lane)) != 0;
         const auto crossfade = lane == 0 ? static_cast<std::uint32_t>(
             std::llround(rate * mix->ambience_crossfade)) : 0;
-        staged[lane] = ocf::PcmStream::open(mix->files[lane], repeat, rate, status, crossfade, lane == 0 ? start_frame : 0);
+#if defined(OCF_FARFIELD)
+        constexpr std::string_view prefix = "ocf-farfield:";
+        const std::string_view source = mix->files[lane];
+        if (source.substr(0, prefix.size()) == prefix) {
+          if (!quick_play || lane != 0 || mix->files[2] || mix->ambience_crossfade != 0)
+            return MA_INVALID_ARGS;
+          staged[lane] = ocf::PcmStream::open_farfield(source.substr(prefix.size()),
+                                                       repeat, rate, status);
+        } else
+#endif
+        {
+          staged[lane] = ocf::PcmStream::open(mix->files[lane], repeat, rate, status,
+                                              crossfade, lane == 0 ? start_frame : 0);
+        }
         if (!staged[lane]) return status;
         any = true;
       }
@@ -766,7 +786,8 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
 }
 
 int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix) {
-  return play_mix(e, mix, false);
+  return play_mix(e, mix, false, 0, 0, false, 0, nullptr, false, {},
+                  mix && !mix->files[1] && mix->noise_color < 0);
 }
 
 // Mixed Quick Play keeps its original full-level primary reserve even
@@ -774,7 +795,7 @@ int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix) {
 int ocf_play_quick_mix(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms) {
   if (!mix || !mix->files[0] || mix->files[2] || epoch_ms < 0 ||
       (mix->files[1] != nullptr) == (mix->noise_color >= 0)) return MA_INVALID_ARGS;
-  return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, true);
+  return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, true, {}, true);
 }
 
 int ocf_play_quick_mix_v2(ocf_engine* e,const ocf_mix_config* mix,int64_t epoch_ms,
@@ -809,7 +830,7 @@ int ocf_play_quick_mix_v2(ocf_engine* e,const ocf_mix_config* mix,int64_t epoch_
       if(peak>1.f)for(auto& p:*samples){p.left/=peak;p.right/=peak;}
       cue.span=span;cue.samples=samples;
     } else cue.span=cue.kind==2?7ull*rate/10:38ull*rate/100;
-    return play_mix(e,mix,false,0,0,false,epoch_ms,nullptr,reserve_primary!=0,std::move(cue));
+    return play_mix(e,mix,false,0,0,false,epoch_ms,nullptr,reserve_primary!=0,std::move(cue),true);
   } catch (...) {return MA_OUT_OF_MEMORY;}
 }
 
@@ -820,7 +841,8 @@ int ocf_play_mix_ambience(ocf_engine* e, const ocf_mix_config* mix, const char* 
 
 int ocf_play_mix_until(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms) {
   if (epoch_ms <= 0) return MA_INVALID_ARGS;
-  return play_mix(e, mix, false, 0, 0, false, epoch_ms);
+  return play_mix(e, mix, false, 0, 0, false, epoch_ms, nullptr, false, {},
+                  mix && !mix->files[1] && mix->noise_color < 0);
 }
 
 int ocf_play_timeline_v2(ocf_engine* e, const ocf_timeline_block* blocks,

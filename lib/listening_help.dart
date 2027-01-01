@@ -201,6 +201,7 @@ List<HelpArticle> _allAppGuides(
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
       copy.helpQuickPlayOffline,
+      copy.helpQuickRealtimeBed,
       copy.helpQuickPlayDownloads,
       BedAuditionCopy(copy).help,
       copy.helpQuickPlayBackground,

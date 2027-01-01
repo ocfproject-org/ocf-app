@@ -5027,6 +5027,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Dans Fond sonore, utilisez Préréglages pour les sons intégrés, Bibliothèque pour une piste enregistrée, ou Choisir un fichier pour ouvrir un WAV, FLAC, MP3 ou M4A avec le sélecteur du système. Il s’agit d’une couche audio stéréo distincte, et non d’un remplacement du fond sonore Focus. Répéter l’audio de fond est activé par défaut ; désactivez cette option pour que le fond sonore s’arrête tandis que l’audio principal continue. Effacez la sélection ou choisissez un autre fichier avant de commencer. Les fichiers ouverts directement sont utilisés temporairement, sauf si vous enregistrez explicitement un favori. Les niveaux de l’audio principal et du fond sonore restent réglables séparément. Le nom du fond sonore personnalisé n’apparaît que dans le lecteur de l’application ; les commandes et notifications de lecture du système affichent le libellé générique du fond sonore. Android et Linux acceptent aussi les fichiers OGG compatibles. M4A et OGG sont décodés localement en fichiers WAV temporaires ; ils peuvent occuper plus d’espace.';
 
   @override
+  String get quickRealtimeBed => 'Générer en direct';
+
+  @override
+  String get helpQuickRealtimeBed =>
+      'Si Générer en direct apparaît, la lecture rapide peut synthétiser ce fond sur votre appareil sans téléchargement. Ce choix est temporaire. Pour ajouter un favori, utilisez la version téléchargée.';
+
+  @override
   String get quickFocusBedVolume => 'Niveau du fond sonore Focus';
 
   @override

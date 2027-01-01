@@ -1,0 +1,1 @@
+In builds with optional Farfield support, Quick Play can generate Focus beds on your device without downloading a preset. Standard builds and saved favorites still use audio files.

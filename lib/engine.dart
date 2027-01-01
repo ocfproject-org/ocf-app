@@ -578,6 +578,19 @@ final class NativeEngine {
     return using((arena) => duration(path.toNativeUtf8(allocator: arena)));
   }
 
+  // Older engines and builds without the optional registry have no symbol.
+  late final _farfieldAvailable = _lib.providesSymbol('ocf_farfield_available')
+      ? _lib.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>(
+          'ocf_farfield_available',
+        )
+      : null;
+
+  bool supportsRealtimeBed(String id) {
+    final available = _farfieldAvailable;
+    return available != null &&
+        using((arena) => available(id.toNativeUtf8(allocator: arena)) == 1);
+  }
+
   void playMix({
     required List<String?> files,
     required List<double> gains,

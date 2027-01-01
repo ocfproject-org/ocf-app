@@ -390,6 +390,16 @@
         "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
+    },
+    "feature-farfield-realtime.txt": {
+      "source_sha256": "30d3308c0aae5717a321de513e32f2589e704f1d347aced4c15d86ff5c87094c",
+      "text": "In builds with optional Farfield support, Quick Play can generate Focus beds on your device without downloading a preset. Standard builds and saved favorites still use audio files.",
+      "locales": {
+        "es": "En las versiones con soporte opcional para Farfield, Reproducción rápida puede generar fondos de Focus en tu dispositivo sin descargar un ajuste. Las versiones estándar y los favoritos guardados siguen usando archivos de audio.",
+        "pt-BR": "Nas versões com suporte opcional ao Farfield, a Reprodução rápida pode gerar bases de Focus no dispositivo sem baixar uma predefinição. As versões padrão e os favoritos salvos continuam usando arquivos de áudio.",
+        "fr": "Dans les versions avec prise en charge facultative de Farfield, Lecture rapide peut générer des fonds sonores Focus sur votre appareil sans télécharger de préréglage. Les versions standard et les favoris enregistrés utilisent toujours des fichiers audio.",
+        "zh-Hans": "在启用了可选 Farfield 支持的版本中，快速播放可直接在设备上生成 Focus 声底，无需下载预设。标准版本和已保存的收藏仍使用音频文件。"
+      }
     }
   }
 }
