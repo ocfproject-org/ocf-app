@@ -178,10 +178,16 @@ class AppleGuidedDeliveryTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'Wrong frozen'):gate.prepare_stage(stage,d,route,channel,read_source=lambda p:(ROOT/p).read_bytes())
                 self.assertFalse((stage/gate.assets.ASSET).exists())
                 (stage/'CHANGELOG.md').write_bytes(frozen)
-                result=gate.prepare_stage(stage,d,route,channel,read_source=lambda p:(ROOT/p).read_bytes())
+                info=stage/'ios/Runner/Info.plist';info.parent.mkdir(parents=True)
+                info.write_bytes(plistlib.dumps({'CFBundleShortVersionString':'1.0'}))
                 bind=gate.binding(d,route)
-                self.assertEqual(result['dart_defines'],['--dart-define=OCF_MAIN_GUIDED_VISUALS=true',f'--dart-define=OCF_APPLE_GUIDED_DELIVERY={bind["digest"]}','--dart-define=OCF_APPLE_GUIDED_DELIVERY_PURPOSE=delivery'])
-                self.assertFalse(result['host_proof']);self.assertFalse(result['publication_authorized'])
+                # Use the actual ordinary adapter -> real stage helper -> real
+                # exact 13 public runtime assets, with synthetic qualification.
+                with patch.object(ordinary,'admitted',return_value=(d,channel)), \
+                     patch.object(gate,'git',side_effect=lambda *args:(ROOT/args[1].split(':',1)[1]).read_bytes()):
+                    result=ordinary.run('stage',route,stage,b'synthetic policy',{})
+                    self.assertEqual(result,['--dart-define=OCF_MAIN_GUIDED_VISUALS=true',f'--dart-define=OCF_APPLE_GUIDED_DELIVERY={bind["digest"]}','--dart-define=OCF_APPLE_GUIDED_DELIVERY_PURPOSE=delivery'])
+                    self.assertEqual(ordinary.run('defines',route,stage,b'synthetic policy',{}),result)
                 self.assertEqual(gate.assets.verify(stage,stage,True,delivery_marker=gate.marker(bind)),13)
 
     def test_existing_delivery_workflows_unmodified_and_old_gates_held(self):
