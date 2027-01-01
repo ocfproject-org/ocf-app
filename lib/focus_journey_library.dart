@@ -17,6 +17,7 @@ import 'focus_journey_store.dart';
 import 'l10n/focus_journey_copy.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
+import 'audio_sources/private_picker.dart';
 import 'official_focus_beds.dart';
 import 'personal_draft_catalog.dart';
 import 'personal_plan.dart';
@@ -403,6 +404,9 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
             return (audio: item, library: current.library, shared: current.shared);
           },
 
+          onPickSourceAudio:privateSourcePickerEnabled?(role)async{
+            final audio=await pickManagedPrivateSource(pageContext,widget.library,{role},audition:widget.bedAudition);if(audio==null||!mounted||!pageContext.mounted)return null;final current=await _sources();return (audio:audio,library:current.library,shared:current.shared);
+          }:null,
           onPickAudio: (role) async {
             final audio = await widget.library.pickAndImport(role);
             if (audio == null || !mounted || !pageContext.mounted) return null;

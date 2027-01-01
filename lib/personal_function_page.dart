@@ -7,6 +7,7 @@ import 'tv_presentation.dart';
 
 import 'audio_source_roles.dart';
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'l10n/app_localizations.dart';
@@ -313,7 +314,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
         throw const FormatException('Incompatible audio role.');
       }
       setState(() => _media[item.key] = item);
-      return AudioSourceChoice(item.key, item.title, AudioSourceKind.file);
+      return AudioSourceChoice(item.key, item.title, AudioSourceKind.file,localAudio:item);
     } finally {
       if (mounted)
         setState(() {
@@ -342,11 +343,11 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
             selected,
             '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${_media[selected]?.title ?? ocfStrings(context).segMissing}',
             verified ? AudioSourceKind.preset : AudioSourceKind.library,
-            subtitle: legacy ? ocfStrings(context).fjLegacySourceHelp : null,
+            subtitle: legacy ? ocfStrings(context).fjLegacySourceHelp : null,localAudio:_media[selected],
           ),
     libraryChoices: [
       for (final item in choices)
-        AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
+        AudioSourceChoice(item.key, item.title, AudioSourceKind.library,localAudio:item),
     ],
     auditionSettings: focus == null ? null : widget.focusDownloads?.bedAudition,
     canAudition: (choice) => choices.any((item) => item.key == choice.value &&
@@ -368,8 +369,12 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
               _media[item.key] = item;
               _verifiedFocusSelections[focus] = item.key;
             });
-            return AudioSourceChoice(item.key, item.title, AudioSourceKind.preset);
+            return AudioSourceChoice(item.key, item.title, AudioSourceKind.preset,localAudio:item);
           },
+    chooseSources:privateSourceRolesEligible({role})?(ctx)async{
+      final item=await pickManagedPrivateSource(ctx,widget.library,{role},audition:widget.focusDownloads?.bedAudition,accepts:(item)=>_eligibleAudio(item,role));
+      if(item==null||!mounted)return null;setState(()=>_media[item.key]=item);return AudioSourceChoice(item.key,item.title,AudioSourceKind.library,localAudio:item);
+    }:null,
     chooseFile: () => _pickAudioFile(role, label),
     allowNone: true,
     enabled: !_busy || _activeAudioPicker == label,

@@ -440,6 +440,30 @@ final class NativeEngine {
     double to,
   ) => Isolate.run(() => extractClip(source, destination, from, to));
 
+  static Future<bool> extractSourceFlac(String source,String destination,double from,double to) =>
+    Isolate.run(() {
+      final extract = _openLibrary().lookupFunction<
+        Int32 Function(Pointer<Utf8>,Pointer<Utf8>,Double,Double),
+        int Function(Pointer<Utf8>,Pointer<Utf8>,double,double)>('ocf_extract_source_flac');
+      final code=using((arena)=>extract(source.toNativeUtf8(allocator:arena),
+        destination.toNativeUtf8(allocator:arena),from,to));
+      if(code==1)return false;
+      if(code!=0)throw const FormatException('Could not extract lossless audio.');
+      return true;
+    });
+
+  static Future<bool> encodeRecordingFlac(String source,String destination) =>
+    Isolate.run(() {
+      final encode = _openLibrary().lookupFunction<
+        Int32 Function(Pointer<Utf8>,Pointer<Utf8>),
+        int Function(Pointer<Utf8>,Pointer<Utf8>)>('ocf_encode_recording_flac');
+      final result=using((arena)=>encode(source.toNativeUtf8(allocator:arena),
+        destination.toNativeUtf8(allocator:arena)));
+      if(result==1)return false;
+      if(result!=0)throw const FormatException('Could not verify lossless recording.');
+      return true;
+    });
+
   static Future<bool> extractTimelineWindow(
     String source,
     String destination,

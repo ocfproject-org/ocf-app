@@ -1,0 +1,11 @@
+{
+  "base": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+  "changes_sha256": "8216d0de3fc007fc0b918571a06be3d3ac1ee3a90114bf7f1974bcb9c22fd031",
+  "expected_platforms": [
+    "github-preview:arm64"
+  ],
+  "pr": 623,
+  "reviewed_feature": "6acaeed664913c139678680c67b58db631956501",
+  "schema": 1,
+  "scope": "guided-android-ordinary-sources-candidate"
+}
