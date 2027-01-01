@@ -163,7 +163,7 @@ jobs:
           git apply --check packaging/apple/integration-test-dependencies.patch
           git apply packaging/apple/integration-test-dependencies.patch
           lock_before=$(shasum -a 256 pubspec.lock)
-          if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD"; fi
+          if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD" ios-simulator; fi
           flutter pub get --enforce-lockfile
           test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
       - name: Pin official FLAC in UI, terminate, and replay cold with HTTP blocked

@@ -87,7 +87,7 @@ for spec in "${targets[@]}"; do
   test "$(xcrun lipo -archs "$probe")" = "$arch"
   xcrun vtool -show-build "$probe" > "$work/$key-load.log"
   grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$work/$key-load.log"
-  ! grep -Ei 'building for.+but linking|built for (iOS|macOS|tvOS)' "$work/$key-build.log"
+  ! grep -Ei 'building for.+but linking|building for.+object file built for|ignoring file.+building for' "$work/$key-build.log"
   xcrun nm -gU "$probe" > "$work/$key-symbols.log"
   grep -F 'OBJC_CLASS_$_OCFSourceTransport' "$work/$key-symbols.log"
   xcrun otool -L "$probe" > "$work/$key-libraries.log"

@@ -8,7 +8,7 @@ let package = Package(
     name:"OCFAppleAudioSources",
     platforms:[.iOS(.v15),.macOS(.v12)],
     products:[
-        .library(name:"OCFAppleSourceTransport",targets:["OCFAppleSourceLinkage"]),
+        .library(name:"OCFAppleSourceTransport",targets:["OCFAppleSourceTransport","OCFAppleSourceLinkage"]),
         .library(name:"OCFAppleSourceStorage",targets:["OCFAppleSourceStorage"])
     ],
     targets:[

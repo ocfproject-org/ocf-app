@@ -5,6 +5,7 @@ on:
     paths:
       - 'native/audio_sources/**'
       - 'packaging/audio-sources/prepare-mega-apple-package.sh'
+      - 'packaging/apple/apple-sources-proof/**'
       - 'ios/Runner.xcodeproj/project.pbxproj'
       - 'macos/Runner.xcodeproj/project.pbxproj'
       - 'packaging/apple/apple-sources-host-proof.dart.template'
@@ -62,7 +63,8 @@ jobs:
           mkdir "$work"
           git archive "$SOURCE" | tar -xf - -C "$work"
           cd "$work"
-          bash packaging/audio-sources/prepare-mega-apple-package.sh "$work" > "$RUNNER_TEMP/apple-source-sdk-receipt.json"
+          target=macos-host; if [[ "$PLATFORM" == ios ]]; then target=ios-simulator; fi
+          bash packaging/audio-sources/prepare-mega-apple-package.sh "$work" "$target" > "$RUNNER_TEMP/apple-source-sdk-receipt.json"
           git apply packaging/apple/integration-test-dependencies.patch
           mkdir -p integration_test
           cp packaging/apple/apple-sources-host-proof.dart.template integration_test/apple_sources_host_test.dart
@@ -81,6 +83,10 @@ jobs:
           expected=json.loads((root/'receipt.json').read_bytes())['files']
           bundles=[p for p in pathlib.Path('build').rglob('Notices') if p.is_dir() and (p/'MEGA-SDK.txt').is_file()]
           assert bundles and any(all((b/n).is_file() and hashlib.sha256((b/n).read_bytes()).hexdigest()==r['sha256'] for n,r in expected.items()) for b in bundles)
+          actual=json.loads(pathlib.Path('native/audio_sources/staged-mega-sdk/receipt.json').read_bytes())['notice_files']
+          installed=[p for p in pathlib.Path('build').rglob('GeneratedSDKNotices') if p.is_dir()]
+          assert installed and any(all((b/n).is_file() and hashlib.sha256((b/n).read_bytes()).hexdigest()==h for n,h in actual.items()) for b in installed)
+
           PY
           python3 packaging/apple/verify-sources-package-privacy.py --root "$work" --source "$SOURCE" --platform "$PLATFORM" --output "$RUNNER_TEMP/apple-source-privacy-receipt.json"
           printf '%s %s actual host SDK initialization, fixed invalid-link response, private backup channel, synthetic local selected-file FLAC/decoded PCM and exact notices passed; no remote share or transfer, no signing/publication.\n' "$SOURCE" "$PLATFORM" > "$RUNNER_TEMP/apple-source-receipt.txt"

@@ -95,7 +95,14 @@ for phase in unmarked marked; do
   work="$tmp/$phase"; mkdir "$work"
   git -C "$root" archive "$EXPECTED_HEAD" | tar -xf - -C "$work"
   cd "$work"
-  if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD"; fi
+  if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then
+    target=macos-host; if [[ "$PLATFORM" == ios ]]; then target=ios-simulator; fi
+    if [[ "$phase" == marked && -d "$tmp/unmarked/native/audio_sources/staged-mega-sdk" ]]; then
+      cp -R "$tmp/unmarked/native/audio_sources/staged-mega-sdk" native/audio_sources/
+      cp -R "$tmp/unmarked/native/audio_sources/apple/GeneratedSDKNotices" native/audio_sources/apple/
+    fi
+    bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD" "$target"
+  fi
   git apply --check packaging/apple/integration-test-dependencies.patch
   git apply packaging/apple/integration-test-dependencies.patch
   mkdir -p integration_test

@@ -7,38 +7,8 @@
     "MEGA-SDK.txt": {
       "sha256": "188c6c4c40243f61dd4490910ba5039e87f26214cc028ceae43cd7a632c00f95",
       "source": "MEGA SDK c9b4bb1648595a27a566f0854694332bca58dd78 MEGA-SDK.txt"
-    },
-    "MediaInfoLib.txt": {
-      "blob": "a20a18b64ba3f8afe28fa41d4a7b3c46cd54091d",
-      "sha256": "f14de09ded57a3ff33357ae0315c4a5a0f230c571e1b021b6e8550a9d0efb6be",
-      "source": "https://github.com/meganz/MediaInfoLib/blob/4ee7f77c087b29055f48d539cd679de8de6f9c48/LICENSE"
-    },
-    "ZenLib.txt": {
-      "blob": "9289f901af4d65da1f077bcc9d7701aa8d198a97",
-      "sha256": "e4838e3e471fec6ef890ed488a544194dd1465f55f5bcd578bac3a77a42c47df",
-      "source": "https://github.com/MediaArea/ZenLib/blob/6694a744d82d942c4a410f25f916561270381889/License.txt"
-    },
-    "cryptopp.txt": {
-      "blob": "72ccbddf79db5e8768b08c1086876a0014a568ec",
-      "sha256": "78e4010b682cb94187fe0b57e50116d0ba271ef81104d1ddb35c80c3d81e3169",
-      "source": "https://github.com/jnavarrom/cryptopp/blob/b6806f47e9fef7556689e7d3e5a458950acd3365/License.txt"
-    },
-    "curl.txt": {
-      "blob": "d1eab3eb93284009b03c879ebb1c0830eecf2536",
-      "sha256": "b1d7feb949ea5023552029fbe0bf5db4f23c2f85e9b8e51e18536f0ecbf9c524",
-      "source": "https://github.com/curl/curl/blob/curl-8_1_2/COPYING"
-    },
-    "libsodium.txt": {
-      "blob": "2489a681434eae4392987aa161316de1cd59d6e9",
-      "sha256": "6faf327c97dca6da69acefc6d3969d7bffb70a24f0707874870fdcfd6b0acf58",
-      "source": "https://github.com/jedisct1/libsodium/blob/1.0.16/LICENSE"
-    },
-    "libuv.txt": {
-      "blob": "6566365d4f238005a3358710e20b2acde266b594",
-      "sha256": "16de0c32b265cb7d46a6d3bd614f259dd4d693a5e26b3407b04aae8d73041f0c",
-      "source": "https://github.com/libuv/libuv/blob/v1.45.0/LICENSE"
     }
   },
-  "notes": "Dependency revisions from pinned SDK bindings/ios/3rdparty build scripts; official SPM binary zip checksums in same SDK Package.swift.",
+  "notes": "Pinned official SDK source notices. Actual CMake/vcpkg installed target dependency licenses are separately generated and hashed per exact ABI by prepare-mega-apple-package.sh.",
   "sdk_revision": "c9b4bb1648595a27a566f0854694332bca58dd78"
 }
