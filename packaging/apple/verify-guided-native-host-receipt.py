@@ -41,7 +41,7 @@ def verify(unmarked, marked, platform, source):
     require(platform in ('ios','macos') and re.fullmatch(r'[0-9a-f]{40}',source),'Invalid target or head')
     verify_unmarked(unmarked,platform)
     verify_marked(marked,platform)
-    return {'schema':1,'source':source,'target':platform,'runner_arch':'x86_64' if platform=='ios' else 'arm64',
+    return {'schema':1,'source':source,'target':platform,'runner_arch':'arm64',
             'xcode':'26.5','xcode_build':'17F42','sdk':'26.5','flutter':'ae9b586f34a8443573f82ef57c3bf914a908cbf7',
             'unmarked':unmarked,'marked':marked,'native_host_probe_only':True,'physical_verified':False,'distribution_authorized':False}
 

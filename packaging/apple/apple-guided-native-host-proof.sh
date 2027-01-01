@@ -22,7 +22,7 @@ if not selection or selection['source'] != head or selection['platform'] != plat
 PYROUTE
 [[ $(xcodebuild -version | head -1) == 'Xcode 26.5' && $(xcodebuild -version | tail -1) == 'Build version 17F42' ]]
 if [[ $PLATFORM == ios ]]; then
-  [[ $(uname -m) == x86_64 && $(xcrun --sdk iphonesimulator --show-sdk-version) == 26.5 ]]
+  [[ $(uname -m) == arm64 && $(xcrun --sdk iphonesimulator --show-sdk-version) == 26.5 ]]
 else
   [[ $(uname -m) == arm64 && $(xcrun --sdk macosx --show-sdk-version) == 26.5 ]]
 fi
@@ -138,14 +138,15 @@ for phase in "$PROOF_PHASE"; do
     # Both independent hosted jobs built successfully but timed out in
     # cold boot readiness afterward. Prove the same owned Simulator is
     # boot-ready before spending another full Xcode build on an unusable host.
-    phase_output list-runtimes "$tmp/runtimes.json" xcrun simctl list runtimes -j
+    # Same one-shot CoreSimulator inventory as the successful ARM64 listing
+    # capture; allow cold enumeration its existing 180-second bound.
+    phase_output list-runtimes "$tmp/runtimes.json" xcrun simctl list --json
     runtime=$(python3 - "$tmp/runtimes.json" <<'PY'
 import json,sys
 rows=[r for r in json.load(open(sys.argv[1]))['runtimes'] if r['isAvailable'] and r['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-26-5'];assert len(rows)==1;print(rows[0]['identifier'])
 PY
 )
-    phase_output list-types "$tmp/types.json" xcrun simctl list devicetypes -j
-    model=$(python3 - "$tmp/types.json" <<'PY'
+    model=$(python3 - "$tmp/runtimes.json" <<'PY'
 import json,sys
 rows=[r for r in json.load(open(sys.argv[1]))['devicetypes'] if r['name']=='iPhone 17'];assert len(rows)==1;print(rows[0]['identifier'])
 PY

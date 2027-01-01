@@ -112,6 +112,9 @@ class AppleGuidedQualification(unittest.TestCase):
         positions=[script.index(marker) for marker in ordered]
         self.assertEqual(positions,sorted(positions))
         self.assertIn('phase_command sdk-precache flutter precache --macos',script)
+        self.assertIn('xcrun simctl list --json',script)
+        self.assertNotIn('xcrun simctl list devicetypes',script)
+        self.assertIn('$(uname -m) == arm64',script)
         self.assertIn('cmp -s "$app/Runner" "$installed/Runner"',script)
         self.assertIn('--timeout=900',script)
         self.assertNotIn('pub upgrade',script)

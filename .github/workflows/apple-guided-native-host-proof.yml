@@ -65,7 +65,8 @@ jobs:
       max-parallel: 2
       matrix:
         phase: [unmarked, marked]
-    runs-on: ${{ needs.route.outputs.platform == 'ios' && 'macos-26-intel' || 'macos-26' }}
+    # Apple Silicon completed the existing native iPhone/iPad capture path.
+    runs-on: macos-26
     timeout-minutes: 80
     env:
       EXPECTED_HEAD: ${{ needs.route.outputs.source }}
@@ -84,7 +85,7 @@ jobs:
           test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
           test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
           if [[ "$PLATFORM" == ios ]]; then
-            test "$(uname -m)" = x86_64
+            test "$(uname -m)" = arm64
             test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = '26.5'
           else
             test "$(uname -m)" = arm64

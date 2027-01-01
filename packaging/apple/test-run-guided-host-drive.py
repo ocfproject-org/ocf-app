@@ -38,7 +38,7 @@ class GuidedHostProofTests(unittest.TestCase):
         first=phase_receipt.wrap(u,'ios',source,'unmarked',run,'1')
         second=phase_receipt.wrap(m,'ios',source,'marked',run,'1')
         self.assertEqual(phase_receipt.aggregate(first,second,'ios',source,run,'1'),receipt.verify(u,m,'ios',source))
-        for key,value in [('source','b'*40),('run','1235'),('phase','unmarked'),('target','macos'),('runner_arch','arm64'),('sdk','26.4'),('attempt','2'),('physical_verified',True),('distribution_authorized',True)]:
+        for key,value in [('source','b'*40),('run','1235'),('phase','unmarked'),('target','macos'),('runner_arch','x86_64'),('sdk','26.4'),('attempt','2'),('physical_verified',True),('distribution_authorized',True)]:
             changed=copy.deepcopy(second);changed[key]=value
             with self.assertRaises(ValueError):phase_receipt.aggregate(first,changed,'ios',source,run,'1')
         changed=copy.deepcopy(second);changed['proof']['pixels'][1]['sha256']=changed['proof']['pixels'][0]['sha256']
@@ -65,6 +65,7 @@ class GuidedHostProofTests(unittest.TestCase):
             last,counts=bounded.dependency_signals(log)
             self.assertEqual(last,'package-download');self.assertEqual(counts['dart-sdk-download'],1);self.assertEqual(counts['flutter-tool-build'],1)
             self.assertNotIn('private.example',out.getvalue());self.assertNotIn('secret',out.getvalue())
+            self.assertEqual(bounded.BOUNDS['list-runtimes'],180)
             self.assertEqual(bounded.BOUNDS['sdk-bootstrap'],600);self.assertEqual(bounded.BOUNDS['sdk-precache'],600)
             self.assertEqual(bounded.BOUNDS['dependencies'],300);self.assertEqual(bounded.BOUNDS['build'],1500)
             env={'EXPECTED_HEAD':'a'*40,'GITHUB_RUN_ID':'1234','GITHUB_RUN_ATTEMPT':'1','PLATFORM':'ios'}

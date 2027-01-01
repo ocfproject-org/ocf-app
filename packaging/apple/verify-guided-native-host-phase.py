@@ -16,7 +16,7 @@ def identity(platform,source,phase,run,attempt):
     V.require(platform in ('ios','macos') and re.fullmatch(r'[0-9a-f]{40}',source), 'Invalid target/source')
     V.require(phase in ('unmarked','marked') and re.fullmatch(r'[1-9][0-9]{0,17}',run) and attempt=='1','Invalid phase/run/attempt')
     return {'schema':1,'source':source,'target':platform,'phase':phase,'run':run,'attempt':attempt,
-        'runner_arch':'x86_64' if platform=='ios' else 'arm64','xcode':'26.5','xcode_build':'17F42','sdk':'26.5',
+        'runner_arch':'arm64','xcode':'26.5','xcode_build':'17F42','sdk':'26.5',
         'flutter':'ae9b586f34a8443573f82ef57c3bf914a908cbf7','native_host_phase_only':True,
         'physical_verified':False,'distribution_authorized':False}
 
