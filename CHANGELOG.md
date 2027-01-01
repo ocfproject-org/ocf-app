@@ -10,6 +10,32 @@ The [supplemental source review of releases .294–.338](release-notes/historica
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-alpha.379 — public prerelease
+
+Test release.
+
+Fixes
+
+- Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.
+- Keep the exact existing Apple Store version 1.0 in the iOS and Mac app metadata before archive and signing, without changing the app build number or frozen content.
+- Use the published product’s supported preparation command in iOS and Mac package and signed delivery paths while keeping native Store version 1.0 and the frozen app content.
+- Queue each verified ordinary release separately for iOS, macOS and tvOS Store delivery, with immutable upload ownership and actual Apple eligibility receipts.
+- Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.
+- Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.
+
+Installation and updates
+
+- Apple listing maintenance adds a copyright-only correction for the existing iOS, macOS and tvOS review drafts, without changing linked builds or submitting the app.
+- Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.
+- Apple TV release preparation now includes an isolated, protected signed-package proof lane. No Apple TV installer or Store upload is available yet.
+- Restore the existing read-only GitHub evidence authentication in Apple TV upload preflight without changing Store permissions, build identity, or other platform releases.
+- Inspect Apple TV upload tool usage without blocking private signed proof or publishing an unrelated Android or desktop release.
+- Verify the Apple TV upload tool’s actual platform option before signing a fresh private candidate; retain the previous build reservation.
+- Prepare a fresh private Apple TV signed candidate with precise build diagnostics, retaining the consumed 362 and 363 allocations and leaving public delivery unchanged.
+- Prepare verified Apple TV builds for App Store Connect delivery, once per build number, without publishing an unrelated Android or desktop release.
+- Prepare verified Apple TV build 363 for a single App Store Connect upload, preserving prior consumed build 362 and leaving Android and desktop releases unchanged.
+- Prepare verified Apple TV build 364 for a single App Store Connect upload, preserving prior consumed builds 362 and 363 and leaving Android and desktop releases unchanged.
+
 ## 0.1.0-alpha.362 — public prerelease
 
 Test release.
