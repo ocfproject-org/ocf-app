@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: Apache-2.0
+// Supplemental, separately marked disposable Simulator catalog shard.
+// Never substituted for the ordinary-app route or same-renderer 552 proof.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/labs_projectm_session.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/stereo_prompt.dart';
+import 'package:ocf_preview/welcome.dart';
+
+const renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+const motion = MethodChannel('org.ocfproject.ocf.labs/original-motion');
+const source = String.fromEnvironment('OCF_IOS_PROJECTM_PROOF_SOURCE');
+const shardProof = bool.fromEnvironment('OCF_IOS_PROJECTM_CATALOG_SHARD_PROOF');
+const presetSha = '4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d';
+const textureSha = '38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a';
+const shardFields = {'schema','source','runId','runAttempt','shard','sessionId','candidateSha','environmentSha'};
+
+Future<Map<Object?,Object?>> status() async =>
+    (await pack.invokeMapMethod<Object?,Object?>('status').timeout(const Duration(seconds:5)))!;
+Future<Map<Object?,Object?>> frame() async =>
+    (await renderer.invokeMapMethod<Object?,Object?>('proofFrame').timeout(const Duration(seconds:5)))!;
+
+String manifestDigest(List<String> names) {
+  final bytes = BytesBuilder(copy:false);
+  for(final name in names) {
+    final raw=utf8.encode(name);
+    final length=ByteData(4)..setUint32(0,raw.length,Endian.big);
+    bytes.add(length.buffer.asUint8List());
+    bytes.add(raw);
+  }
+  return sha256.convert(bytes.takeBytes()).toString();
+}
+
+bool digest(Object? value,int length) => value is String &&
+    RegExp('^[0-9a-f]{${length}}\$').hasMatch(value) && !RegExp(r'^0+$').hasMatch(value);
+
+void main() {
+  if(!Platform.isIOS || !iosProjectMProofEnabled || !shardProof || !digest(source,40)) {
+    throw StateError('Explicit exact marked catalog shard target required');
+  }
+  final binding=IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('supplemental actual native original-catalog shard', (tester) async {
+    expect(await detectIOSProjectMProof(),isTrue);
+    final library=await ManagedLibrary.open();
+    final path=File('${library.root.path}/.ocf-ios-projectm-catalog-shard.json');
+    expect(await FileSystemEntity.type(path.path,followLinks:false),FileSystemEntityType.file);
+    expect(await path.length(),inInclusiveRange(1,4096));
+    final config=Map<String,Object?>.from(jsonDecode(await path.readAsString()) as Map);
+    expect(config.keys.toSet(),shardFields);
+    expect(config['schema'],1);
+    expect(config['source'],source);
+    expect(config['runId'],isA<int>());
+    expect(config['runId'] as int,greaterThan(0));
+    expect(config['runAttempt'],1);
+    final shard=config['shard'] as int;
+    expect(shard,inInclusiveRange(0,7));
+    for(final key in ['sessionId','candidateSha','environmentSha']) {
+      expect(digest(config[key],64),isTrue,reason:key);
+    }
+    // Bounded diagnostic only: exact owned config identity, current phase and
+    // accepted count, not a native receipt. Keep setup failures observable too.
+    var ordinal=shard==0?0:shard*69-1;
+    var accepted=0;
+    var phase='setup-welcome';
+    final progress=File('${path.parent.path}/.ocf-ios-projectm-shard-progress.json');
+    void checkpoint(){
+      final pending=File('${progress.path}.pending');
+      pending.writeAsStringSync(jsonEncode({...config,'ordinal':ordinal,
+        'accepted':accepted,'phase':phase}),flush:true);
+      pending.renameSync(progress.path);
+      print('OCF shard checkpoint shard=$shard ordinal=$ordinal accepted=$accepted phase=$phase');
+    }
+    checkpoint();
+    // Fresh disposable data and ordinary app shell. No actual listening/consent
+    // UI assertion is inferred here; the original product route remains separate.
+    await LocalWelcomeStore(root:library.root).dismiss();
+    await LocalStereoPromptStore(root:library.root).dismiss();
+    await LocalLanguageStore(root:library.root).save(OcfLanguage.english);
+    phase='setup-app';checkpoint();
+    await app.main();
+    await tester.pump();
+    Future<void> waitFor(Future<bool> Function() ready,int seconds) async {
+      final clock=Stopwatch()..start();
+      while(clock.elapsed<Duration(seconds:seconds)){
+        if(await ready())return;
+        await tester.pump(const Duration(milliseconds:40));
+        await Future<void>.delayed(const Duration(milliseconds:40));
+      }
+      fail('Supplemental shard setup deadline');
+    }
+    phase='setup-library';checkpoint();
+    await waitFor(()async=>find.byType(app.ListeningPage).evaluate().isNotEmpty,60);
+    await waitFor(()async=>(await status())['state']!='working',60);
+    final fresh=await status();
+    expect(fresh['state'],'missing');
+    expect(fresh['proofDownloadsStarted'],0);
+    expect(await motion.invokeMethod<bool>('accepted'),isFalse);
+    // Explicit test-owned native setup only. Actual ordinary UI consent and
+    // decline/accept tests are independently mandatory in product-route.dart.
+    phase='setup-pack';checkpoint();
+    await motion.invokeMethod<void>('accept');
+    expect(await motion.invokeMethod<bool>('accepted'),isTrue);
+    expect(await pack.invokeMethod<bool>('downloadOriginal'),isTrue);
+    await waitFor(()async{
+      final value=await status();
+      if(value['state']=='error')fail('Native pinned pack verification failed');
+      return value['state']=='ready';
+    },180);
+    final verified=await status();
+    expect(verified['state'],'ready');
+    expect(verified['proofDownloadsStarted'],1);
+    expect(verified['proofPresetCount'],552);
+    expect(verified['proofTextureCount'],67);
+    expect(verified['proofPresetPackSha'],presetSha);
+    expect(verified['proofTexturePackSha'],textureSha);
+    final names=List<String>.from(verified['names'] as List);
+    expect(names,hasLength(552));
+    expect(names.toSet(),hasLength(552));
+    final manifestSha=manifestDigest(names);
+    phase='setup-renderer';checkpoint();
+    final id=(await renderer.invokeMethod<int>('open',
+      {'width':160,'height':128,'preset':'square'}).timeout(const Duration(seconds:30)))!;
+    phase='setup-renderer-id';checkpoint();
+    expect(id,greaterThanOrEqualTo(0),reason:'shard-renderer-id');
+    final rows=<Map<String,Object?>>[];
+    final pcm=Float32List(1024);
+    for(var i=0;i<512;i++){
+      pcm[i*2]=.1*math.sin(2*math.pi*201*i/48000);
+      pcm[i*2+1]=.1*math.sin(2*math.pi*205*i/48000);
+    }
+    phase='setup-state';checkpoint();
+    var failed=false;
+    try {
+      await renderer.invokeMethod<void>('state',{'id':id,'animate':true,'keepScreenOn':false})
+        .timeout(const Duration(seconds:5));
+      phase='setup-invalid-preset';checkpoint();
+      expect(await renderer.invokeMethod<bool>('proofSetPackPreset',
+        {'textureId':id,'name':'../invalid.milk'}).timeout(const Duration(seconds:5)),isFalse);
+      final start=shard*69;
+      for(var index=start==0?0:start-1;index<start+69;index++){
+        ordinal=index; phase='before'; checkpoint();
+        // Identical serial native calls and deadlines as the full continuous
+        // catalog; no retries, skipped ordinals, overlapping PCM or fake frames.
+        final before=await frame();
+        final beforeSequence=before['sequence']! as int;
+        final beforePCM=before['acceptedPCMFrames']! as int;
+        phase='select';checkpoint();
+        final selected=await renderer.invokeMethod<bool>('proofSetPackPreset',
+          {'textureId':id,'name':names[ordinal]}).timeout(const Duration(seconds:30));
+        phase='select-ack';checkpoint();
+        expect(selected,isTrue,reason:'shard-selection-ack');
+        phase='select-status';checkpoint();
+        final selection=(await renderer.invokeMapMethod<Object?,Object?>('proofSelectionState')
+          .timeout(const Duration(seconds:5)))!;
+        phase='select-checks';checkpoint();
+        expect(selection['ordinal'],ordinal,reason:'shard-selection-ordinal');
+        expect(selection['state'],'accepted',reason:'shard-selection-state');
+        expect(selection['requests'],rows.length+2,reason:'shard-selection-requests'); // invalid + exactly one per visit
+        expect(selection['foreground'],isTrue,reason:'shard-selection-foreground');
+        expect(selection['hasSession'],isTrue,reason:'shard-selection-hasSession');
+        expect(selection['selecting'],isFalse,reason:'shard-selection-selecting');
+        expect(selection['failed'],isFalse,reason:'shard-selection-failed');
+        expect(selection['smoothTransition'],isFalse,reason:'shard-selection-smoothTransition');
+        phase='select-frame';checkpoint();
+        final selectedSequence=(await frame())['sequence']! as int;
+        phase='pcm';checkpoint();
+        var completed=0;
+        for(var call=0;call<8;call++){
+          await renderer.invokeMethod<void>('pcm',{'id':id,'samples':pcm})
+            .timeout(const Duration(seconds:30));
+          completed++;
+        }
+        phase='frame';checkpoint();
+        final current=await frame();
+        expect(current['failed'],isFalse);
+        expect(current['animate'],isTrue);
+        expect(current['textureId'],id);
+        expect(current['width'],160);
+        expect(current['height'],128);
+        expect(current['hash'],matches(RegExp(r'^[0-9a-f]{16}$')));
+        expect(current['sequence']! as int,greaterThan(beforeSequence));
+        expect(current['sequence']! as int,greaterThan(selectedSequence));
+        expect(current['acceptedPCMFrames']! as int,greaterThan(beforePCM));
+        if(rows.isNotEmpty){
+          expect(beforeSequence,greaterThanOrEqualTo(rows.last['frameSequence'] as int));
+          expect(beforePCM,greaterThanOrEqualTo(rows.last['framePCM'] as int));
+        }
+        rows.add({'ordinal':ordinal,'selected':selected,'selectionState':selection['state'],
+          'nativeOrdinal':selection['ordinal'],'textureId':id,'width':current['width'],
+          'height':current['height'],'pixelHash':current['hash'],'failed':current['failed'],
+          'beforeSequence':beforeSequence,'selectedSequence':selectedSequence,
+          'frameSequence':current['sequence'],'beforePCM':beforePCM,
+          'framePCM':current['acceptedPCMFrames'],'pcmCallsCompleted':completed});
+        accepted=rows.length;
+      }
+      expect(rows,hasLength(shard==0?69:70));
+      phase='presets-visited';checkpoint();
+    } catch (_) {
+      failed=true;
+      // Preserve only fixed ordinal/phase and actual acceptance count. The
+      // original failure remains the test failure even if native close stalls.
+      checkpoint();
+      rethrow;
+    } finally {
+      try {
+        if(!failed){phase='native-close';checkpoint();}
+        await renderer.invokeMethod<void>('close',{'id':id}).timeout(const Duration(seconds:10));
+      } catch (_) { if(!failed) rethrow; }
+    }
+    phase='post-close-frame';checkpoint();
+    expect(await renderer.invokeMethod<Object?>('proofFrame')
+      .timeout(const Duration(seconds:5)),isNull,reason:'shard-post-close-frame');
+    phase='post-close-catalog';checkpoint();
+    expect((await status())['proofDownloadsStarted'],1,reason:'shard-post-close-catalog');
+    binding.reportData={...config,'manifestSha':manifestSha,'presetPackSha':presetSha,
+      'texturePackSha':textureSha,'presets':552,'textures':67,'ordinals':rows,
+      'nativeShardTerminal':true,'ordinaryRouteProved':false,
+      'continuousRendererProved':false,'runtimeQualified':false};
+    phase='response-ready';checkpoint();
+  });
+}

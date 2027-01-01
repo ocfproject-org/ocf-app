@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "presets": 552,
+  "textures": 67,
+  "presetPackSha": "4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d",
+  "texturePackSha": "38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a",
+  "manifestSha": "4b4b0c10b192306cc303aac489722fa9d813de14c43a0cd63d8be0ff6b9df7fa",
+  "samples": [
+    {
+      "ordinal": 0,
+      "name": "3dRaGoNs & Unchained - Dragon Science.milk",
+      "sha256": "8dc4b1e809388233d82cd3d6afb62fe0aeb2d029b05be6d8addae0d50a094162",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 1,
+      "name": "Aderrasi + Flexi - Airhandler (Last Breath - Calm) [moebius morbid vision edit].milk",
+      "sha256": "65389de19955d6b6ce80bc17d98f28904ebd9a193ae7fa845d19ae78ac59a2b7",
+      "families": [
+        "equations",
+        "shader"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 21,
+      "name": "Benski - Atom Smasher.milk",
+      "sha256": "ce818a1d13c01b2dcd3710a08d8408dcc8fd127652c9ea09fac52d9023692723",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": [
+        "lichen"
+      ]
+    },
+    {
+      "ordinal": 68,
+      "name": "Eo.S.+Phat trail_of_darkness.milk",
+      "sha256": "b533586500b287701060f8378ee0645dfe63a8ac8ce0436749e3951bf41c665e",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 81,
+      "name": "Flexi + Rovastar - postcard from Fractopia.milk",
+      "sha256": "67a4d68556cdd6377b04c3cb90c699b8506e5819de8e7616c29fd872d0156890",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": [
+        "manyfish"
+      ]
+    },
+    {
+      "ordinal": 87,
+      "name": "Flexi - 100% shader fractal [origami edit].milk",
+      "sha256": "63fecd5733a29c3393a7d8b96490be1533303ea0a4b1c932ef65610360432f90",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": [
+        "paper"
+      ]
+    },
+    {
+      "ordinal": 93,
+      "name": "Flexi - cell tissue.milk",
+      "sha256": "bc78f735a8eed4d7ac9ffc340a008018df9fc38d2df41c893cbc70051cc54b16",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": [
+        "cells"
+      ]
+    },
+    {
+      "ordinal": 137,
+      "name": "Fvese - Rebirth (Progression Rot Mix).milk",
+      "sha256": "5139e49f31cd2c714a6ea7c6a43a222572a6d6d2ed801d507e9f4bddc5db6ffa",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 206,
+      "name": "Krash & Rovastar - Cerebral Demons - Phat + Eo.S. Stars Remix.milk",
+      "sha256": "9046a500f4bbded585a084b7e5df0e475d694b859f83fc3804d5af4af244b2e6",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 275,
+      "name": "Rovastar & Krash - Rainbow Deflection.milk",
+      "sha256": "b07ca14f610fe7a48f0a536e215343f0b708e32d4034cbad0b2a060af09b0931",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 276,
+      "name": "Rovastar & Loadus + Zylot - FractalDrop (Spark Machine v2.0).milk",
+      "sha256": "855943ce846298352e4ea14628422dda6f53b0904ae144e567f896ffeeef896d",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 344,
+      "name": "Stahlregen & Flexi + Geiss - Tiger No.5 (Random texture flow).milk",
+      "sha256": "6a38918746686a2ea42f76a2f68dd4014ca809ca9036537b6a5ab23aacfa5a0f",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 351,
+      "name": "Stahlregen & fishbrain + flexi + geiss - The Machine that conquered the Aether.milk",
+      "sha256": "06112389a1644e42c49a9a61d1f4ef0b29a8e043b2d808453583c9a576d6c728",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": [
+        "smalltiled_ensign_meat"
+      ]
+    },
+    {
+      "ordinal": 413,
+      "name": "Zylot - Spiral (Hypnotic)_Phat_Double_Spiral_Mix.milk",
+      "sha256": "67dde00b67689905d808e679e6ee550b27d0b8794ba45383063f8748879531d3",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 427,
+      "name": "fiShbRaiN + Flexi - witchcraft [graffitti attack].milk",
+      "sha256": "e34f4d157a9f85d3db9cd225ce40cb327fc53facb4717de0c4a933031be390bf",
+      "families": [
+        "shader"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 433,
+      "name": "fiShbRaiN - jade nicotine.milk",
+      "sha256": "b37cba51d6d26aa718d934037fcd931265af7f45aa16a14c2b54d63d7b8d0b8e",
+      "families": [
+        "parameters_only"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 444,
+      "name": "flexi - bouncing icecubes [good morning edit].milk",
+      "sha256": "aa33143412ca63b9bd59330a7f3a55c363c28ed6a0c009228f91dad20b07ba4c",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": [
+        "clouds",
+        "clouds2",
+        "heart",
+        "sunrise"
+      ]
+    },
+    {
+      "ordinal": 486,
+      "name": "martin - no religion.milk",
+      "sha256": "aa59948ddeb2971ea36fd5f53189e3606c70b429d0ea884c0efc8c851a6a370e",
+      "families": [
+        "equations",
+        "shader"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 487,
+      "name": "martin - organic light.milk",
+      "sha256": "9efe6160d8f77fe37f88195034b570302ae678d71854ab3beb23ca173788aa63",
+      "families": [
+        "equations",
+        "possible_external_texture",
+        "shader"
+      ],
+      "matchingTextureStems": [
+        "worms"
+      ]
+    },
+    {
+      "ordinal": 550,
+      "name": "yin - 300 - Daydreamer.milk",
+      "sha256": "9bc219b919adfb9dd1a96dd4e1601d3a19f1742c19c93ffddb3e09de4f9df6d8",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    },
+    {
+      "ordinal": 551,
+      "name": "yin - 315 - Ocean of Light (yo im peakin yo Eo.S.-Phat).milk",
+      "sha256": "5422ca03cba5950c8d3daa5ec14bcc53885bdbbb0d6d8698f8a8aa276042d26b",
+      "families": [
+        "equations"
+      ],
+      "matchingTextureStems": []
+    }
+  ]
+}

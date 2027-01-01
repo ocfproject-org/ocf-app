@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:ui' show SemanticsAction;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import 'package:ocf_preview/labs_projectm_viewer.dart';
 import 'package:ocf_preview/tv_presentation.dart';
 
 import 'tv_outline_pixel_probe.dart';
+import 'support/projectm_fullscreen_witness.dart';
 
 const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const originalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
@@ -961,6 +963,98 @@ void main() {
     expect(motionCalls, isEmpty);
   }, skip: originalMotion);
 
+  testWidgets('first iOS texture identifier zero is valid through close', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'open' => 0,
+            'setPreset' || 'setPackPreset' => true,
+            _ => null,
+          };
+        });
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(last('close')?.arguments['id'], 0);
+  });
+
+  test('fullscreen witness never admits a replacement ID or missing audio owner', () {
+    const replaced = ProjectMFullscreenWitness(allIds: [0, 1], visibleIds: [0, 1],
+      inlineIds: [1], fullIds: [0], keyedIds: [0, 1], inlineCount: 1,
+      viewerCount: 1, audioPlaying: true);
+    expect(replaced.preservesIdentity(0), isFalse);
+    const lost = ProjectMFullscreenWitness(allIds: [0], visibleIds: [0],
+      inlineIds: [0], fullIds: [], keyedIds: [0], inlineCount: 1,
+      viewerCount: 0, audioPlaying: false);
+    expect(lost.settled(0, fullscreen: false), isFalse);
+  });
+
+  testWidgets('iOS proof bounded fullscreen exit preserves same texture through transition', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final names = List.generate(552, (i) => 'Original $i.milk');
+    messenger.setMockMethodCallHandler(optionalPack, (call) async {
+      return switch (call.method) {
+        'status' => {'state': 'ready', 'names': names},
+        'lastOriginal' => names.first,
+        'originalRotation' => 0,
+        'rememberOriginal' => null,
+        _ => null,
+      };
+    });
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return switch (call.method) {
+        'open' => 0,
+        'setPreset' || 'setPackPreset' => true,
+        _ => null,
+      };
+    });
+    await tester.pumpWidget(app(experimental: true));
+    await open(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 0);
+    Future<void> proofTap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pump();
+      await tester.tap(target.hitTestable());
+      await tester.pump(); // Fake test clock starts the route's reverse animation.
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tap(tester, find.byTooltip('Open full screen'));
+    expect(find.byTooltip('Exit full screen'), findsOneWidget);
+    expect(ProjectMFullscreenWitness.inspect(tester).settled(0, fullscreen: true), isTrue);
+    await proofTap(find.byTooltip('Exit full screen'));
+    var witness = ProjectMFullscreenWitness.inspect(tester);
+    // Reproduces the historical .single exception at the exact 200 ms exit.
+    expect(witness.allIds, [0,0]);
+    expect(witness.viewerCount, 1);
+    expect(witness.preservesIdentity(0), isTrue);
+    expect(witness.settled(0, fullscreen: false), isFalse);
+    expect(() => tester.widget<Texture>(find.byType(Texture)), throwsStateError);
+    for (var i=0; i<15 && !witness.settled(0, fullscreen: false); i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      witness = ProjectMFullscreenWitness.inspect(tester);
+      expect(witness.preservesIdentity(0), isTrue);
+    }
+    expect(witness.settled(0, fullscreen: false), isTrue);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 0);
+    expect(find.byType(LabsProjectMViewer), findsNothing);
+    expect(taps, 1);
+    expect(disposals, 0);
+    expect(calls.where((c) => c.method == 'open'), hasLength(1));
+    expect(calls.where((c) => c.method == 'close'), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  }, skip: !originalMotion);
+
   testWidgets('2x layout reuses one texture and passive audio tap', (
     tester,
   ) async {
@@ -1165,6 +1259,63 @@ void main() {
     await tester.pump();
     expect(downloads, 2);
     expect(last('state')?.arguments['animate'], true);
+  }, skip: !originalMotion);
+
+  testWidgets('search selects a named gallery row and remembers only accepted loads', (
+    tester,
+  ) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final choices = ['first.milk', 'second.milk', 'third.milk'];
+    String? remembered = choices.first;
+    int? savedRotation;
+    messenger.setMockMethodCallHandler(optionalPack, (call) async {
+      switch (call.method) {
+        case 'status':
+          return {'state': 'ready', 'names': choices};
+        case 'lastOriginal':
+          return remembered;
+        case 'rememberOriginal':
+          remembered = call.arguments['name'] as String;
+          return null;
+        case 'originalRotation':
+          return savedRotation;
+        case 'rememberOriginalRotation':
+          savedRotation = call.arguments['seconds'] as int;
+          return null;
+        default:
+          fail('Cached original gallery must not request another download');
+      }
+    });
+
+    await tester.pumpWidget(app());
+    await open(tester);
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Off'));
+    expect(savedRotation, 0);
+    final prior = remembered;
+    expect(choices, contains(prior));
+    final requested = choices.firstWhere((name) => name != prior);
+
+    Future<void> select() async {
+      await tap(tester, find.byTooltip('Original MilkDrop presets'));
+      await tester.enterText(find.byType(TextField), requested);
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(ListTile, requested);
+      expect(row, findsOneWidget);
+      expect(tester.widget<ListTile>(row).onTap, isNotNull);
+      await tap(tester, row);
+      expect(find.byType(TextField), findsNothing);
+      expect(last('setPackPreset')?.arguments['name'], requested);
+    }
+
+    acceptPreset = false;
+    await select();
+    expect(remembered, prior);
+    await tester.pump(const Duration(seconds: 5));
+    acceptPreset = true;
+    await select();
+    expect(remembered, requested);
   }, skip: !originalMotion);
 
   testWidgets('offline Original rotation choices survive viewer recreation', (

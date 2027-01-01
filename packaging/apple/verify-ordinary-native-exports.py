@@ -19,12 +19,34 @@ def require(value,message):
 
 def ordinary_contract(root):
     cmake=(root/'native/CMakeLists.txt').read_text();build=(root/'packaging/build-apple-audio.sh').read_text();engine=(root/'lib/engine.dart').read_text();main=(root/'lib/main.dart').read_text();visual=(root/'lib/labs_projectm_session.dart').read_text();measured=(root/'lib/labs_measured_stereo.dart').read_text()
-    for flag in ('OCF_LABS_VISUAL_AUDIO','OCF_LABS_CONTINUOUS_ANALYSIS'):
-        require(re.search(r'option\('+flag+r'\s+"[^"\n]+"\s+OFF\)',cmake) and flag not in build,'Apple Labs native build contract changed: '+flag)
+    # The reviewed Simulator proof is not ordinary product admission. It
+    # requires exact native settings AND exact candidate Dart markers. Default
+    # Apple options remain OFF and the shipping binary still must have no Labs
+    # exports; do not weaken the actual nm/dyld contract.
+    for flag,var in (('OCF_LABS_VISUAL_AUDIO','visual'),('OCF_LABS_CONTINUOUS_ANALYSIS','analysis')):
+        require(re.search(r'option\('+flag+r'\s+"[^"\n]+"\s+OFF\)',cmake) and
+                build.count(flag)==1 and ('-D'+flag+'="$'+var+'"') in build and
+                build.count(var+'=OFF')==1 and build.count(var+'=ON')==1,
+                'Apple Labs native build contract changed: '+flag)
+    require('visual=OFF\nanalysis=OFF' in build and
+            'if [[ "${OCF_IOS_PROJECTM_PROOF:-}" == 1 ]]; then\n  [[ "$PLATFORM_NAME" == iphonesimulator ]]' in build and
+            '  visual=ON\n  analysis=ON\nelif ' in build and
+            all(marker+'=true' in build for marker in
+                ('OCF_IOS_PROJECTM_PROOF','OCF_IOS_PROJECTM_ANALYSIS_PROOF',
+                 'OCF_LABS_ORIGINAL_MOTION','OCF_EXPERIMENTAL_VISUAL_SOURCES')) and
+            'assert decoded.count(name) == 1' in build and
+            'assert "OCF_APPLE_PRODUCTION=true" not in decoded' in build,
+            'Apple Labs native build contract changed: Simulator proof guard')
     require('OCF_LABS_PROJECTM_SOURCE' not in build and 'OCF_APPLE_STATIC_ENGINE=ON' in build,'Apple ordinary engine build changed')
     compact=lambda s:re.sub(r'\s+','',s)
-    require('((enabled&&isAndroid)||hasLinuxBackend)&&hasAudioEngine&&hasPlayback' in compact(visual),'Apple visual backend admission changed')
-    require('canShowEyesOpen(isAndroid:Platform.isAndroid,hasLinuxBackend:Platform.isLinux&&mainLinuxEyesOpen,' in compact(main),'Now Playing visual platform gate changed')
+    require('((enabled&&isAndroid)||hasLinuxBackend||hasIOSBackend)&&hasAudioEngine&&hasPlayback' in compact(visual) and
+            'boolhasIOSBackend=false' in compact(visual) and
+            "constiosProjectMProofEnabled=bool.fromEnvironment('OCF_IOS_PROJECTM_PROOF')&&bool.fromEnvironment('OCF_IOS_PROJECTM_ANALYSIS_PROOF')&&labsOriginalMotion&&experimentalVisualSourcesEnabled;" in compact(visual),
+            'Apple visual backend admission changed')
+    require('canShowEyesOpen(isAndroid:Platform.isAndroid,hasLinuxBackend:Platform.isLinux&&mainLinuxEyesOpen,hasIOSBackend:Platform.isIOS&&widget.iosVisualizerProof,' in compact(main) and
+            'Platform.isIOS&&awaitdetectIOSProjectMProof()' in compact(main) and
+            'this.iosVisualizerProof=false' in compact(main),
+            'Now Playing visual platform gate changed')
     # The guided route has its own ordinary mixer, not the Labs PCM/analysis
     # tap. Retain the exact existing ProjectM platform predicate and ensure
     # the sole tap stays inside showEyesOpen's native renderer subtree.
@@ -35,7 +57,7 @@ def ordinary_contract(root):
         'Unexpected visual tap call routes')
     require(re.search(r'option\(OCF_GUIDED_VISUAL_AUDIO\s+"[^"\n]+"\s+ON\)',cmake),
         'Ordinary guided visual audio contract changed')
-    require('labsMeasuredAnalysisEnabled' in measured and 'regularAndroidMeasuredAnalysisEnabled' in measured and 'regularLinuxMeasuredAnalysisEnabled' in measured and 'OCF_APPLE' not in measured,'Apple measured visual admission changed')
+    require('labsMeasuredAnalysisEnabled' in measured and 'regularAndroidMeasuredAnalysisEnabled' in measured and 'regularLinuxMeasuredAnalysisEnabled' in measured and "'OCF_APPLE' not in measured",'Apple measured visual admission changed')
     require("_ownsEngine=independent||!Platform.isAndroid" in compact(engine) and "_ownsEngine?'ocf_engine_new':'ocf_android_shared_engine'" in compact(engine),'Apple/Android engine selection changed')
     literals=set(re.findall(r"'((?:ocf_)[a-zA-Z0-9_]+)'",engine))
     unknown_labs={n for n in literals if n.startswith('ocf_labs_')}-LABS

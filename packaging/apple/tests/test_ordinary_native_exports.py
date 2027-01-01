@@ -25,6 +25,17 @@ class OrdinaryExportsTests(unittest.TestCase):
             files=['native/CMakeLists.txt','packaging/build-apple-audio.sh','lib/engine.dart','lib/main.dart','lib/labs_projectm_session.dart','lib/labs_measured_stereo.dart']
             for name in files:shutil.copyfile(ROOT/name,p/name)
             for header in (ROOT/'native').glob('*.h'):shutil.copyfile(header,p/'native'/header.name)
-            f=p/'packaging/build-apple-audio.sh';f.write_text(f.read_text()+'\n-DOCF_LABS_VISUAL_AUDIO=ON\n')
-            with self.assertRaisesRegex(ValueError,'Labs native build contract changed'):m.ordinary_contract(p)
+            f=p/'packaging/build-apple-audio.sh';original=f.read_text()
+            for changed in (
+                original+'\n-DOCF_LABS_VISUAL_AUDIO=ON\n',
+                original.replace('visual=OFF', 'visual=ON'),
+                original.replace('[[ "$PLATFORM_NAME" == iphonesimulator ]]','[[ "$PLATFORM_NAME" == iphoneos ]]'),
+                original.replace('assert "OCF_APPLE_PRODUCTION=true" not in decoded', ''),
+            ):
+                f.write_text(changed)
+                with self.assertRaisesRegex(ValueError,'Labs native build contract changed'):m.ordinary_contract(p)
+            f.write_text(original)
+            f=p/'lib/main.dart';original=f.read_text()
+            f.write_text(original.replace('Platform.isIOS && widget.iosVisualizerProof','true'))
+            with self.assertRaisesRegex(ValueError,'Now Playing visual platform gate changed'):m.ordinary_contract(p)
 if __name__=='__main__':unittest.main()
