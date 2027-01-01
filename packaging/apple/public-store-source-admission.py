@@ -39,6 +39,7 @@ CONTROL_PATHS=frozenset(WORKFLOWS | {
     'packaging/tests/test_apple_metadata_no_release.py',
     'release-notes/fragments/install-apple-copyright-draft.txt',
     'release-notes/fragments/install-apple-public-store-source-control.txt',
+    'release-notes/fragments/fix-apple-frozen-production-prepare.txt',
     'release-notes/localized-fragments.json',
     'packaging/tests/test_public_store_control_no_release.py',
     # Reviewed post-.362 tvOS-only controls and this dormant delivery queue.

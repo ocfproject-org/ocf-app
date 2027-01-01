@@ -192,7 +192,7 @@ jobs:
           work="$RUNNER_TEMP/ocf-apple-production-source"
           mkdir "$work"
           git archive "$OCF_REVIEWED_SHA" | tar -xf - -C "$work"
-          python3 "$work/packaging/apple/prepare-production.py" "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER" --native-marketing-version 1.0
+          python3 "$work/packaging/apple/prepare-production.py" "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
           notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
           python3 "$work/packaging/stage-localized-release-notes.py" stage "$work" "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" "$notes_sha"
           cd "$work"

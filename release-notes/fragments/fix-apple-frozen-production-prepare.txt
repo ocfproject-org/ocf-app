@@ -1,0 +1,1 @@
+Use the published product’s supported preparation command in iOS and Mac package and signed delivery paths while keeping native Store version 1.0 and the frozen app content.
