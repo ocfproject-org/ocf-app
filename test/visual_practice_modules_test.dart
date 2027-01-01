@@ -8,6 +8,18 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/visual_practice_modules.dart';
 
 void main() {
+  testWidgets('save appearance proof finds the enabled button, not its tooltip wrapper', (tester) async {
+    var saved = false;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(appBar: AppBar(actions: [
+      IconButton(tooltip: 'Save appearance', onPressed: () => saved = true, icon: const Icon(Icons.save_outlined)),
+    ]))));
+    final save = find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Save appearance');
+    expect(save, findsOneWidget);
+    expect(tester.widget<IconButton>(save).onPressed, isNotNull);
+    await tester.tap(save);
+    expect(saved, isTrue);
+  });
+
   test(
     'stable exact box selection and bounded REBAL purpose/direction contract',
     () {

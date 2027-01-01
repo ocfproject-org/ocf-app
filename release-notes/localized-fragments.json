@@ -360,6 +360,16 @@
         "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
         "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
       }
+    },
+    "fix-held-apple-guided-save-selector.txt": {
+      "text": "Correct the held Apple guided visualization proof so it checks the real enabled Save appearance button instead of the tooltip wrapper.",
+      "source_sha256": "bc292a678e6f7e0e2aa90b1e28842a5cea81b84cdc17c03303df89f4a1d167d9",
+      "locales": {
+        "es": "Corregir la prueba de visualización guiada de Apple para comprobar el botón Guardar apariencia habilitado y no el contenedor de información sobre herramientas.",
+        "pt-BR": "Corrigir a verificação da visualização guiada da Apple para testar o botão Salvar aparência habilitado, em vez do contêiner da dica.",
+        "fr": "Corriger la vérification de visualisation guidée Apple pour contrôler le bouton Enregistrer l’apparence activé plutôt que le conteneur de l’infobulle.",
+        "zh-Hans": "修正暂缓的 Apple 引导可视化验证，检查实际已启用的保存外观按钮而不是工具提示容器。"
+      }
     }
   }
 }

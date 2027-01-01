@@ -136,7 +136,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: VisualPracticeModulesHome(root: root)));
     for (var i=0;i<40 && find.byKey(const Key('stillwater-entry')).evaluate().isEmpty;i++) { await tester.pump(const Duration(milliseconds:150)); }
     await tester.tap(find.byKey(const Key('stillwater-entry')));
-    final save=find.byTooltip('Save appearance');
+    final save=find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Save appearance');
     for (var i=0;i<70 && (save.evaluate().isEmpty || tester.widget<IconButton>(save).onPressed==null);i++) { await tester.pump(const Duration(milliseconds:250)); }
     expect(tester.widget<IconButton>(save).onPressed,isNotNull);
     await tester.tap(save); await tester.pump(const Duration(seconds:1));
