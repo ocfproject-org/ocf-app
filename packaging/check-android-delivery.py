@@ -86,6 +86,8 @@ def check(args):
                         f"{apk.name}: Android app-language settings are not approved")
             run(args.build_tools / "zipalign", "-c", "-P", "16", "4", apk)
             with zipfile.ZipFile(apk) as archive:
+                require("assets/ocf-sources-local-qualification.txt" not in archive.namelist(),
+                        f"{apk.name}: local Sources qualification is not a signing input")
                 if not split and (args.package == "org.ocfproject.ocf.preview" or version_name):
                     version = fields.get("versionName", "")
                     require(not version_name or version_name == version,

@@ -96,7 +96,14 @@ val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-instal
 check(!githubPreviewInstaller || (previewUnsigned && !storeUnsigned && !privateLabs)) {
     "The GitHub Preview installer cannot be included in a Play or F-Droid build."
 }
-check(!mainGuidedVisuals || !githubPreviewInstaller || mainGuidedRelease) {
+// A distinct unsigned, visibly non-publishable local Sources qualification
+// may exercise the exact direct and Play package source sets. It cannot also
+// carry the protected production marker.
+val sourcesQualification = providers.gradleProperty("ocf-audio-sources-qualification").orNull == "true"
+check(!sourcesQualification || (!mainGuidedRelease && mainGuidedVisuals && !privateLabs && !fdroidGuidedUnsigned &&
+    (previewUnsigned != storeUnsigned) && flutter.versionName == "0.1.0-alpha.999999" &&
+    flutter.versionCode == (if (storeUnsigned) 1 else 1001999)))
+check(!mainGuidedVisuals || !githubPreviewInstaller || mainGuidedRelease || sourcesQualification) {
     "Guided visual qualification is not a direct installer signing input."
 }
 check(!fdroidGuidedUnsigned || !githubPreviewInstaller) { "F-Droid cannot include a direct updater." }
@@ -113,6 +120,7 @@ val audioSourcesDartDefines = providers.gradleProperty("dart-defines").orNull.or
         String(Base64.getDecoder().decode(it), Charsets.UTF_8)
     }
 check(!(privateAudioSources && publicAudioSources))
+check(!sourcesQualification || publicAudioSources)
 check(privateAudioSources == audioSourcesDartDefines.contains("OCF_PRIVATE_AUDIO_SOURCES=true"))
 check(publicAudioSources == audioSourcesDartDefines.contains("OCF_PUBLIC_AUDIO_SOURCES=true"))
 val privateSourcesNativeDir = providers.environmentVariable("OCF_PRIVATE_AUDIO_SOURCES_NATIVE_DIR").orNull
@@ -126,7 +134,8 @@ if (audioSourcesEnabled) {
     val targets = providers.gradleProperty("target-platform").orNull.orEmpty().split(',')
     val supportedTargets = mapOf("android-arm64" to "arm64-v8a", "android-x64" to "x86_64", "android-arm" to "armeabi-v7a")
     val expectedAbis = targets.map { supportedTargets[it] ?: error("Unsupported Sources target ABI") }.toSet()
-    check(!privateLabs && !fdroidGuidedUnsigned && mainGuidedRelease && (directSources || playSources))
+    check(!privateLabs && !fdroidGuidedUnsigned && (mainGuidedRelease || sourcesQualification) && (directSources || playSources))
+    check(!sourcesQualification || publicAudioSources)
     check(targets.size == expectedAbis.size && (if (directSources) targets.size == 1 else targets.size >= 2))
     check(!privateAudioSources || (directSources && expectedAbis == setOf("arm64-v8a")))
     val nativeDir = file(requireNotNull(audioSourcesNativeDir))
@@ -215,6 +224,7 @@ android {
             check(staged.isDirectory) { "Missing native notification locale stage." }
             getByName("release").res.srcDir(staged)
         }
+        if (sourcesQualification) getByName("main").assets.srcDir("src/audioSourcesQualification/assets")
         if (audioSourcesEnabled) {
             getByName("main").java.srcDirs("src/audioSources/kotlin", "src/audioSources/java")
             getByName("main").java.srcDirs("../audio-sources/bridge", "../audio-sources/sdk-artifacts/generated", "../audio-sources/sdk-artifacts/wrapper")
@@ -255,6 +265,7 @@ android {
         buildConfigField("String", "OCF_GUIDED_RELEASE_POLICY_SHA256", "\"$guidedReleasePolicyDigest\"")
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
         buildConfigField("boolean", "OCF_PRIVATE_AUDIO_SOURCES", audioSourcesEnabled.toString())
+        buildConfigField("boolean", "OCF_AUDIO_SOURCES_QUALIFICATION", sourcesQualification.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         buildConfigField("String", "OCF_REGULAR_LOCALE_CHANNEL", "\"$regularLocaleChannel\"")
         buildConfigField("String", "OCF_REGULAR_LOCALE_RECEIPT_SHA256", "\"$regularLocaleReceipt\"")

@@ -444,6 +444,9 @@ def stage(repo,source,product,channel):
 
 def verify_package(repo,source,product,package,channel,version,build,frozen,arch=None):
     require(channel in ('github-preview','play'),'Unexpected guided Android package channel')
+    with ZipFile(package) as archive:
+        require(not any(n.endswith('/ocf-sources-local-qualification.txt') for n in archive.namelist()),
+                'Local Sources qualification cannot be signed or released')
     mode,marker,records=selected(repo,source);archive_binding(repo,source,product,mode,marker)
     if blob(repo,source,MARKER) is None:return mode
     if mode in GUIDED_MODES and not verified_release_plan(source,mode):

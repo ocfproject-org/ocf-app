@@ -75,9 +75,16 @@ class AndroidDeliveryTest(TestCase):
             delivery.check(args)
 
     def test_accepts_universal_and_selected_splits(self):
-        self.verify(self.apk("universal", delivery.ABI_MACHINES), universal=True)
+        self.verify(self.apk("universal", delivery.UNIVERSAL_ABI_MACHINES), universal=True)
         self.verify(self.apk("base"),
                     self.apk("arm", ["arm64-v8a"], split="config.arm64_v8a"))
+
+    def test_rejects_local_sources_qualification_marker(self):
+        apk=self.apk("base",delivery.UNIVERSAL_ABI_MACHINES)
+        with ZipFile(apk,"a") as archive:
+            archive.writestr("assets/ocf-sources-local-qualification.txt","LOCAL ONLY")
+        with self.assertRaisesRegex(ValueError,"local Sources qualification"):
+            self.verify(apk,universal=True)
 
     def test_rejects_unapproved_platform_language_picker(self):
         base = self.apk("base", ["arm64-v8a"], manifest=(
@@ -103,7 +110,7 @@ class AndroidDeliveryTest(TestCase):
 
     def test_rejects_partial_universal_or_mixed_device_abis(self):
         arm = self.apk("arm", ["arm64-v8a"])
-        universal = self.apk("universal", delivery.ABI_MACHINES)
+        universal = self.apk("universal", delivery.UNIVERSAL_ABI_MACHINES)
         with self.assertRaisesRegex(ValueError, "x86_64: missing native libraries"):
             self.verify(arm, universal=True)
         with self.assertRaisesRegex(ValueError, "unexpected ABI: x86_64"):

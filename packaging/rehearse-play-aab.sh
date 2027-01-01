@@ -20,6 +20,7 @@ locale_payload=
 locale_revision=
 sources_sdk=
 sources_args=()
+sources_qualification=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --offline)
@@ -52,6 +53,7 @@ while [[ $# -gt 0 ]]; do
       locale_payload=$(realpath -e -- "$2")
       shift 2
       ;;
+    --sources-qualification) [[ "$sources_qualification" == false ]]; sources_qualification=true; shift ;;
     --audio-sources-sdk)
       [[ $# -ge 2 && -z $sources_sdk ]]
       sources_sdk=$(realpath -e -- "$2"); shift 2
@@ -140,12 +142,18 @@ if [[ -n $locale_payload ]]; then
   defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
 fi
 if [[ -n $sources_sdk ]]; then
-  [[ ${#guided_release[@]} -ne 0 ]]
+  if [[ $sources_qualification == true ]]; then
+    [[ "$version_name" == 0.1.0-alpha.999999 && "$version_code" == 1 && ${#guided[@]} -ne 0 && ${#guided_release[@]} == 0 && ${#offline[@]} -ne 0 ]]
+  else
+    [[ ${#guided_release[@]} -ne 0 ]]
+  fi
   python3 "$packaging/audio-sources/verify-mega-android.py" "$sources_sdk" --abis "${abis[@]}"
   export OCF_PUBLIC_AUDIO_SOURCES_NATIVE_DIR="$sources_sdk/libs"
   defines+=",$(encode OCF_PUBLIC_AUDIO_SOURCES=true)"
   sources_args=(-Pocf-public-audio-sources=true)
+  if [[ $sources_qualification == true ]]; then sources_args+=(-Pocf-audio-sources-qualification=true); fi
 fi
+[[ $sources_qualification == false || -n $sources_sdk ]]
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --enforce-lockfile "${offline[@]}"
 [[ "$(sha256sum pubspec.lock)" == "$lock" ]]
@@ -167,12 +175,13 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
   fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
-python3 - "$bundle" "$sources_sdk" "$PWD/android/audio-sources/notice-assets" <<'PYSDK'
+python3 - "$bundle" "$sources_sdk" "$PWD/android/audio-sources/notice-assets" "$sources_qualification" <<'PYSDK'
 from pathlib import Path
 from zipfile import ZipFile
 import sys
-bundle,stage,notice=sys.argv[1:]
+bundle,stage,notice,qualification=sys.argv[1:]
 with ZipFile(bundle) as z:
+    assert ("base/assets/ocf-sources-local-qualification.txt" in z.namelist()) == (qualification=="true")
     names=sorted(n for n in z.namelist() if n.endswith('/libmega.so'))
     if stage:
         root=Path(stage)/'libs'

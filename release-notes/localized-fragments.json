@@ -420,6 +420,16 @@
         "fr": "Dans Sources sur TV, la liste des dossiers reste à côté des commandes audio, avec saisie explicite, annulation des transferts au moyen de la télécommande et noms d’extraits FLAC corrects. L’admission d’autres ABI Android et de Play reste en préparation.",
         "zh-Hans": "电视端的来源浏览并排保留文件夹列表和选中音频的控件，支持显式文本编辑、遥控器聚焦取消传输及准确的 FLAC 片段文件名。其他 Android ABI 和 Play 版本的支持仍处于准备阶段。"
       }
+    },
+    "install-local-sources-package-qualification.txt": {
+      "source_sha256": "acd41c455a179ce650c7e5f6830efa6d1666a8abfb385d37233a627911bda87e",
+      "text": "Prepare separate unsigned Android Sources package qualification builds with a synthetic version and explicit local-only marker. These builds are not eligible for signing or release; ordinary protected release admission is unchanged.",
+      "locales": {
+        "es": "Preparar paquetes Android de calificación de Fuentes sin firma, con versión sintética y marca de uso solo local. No pueden firmarse ni publicarse; la admisión de las versiones protegidas normales no cambia.",
+        "pt-BR": "Preparar pacotes Android de qualificação de Fontes sem assinatura, com versão sintética e marca de uso apenas local. Não podem ser assinados nem publicados; a admissão das versões protegidas normais não muda.",
+        "fr": "Préparer des paquets Android non signés de qualification des Sources, avec une version synthétique et une marque locale explicite. Ils ne sont pas admissibles à la signature ni à la publication ; l’admission protégée ordinaire reste inchangée.",
+        "zh-Hans": "准备单独的未签名 Android 来源功能验证包，使用合成版本号和明确的仅本地标记。这些包不得签名或发布；常规受保护的发布准入机制保持不变。"
+      }
     }
   }
 }
