@@ -580,6 +580,16 @@
         "fr": "Préserver le justificatif historique vérifié du moteur de rendu de bureau tout en validant séparément les observations récentes de l’installation en plein écran dont la publication reste suspendue.",
         "zh-Hans": "保留已验证的历史桌面渲染器凭证，并单独验证暂缓发布的新版全屏安装观察结果。"
       }
+    },
+    "fix-held-desktop-fullscreen-tap-reveal.txt": {
+      "source_sha256": "ca6cd615b18420fc2c59347de248d4e26d5610dc51e7f0c26a796aa6b67e55f1",
+      "text": "Use the normal centered canvas tap to reveal and exit fullscreen controls during held desktop guided practice qualification, preserving observed renderer pixels and saved settings.",
+      "locales": {
+        "es": "Usar el toque normal en el centro del lienzo para mostrar los controles y salir de pantalla completa durante la validación de prácticas guiadas de escritorio pendiente de publicación, conservando los píxeles observados y los ajustes guardados.",
+        "pt-BR": "Usar o toque normal no centro da área visual para revelar os controles e sair da tela cheia durante a validação de práticas guiadas de desktop ainda não publicada, preservando os pixels observados e as configurações salvas.",
+        "fr": "Utiliser le toucher normal au centre du canevas pour révéler les commandes et quitter le plein écran pendant la qualification suspendue des pratiques guidées de bureau, en préservant les pixels observés et les réglages enregistrés.",
+        "zh-Hans": "在暂缓发布的桌面引导练习验证中，使用正常的画布中心轻触来显示控件并退出全屏，同时保留已观察到的渲染像素和保存设置。"
+      }
     }
   }
 }

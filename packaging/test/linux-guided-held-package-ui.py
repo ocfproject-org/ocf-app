@@ -192,14 +192,21 @@ class Candidate(P['Driver']):
         self.fullscreenStage='fullscreen-chrome-hidden'
         self.sample_bounds=None
         result=super().witness(moving)
+        P['require'](P['valid_pixels'](result,moving))
+        self.pendingFullscreenPixels={'phase':phase,'moving':moving,'pixels':result}
         self.fullscreenStage='fullscreen-pixels-observed'
         bounds=self.full_client();P['require'](bounds==self.sample_bounds)
-        # Reveal using a real user pointer on the measured actual fullscreen
-        # canvas; recheck owner before sending and then observe the exit action.
+        # Use the ordinary documented tap-to-reveal interaction, rather than
+        # a hover roundtrip that may coalesce in the actual X11 event stream.
+        # Reobserve hidden chrome after positioning so this tap cannot activate
+        # an already visible overlay control. The exact owned canvas is full
+        # window geometry; the pointer cannot land outside the measured view.
         x,y,w,h=bounds
-        self.x('mousemove',x+w//2,y+h//2);self.x('mousemove',x+w//2+1,y+h//2)
-        P['require'](self.full_client()==bounds)
-        self.discover_visible(leave);self.click(leave);self.discover_visible(enter)
+        self.x('mousemove',x+w//2,y+h//2)
+        self.until(settled_hidden)
+        P['require'](self.full_client()==bounds and self.full_chrome_hidden())
+        self.fullscreenStage='fullscreen-tap-reveal-request'
+        self.x('click',1);self.discover_visible(leave);self.click(leave);self.discover_visible(enter)
         if stillwater:
             # The Stillwater button has the same localized accessible name in
             # either mode. After leaving it must remain visible across the
@@ -216,6 +223,7 @@ class Candidate(P['Driver']):
         witnesses=getattr(self,'fullscreenWitnesses',[])
         witnesses.append({'phase':phase,'clientWidth':w,'clientHeight':h,'chromeHidden':True,'restoredControls':True})
         self.fullscreenWitnesses=witnesses
+        self.pendingFullscreenPixels=None
         self.fullscreenStage='fullscreen-exited'
         return result
 
@@ -320,6 +328,7 @@ def main():
              'visibilityLifecycleStage':getattr(driver,'lifecycleStage','not-requested'),
              'fullscreenWitnesses':getattr(driver,'fullscreenWitnesses',[]),
              'fullscreenStage':getattr(driver,'fullscreenStage','not-entered'),
+             'pendingFullscreenPixels':getattr(driver,'pendingFullscreenPixels',None),
              'runnerAliveBeforeTeardown':getattr(driver,'runnerAlive',False),
              'coldAppearanceSaved':r['coldAppearanceSaved'],
              'coldPathsOptionObserved':r['coldPathsOptionObserved'],'silentVisualMonitor':r['silentVisualMonitor'],
