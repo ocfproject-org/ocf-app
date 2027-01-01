@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+import '../tv_text_input.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/audio_sources/link_review.dart';
 import 'package:ocf_preview/audio_sources/provider.dart';
+import 'package:ocf_preview/audio_sources/source_privacy_copy.dart';
 
 /// Ephemeral handoff only. No serialization, logs, restoration or provider IO.
 class ReviewedSourceAccess {
@@ -93,7 +95,8 @@ class _SourceReviewPageState extends State<SourceReviewPage> {
     final c=copy;
     return Scaffold(appBar:AppBar(title:Text(c[0])),body:ListView(padding:const EdgeInsets.all(16),children:[
       Text(c[12]),
-      TextField(controller:_paste, enabled:!_busy,maxLines:4,
+      Text(sourcePrivacyNotice(Localizations.localeOf(context).languageCode)),
+      televisionTextField(controller:_paste, enabled:!_busy,maxLines:4,
         enableSuggestions:false,autocorrect:false,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:c[1])),
       FilledButton(onPressed:_busy?null:_review,child:Text(c[2])),
       if(_empty)Text(c[8]),
@@ -102,9 +105,9 @@ class _SourceReviewPageState extends State<SourceReviewPage> {
       for(final row in _rows) Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
         CheckboxListTile(value:row.selected,title:Text(c[10]),onChanged:_busy?null:(v)=>setState(()=>row.selected=v??false)),
         Text('${row.review.providerId} · ${_rows.indexOf(row)+1}'),
-        TextField(controller:row.label,enabled:!_busy,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:c[3])),
+        televisionTextField(controller:row.label,enabled:!_busy,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:c[3])),
         if(row.review.requirement!=SourceAccessRequirement.embeddedKey)
-          TextField(controller:row.access,enabled:!_busy,obscureText:true,enableSuggestions:false,autocorrect:false,enableIMEPersonalizedLearning:false,
+          televisionTextField(controller:row.access,enabled:!_busy,obscureText:true,enableSuggestions:false,autocorrect:false,enableIMEPersonalizedLearning:false,
             decoration:InputDecoration(labelText:row.review.requirement==SourceAccessRequirement.separateKey?c[4]:c[5])),
         if(!widget.relink)OutlinedButton(onPressed:_busy?null:()=>_perform([row],save:false),child:Text(c[6])),
       ]))),
