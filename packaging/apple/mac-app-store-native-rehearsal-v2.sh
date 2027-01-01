@@ -23,7 +23,7 @@ umask 022
 git -C "$control" archive "$source" | tar -xf - -C "$work"
 cd "$work"
 if [[ "$marketing" == 1.0 ]]; then
-  python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number" --native-marketing-version 1.0
+  python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number"
 else
   python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number"
 fi
