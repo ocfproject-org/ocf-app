@@ -4,7 +4,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'pac
 spec=importlib.util.spec_from_file_location('control',ROOT/'packaging/sync-repository-changelog.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class PublicStoreControl(unittest.TestCase):
     def test_exact_dormant_control_and_reject_active_or_product_change(self):
-        old='6b1faae958c0d7b6725c15bc6548ddc724068493';new='a'*40
+        old='c6cc3e0135b320c51fc517aa805368953fdb840c';new='a'*40
         def read(*args):
             if args[0]=='diff':return ('\n'.join(sorted(m.PUBLIC_STORE_CONTROL_PATHS))+'\n').encode()
             ref,path=args[1].split(':',1)
