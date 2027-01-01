@@ -1,7 +1,0 @@
-{
-  "previous_reviewed_source": "5d3402bf908fa6b6be77bedec19680c5b0f8f0b3",
-  "publication_authorized": false,
-  "qualification_receipt": "packaging/guided-android-release-evidence/sources-android-abi-qualification.json",
-  "schema": 1,
-  "scope": "stacked Android Sources ABI-set review only"
-}
