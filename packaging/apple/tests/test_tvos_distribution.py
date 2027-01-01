@@ -31,6 +31,22 @@ verify = load("tv_archive_verify", ROOT / "packaging/apple/tvos-distribution-ver
 
 
 class DistributionTests(unittest.TestCase):
+    def test_farfield_notices_part_of_each_bundle_and_verified(self):
+        signed = DIST / "OCFTVSigned.xcodeproj/project.pbxproj"
+        for name in ("LICENSE", "NOTICE"):
+            source = f"native/third_party/farfield/{name}"
+            self.assertIn(source, verify.RESOURCES)
+            self.assertTrue((ROOT / source).is_file())
+            for project in (DEV, PROJECT, signed):
+                text = project.read_text()
+                file_id = re.search(
+                    rf'([A-F0-9]{{24}}) [^\n]*path = "../../{re.escape(source)}";', text,
+                ).group(1)
+                build_id = re.search(
+                    rf'([A-F0-9]{{24}}) [^\n]*isa = PBXBuildFile; fileRef = {file_id};', text,
+                ).group(1)
+                self.assertRegex(text, rf'isa = PBXResourcesBuildPhase;[^\n]*{build_id}', project)
+
     def test_distinct_release_only_identity_and_shared_sources(self):
         text = PROJECT.read_text()
         settings = (DIST / "Release.xcconfig").read_text()

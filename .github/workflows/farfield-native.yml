@@ -1,0 +1,156 @@
+name: Farfield live audio (manual native tests)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, windows-2025, macos-26]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      FARFIELD_SOURCE: build/farfield-source
+      OCF_FARFIELD_ROOT: ${{ github.workspace }}/build/farfield-sdk
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: kybos-science/farfield
+          ref: 50777cfcd56735820e2ebf48c35fe2b2822ea695
+          path: build/farfield-source
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: |
+          python -m pip install --only-binary=:all: ziglang==0.17.1 numpy==2.3.5 PyYAML==6.0.3
+          python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).parent)' >> "$GITHUB_PATH"
+      - name: Verify app IDs, upstream definitions and standalone plans
+        run: |
+          test "$(zig version)" = 0.17.1
+          python -m unittest -v tools.test_build_farfield
+      - name: Build desktop SDK and run both paced native tests
+        run: |
+          options=()
+          case "$RUNNER_OS" in
+            Windows) options=(--target x86_64-windows-msvc) ;;
+            macOS) options=(--bundle apple) ;;
+          esac
+          python tools/build_farfield.py --farfield "$FARFIELD_SOURCE" \
+            --output "$OCF_FARFIELD_ROOT" "${options[@]}"
+          cmake -S native -B build/native-live -DCMAKE_BUILD_TYPE=Release -DOCF_TEST_FARFIELD=ON
+          cmake --build build/native-live --config Release --parallel 2
+          ctest --test-dir build/native-live -C Release --output-on-failure --no-tests=error
+      - name: Verify additional desktop ARM64 archive
+        if: runner.os != 'macOS'
+        run: |
+          target=aarch64-linux-gnu
+          archive=libfarfield.a
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            target=aarch64-windows-msvc
+            archive=farfield.lib
+          fi
+          python tools/build_farfield.py --farfield "$FARFIELD_SOURCE" \
+            --output build/arm64 --target "$target"
+          test -n "$(zig ar t "build/arm64/lib/$archive")"
+      - name: Exercise the Flutter picker and Dart FFI against the live Linux engine
+        if: runner.os == 'Linux'
+        env:
+          FLUTTER_SUPPRESS_ANALYTICS: 'true'
+          FLUTTER_VERSION: '3.50.1'
+          FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+        run: |
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export PATH="$sdk/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          OCF_FARFIELD_PACED_NULL=1 LD_LIBRARY_PATH="$PWD/build/native-live" \
+            flutter test --no-pub --concurrency=1 test/quick_play_realtime_test.dart test/farfield_sources_test.dart
+          fixture=$(mktemp -d /tmp/ocf-fj-native.XXXXXXXX)
+          trap 'rm -rf -- "$fixture"' EXIT
+          mkdir "$fixture/data" "$fixture/config"
+          OCF_FJ_NATIVE_FIXTURE="$fixture" OCF_FJ_PACED_NULL=1 OCF_FARFIELD_PACED_NULL=1 \
+            XDG_DATA_HOME="$fixture/data" XDG_CONFIG_HOME="$fixture/config" \
+            LD_LIBRARY_PATH="$PWD/build/native-live" \
+            flutter test --no-pub --concurrency=1 test/custom_function_routes_test.dart
+      - name: Verify Apple device and simulator static integrations
+        if: runner.os == 'macOS'
+        run: |
+          for sdk in iphoneos iphonesimulator appletvos appletvsimulator macosx; do
+            case "$sdk" in
+              iphone*) system=iOS; minimum=15.0 ;;
+              appletv*) system=tvOS; minimum=17.0 ;;
+              macosx) system=Darwin; minimum=12.0 ;;
+            esac
+            if [[ "$sdk" == *simulator || "$sdk" == macosx ]]; then
+              xcrun lipo "$OCF_FARFIELD_ROOT/$sdk/lib/libfarfield.a" -verify_arch arm64 x86_64
+            fi
+            out="build/ocf-$sdk"
+            cmake -S native -B "$out" -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_SYSTEM_NAME="$system" -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$sdk" --show-sdk-path)" \
+              -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET="$minimum" \
+              -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DOCF_APPLE_STATIC_ENGINE=ON
+            cmake --build "$out" --target ocf_engine --parallel 2
+            nm -arch arm64 -gU "$out/libocf_engine.a" > "$out/exports.txt"
+            grep -E '[[:space:]]_ff_open_bed$' "$out/exports.txt"
+            grep -E '[[:space:]]_ocf_farfield_available$' "$out/exports.txt"
+          done
+      - name: Compile and link all Android ABIs
+        if: runner.os == 'Linux'
+        run: |
+          sdk="$ANDROID_HOME"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install \
+            'ndk;27.1.12297006' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          python tools/build_farfield.py --farfield "$FARFIELD_SOURCE" \
+            --bundle android --output build/android-sdk
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            out="build/ocf-$abi"
+            cmake -S native -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE="$sdk/ndk/27.1.12297006/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$abi" -DANDROID_PLATFORM=24 -DANDROID_STL=c++_static \
+              -DOCF_FARFIELD_ROOT="$PWD/build/android-sdk" -DOCF_TEST_FARFIELD=ON
+            cmake --build "$out" --parallel 2
+          done
+      - name: Run Android mixer test on a disposable x86_64 emulator
+        if: runner.os == 'Linux'
+        run: |
+          sdk="$ANDROID_HOME"
+          adb="$sdk/platform-tools/adb"
+          sudo apt-get update
+          sudo apt-get install -y libpulse0
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/farfield-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force \
+            -n ocf-live -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          "$adb" start-server
+          "$sdk/emulator/emulator" -avd ocf-live -port 5554 -no-window -no-audio \
+            -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader -feature -Vulkan \
+            > "$RUNNER_TEMP/farfield-emulator.log" 2>&1 &
+          emulator=$!
+          trap 'kill "$emulator" 2>/dev/null || true' EXIT
+          export ANDROID_SERIAL=emulator-5554
+          timeout 180 "$adb" wait-for-device
+          for attempt in {1..90}; do
+            if [[ $("$adb" shell getprop sys.boot_completed) == 1* ]]; then break; fi
+            if [[ "$attempt" == 90 ]]; then tail -100 "$RUNNER_TEMP/farfield-emulator.log"; exit 1; fi
+            sleep 2
+          done
+          target=/data/local/tmp/ocf-live
+          "$adb" shell "mkdir -p $target"
+          "$adb" push build/ocf-x86_64/{libocf_engine.so,farfield_test} "$target/"
+          timeout 120 "$adb" shell "cd $target && chmod +x farfield_test && LD_LIBRARY_PATH=$target ./farfield_test"

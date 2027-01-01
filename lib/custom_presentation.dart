@@ -56,6 +56,8 @@ class CustomPresentation {
         for (var i = 0; i < labels.length; i++)
           if (resolved[i] case final audio?)
             description(i, labels[i], (_) => audio.title),
+        if (RealtimeFocusAudio.available[mix.liveBackground] case final live?)
+          description(3, 'Ambience', (_) => live.title),
         if (mix.noise case final noise?)
           description(
             3,

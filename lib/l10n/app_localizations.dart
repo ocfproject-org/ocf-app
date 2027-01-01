@@ -8229,6 +8229,18 @@ abstract class AppLocalizations {
   /// **'In Background sound, use Presets for built-in sounds, Library for a saved track, or Choose file to open a WAV, FLAC, MP3 or M4A from the system picker. It is a separate stereo audio layer, not a replacement for the Focus bed. Loop background audio is on by default; turn it off to let the background end while the main audio continues. Clear or choose another file before starting. Files chosen directly are used temporarily unless explicitly saved as a favorite. Both source and background levels remain independently adjustable. The custom background name is shown only in the app player; system playback controls and notifications show the generic background label. Compatible OGG files are also accepted on Android and Linux. M4A and OGG are decoded locally to temporary WAV files; they may need more storage.'**
   String get helpQuickCustomBackground;
 
+  /// No description provided for @quickRealtimeBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate live'**
+  String get quickRealtimeBed;
+
+  /// No description provided for @helpQuickRealtimeBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate live plays a preset on this device without a download. Favorites remember the preset. Playback continues until the timer ends or you stop it.'**
+  String get helpQuickRealtimeBed;
+
   /// No description provided for @quickFocusBedVolume.
   ///
   /// In en, this message translates to:

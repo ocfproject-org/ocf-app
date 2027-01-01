@@ -13,6 +13,7 @@ RESOURCES = (
     "tvos/product/Resources/Guide.json", "tvos/product/Resources/SettleCue.wav",
     "assets/ambience/rain.flac", "assets/starter/stereo-check-left.wav",
     "assets/starter/stereo-check-right.wav", "assets/branding/ocf-app-icon-full-1024.png",
+    "native/third_party/farfield/LICENSE", "native/third_party/farfield/NOTICE",
     "tvos/distribution/PrivacyInfo.xcprivacy",
 )
 # No storage-space or keyboard APIs are justified by this bundled offline

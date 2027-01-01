@@ -190,7 +190,9 @@ SessionTimeline assemblePersonalFunction({
       ), visualSlot),
     );
     lastBed = isPremixed ? null : bed.key;
-    lastOffset = (offset + length) % frames;
+    // A generated bed has no finite file loop or trim window. Adjacent
+    // blocks reuse native synthesis state instead of seeking a file.
+    lastOffset = bed is RealtimeFocusAudio ? 0 : (offset + length) % frames;
     cursor = end;
   }
   if (replacementPreparation != null && !insertedPreparation) {

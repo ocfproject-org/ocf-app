@@ -52,8 +52,8 @@ SessionTimeline replaceSavedBeds(
     throw const FormatException('The selected bed or saved session changed.');
   }
   final durations = timeline.resolveDurations(media);
-  final previousFrames = timelineFramesForSeconds(old.seconds);
-  final nextFrames = timelineFramesForSeconds(next.seconds);
+  final previousFrames = old is RealtimeFocusAudio ? timelineMaxFrames : timelineFramesForSeconds(old.seconds);
+  final nextFrames = next is RealtimeFocusAudio ? timelineMaxFrames : timelineFramesForSeconds(next.seconds);
   final incompatible = <SavedBedBlock>[];
   for (final use in uses) {
     final block = timeline.blocks[use.index];
@@ -61,7 +61,7 @@ SessionTimeline replaceSavedBeds(
     // A short non-looping bed may already leave silence at the end. Do not
     // introduce extra silence, or move an offset automatically to make it fit.
     final needed = math.min(durations[use.index], previousFrames - offset);
-    if (offset >= nextFrames ||
+    if (next is RealtimeFocusAudio && offset != 0 || offset >= nextFrames ||
         !block.loopBed && nextFrames - offset < needed) {
       incompatible.add(use);
     }

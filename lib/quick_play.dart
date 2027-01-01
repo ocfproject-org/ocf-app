@@ -179,7 +179,7 @@ class QuickPlayRequest {
       background.asset != null || customBackground != null;
   bool get repeatFileBackground =>
       hasFileBackground &&
-      (background != QuickBackground.customFile || loopBackground);
+      (customBackground is RealtimeFocusAudio || background != QuickBackground.customFile || loopBackground);
 
   // Quick Play source uses the existing lane 0; natural file uses lane 1
   // and generated noise lane 3. No-background playback stays at unity.
@@ -192,7 +192,7 @@ class QuickPlayRequest {
 
   double get audioTimeLimit {
     final limit = durationSeconds?.toDouble();
-    if (loop) return limit ?? 0;
+    if (loop || source is RealtimeFocusAudio) return limit ?? 0;
     return limit != null && limit < source.seconds ? limit : source.seconds;
   }
 
@@ -437,6 +437,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         _sourceKind = _QuickSource.focus;
         _focus = selected.audio;
         _focusBed = selected.bed;
+        if (_focus is RealtimeFocusAudio) _loop = true;
       } else if (selected is QuickPlayFileLease) {
         _clearExternal(replacing: selected);
         _sourceKind = _QuickSource.file;
@@ -519,11 +520,11 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       source: source,
       externalFile: external,
       focusBed: _sourceKind == _QuickSource.focus ? _focusBed : null,
-      loop: _loop,
+      loop: source is RealtimeFocusAudio || _loop,
       background: _background,
       backgroundFile: custom ? _backgroundFile : null,
       backgroundExternalFile: externalBackground,
-      loopBackground: _loopBackground,
+      loopBackground: _customBackground is RealtimeFocusAudio || _loopBackground,
       backgroundGain: _backgroundGain,
       primaryGain: _background == QuickBackground.none ? 1 : _primaryGain,
       isFocusSource: _sourceKind == _QuickSource.focus,
@@ -577,6 +578,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     final source = _source;
+    final canSave = widget.saveFavorite != null;
     final chosen = _endAt;
     final format = MaterialLocalizations.of(context);
     final deadlineLabel = chosen == null
@@ -604,13 +606,16 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(copy.quickPlayHelp),
-          Text(widget.saveFavorite == null
-              ? copy.localSourceTemporaryHelp
-              : copy.quickFavoriteTemporaryHelp),
+          Text(source is RealtimeFocusAudio
+              ? copy.helpQuickRealtimeBed
+              : canSave
+                  ? copy.quickFavoriteTemporaryHelp
+                  : copy.localSourceTemporaryHelp),
           if (widget.downloadStatus case final status?) status,
           const SizedBox(height: 12),
           AudioSourceChooser<Object>(
             key: const ValueKey('quick-primary-source'),
+            liveValue: (audio) => (audio: audio, bed: null),
             label: copy.mixUiSource,
             selection: source == null
                 ? null
@@ -619,7 +624,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                     (audio: source, bed: _focusBed),
                     _focusBed?.displaySelectionTitle(copy, source.title) ??
                         source.title,
-                    AudioSourceKind.preset,
+                    source is RealtimeFocusAudio ? AudioSourceKind.live : AudioSourceKind.preset,
                   )
                 : AudioSourceChoice<Object>(
                     _externalFile ?? source,
@@ -675,7 +680,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
               (value) => setState(() => _primaryGain = value),
               const ValueKey('quick-primary-level'),
             ),
-          SwitchListTile(
+          if (source is! RealtimeFocusAudio) SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(copy.quickLoop),
             value: _loop,
@@ -689,6 +694,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           ),
           AudioSourceChooser<Object>(
             key: const ValueKey('quick-background-source'),
+            liveValue: (audio) => audio,
             label: copy.quickBackground,
             selection: _background == QuickBackground.none
                 ? null
@@ -697,7 +703,9 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 ? AudioSourceChoice<Object>(
                     _backgroundExternalFile ?? _customBackground!,
                     _customBackground!.title,
-                    _backgroundExternalFile == null
+                    _customBackground is RealtimeFocusAudio
+                        ? AudioSourceKind.live
+                        : _backgroundExternalFile == null
                         ? AudioSourceKind.library
                         : AudioSourceKind.file,
                   )
@@ -747,7 +755,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
               (value) => setState(() => _backgroundGain = value),
               const ValueKey('quick-background-level'),
             ),
-          if (_background == QuickBackground.customFile)
+          if (_background == QuickBackground.customFile && _customBackground is! RealtimeFocusAudio)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(copy.quickLoopBackground),
@@ -789,7 +797,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   _error = null;
                 }),
               ),
-              if (_loop)
+              if (_loop || source is RealtimeFocusAudio)
                 ChoiceChip(
                   label: Text(copy.quickUntilStopped),
                   selected: _end == _QuickEnd.manual,
@@ -835,7 +843,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 const LinearProgressIndicator(),
                 Semantics(liveRegion: true, child: Text(copy.quickFavoriteSaving)),
               ],
-              if (widget.saveFavorite != null)
+              if (canSave)
                 OutlinedButton.icon(
                   key: const ValueKey('quick-save-favorite'),
                   onPressed: _importing ? null : _saveFavorite,

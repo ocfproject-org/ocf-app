@@ -246,7 +246,7 @@ class CustomFunctionPractice {
         final acceptedKeys = (await PersonalTakeIndex(
           library.root,
         ).entries()).values.map((take) => take.audio).toSet();
-        return (await library.inspect())
+        return [...RealtimeFocusAudio.available.values, ...await library.inspect()]
             .where((item) => isGenericBed(item, acceptedTakeKeys: acceptedKeys))
             .toList(growable: false);
       });
@@ -254,6 +254,7 @@ class CustomFunctionPractice {
   static bool _bedRole(LocalAudio item) => isGenericBed(item);
 
   Future<LocalAudio> _verifyBed(LocalAudio item) async {
+    if (item is RealtimeFocusAudio && RealtimeFocusAudio.available.containsKey(item.key)) return item;
     if (!_bedRole(item) ||
         timelineFramesForSeconds(item.seconds) <= 0 ||
         !RegExp(r'^[a-f0-9]{64}\.(wav|flac|mp3)$').hasMatch(item.key)) {
@@ -343,6 +344,7 @@ class CustomFunctionPractice {
     };
     if (verifyNativeDurations) {
       for (final item in allMedia.values) {
+        if (item is RealtimeFocusAudio) continue;
         final path = library.pathOf(item);
         final measured = await _nativeDuration(path);
         if (!measured.isFinite || (measured - item.seconds).abs() > .005) {

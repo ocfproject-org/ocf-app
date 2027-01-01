@@ -140,7 +140,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
       if (!media.any((row) => row.key == _voice && _canUseAsVoice(row))) {
         _voice = null;
       }
-      if (!media.any((row) => row.key == _bed && _isBed(row))) _bed = null;
+      if (!RealtimeFocusAudio.available.containsKey(_bed) && !media.any((row) => row.key == _bed && _isBed(row))) _bed = null;
     });
   }
 
@@ -170,7 +170,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
 
   AudioSourceChoice<String>? _selection(String? key, AudioSourceKind kind) {
     if (key == null) return null;
-    final item = _media.where((row) => row.key == key).firstOrNull;
+    final item = RealtimeFocusAudio.available[key] ?? _media.where((row) => row.key == key).firstOrNull;
     return item == null ? null : managedSourceChoice(item, kind);
   }
 
@@ -206,7 +206,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
 
   SessionTimeline _track() {
     final voice = _media.where((row) => row.key == _voice).firstOrNull;
-    final bed = _media.where((row) => row.key == _bed).firstOrNull;
+    final bed = RealtimeFocusAudio.available[_bed] ?? _media.where((row) => row.key == _bed).firstOrNull;
     if (voice == null || (_bed != null && bed == null)) {
       throw FormatException(ocfStrings(context).atChooseVoiceAndBed);
     }
@@ -359,6 +359,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
             ),
             AudioSourceChooser<String>(
               label: copy.atBackground,
+              liveValue: (audio) => audio.key,
               selection: _selection(_bed, _bedKind),
               libraryChoices: beds.map(managedSourceChoice).toList(),
               auditionSettings: widget.focusDownloads?.bedAudition,

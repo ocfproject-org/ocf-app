@@ -401,6 +401,16 @@
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
     },
+    "feature-farfield-realtime.txt": {
+      "source_sha256": "77bba802f7b64e94890479a06dfd9e1ce6870261ce373f7152a6e52c2150d45e",
+      "text": "In Farfield-enabled builds, choose from 43 live presets for Quick Play, mixes, timelines and guided practices. Save live favorites or keep using your recordings.",
+      "locales": {
+        "es": "En las versiones con Farfield, elige entre 43 ajustes en vivo para la reproducción rápida, mezclas, líneas de tiempo y prácticas guiadas. Guarda favoritos en vivo o sigue usando tus grabaciones.",
+        "pt-BR": "Nas versões com Farfield, escolha entre 43 predefinições ao vivo para reprodução rápida, mixagens, linhas do tempo e práticas guiadas. Salve favoritos ao vivo ou continue usando suas gravações.",
+        "fr": "Dans les versions avec Farfield, choisissez parmi 43 préréglages en direct pour la lecture rapide, les mixages, les chronologies et les pratiques guidées. Enregistrez des favoris en direct ou continuez à utiliser vos enregistrements.",
+        "zh-Hans": "在启用 Farfield 的版本中，您可以为快速播放、混音、时间线和引导练习选择 43 种实时生成的预设。您可以收藏实时预设，也可以继续使用自己的录音。"
+      }
+    },
     "fix-guided-release-successor-qualification.txt": {
       "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
       "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",

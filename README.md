@@ -20,6 +20,10 @@ you installed outside this channel.
 
 ## What you can do
 
+- **Live Farfield beds (optional build).** Choose **Generate live** in a sound bed or background picker to search 43 presets offline. Quick Play runs for a timer, until a clock time or until stopped. Save the selection in a favorite, timeline or mix. Existing recordings and downloads stay available. [Build and playback guide](docs/FARFIELD.md).
+
+<img src="docs/screenshots/farfield-picker-light.png" alt="Quick Play preset picker with separate download and Generate live actions in light mode" width="245"> <img src="docs/screenshots/farfield-picker-dark.png" alt="Dark mode Quick Play picker with live generation below each supported Focus bed" width="245">
+
 - **Guided visual meditation (held ordinary qualification, not yet released).** The separate Labs .30 visual scene, reviewed recording cues, interactive preparation, energy practices, detailed Android viewer, independent audio and saved preferences are being integrated into the ordinary app. Full cross-platform detailed scenes, TV remote navigation, playback, upgrade and release checks remain required. [Qualification scope and test gates](docs/GUIDED_VISUAL_MAIN_QUALIFICATION.md). [Cross-repository regeneration and cue-sync engineering contract](docs/GUIDED_VISUAL_SYNC_CONTRACT.md).
 
 - **Android TV and Google TV remote navigation (candidate, not yet released).** Compatible Android TV builds use the app launcher, readable landscape spacing and directional focus for a four-way remote. Select opens a highlighted control; Back returns to the previous page. Use Left/Right to adjust focused sliders and Up/Down to move on. Some TVs lack a system document picker or microphone; saved and downloaded OCF media remain available. [TV compatibility, actual test scope and remaining Apple TV work](docs/TV_COMPATIBILITY.md).

@@ -474,7 +474,23 @@ void main() {
           .prompts(CustomFunctionEnding.waking)
           .entries
           .singleWhere((e) => e.value.slot == CustomFunctionSlot.opener);
+      final setupScroll = find
+          .descendant(
+            of: find.byType(CustomFunctionSetupPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final refresh = find.widgetWithText(OutlinedButton, en.cfRefresh);
+      // The extra Generate live buttons can push the first take beyond
+      // the lazy ListView's initial viewport on narrow displays.
+      await _until(
+        t,
+        () => refresh.evaluate().isNotEmpty &&
+            t.widget<OutlinedButton>(refresh).onPressed != null,
+        'setup ready to record',
+      );
       final recorder = find.byKey(ValueKey('record.${opener.key}'));
+      await t.scrollUntilVisible(recorder, 220, scrollable: setupScroll);
       await _until(
         t,
         () =>
@@ -493,18 +509,11 @@ void main() {
       expect(recorded.guided!.wording, 'Synthetic opening words');
       Navigator.of(t.element(find.byType(RecordingPage))).pop();
       await t.pump(const Duration(milliseconds: 400));
-      final refresh = find.widgetWithText(OutlinedButton, en.cfRefresh);
       await _until(
         t,
         () => find.byType(RecordingPage).evaluate().isEmpty,
         'recorder cancelled',
       );
-      final setupScroll = find
-          .descendant(
-            of: find.byType(CustomFunctionSetupPage),
-            matching: find.byType(Scrollable),
-          )
-          .first;
       await t.scrollUntilVisible(refresh, -260, scrollable: setupScroll);
       await _until(
         t,
@@ -598,9 +607,26 @@ void main() {
         () => find.byType(FocusJourneySetupPage).evaluate().isEmpty,
         'reviewed preparation replaces original standard blocks',
       );
+      final live = Platform.environment['OCF_FARFIELD_PACED_NULL'] == '1';
       for (final level in [10, 11]) {
         final field = find.byKey(ValueKey('custom-source-$level'));
         await t.scrollUntilVisible(field, -300, scrollable: setupScroll);
+        if (live && level == 11) {
+          await _tap(t, find.descendant(
+            of: field,
+            matching: find.byKey(const ValueKey('farfield-live-picker')),
+          ));
+          await t.enterText(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(EditableText),
+            ),
+            'Original Human Plus',
+          );
+          await t.pumpAndSettle();
+          await _tap(t, find.text('Focus 11 · Original Human Plus'));
+          continue;
+        }
         await _tap(
           t,
           find.descendant(
@@ -638,6 +664,12 @@ void main() {
       final timeline = t
           .widget<TimelinePage>(find.byType(TimelinePage))
           .starter!;
+      if (live) {
+        expect(
+          timeline.blocks.map((b) => b.bedKey),
+          containsAll([bed.key, 'ocf-farfield:focus-11-original-human-plus']),
+        );
+      }
       expect(timeline.practicedFunctionId, isNull);
       expect(timeline.templateOrigin, isNull);
       expect(timeline.blocks.map((b) => b.title), contains(en.pfBlockOpener));

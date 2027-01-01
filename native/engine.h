@@ -10,6 +10,16 @@ extern "C" {
 #define OCF_API __attribute__((visibility("default")))
 #endif
 typedef struct ocf_engine ocf_engine;
+// Pass a bare embedded ID here. Mix, file and timeline sources accept
+// "ocf-farfield:<id>" or "ocf-farfield:<id>?frames=N" (48 kHz, up to
+// 24 hours). Bare timeline beds fill the block. Bare one-shots use the
+// mix timer or 20 minutes. A looping bed synthesizes continuously.
+// Seeking preserves timing. Jumps beyond the first second restart the
+// steady sound because FFBD streams cannot be positioned directly.
+OCF_API int32_t ocf_farfield_available(const char* id);
+// Stable UTF-8 string literals, null at the end or in a file-only build.
+OCF_API const char* ocf_farfield_preset_id(uint32_t index);
+OCF_API const char* ocf_farfield_preset_title(uint32_t index);
 #if defined(OCF_LABS_VISUAL_AUDIO)
 // Single visual consumer. Read returns interleaved floating-point stereo at
 // the native 48 kHz output clock. Stop the consumer before destroying e.

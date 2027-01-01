@@ -5001,6 +5001,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'En Sonido de fondo, usa Preajustes para sonidos incluidos, Biblioteca para una pista guardada, o Elegir archivo para abrir un WAV, FLAC, MP3 o M4A con el selector del sistema. Es una capa de audio estéreo independiente, no un reemplazo de la base de Focus. Repetir audio de fondo está activado de forma predeterminada; desactívalo para que el fondo termine mientras continúa el audio principal. Borra la selección o elige otro archivo antes de empezar. Los archivos abiertos directamente se usan de forma temporal salvo que guardes una favorita explícitamente. Los niveles del audio principal y del fondo se ajustan por separado. El nombre del fondo personalizado solo se muestra en el reproductor de la aplicación; los controles y las notificaciones de reproducción del sistema muestran la etiqueta genérica del fondo. Android y Linux también aceptan archivos OGG compatibles. M4A y OGG se decodifican localmente a archivos WAV temporales; pueden ocupar más espacio.';
 
   @override
+  String get quickRealtimeBed => 'Generar en vivo';
+
+  @override
+  String get helpQuickRealtimeBed =>
+      'Generar en vivo reproduce un ajuste en este dispositivo sin descargarlo. Los favoritos recuerdan el ajuste. La reproducción continúa hasta que termine el temporizador o la detengas.';
+
+  @override
   String get quickFocusBedVolume => 'Nivel de la base de Focus';
 
   @override

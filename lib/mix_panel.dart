@@ -139,26 +139,28 @@ class _MixPanelState extends State<MixPanel> {
     final draft = widget.draft;
     final eligible = _eligible(i);
     final selected = draft.files[i];
-    final missing = selected != null && !eligible.any((f) => f.key == selected);
+    final live = RealtimeFocusAudio.available[selected];
+    final missing = selected != null && live == null && !eligible.any((f) => f.key == selected);
     final present = selected != null && !missing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AudioSourceChooser<String>(
           label: _title(copy, i),
+          liveValue: i == 2 ? null : (audio) => audio.key,
           selection: selected == null
               ? null
               : AudioSourceChoice(
                   selected,
                   missing
                       ? copy.mixUiMissing
-                      : eligible.firstWhere((row) => row.key == selected).title,
-                  _sourceKinds[i]?.$1 == selected
+                      : live?.title ?? eligible.firstWhere((row) => row.key == selected).title,
+                  live != null ? AudioSourceKind.live : _sourceKinds[i]?.$1 == selected
                       ? _sourceKinds[i]!.$2
                       : AudioSourceKind.library,
                 ),
           libraryChoices: eligible.map(managedSourceChoice).toList(),
-          auditionSettings: i == 1 ? widget.focusDownloads?.bedAudition : null,
+          auditionSettings: i != 2 ? widget.focusDownloads?.bedAudition : null,
           canAudition: (choice) => eligible.any((item) => item.key == choice.value &&
               (item.role == MediaRole.signalBed || item.role == MediaRole.ambience) &&
               (widget.library?.isStandalone(item) ?? false)),
@@ -199,6 +201,10 @@ class _MixPanelState extends State<MixPanel> {
           enabled: !widget.active,
           onChanged: (choice) => setState(() {
             draft.files[i] = choice?.value;
+            if (RealtimeFocusAudio.known(choice?.value)) {
+              draft.repeats[i] = true;
+              if (i == 0) draft.ambienceCrossfade = 0;
+            }
             if (choice == null)
               _sourceKinds.remove(i);
             else
@@ -207,7 +213,7 @@ class _MixPanelState extends State<MixPanel> {
         ),
         if (present) ...[
           _levels(i),
-          SwitchListTile(
+          if (live == null) SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: draft.repeats[i],
             title: Text(i == 2 ? copy.mixUiRepeatGap : copy.mixUiLoopWhole),
@@ -216,7 +222,7 @@ class _MixPanelState extends State<MixPanel> {
                 : (value) => setState(() => draft.repeats[i] = value),
           ),
         ],
-        if (present && i == 0 && draft.repeats[0])
+        if (present && live == null && i == 0 && draft.repeats[0])
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: draft.ambienceCrossfade > 0,
@@ -285,9 +291,18 @@ class _MixPanelState extends State<MixPanel> {
         if (widget.library != null) Text(copy.managedSourceImportHelp),
         const SizedBox(height: 12),
         for (var i = 0; i < 3; i++) _fileLane(i),
-        AudioSourceChooser<NoiseColor>(
+        AudioSourceChooser<Object>(
+          key: const ValueKey('mix-generated-source'),
           label: copy.mixUiGenerated,
-          selection: draft.noise == null
+          liveValue: (audio) => audio.key,
+          auditionSettings: widget.focusDownloads?.bedAudition,
+          selection: draft.liveBackground != null
+              ? AudioSourceChoice<Object>(
+                  draft.liveBackground!,
+                  RealtimeFocusAudio.available[draft.liveBackground]?.title ?? copy.mixUiMissing,
+                  AudioSourceKind.live,
+                )
+              : draft.noise == null
               ? null
               : AudioSourceChoice(
                   draft.noise!,
@@ -305,9 +320,13 @@ class _MixPanelState extends State<MixPanel> {
           allowNone: true,
           emptyLabel: copy.mixUiOff,
           enabled: !widget.active,
-          onChanged: (choice) => setState(() => draft.noise = choice?.value),
+          onChanged: (choice) => setState(() {
+            final source = choice?.value;
+            draft.noise = source is NoiseColor ? source : null;
+            draft.liveBackground = source is String ? source : null;
+          }),
         ),
-        if (draft.noise != null) _levels(3),
+        if (draft.noise != null || draft.liveBackground != null) _levels(3),
         if (widget.onSave case final save?)
           OutlinedButton(onPressed: save, child: Text(copy.mixUiSaveDevice)),
       ],

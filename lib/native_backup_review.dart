@@ -126,6 +126,13 @@ reviewNativeBackup({
       ...favorite.mediaKeys,
     for (final block in timeline.presets) ...block.sources,
   };
+  // A compiled plan is a reference. Backups never need a media entry for it.
+  void includePlans(Iterable<String> keys) {
+    for (final key in keys) {
+      if (RealtimeFocusAudio.describe(key) case final plan?) audio[key] = plan;
+    }
+  }
+  includePlans(references);
   if (audio.keys.toSet().containsAll(timeline.timeline.sources)) {
     timeline.timeline.resolveDurations(audio);
   }
@@ -171,6 +178,7 @@ reviewNativeBackup({
         invalid('session source duration');
       }
     }
+    includePlans(recipe.liveSources);
     if (recipe.timeline case final plan?
         when audio.keys.toSet().containsAll(plan.sources)) {
       plan.resolveDurations(audio);

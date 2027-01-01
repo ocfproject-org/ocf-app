@@ -222,7 +222,7 @@ final class MorningSessionStore {
         );
       }
       final keys =
-          (timeline?.sources ?? mix.files.whereType<String>().toSet()).toList()
+          (timeline?.sources ?? mix.sourceKeys).toList()
             ..sort();
       if (timeline == null && keys.isEmpty && mix.noise == null) {
         throw const FormatException('Add a source before saving this mix.');
@@ -230,7 +230,7 @@ final class MorningSessionStore {
       final permitted = media?.map((audio) => audio.key).toSet();
       for (final key in keys) {
         if (!actual.containsKey(key) ||
-            (permitted != null && !permitted.contains(key))) {
+            (permitted != null && !RealtimeFocusAudio.known(key) && !permitted.contains(key))) {
           throw const FormatException(
             'Restore the missing audio before saving this session.',
           );
@@ -241,7 +241,7 @@ final class MorningSessionStore {
         PackRecipe(
           title,
           mix,
-          [for (final key in keys) actual[key]!],
+          [for (final key in keys) if (!RealtimeFocusAudio.known(key)) actual[key]!],
           const {},
           {
             if (cover != null)
@@ -470,7 +470,7 @@ final class MorningSessionStore {
 
   Future<Map<String, LocalAudio>> _inventory() async {
     final rows = await library.list();
-    final result = <String, LocalAudio>{};
+    final result = <String, LocalAudio>{...RealtimeFocusAudio.available};
     for (final audio in rows) {
       final path = File(library.pathOf(audio));
       if (await FileSystemEntity.type(path.parent.path, followLinks: false) ==
@@ -554,6 +554,7 @@ final class MorningSessionStore {
     Uint8List? artwork,
   ) {
     final missing = {
+      ...recipe.liveSources.where((key) => !inventory.containsKey(key)),
       for (final audio in recipe.media)
         if (!inventory.containsKey(audio.key)) audio.key,
     };

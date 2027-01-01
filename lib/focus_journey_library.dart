@@ -42,6 +42,7 @@ Future<void> verifyFocusJourneySources(
       Platform.isWindows ? path.toLowerCase() : path;
   final canonicalRoot = normalize(await library.root.resolveSymbolicLinks());
   for (final key in wanted) {
+    if (RealtimeFocusAudio.available.containsKey(key)) continue;
     final candidates = rows.where((item) => item.key == key).toList();
     if (candidates.length != 1) {
       throw const FormatException('An audio source is missing or ambiguous.');
@@ -74,6 +75,7 @@ Future<void> verifyFocusJourneySources(
     }
   }
   final durations = reviewed.timeline.resolveDurations({
+    ...RealtimeFocusAudio.available,
     for (final row in rows) row.key: row,
   });
   if (durations.length != reviewed.durations.length ||
@@ -140,7 +142,7 @@ class _FocusJourneyLibraryPageState extends State<FocusJourneyLibraryPage> {
   }
 
   Future<_Sources> _sources() async {
-    final library = <String, LocalAudio>{};
+    final library = <String, LocalAudio>{...RealtimeFocusAudio.available};
     final rows = await widget.library.list();
     final repeated = <String>{};
     for (final audio in rows) {

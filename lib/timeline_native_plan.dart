@@ -41,7 +41,12 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
   ManagedLibrary library,
   Iterable<LocalAudio> media,
 ) async {
-  final catalog = {for (final item in media) item.key: item};
+  // Resolve every plan again at playback/export. A portable recipe from
+  // another device must never be interpreted as a filesystem path.
+  final catalog = {
+    for (final item in media) if (item is! RealtimeFocusAudio) item.key: item,
+    ...RealtimeFocusAudio.available,
+  };
   final durations = timeline.resolveDurations(catalog);
   final sweeps = await resolveFocusSweepAssets(
     library.root,
@@ -96,7 +101,7 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
       for(final (i,block) in timeline.blocks.indexed)
         if(block.intervalCue case final cue?)
           (blockIndex:i,periodFrames:cue.frames,kind:cue.kind.index+1,gain:cue.gain,
-            path:cue.audioKey==null?null:path(cue.audioKey!)),
+            path:cue.audioKey==null?null:cue.nativePath(library, catalog[cue.audioKey]!)),
     ],
     joins: <NativeTimelineJoin>[
       if (resolvedJoins != null)

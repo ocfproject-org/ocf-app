@@ -63,6 +63,7 @@ import 'appearance.dart';
 import 'clip_page.dart';
 import 'custom_presentation.dart';
 import 'engine.dart';
+import 'farfield_license.dart';
 import 'timeline_native_plan.dart';
 import 'media.dart';
 import 'local_storage.dart';
@@ -132,6 +133,7 @@ import 'windows_setup_update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFarfieldLicense();
   if (Platform.isWindows) {
     await initializeWindowsSetupUpgrade();
   }
@@ -849,6 +851,12 @@ class _ListeningPageState extends State<ListeningPage>
     try {
       _engine = (widget.createEngine?.call() ?? NativeEngine())
         ..setVolume(_volume);
+      // Probe once per engine. Older embedders may have no live capability.
+      try {
+        RealtimeFocusAudio.configure(_engine!.supportsRealtimeBed);
+      } on NoSuchMethodError {
+        RealtimeFocusAudio.configure((_) => false);
+      }
       _stereoAccess.value = _currentStereoAccess;
       _refresh = Timer.periodic(
         const Duration(milliseconds: 150),
@@ -1209,7 +1217,7 @@ class _ListeningPageState extends State<ListeningPage>
     setState(() {
       _releaseLocalPending();
       _localSourceKind = choice.kind;
-      _repeat = false;
+      _repeat = choice.value is RealtimeFocusAudio;
       _selected = null;
       switch (choice.value) {
         case final QuickPlayFileLease lease: _localPending = lease;
@@ -1221,6 +1229,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   LocalAudio? get _source {
     if (_localPending case final lease?) return lease.audio;
+    if (RealtimeFocusAudio.available[_selected] case final live?) return live;
     for (final item in _media) {
       if (item.key == _selected) return item;
     }
@@ -1487,7 +1496,7 @@ class _ListeningPageState extends State<ListeningPage>
                   if (_preparing || _hasPlayback(_engine?.state)) {
                     throw FormatException(copy.savedBedSwapStopPlayback);
                   }
-                  final inventory = {for (final item in await library.inspect()) item.key: item};
+                  final inventory = {...RealtimeFocusAudio.available, for (final item in await library.inspect()) item.key: item};
                   if (!inventory.containsKey(oldBed.key) || !inventory.containsKey(key)) {
                     throw FormatException(copy.workingTimelineChanged);
                   }
@@ -1852,18 +1861,18 @@ class _ListeningPageState extends State<ListeningPage>
   ) async {
     final copy = ocfStrings(context);
     final media = await library.list();
-    LocalAudio? find(String? key) => media.where((item) =>
+    LocalAudio? find(String? key) => RealtimeFocusAudio.available[key] ?? media.where((item) =>
         item.key == key && !_isTemplateTake(item)).firstOrNull;
     final source = find(favorite.sourceKey);
     final background = find(favorite.backgroundKey);
     final cue=favorite.intervalCue;
     final cueAudio=find(cue?.audioKey);
     if (source == null || (favorite.backgroundKey != null && background == null) ||
-        (cue?.audioKey!=null && (cueAudio==null||cueAudio.seconds>IntervalFocusCue.maxSeconds))) {
+        (cue?.audioKey!=null && !cue!.accepts(cueAudio))) {
       throw FormatException(copy.quickFavoriteMissing);
     }
     OfficialFocusBed? bed;
-    if (favorite.focusSource) {
+    if (favorite.focusSource && source is! RealtimeFocusAudio) {
       final beds = await loadQuickPlayFocusBeds();
       bed = beds.where((item) => item.key == source.key).firstOrNull;
       if (bed == null || await findInstalledOfficialFocusBed(library, bed) == null) {
@@ -1896,12 +1905,12 @@ class _ListeningPageState extends State<ListeningPage>
     final background = request.backgroundExternalFile == null ? request.backgroundFile :
         await library.importQuickPlayLease(request.backgroundExternalFile!, MediaRole.ambience);
     final media = await library.list();
-    bool exists(LocalAudio item) => media.any((row) =>
+    bool exists(LocalAudio item) => RealtimeFocusAudio.available.containsKey(item.key) || media.any((row) =>
         row.key == item.key && !_isTemplateTake(row));
     final cue=request.intervalCue;
     if (!exists(source) || (background != null && !exists(background)) ||
-        (cue?.audioKey!=null&&!media.any((item)=>item.key==cue!.audioKey &&
-          !_isTemplateTake(item)&&item.seconds<=IntervalFocusCue.maxSeconds))) {
+        (cue?.audioKey != null && !RealtimeFocusAudio.available.containsKey(cue?.audioKey) &&
+          !media.any((item) => !_isTemplateTake(item) && cue!.accepts(item)))) {
       throw const FormatException('Saved Quick Play audio is unavailable.');
     }
     await WebBackupStore(library.root).saveQuickPlayFavorite(QuickPlayFavorite(
@@ -2019,6 +2028,7 @@ class _ListeningPageState extends State<ListeningPage>
             final picked = await pickOfficialFocusBed(context,
               library: library, load: loadQuickPlayFocusBeds,
               quickDownloads: _quickPresetDownloads, searchable: true,
+              supportsRealtime: engine.supportsRealtimeBed,
             );
             return picked == null ? null : (audio: picked.$2, bed: picked.$1);
           },
@@ -2048,14 +2058,17 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
-      final selected = external?.audio ?? media
-          .where((item) => item.key == selection.source.key)
+      final source = selection.source;
+      final realtime = source is RealtimeFocusAudio ? source : null;
+      final selected = realtime ?? external?.audio ?? media
+          .where((item) => item.key == source.key)
           .firstOrNull;
       if (selected == null) throw FormatException(l10n.quickStartFailed);
       final ambienceAsset = selection.background.asset;
       LocalAudio? selectedBackground;
       if (selection.background == QuickBackground.customFile) {
-        selectedBackground = backgroundExternal?.audio ?? media
+        selectedBackground = backgroundExternal?.audio ??
+            RealtimeFocusAudio.available[selection.backgroundFile?.key] ?? media
             .where((item) => item.key == selection.backgroundFile?.key)
             .firstOrNull;
         if (selectedBackground == null) throw FormatException(l10n.quickBackgroundUnavailable);
@@ -2091,20 +2104,24 @@ class _ListeningPageState extends State<ListeningPage>
       final limit = selection.audioTimeLimit;
       NativeIntervalCue? interval;
       if(selection.intervalCue case final cue?) {
-        final source=media.where((item)=>item.key==cue.audioKey&&!_isTemplateTake(item)).firstOrNull;
-        if(cue.audioKey!=null&&(source==null||source.seconds>IntervalFocusCue.maxSeconds)) {
+        final source=RealtimeFocusAudio.available[cue.audioKey] ?? media.where((item)=>item.key==cue.audioKey&&!_isTemplateTake(item)).firstOrNull;
+        if(cue.audioKey!=null&&!cue.accepts(source)) {
           throw FormatException(l10n.quickFavoriteMissing);
         }
         interval=(blockIndex:0,periodFrames:cue.frames,kind:cue.kind.index+1,gain:cue.gain,
-          path:source==null?null:library.pathOf(source));
+          path:source==null?null:cue.nativePath(library,source));
       }
       engine.playMix(
-        files: [external?.path ?? library.pathOf(selected), ambience, null],
+        files: [
+          realtime?.nativeSource ?? external?.path ?? library.pathOf(selected),
+          ambience,
+          null,
+        ],
         gains: selection.nativeGains,
         reserveQuickPrimaryHeadroom: selection.hasBackground,
         intervalCue:interval,
         noise: selection.background.noise,
-        loopMask: (selection.loop ? 1 : 0) | (selection.repeatFileBackground ? 2 : 0),
+        loopMask: (selection.loop || realtime != null ? 1 : 0) | (selection.repeatFileBackground ? 2 : 0),
         stopAfter: limit,
         endAt: endAt,
         fade: selection.audioFadeSeconds,
@@ -2232,7 +2249,7 @@ class _ListeningPageState extends State<ListeningPage>
         TimelineBackground.seaFieldV1 => QuickBackground.seaFieldV1,
         null => QuickBackground.none,
       };
-      final backgroundTitle = media.where((item) => item.key == chosen.backgroundAudioKey).firstOrNull?.title;
+      final backgroundTitle = RealtimeFocusAudio.available[chosen.backgroundAudioKey]?.title ?? media.where((item) => item.key == chosen.backgroundAudioKey).firstOrNull?.title;
       final token = await preparePlayback(
         title: chosen.title,
         subtitle: background.appendTo(words.playbackMode(mode), copy, customTitle: backgroundTitle),
@@ -2333,7 +2350,8 @@ class _ListeningPageState extends State<ListeningPage>
       if (mounted) {
         setState(() {
           _media = media;
-          if (!media.any((item) => item.key == _selected)) _selected = null;
+          if (!RealtimeFocusAudio.available.containsKey(_selected) &&
+              !media.any((item) => item.key == _selected)) _selected = null;
         });
       }
     } finally {
@@ -2596,7 +2614,10 @@ class _ListeningPageState extends State<ListeningPage>
         resolved.add(null);
         continue;
       }
-      final matches = media.where((item) => item.key == id).toList();
+      final matches = [
+        if (RealtimeFocusAudio.available[id] case final live?) live
+        else ...media.where((item) => item.key == id),
+      ];
       if (matches.length != 1)
         throw StateError(
           'A mix source is missing. Add it again or turn that layer off.',
@@ -2605,7 +2626,14 @@ class _ListeningPageState extends State<ListeningPage>
       inputs.add(library.pathOf(matches.single));
       if (lane == 2) spokenLength = matches.single.seconds;
     }
-    if (inputs.every((file) => file == null) && mix.noise == null) {
+    if (mix.liveBackground case final key?) {
+      final bed = RealtimeFocusAudio.available[key];
+      if (bed == null || mix.noise != null) {
+        throw StateError('The selected live background is unavailable.');
+      }
+      ambiencePath = bed.nativeSource;
+    }
+    if (inputs.every((file) => file == null) && mix.noise == null && ambiencePath == null) {
       throw StateError('Choose at least one layer before playing the mix.');
     }
     if (spokenLength > 0 &&
@@ -4435,6 +4463,7 @@ class _ListeningPageState extends State<ListeningPage>
                           if (!_useMix)
                             AudioSourceChooser<Object>(
                               label: l10n.mixUiSource,
+                              liveValue: (audio) => audio,
                               selection: AudioSourceChoice<Object>(
                                 (_localPending as Object?) ?? source ?? _noise,
                                 source?.title ?? localSourceNoiseLabel(l10n, _noise),
@@ -4483,7 +4512,7 @@ class _ListeningPageState extends State<ListeningPage>
                               enabled: enabled && !active && !_importing,
                               onChanged: _chooseLocalSource,
                             ),
-                          if (!_useMix && source != null)
+                          if (!_useMix && source != null && source is! RealtimeFocusAudio)
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
                               title: Text(l10n.repeatRecording),

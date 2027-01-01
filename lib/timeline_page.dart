@@ -180,7 +180,7 @@ class _TimelinePageState extends State<TimelinePage> {
   Uint8List? _artwork;
   TemplateOrigin? _templateOrigin;
   String? _personalFunctionId;
-  late final _media = {for (final item in widget.media) item.key: item};
+  late final _media = {...RealtimeFocusAudio.available, for (final item in widget.media) item.key: item};
 
   @override
   void initState() {
@@ -977,17 +977,18 @@ class _TimelinePageState extends State<TimelinePage> {
             children: [
               AudioSourceChooser<Object>(
                 key: const ValueKey('timeline-background'),
+                liveValue: (audio) => audio.key,
                 label: transitionCopy.timelineBackgroundLabel,
                 selection: _backgroundAudioKey != null
                     ? AudioSourceChoice(_backgroundAudioKey!,
                         _media[_backgroundAudioKey]?.title ?? transitionCopy.segMissing,
-                        AudioSourceKind.library)
+                        RealtimeFocusAudio.known(_backgroundAudioKey) ? AudioSourceKind.live : AudioSourceKind.library)
                     : _background == null ? null : AudioSourceChoice(
                         _background!, _backgroundName(_background!, transitionCopy),
                         AudioSourceKind.preset),
                 libraryChoices: [
                   for (final item in _media.values)
-                    if (_backgroundEligible(item))
+                    if (item is! RealtimeFocusAudio && _backgroundEligible(item))
                       AudioSourceChoice(item.key, item.title, AudioSourceKind.library),
                 ],
                 auditionSettings: widget.focusDownloads?.bedAudition,
@@ -1423,15 +1424,16 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     final legacy = existing != null && !eligible(existing);
     return AudioSourceChooser<({String key, int? focus})>(
       label: label,
+      liveValue: bed ? (audio) => (key: audio.key, focus: audio.focusLevel) : null,
       selection: current == null ? null : AudioSourceChoice(
         (key: current, focus: null),
         legacy ? '${existing.title} · ${promptBound(existing) ? copy.libraryUseAcceptedTake : libraryRoleName(copy, existing.role)}' : existing?.title ?? copy.segMissing,
-        AudioSourceKind.library,
+        existing is RealtimeFocusAudio ? AudioSourceKind.live : AudioSourceKind.library,
         subtitle: legacy ? copy.fjLegacySourceHelp : null,
       ),
       libraryChoices: [
         for (final item in widget.media.values)
-          if (eligible(item))
+          if (item is! RealtimeFocusAudio && eligible(item))
             AudioSourceChoice((key: item.key, focus: null), item.title, AudioSourceKind.library),
       ],
       auditionSettings: bed ? widget.focusDownloads?.bedAudition : null,
@@ -1656,6 +1658,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                   }finally{if(mounted)setState(()=>_cueImporting=false);}
                 }),
 
+              if (!RealtimeFocusAudio.known(_bed)) ...[
               televisionTextField(
                 controller: _bedOffset,
                 onChanged: (_) => setState(() {}),
@@ -1684,6 +1687,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 mainAxisSize: MainAxisSize.min,
                 children: _bedLengthGuidance(copy),
               ),
+              ],
             ],
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(

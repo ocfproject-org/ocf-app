@@ -79,3 +79,5 @@ flutter:
     - assets/ambience/sea-field-v1.flac
     - assets/ambience/FIELD_RECORDINGS.md
     - native/third_party/libflac/COPYING.Xiph
+    - native/third_party/farfield/LICENSE
+    - native/third_party/farfield/NOTICE

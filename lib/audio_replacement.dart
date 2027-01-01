@@ -119,6 +119,7 @@ class ReplaceAudioReferences {
     MixDraft openMix,
   ) async {
     final inventory = {
+      ...RealtimeFocusAudio.available,
       for (final item in await library.inspect()) item.key: item,
     };
     final old = inventory[selected.key], next = inventory[choice.key];
@@ -126,7 +127,7 @@ class ReplaceAudioReferences {
         next == null ||
         !compatible(old, next) ||
         !library.isStandalone(old) ||
-        !library.isStandalone(next)) {
+        (next is! RealtimeFocusAudio && !library.isStandalone(next))) {
       throw const AudioSwapStale();
     }
     final openSnapshot = jsonEncode(openMix.encode());
@@ -250,7 +251,7 @@ class ReplaceAudioReferences {
           continue;
         }
       }
-      final sortedKeys = keys.toList()..sort();
+      final sortedKeys = keys.where((key) => !RealtimeFocusAudio.known(key)).toList()..sort();
       final transformed = PackRecipe(
         recipe.title,
         mix,
@@ -334,7 +335,7 @@ class ReplaceAudioReferences {
     LocalAudio next,
     Map<String, LocalAudio> inventory,
   ) {
-    final voices = block.voices.any((clip) => clip.audioKey == old.key);
+    final voices = next is! RealtimeFocusAudio && block.voices.any((clip) => clip.audioKey == old.key);
     final bed = block.bedKey == old.key;
     final cue=block.intervalCue?.audioKey==old.key;
     final linked =
@@ -347,7 +348,7 @@ class ReplaceAudioReferences {
       if (bedOkay) {
         final offset = block.bedOffsetFrames;
         final previous = timelineFramesForSeconds(old.seconds) - offset;
-        final replacement = timelineFramesForSeconds(next.seconds) - offset;
+        final replacement = next is RealtimeFocusAudio ? timelineMaxFrames : timelineFramesForSeconds(next.seconds) - offset;
         bedOkay =
             replacement > 0 &&
             (block.loopBed || replacement >= math.min(previous, duration));

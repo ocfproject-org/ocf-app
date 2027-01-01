@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/session_ui_copy.dart';
@@ -48,7 +49,7 @@ Future<PlayFavoritesSnapshot> loadPlayFavorites(
   final catalog = await loadLocalOfficialCatalog(root);
   final quick = nativeQuickPlayFavorites(state);
   final mediaKeys = quick.isEmpty ? <String>{} :
-      (await shelf.library.list()).map((item) => item.key).toSet();
+      {...RealtimeFocusAudio.available.keys, for (final item in await shelf.library.list()) item.key};
   return (
     official: resolveOfficialFavorites(state, catalog),
     timelines: await shelf.favorites(),

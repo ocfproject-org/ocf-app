@@ -24,6 +24,8 @@ Map<String, Object?> _object(Object? value, Set<String> keys) {
   return value;
 }
 
+String _bedKey(Object? value) => RealtimeFocusAudio.known(value) ? value as String : _key(value);
+
 String _key(Object? value) {
   if (value is! String || !_mediaKey.hasMatch(value)) {
     _invalid('Choose an exact local audio identity for the Focus bed.');
@@ -88,7 +90,10 @@ class JourneyBedReference {
     required String audioKey,
     required this.origin,
     this.acknowledgeExperimental = false,
-  }) : audioKey = _key(audioKey) {
+  }) : audioKey = _bedKey(audioKey) {
+    if (RealtimeFocusAudio.known(audioKey) && origin != JourneyBedOrigin.local) {
+      _invalid('A live bed cannot claim a pinned file identity.');
+    }
     if (origin == JourneyBedOrigin.local && acknowledgeExperimental) {
       _invalid(
         'A user-selected local bed is not an official experimental preset.',
@@ -103,7 +108,7 @@ class JourneyBedReference {
       'acknowledgeExperimental',
     });
     return JourneyBedReference(
-      audioKey: _key(data['audioKey']),
+      audioKey: _bedKey(data['audioKey']),
       origin: _enum(JourneyBedOrigin.values, data['origin']),
       acknowledgeExperimental: _bool(data['acknowledgeExperimental']),
     );
@@ -489,7 +494,7 @@ class FocusJourneyDraft {
        preparationBeds = Map.unmodifiable(preparationBeds),
        backgroundAudioKey = backgroundAudioKey == null
            ? null
-           : _key(backgroundAudioKey),
+           : _bedKey(backgroundAudioKey),
        limitFrames = _frames(limitFrames) {
     if (background != null && this.backgroundAudioKey != null) {
       _invalid('Choose only one continuous background source.');
@@ -613,7 +618,7 @@ class FocusJourneyDraft {
           ? _frames(data['endFadeFrames'], min: timelineRate)
           : null,
       backgroundAudioKey: data.containsKey('backgroundAudioKey')
-          ? _key(data['backgroundAudioKey'])
+          ? _bedKey(data['backgroundAudioKey'])
           : null,
       background: data['background'] == null
           ? null
@@ -881,7 +886,7 @@ class FocusJourneyDraft {
             selectableFocusLevels.contains(hold.level);
         final matching = pinned ?? catalog.matchingInstalledPreset(media);
         if (matching != null) catalogBeds[matching.key] = matching;
-        final descriptiveLabel =
+        final descriptiveLabel = media is RealtimeFocusAudio ? media.title :
             bedLabel?.call(hold.level, matching, ref.origin) ??
             (ref.origin == JourneyBedOrigin.local
                 ? '$label · User-selected bed'
@@ -947,7 +952,7 @@ class FocusJourneyDraft {
       sweeps: sweeps,
       catalogBeds: catalogBeds,
       media: [
-        for (final key in timeline.sources)
+        for (final key in timeline.sources.where((key) => !RealtimeFocusAudio.known(key)))
           if (library[key] case final LocalAudio audio when audio.key == key)
             LocalAudio(
               audio.sha256,
@@ -1002,7 +1007,7 @@ class FocusJourneyCompilation {
   /// Personal notes, local paths and unrelated media are never copied.
   PackRecipe playbackRecipe({Set<String> includedMedia = const {}}) {
     final sources = timeline.sources;
-    if (!sources.containsAll(includedMedia)) {
+    if (includedMedia.any(RealtimeFocusAudio.known) || !sources.containsAll(includedMedia)) {
       _invalid('Choose only media referenced by this Focus journey.');
     }
     return PackRecipe(

@@ -23,6 +23,10 @@ import 'audio_swap_journal.dart';
 import 'native_backup_files.dart';
 import 'portable_store_access.dart';
 
+import 'farfield_live_catalog.dart';
+
+part 'realtime_focus_audio.dart';
+
 enum MediaRole {
   ambience,
   narration,
@@ -251,7 +255,7 @@ class ManagedLibrary {
   }
 
   String pathOf(LocalAudio audio) =>
-      audio.managedPath ?? '${root.path}/media/${audio.key}';
+      audio is RealtimeFocusAudio ? audio.nativeSource : audio.managedPath ?? '${root.path}/media/${audio.key}';
 
   static bool _samePath(String a, String b) => Platform.isWindows
       ? a.replaceAll('\\', '/').toLowerCase() ==
