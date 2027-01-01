@@ -2,7 +2,7 @@ name: Apple Store macOS denied-microphone acceptance (credential-free)
 on:
   pull_request:
     types: [opened, synchronize]
-    paths: ['.github/workflows/apple-store-macos-recorder-denial.yml']
+    paths: ['.github/workflows/apple-store-macos-recorder-denial.yml'] # test-only route updated for the Create recorder entry point
 permissions:
   contents: read
 concurrency:

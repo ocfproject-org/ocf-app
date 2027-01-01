@@ -401,9 +401,15 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 25))
-        try library(app)
+        // The frozen public app exposes recording under Create, not Library.
+        // Enter the normal mix setup so its recorder action is above the fold.
+        _ = try waitRendered(app, labels: ["Listen", "Browse official recordings"])
+        try keyboardActivate(app, "Create", zone: .rail)
+        _ = try waitRendered(app, labels: ["Build a custom mix", "Build a session timeline"])
+        try keyboardActivate(app, "Build a custom mix", zone: .content)
+        _ = try waitRendered(app, labels: ["Add WAV, FLAC, MP3 or M4A", "Record a spoken clip"])
         try keyboardActivate(app, "Record a spoken clip", zone: .content)
-        _ = try waitRendered(app, labels: ["Record a spoken clip", "Record"])
+        _ = try waitRendered(app, labels: ["Record a spoken clip", "Recordings stay on this device", "Record"])
         try keyboardActivate(app, "Record", zone: .content)
         let deadline = Date().addingTimeInterval(25)
         while Date() < deadline {
