@@ -320,6 +320,16 @@
         "fr": "Rétablir l’authentification en lecture seule des preuves GitHub lors de la vérification préalable à l’envoi Apple TV, sans modifier les autorisations de la boutique, l’identité du build ni les versions des autres plateformes.",
         "zh-Hans": "恢复 Apple TV 上传前检查中 GitHub 证据的现有只读身份验证，不更改商店权限、构建标识或其他平台的发布。"
       }
+    },
+    "install-tvos-store-recovery-364.txt": {
+      "text": "Prepare a fresh private Apple TV signed candidate with precise build diagnostics, retaining the consumed 362 and 363 allocations and leaving public delivery unchanged.",
+      "source_sha256": "aa7f69792f6320fef9fd9fab47884b81b4e1cf28819d64a423c6615c4ea81886",
+      "locales": {
+        "es": "Preparar una nueva compilación privada firmada de Apple TV con diagnósticos precisos, conservando las asignaciones 362 y 363 ya utilizadas y sin modificar la distribución pública.",
+        "pt-BR": "Preparar uma nova compilação privada assinada do Apple TV com diagnósticos precisos, preservando as alocações 362 e 363 já utilizadas e mantendo a distribuição pública inalterada.",
+        "fr": "Préparer un nouveau build Apple TV privé signé avec des diagnostics précis, conserver les allocations 362 et 363 déjà utilisées et laisser la distribution publique inchangée.",
+        "zh-Hans": "准备新的 Apple TV 私有签名构建并提供精确的构建诊断，保留已使用的 362 和 363 编号，不更改公开分发。"
+      }
     }
   }
 }

@@ -86,12 +86,9 @@ class TVProofOnly(unittest.TestCase):
 
     def test_current_363_preflight_auth_is_control_only(self):
         root=pathlib.Path(__file__).resolve().parents[2]
-        before='232153ef03ce6bfbfb414f54a2ffce9c17477291';after='b'*40
+        before='232153ef03ce6bfbfb414f54a2ffce9c17477291';after='18e9dd627c30f0e6c0e131b0e1b85336c3da83d0'
         def reader(*args):
-            if args[0]=='diff':return ('\n'.join(sorted(M.TVOS_363_PREFLIGHT_AUTH_PATHS))+'\n').encode()
-            ref,path=args[1].split(':',1)
-            if ref==before:return subprocess.check_output(['git','-C',str(root),'show',ref+':'+path])
-            return (root/path).read_bytes()
+            return subprocess.check_output(['git','-C',str(root),*args])
         self.assertTrue(M.is_exact_tvos_363_preflight_auth_control(reader,before,after))
         for path in ('lib/main.dart','native/engine.cpp','tvos/product/OCFTVProduct.swift','android/app/build.gradle.kts'):
             def changed(*args):return reader(*args)+path.encode()+b'\n' if args[0]=='diff' else reader(*args)
@@ -102,4 +99,19 @@ class TVProofOnly(unittest.TestCase):
             if args==('show',after+':'+workflow):return raw.replace(b'actions: read',b'actions: write',1)
             return raw
         self.assertFalse(M.is_exact_tvos_363_preflight_auth_control(broaden,before,after))
+class Recovery364(unittest.TestCase):
+    def test_exact_new_recovery_and_reject_product_or_upload(self):
+        root=pathlib.Path(__file__).resolve().parents[2];old='18e9dd627c30f0e6c0e131b0e1b85336c3da83d0';new='a'*40
+        def read(*args):
+            if args[0]=='diff':return ('\n'.join(sorted(M.TVOS_364_RECOVERY_PATHS))+'\n').encode()
+            ref,path=args[1].split(':',1)
+            return (root/path).read_bytes() if ref==new else subprocess.check_output(['git','-C',str(root),'show',args[1]])
+        self.assertTrue(M.is_exact_tvos_364_private_recovery(read,old,new))
+        self.assertFalse(M.is_exact_tvos_364_private_recovery(lambda *a:read(*a)+b'lib/main.dart\n' if a[0]=='diff' else read(*a),old,new))
+        def unsafe(*a):
+            if a[0]=='show' and a[1]==new+':packaging/apple/tvos-release-draft/policy.json':
+                p=json.loads(read(*a));p['upload_admitted']=True;return json.dumps(p).encode()
+            return read(*a)
+        self.assertFalse(M.is_exact_tvos_364_private_recovery(unsafe,old,new))
+
 if __name__=='__main__':unittest.main()

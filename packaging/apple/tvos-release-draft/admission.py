@@ -210,11 +210,15 @@ def verify_proof_reviews(p,c,privacy,build):
     require(privacy.get('status')=='SOURCE_REVIEWED_FOR_PRIVATE_PROOF' and
             privacy.get('final_privacy_approved') is False and privacy.get('provider_upload_allowed') is False and
             hexvalue(privacy.get('privacy_manifest_sha256'),64),'Proof-only privacy review missing')
+    deferred=(p.get('proof_only') is True and c['build']=='364' and
+              build.get('provider_history_observation')=='DEFERRED_TO_EXACT_UPLOAD_PREFLIGHT' and
+              'processed_builds' in build and build['processed_builds'] is None and
+              build.get('pending_uploads_http_status') is None)
     require(build.get('build')==c['build'] and build.get('version_state')=='PREPARE_FOR_SUBMISSION' and
-            build.get('processed_builds')==[] and 'pending_uploads' in build and build['pending_uploads'] is None and
-            build.get('pending_uploads_http_status')==403 and
+            (deferred or (build.get('processed_builds')==[] and build.get('pending_uploads_http_status')==403)) and
+            'pending_uploads' in build and build['pending_uploads'] is None and
             build.get('provider_upload_allowed') is False and build.get('reservation_created') is False,
-            'Proof build receipt must preserve unknown pending uploads')
+            'Proof-only receipt must preserve actual or explicitly deferred provider history')
     prior=build.get('ledger_burns')
     require(isinstance(prior,list) and all(buildvalue(n) and int(n)<int(c['build']) for n in prior) and len(prior)==len(set(prior)),
             'Invalid reviewed TV ledger history')
