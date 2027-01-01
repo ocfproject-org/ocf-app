@@ -1,0 +1,1 @@
+Keep the held desktop renderer restoration and saved appearance checks aligned with current reviewed store controls, without publishing the test build.
