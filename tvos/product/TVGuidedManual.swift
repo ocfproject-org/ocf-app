@@ -652,7 +652,7 @@ struct TVGuidedAudioPanel:View {
     private func selection(_ lane:Int)->[TVVisualAudioOffer]{
         let local=sources.filter{$0.offer.lane==lane}.map(\.offer)
         let remote=lane==0 ? payload.visualAudio.filter{$0.origin=="official" && TVOfficialBedCatalog.resolve($0) != nil && !local.contains($0)}:[]
-        return (local+remote).sorted{$0.displayTitle<$1.displayTitle}
+        return (local+remote).sorted{$0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending}
     }
     private var selectedBed:TVOfficialBedDescriptor?{guard let key=prefs.bed,let offer=selection(0).first(where:{$0.key==key}) else{return nil};return TVOfficialBedCatalog.resolve(offer)}
     private var bedAvailable:Bool{guard let key=prefs.bed else{return true};return sources.contains{$0.offer.key==key && $0.offer.lane==0}}

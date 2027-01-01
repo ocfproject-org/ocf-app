@@ -534,7 +534,7 @@ enum TVVisualAudioLibrary {
             }
         }
         // Duplicate role claims fail closed, never reclassify an existing asset.
-        let groups=Dictionary(grouping:result,by:{$0.offer.key});return result.filter{groups[$0.offer.key]?.count==1}.sorted{$0.offer.displayTitle<$1.offer.displayTitle}
+        let groups=Dictionary(grouping:result,by:{$0.offer.key});return result.filter{groups[$0.offer.key]?.count==1}.sorted{$0.offer.displayTitle.localizedStandardCompare($1.offer.displayTitle) == .orderedAscending}
     }
     static func verifyComplete(_ item:TVVisualAudioLocal)->TVVerifiedPrivateRecording?{
         guard item.offer.valid,item.offer.origin=="managed",item.offer.role=="completeRecording",regular(item.url,bytes:item.offer.bytes),let file=try? FileHandle(forReadingFrom:item.url) else{return nil}

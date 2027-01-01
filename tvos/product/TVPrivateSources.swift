@@ -85,6 +85,7 @@ final class TVPrivateSourcesModel:ObservableObject {
     @Published var received:Int64=0
     @Published var total:Int64=0
     @Published var transferring=false
+    @Published var offline=false
     @Published fileprivate var selected:TVSourceItem?
     @Published var title=""
     @Published var role="completeRecording"
@@ -98,23 +99,23 @@ final class TVPrivateSourcesModel:ObservableObject {
     init(){let base=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first?.appendingPathComponent("OCFPrivateSources",isDirectory:true);store=base.flatMap{try? TVSourceBookmarks(directory:$0)}}
     func review(){reviews=TVSourceReview.parse(raw);raw="";status=reviews.isEmpty ? "invalidInput":""}
     func load()async{do{if let store{bookmarks=try await store.read()}}catch{status="unavailable"}}
-    func saveSelected(){guard !busy,reviews.contains(where:{$0.selected && $0.supplied}),let store else{return};busy=true;let rows=reviews;Task{do{bookmarks=try await store.save(rows);reviews=[];status=""}catch{status="unavailable"};busy=false}}
+    func saveSelected(){let selected=reviews.filter{$0.selected};guard !busy,!selected.isEmpty,selected.allSatisfy({$0.supplied}),let store else{status="invalidInput";return};busy=true;let rows=reviews;Task{do{bookmarks=try await store.save(rows);reviews=[];status=""}catch{status="unavailable"};busy=false}}
     fileprivate func browse(_ review:TVSourceReview){guard review.supplied else{return};open(TVSourceBookmark(review),saved:false)}
     fileprivate func browse(_ bookmark:TVSourceBookmark){open(bookmark,saved:true)}
     fileprivate func remove(_ bookmark:TVSourceBookmark){guard !busy,let store else{return};busy=true;Task{do{bookmarks=try await store.remove(bookmark.id)}catch{status="unavailable"};busy=false}}
-    private func open(_ bookmark:TVSourceBookmark,saved:Bool){guard !busy,session==nil,let base=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first else{return};busy=true;status="";sourceName=bookmark.label ?? "MEGA";current=saved ? bookmark:nil;let root=base.appendingPathComponent("OCFSourceTransfer-"+UUID().uuidString,isDirectory:true)
-        task=Task{do{let opened=try await Task.detached(priority:.utility){let value=try TVSourceSession(root:root);do{try value.open(bookmark);return (value,try value.list(nil))}catch{value.close();throw error}}.value;session=opened.0;items=opened.1;path=[];selected=nil;reviews=[];if saved,let store{try? await store.cache(bookmark.id,parent:nil,items:opened.1)}}catch{status="unavailable";sourceName=""};busy=false;task=nil}}
+    private func open(_ bookmark:TVSourceBookmark,saved:Bool,parent:String?=nil,next:[TVSourceItem]=[]){guard !busy,session==nil,let base=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first else{return};busy=true;offline=false;status="";sourceName=bookmark.label ?? "MEGA";current=saved ? bookmark:nil;let root=base.appendingPathComponent("OCFSourceTransfer-"+UUID().uuidString,isDirectory:true)
+        task=Task{do{let opened=try await Task.detached(priority:.utility){let value=try TVSourceSession(root:root);do{try value.open(bookmark);return (value,try value.list(parent))}catch{value.close();throw error}}.value;session=opened.0;items=opened.1;path=next;selected=nil;reviews=[];if saved,let store{try? await store.cache(bookmark.id,parent:parent,items:opened.1)}}catch{if saved,let cached=bookmark.cache.first(where:{$0.parent==parent}){offline=true;items=cached.items;path=next;selected=nil;reviews=[];status="offline"}else{status="unavailable";sourceName=""}};busy=false;task=nil}}
     fileprivate func enter(_ item:TVSourceItem){guard item.folder else{select(item);return};list(parent:item.id,next:path+[item])}
     func parent(){if !path.isEmpty{jump(to:path.count-1)}}
     func jump(to depth:Int){guard depth>=0,depth<path.count else{return};let next=Array(path.prefix(depth));list(parent:next.last?.id,next:next)}
-    func refresh(){list(parent:path.last?.id,next:path,refresh:true)}
-    private func list(parent:String?,next:[TVSourceItem],refresh:Bool=false){guard !busy,!transferring,let session else{return};busy=true;status="";task=Task{do{let result=try await Task.detached(priority:.utility){if refresh{try session.refresh()};return try session.list(parent)}.value;items=result;path=next;selected=nil;query="";if let bookmark=current,let store{try? await store.cache(bookmark.id,parent:parent,items:result)}}catch{status="unavailable"};busy=false;task=nil}}
+    func refresh(){if offline,let bookmark=current{open(bookmark,saved:true,parent:path.last?.id,next:path)}else{list(parent:path.last?.id,next:path,refresh:true)}}
+    private func list(parent:String?,next:[TVSourceItem],refresh:Bool=false){guard !busy,!transferring else{return};if offline{if let cached=current?.cache.first(where:{$0.parent==parent}){items=cached.items;path=next;selected=nil;query="";status="offline"}else{status="unavailable"};return};guard let session else{return};busy=true;status="";task=Task{do{let result=try await Task.detached(priority:.utility){if refresh{try session.refresh()};return try session.list(parent)}.value;items=result;path=next;selected=nil;query="";if let bookmark=current,let store{try? await store.cache(bookmark.id,parent:parent,items:result)}}catch{status="unavailable"};busy=false;task=nil}}
     fileprivate func select(_ item:TVSourceItem){guard !busy,!transferring,!item.folder,item.supported else{return};selected=item;title=String(item.name.prefix(120));focusLevel=nil;role="completeRecording";trim=false;status=""}
-    var browsing:Bool{session != nil}
+    var browsing:Bool{session != nil || offline}
     fileprivate var visible:[TVSourceItem]{items.filter{$0.supported && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))}.sorted{if $0.folder != $1.folder{return $0.folder};return $0.name.localizedStandardCompare($1.name) == .orderedAscending}}
     fileprivate func downloaded(_ item:TVSourceItem)->Bool{if stagedIdentity==item.id+"\n"+item.revision{return staged != nil};guard let row=current?.downloads.first(where:{$0.item==item.id && $0.revision==item.revision}),let root=TVVisualAudioLibrary.root else{return false};return FileManager.default.fileExists(atPath:root.appendingPathComponent(row.audio).path)}
     func cancel(){session?.cancel();task?.cancel()}
-    func close(player:TVPlayback){guard !transferring,!busy else{return};if player.sourcePreviewActive{player.stop()};if player.active && staged != nil{return};let old=session,file=staged;session=nil;staged=nil;stagedIdentity=nil;preparedExtra=nil;items=[];path=[];query="";selected=nil;sourceName="";current=nil;Task.detached(priority:.utility){if let file{old?.dispose(file)};old?.close()}}
+    func close(player:TVPlayback){guard !transferring,!busy else{return};if player.sourcePreviewActive{player.stop()};if player.active && staged != nil{return};let old=session,file=staged;session=nil;staged=nil;stagedIdentity=nil;preparedExtra=nil;items=[];path=[];query="";selected=nil;sourceName="";current=nil;offline=false;Task.detached(priority:.utility){if let file{old?.dispose(file)};old?.close()}}
     func action(save:Bool,preview:Bool,player:TVPlayback,volume:Int,onUse:@escaping (TVVisualAudioLocal)->Void,use:Bool){
         guard !busy,!transferring,let session,let item=selected,title.count<=120,!title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return};if player.sourcePreviewActive{player.stop()};guard !player.active else{status="busy";return};let identity=item.id+"\n"+item.revision;let cached=stagedIdentity==identity ? staged:nil
         if cached==nil,let staged{session.dispose(staged);self.staged=nil;stagedIdentity=nil}
@@ -183,6 +184,7 @@ struct TVPrivateSourcesView:View {
             "Cancel transfer":["Cancelar transferencia", "Cancelar transferência", "Annuler le transfert", "取消传输"],
             "Stop preview":["Detener preescucha", "Parar prévia", "Arrêter l’aperçu", "停止预览"],
             "invalidInput":["No se encontró un enlace compatible.", "Nenhum link compatível foi encontrado.", "Aucun lien compatible trouvé.", "未找到受支持的链接。"],
+            "offline":["Sin conexión: mostrando carpetas guardadas.","Off-line: mostrando pastas salvas.","Hors ligne : affichage des dossiers enregistrés.","离线：正在显示已保存的文件夹。"],
             "unavailable":["La fuente no está disponible.", "A fonte não está disponível.", "La source est indisponible.", "音源不可用。"],
             "transfer":["No se pudo preparar el audio.", "Não foi possível preparar o áudio.", "Impossible de préparer l’audio.", "无法准备音频。"],
             "cancelled":["Transferencia cancelada.", "Transferência cancelada.", "Transfert annulé.", "传输已取消。"],
@@ -192,7 +194,7 @@ struct TVPrivateSourcesView:View {
             "ready":["Audio preparado.", "Áudio preparado.", "Audio prêt.", "音频已准备。"],
             "preparing":["Preparando audio…", "Preparando áudio…", "Préparation de l’audio…", "正在准备音频…"],
         ]
-        guard let index=["es","pt-BR","fr","zh-Hans"].firstIndex(of:copy.locale) else{return ["invalidInput":"No supported link found.","unavailable":"Source unavailable.","transfer":"Audio could not be prepared.","cancelled":"Transfer cancelled.","busy":"Stop playback before continuing.","preview":"Previewing audio.","saved":"Audio saved.","ready":"Audio ready.","preparing":"Preparing audio…"][english] ?? english};return values[english]?[index] ?? english
+        guard let index=["es","pt-BR","fr","zh-Hans"].firstIndex(of:copy.locale) else{return ["invalidInput":"No supported link found.","unavailable":"Source unavailable.","offline":"Offline: showing cached folders.","transfer":"Audio could not be prepared.","cancelled":"Transfer cancelled.","busy":"Stop playback before continuing.","preview":"Previewing audio.","saved":"Audio saved.","ready":"Audio ready.","preparing":"Preparing audio…"][english] ?? english};return values[english]?[index] ?? english
     }
     private func button(_ title:String,_ id:String,localized:Bool=true,action:@escaping()->Void)->some View{Button(localized ? tr(title):title,action:action).buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("sources-"+id)}
     private var pending:Bool{model.busy || model.transferring}
@@ -250,7 +252,7 @@ struct TVPrivateSourcesView:View {
             button("Use this session","use"){model.action(save:false,preview:false,player:player,volume:volume,onUse:use,use:true)}
             button("Save to Library","save"){model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:false)}
             button("Save and use","saveUse"){model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:true)}
-        }.disabled(pending)
+        }.disabled(pending || model.offline)
     }
     private var browsingPane:some View {
         VStack(alignment:.leading,spacing:12) {
