@@ -12,13 +12,26 @@ die() { printf 'Apple release: %s\n' "$1" >&2; exit 1; }
 root="${RUNNER_TEMP:?}/ocf-apple-testflight"
 keychain="$root/ocf-apple.keychain-db"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
-helper=packaging/apple/release.py
+control=$(pwd)
+helper="$control/packaging/apple/release.py"
+reviewed_checkout() {
+  if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+    python3 "$control/packaging/apple/public-store-source-admission.py"
+  else
+    [[ "$(git -C "$control" rev-parse HEAD)" == "$OCF_REVIEWED_SHA" ]]
+  fi
+}
 [[ ! -L "$root" && ! -L "$profiles" ]] || die 'Unexpected state directory symlink.'
 
 case "${1:-}" in
   provision)
-    python3 packaging/apple/production-readiness.py ios
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      python3 "$control/packaging/apple/public-store-upload-reservation.py" verify IOS >/dev/null
+    else
+      python3 packaging/apple/production-readiness.py ios
+    fi
     python3 "$helper" config
+    reviewed_checkout || die 'Exact reviewed control/product source required.'
     [[ -n "${OCF_APPLE_P12_BASE64:-}" && -n "${OCF_APPLE_P12_PASSWORD:-}" &&
         -n "${OCF_APPLE_PROFILE_BASE64:-}" ]] ||
       die 'Required Apple Distribution certificate/password/profile secrets are missing.'
@@ -47,7 +60,7 @@ case "${1:-}" in
     ;;
   build)
     [[ -f "$root/installed-profile-uuid" ]] || die 'No provisioned signing identity.'
-    [[ "$(git rev-parse HEAD)" == "$OCF_REVIEWED_SHA" ]] || die 'Checkout SHA changed.'
+    reviewed_checkout || die 'Checkout control or product identity changed.'
     work="${RUNNER_TEMP:?}/ocf-apple-production-source"
     [[ -d "$work" && ! -L "$work" && ! -e "$work/.git" ]] || die 'Missing staged production archive.'
     cd "$work"
@@ -78,6 +91,13 @@ case "${1:-}" in
       --app-revision "$OCF_REVIEWED_SHA" --version-name "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
       --version-code "$OCF_APPLE_BUILD_NUMBER" verify-apple-tree "$assets"
     cmp "$assets/CHANGELOG.md" "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md"
+    for locale in es fr pt-BR zh-Hans; do
+      cmp "$assets/assets/help/release-notes-$locale.json" "$work/assets/help/release-notes-$locale.json"
+    done
+    python3 -c 'import plistlib,sys; assert plistlib.load(open(sys.argv[1], "rb")) == plistlib.load(open(sys.argv[2], "rb"))' "$app/PrivacyInfo.xcprivacy" "$work/ios/Runner/PrivacyInfo.xcprivacy" ||
+      die 'Packaged privacy manifest differs from reviewed source.'
+    plutil -lint "$app/PrivacyInfo.xcprivacy" > "$root/privacy.log" 2>&1 || die 'Malformed packaged privacy manifest.'
+    python3 packaging/apple/verify-native-localized-permissions.py "$work" "$app" ios || die 'Exact native localized microphone permission resource mismatch.'
     cp "$app/Info.plist" "$root/info.plist"
     exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$root/info.plist")
     [[ "$exe" =~ ^[a-zA-Z0-9_.-]+$ && "$exe" != . && "$exe" != .. && -f "$app/$exe" ]] ||
@@ -96,15 +116,10 @@ case "${1:-}" in
         die 'Embedded Flutter framework is not for physical iOS.'
       fi
     done
-    xcrun nm -gU "$app/$exe" > "$root/native-symbols.log" 2>&1 ||
-      die 'Could not inspect native audio exports.'
-    for symbol in engine_new play_recording file_duration track_elapsed take_whole_track_receipt \
-      play_timeline_effects_v6 play_timeline_effects_v7 play_timeline_effects_v8 \
-      render_timeline_flac_v6 render_timeline_flac_v7 render_timeline_flac_v8 \
-      take_whole_timeline_receipt record_start record_finish labs_visual_enable labs_visual_read; do
-      grep -Eq " _ocf_${symbol}$" "$root/native-symbols.log" ||
-        die 'Required native audio symbol is missing from the device executable.'
-    done
+    xcrun dyld_info -exports "$app/$exe" > "$root/runtime-exports.log" 2>&1 ||
+      die 'Could not inspect actual native runtime exports.'
+    python3 packaging/apple/verify-runtime-native-exports.py "$work" "$app/$exe" "$root/runtime-exports.log" ||
+      die 'Ordinary Apple runtime audio ABI or unadmitted visual feature contract failed.'
     {
       codesign --verify --deep --strict "$app" &&
       codesign -d --entitlements :- "$app" > "$root/signed-entitlements.plist" &&
@@ -116,9 +131,9 @@ case "${1:-}" in
       "$OCF_APPLE_VERSION" "$OCF_APPLE_BUILD_NUMBER" "$(cat "$root/verified-sha256")" >> "$GITHUB_STEP_SUMMARY"
     ;;
   upload)
-    [[ "${OCF_APPLE_UPLOAD_REQUESTED:-}" == true && "${OCF_APPLE_UPLOAD_ENABLED:-}" == true &&
-        "$(git rev-parse HEAD)" == "$OCF_REVIEWED_SHA" ]] ||
+    [[ "${OCF_APPLE_UPLOAD_REQUESTED:-}" == true && "${OCF_APPLE_UPLOAD_ENABLED:-}" == true ]] && reviewed_checkout ||
       die 'The exact reviewed commit and both upload gates are required.'
+    python3 "$helper" config
     [[ -s "$root/verified.ipa" && -s "$root/verified-sha256" ]] || die 'No verified IPA to upload.'
     sha=$(shasum -a 256 "$root/verified.ipa")
     [[ "${sha%% *}" == "$(cat "$root/verified-sha256")" ]] || die 'IPA changed after verification.'
@@ -135,14 +150,43 @@ case "${1:-}" in
     unset OCF_APPLE_API_P8
     # Invoking from the clean private directory also avoids a repository
     # private_keys directory taking precedence in the credential search.
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      prior=$(python3 "$control/packaging/apple/public-store-upload-reservation.py" verify IOS)
+      python3 "$control/packaging/apple/public-store-build-asc.py" "$key" preflight IOS "$OCF_APPLE_BUILD_NUMBER" "$prior"
+    fi
     cd "$root"
-    xcrun altool --validate-app --type ios -f "$root/verified.ipa" \
-      --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$root/apple-validation.log" 2>&1 ||
+    # Pinned Xcode 26.5 altool 26.40.1 advertises the positional validation
+    # form and --platform / kebab-case JSON options (observed on the TV proof).
+    args=(--platform ios --apple-id 6852250373 --bundle-id "$OCF_APPLE_BUNDLE_ID"
+      --bundle-version "$OCF_APPLE_BUILD_NUMBER" --bundle-short-version-string "$OCF_APPLE_VERSION"
+      --api-key "$OCF_APPLE_API_KEY_ID" --api-issuer "$OCF_APPLE_API_ISSUER" --output-format json)
+    rc=0
+    printf 'APPLE_ALTOOL_VALIDATION_START platform=ios syntax=modern\n'
+    xcrun altool --validate-app "$root/verified.ipa" "${args[@]}" > "$root/apple-validation.log" 2>&1 || rc=$?
+    python3 "$control/packaging/apple/public-store-altool-result.py" IOS validation "$root/apple-validation.log" "$rc" "$(cat "$root/verified-sha256")" || :
+    [[ "$rc" == 0 ]] ||
       die 'Apple rejected upload validation or authentication; no upload attempted.'
-    xcrun altool --upload-app --type ios -f "$root/verified.ipa" \
-      --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" > "$root/apple-upload.log" 2>&1 ||
-      die 'Upload was not confirmed. Check App Store Connect before retrying the same build number.'
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      # Validation itself may create the expected pending upload row. Do not
+      # re-run the pre-validation absence predicate. Recheck immutable intent
+      # and exact signed bytes before the one authorized send instead.
+      python3 "$control/packaging/apple/public-store-upload-reservation.py" verify IOS >/dev/null
+      [[ "$(shasum -a 256 "$root/verified.ipa" | cut -d ' ' -f1)" == "$(cat "$root/verified-sha256")" ]] || die 'IPA changed after provider validation.'
+    fi
+    rc=0
+    printf 'APPLE_ALTOOL_UPLOAD_START platform=ios syntax=modern\n'
+    xcrun altool --upload-app -f "$root/verified.ipa" "${args[@]}" > "$root/apple-upload.log" 2>&1 || rc=$?
+    python3 "$control/packaging/apple/public-store-altool-result.py" IOS upload "$root/apple-upload.log" "$rc" "$(cat "$root/verified-sha256")" || :
+    [[ "$rc" == 0 ]] ||
+      die 'Upload outcome unknown; one-use public allocation remains consumed. Observe provider status; never retry this build.'
     echo 'Apple upload command accepted the IPA. Processing, tester availability and installation are not verified.' >> "$GITHUB_STEP_SUMMARY"
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      eligible=$(python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible IOS "$OCF_APPLE_BUILD_NUMBER")
+      printf '%s\n' "$eligible"
+      if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+        printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" IOS "$root/verified.ipa" "$(cat "$root/verified-sha256")"
+      fi
+    fi
     ;;
   cleanup)
     if [[ -f "$root/installed-profile-uuid" ]]; then

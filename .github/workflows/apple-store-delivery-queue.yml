@@ -1,0 +1,82 @@
+# Standing queue for verified ordinary Apple releases; switches remain off
+# until the exact protected-main source is reviewed and activated.
+name: Apple Store automatic delivery queue
+on:
+  workflow_run:
+    workflows: ["App release candidates", "Prepare Apple TestFlight candidate", "Prepare native Mac App Store candidate (held)", "Exact Apple TV Store signed candidate and autonomous upload"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '*/10 * * * *'
+permissions:
+  contents: read
+  actions: read
+env:
+  OCF_AUTOMATIC_IOS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_IOS_STORE_ENABLED }}
+  OCF_AUTOMATIC_MAC_OS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_MAC_OS_STORE_ENABLED }}
+  OCF_AUTOMATIC_TV_OS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_TV_OS_STORE_ENABLED }}
+jobs:
+  enqueue:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.event_name == 'workflow_run' && github.event.workflow_run.name == 'App release candidates' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Persist exact verified ordinary release queue items
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/apple/public-store-delivery-queue.py enqueue
+  dispatch:
+    name: Dispatch ${{ matrix.platform }} Store build
+    needs: enqueue
+    if: always() && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && ((github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [IOS, MAC_OS, TV_OS]
+    # The queue is durable; this group is merely a concurrency buffer, not the
+    # source of pending intent truth. Catch-up recreates a lost enqueue.
+    concurrency:
+      group: ocf-public-store-queue-${{ matrix.platform }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+      attestations: read
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Recover missed verified release records and existing dispatches
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/public-store-delivery-queue.py catch-up
+          python3 packaging/apple/public-store-delivery-queue.py recover "$PLATFORM"
+      - id: plan
+        name: Persist exact dispatch intent for first unresolved platform item
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/public-store-delivery-queue.py plan "$PLATFORM" > "$RUNNER_TEMP/store-queue-plan.json"
+          if jq -e '.state=="READY" and .intent!=null' "$RUNNER_TEMP/store-queue-plan.json" >/dev/null; then
+            echo "build=$(jq -r '.item.build' "$RUNNER_TEMP/store-queue-plan.json")" >> "$GITHUB_OUTPUT"
+            echo "attempt=$(jq -r '.intent.attempt' "$RUNNER_TEMP/store-queue-plan.json")" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Send exact queued Store workflow once
+        if: steps.plan.outputs.build != ''
+        env:
+          BUILD: ${{ steps.plan.outputs.build }}
+          ATTEMPT: ${{ steps.plan.outputs.attempt }}
+        run: python3 packaging/apple/public-store-delivery-queue.py send "$PLATFORM" "$BUILD" "$ATTEMPT"

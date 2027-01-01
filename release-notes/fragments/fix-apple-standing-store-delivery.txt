@@ -1,0 +1,1 @@
+Queue each verified ordinary release separately for iOS, macOS and tvOS Store delivery, with immutable upload ownership and actual Apple eligibility receipts.

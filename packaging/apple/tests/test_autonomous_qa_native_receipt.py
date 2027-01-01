@@ -46,6 +46,15 @@ class AttestedReceiptTest(unittest.TestCase):
                 raise AssertionError(args)
             with patch.object(native,'load',side_effect=lambda name:permission if name=='verify-native-localized-permissions' else abi),patch.object(native.subprocess,'check_output',side_effect=mockcmd),patch.object(native.subprocess,'run',return_value=SimpleNamespace(returncode=0)):
                 receipt=native.native_receipt(root,app,notes,nm,S,290,'macos-26-intel',env);self.assertEqual(receipt['locales'],locales);self.assertEqual(receipt['ordinary_abi_count'],59);self.assertEqual(receipt['hashes']['runner_binary'],hashlib.sha256(b'Runner').hexdigest());self.assertEqual(receipt['hashes']['notes'],hashlib.sha256(b'exact notes').hexdigest());self.assertEqual(receipt['checks'],native.CHECKS);self.assertEqual(receipt['hashes']['runtime_exports'],hashlib.sha256(b'synthetic symbols').hexdigest())
+                public=env|{'OCF_APPLE_VERSION':'1.0','OCF_APPLE_PUBLIC_STORE_VERSION':'1.0','OCF_APPROVED_WORKFLOW_SHA':S,'OCF_REVIEWED_SHA':S,'OCF_APPLE_BUILD_NUMBER':'290'}
+                with self.assertRaises(ValueError):native.native_receipt(root,app,notes,nm,S,290,'macos-26-intel',public,'1.0')
+                info['CFBundleShortVersionString']='1.0';(app/'Info.plist').write_bytes(plistlib.dumps(info))
+                candidate=native.native_receipt(root,app,notes,nm,S,290,'macos-26-intel',public,'1.0')
+                self.assertEqual((candidate['schema'],candidate['kind'],candidate['native_marketing_version']),(3,'unsigned_ios_public_store_device_terminal','1.0'))
+                with self.assertRaises(ValueError):native.native_receipt(root,app,notes,nm,S,290,'macos-26-intel',env)
+                with self.assertRaises(ValueError):native.native_receipt(root,app,notes,nm,S,290,'macos-26-intel',public|{'OCF_REVIEWED_SHA':'b'*40},'1.0')
+                info['CFBundleShortVersionString']='0.1.0';(app/'Info.plist').write_bytes(plistlib.dumps(info))
+
                 (app/'embedded.mobileprovision').write_bytes(b'bad')
                 with self.assertRaises(ValueError):native.native_receipt(root,app,notes,nm,S,290,'macos-26-intel',env)
 if __name__=='__main__':unittest.main()

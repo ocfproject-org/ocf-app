@@ -290,6 +290,106 @@
         "fr": "Vérifier l’option de plateforme réelle de l’outil de transfert Apple TV avant de signer une nouvelle version privée ; conserver la réservation du build précédent.",
         "zh-Hans": "在签署新的 Apple TV 私有候选构建版本前，验证上传工具实际支持的平台选项，并保留上一个构建编号的预留。"
       }
+    },
+    "install-tvos-store-public-cli-proof-363.txt": {
+      "text": "Inspect Apple TV upload tool usage without blocking private signed proof or publishing an unrelated Android or desktop release.",
+      "source_sha256": "fa698b77e10b3a53b446141cfd54f7fd4b436cc334d50c87f09dc7bf6c87f0d1",
+      "locales": {
+        "es": "Inspeccionar el uso de la herramienta de carga de Apple TV sin bloquear la prueba firmada privada ni publicar otra versión de Android o escritorio.",
+        "pt-BR": "Inspecionar o uso da ferramenta de envio do Apple TV sem bloquear a prova assinada privada nem publicar uma versão não relacionada para Android ou desktop.",
+        "fr": "Examiner l’utilisation de l’outil d’envoi Apple TV sans bloquer la preuve signée privée ni publier de version Android ou de bureau sans rapport.",
+        "zh-Hans": "检查 Apple TV 上传工具的用法，而不阻止私有签名验证，也不发布无关的 Android 或桌面版本。"
+      }
+    },
+    "install-tvos-store-upload-363.txt": {
+      "text": "Prepare verified Apple TV build 363 for a single App Store Connect upload, preserving prior consumed build 362 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "51d8611c778037d243bf4b36dc0fe79587bcd546bc51db2cc8d4df1364b362ae",
+      "locales": {
+        "es": "Preparar la compilación verificada 363 de Apple TV para una única carga en App Store Connect, conservando la compilación 362 ya consumida y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 363 do Apple TV para um único envio ao App Store Connect, preservando a compilação 362 já utilizada e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 363 vérifié pour un seul envoi à App Store Connect, en conservant le build 362 déjà utilisé et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 363，仅向 App Store Connect 上传一次，保留已使用的构建编号 362，并保持 Android 和桌面版本不变。"
+      }
+    },
+    "install-tvos-store-preflight-auth-363.txt": {
+      "text": "Restore the existing read-only GitHub evidence authentication in Apple TV upload preflight without changing Store permissions, build identity, or other platform releases.",
+      "source_sha256": "c7f014588a2dbb73bccdc3e35182accb0382bb1e2a59fca7f74359a0d694012b",
+      "locales": {
+        "es": "Restaurar la autenticación de solo lectura de las pruebas de GitHub en la comprobación previa a la carga de Apple TV, sin cambiar los permisos de la tienda, la identidad de la compilación ni las versiones de otras plataformas.",
+        "pt-BR": "Restaurar a autenticação de leitura das evidências do GitHub na pré-verificação de envio do Apple TV, sem alterar as permissões da loja, a identidade da compilação ou as versões de outras plataformas.",
+        "fr": "Rétablir l’authentification en lecture seule des preuves GitHub lors de la vérification préalable à l’envoi Apple TV, sans modifier les autorisations de la boutique, l’identité du build ni les versions des autres plateformes.",
+        "zh-Hans": "恢复 Apple TV 上传前检查中 GitHub 证据的现有只读身份验证，不更改商店权限、构建标识或其他平台的发布。"
+      }
+    },
+    "install-tvos-store-recovery-364.txt": {
+      "text": "Prepare a fresh private Apple TV signed candidate with precise build diagnostics, retaining the consumed 362 and 363 allocations and leaving public delivery unchanged.",
+      "source_sha256": "aa7f69792f6320fef9fd9fab47884b81b4e1cf28819d64a423c6615c4ea81886",
+      "locales": {
+        "es": "Preparar una nueva compilación privada firmada de Apple TV con diagnósticos precisos, conservando las asignaciones 362 y 363 ya utilizadas y sin modificar la distribución pública.",
+        "pt-BR": "Preparar uma nova compilação privada assinada do Apple TV com diagnósticos precisos, preservando as alocações 362 e 363 já utilizadas e mantendo a distribuição pública inalterada.",
+        "fr": "Préparer un nouveau build Apple TV privé signé avec des diagnostics précis, conserver les allocations 362 et 363 déjà utilisées et laisser la distribution publique inchangée.",
+        "zh-Hans": "准备新的 Apple TV 私有签名构建并提供精确的构建诊断，保留已使用的 362 和 363 编号，不更改公开分发。"
+      }
+    },
+    "install-tvos-store-upload-364.txt": {
+      "text": "Prepare verified Apple TV build 364 for a single App Store Connect upload, preserving prior consumed builds 362 and 363 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "7f3c9b886ac607b99963bece99da04b07cd9c6a90beee5628345439e8c050af9",
+      "locales": {
+        "es": "Preparar la compilación verificada 364 de Apple TV para una única carga en App Store Connect, conservando las compilaciones 362 y 363 ya consumidas y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 364 do Apple TV para um único envio ao App Store Connect, preservando as compilações 362 e 363 já utilizadas e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
+      }
+    },
+    "install-apple-public-store-source-control.txt": {
+      "source_sha256": "43ed214e28456b79923decd38d86be08c5b8dff0e3e4b966072bda51c161d327",
+      "text": "Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.",
+      "locales": {
+        "es": "Prepara la identidad de compilación 1.0 de Apple Store y vincula el código fuente exacto de Preview existente, sin cambiar las versiones dentro de la app ni admitir cargas antes de la revisión.",
+        "pt-BR": "Prepara a identidade de compilação 1.0 da Apple Store e vincula a origem exata do Preview existente, sem alterar as versões no app nem autorizar envios antes da revisão.",
+        "fr": "Prépare l’identité de compilation 1.0 de l’Apple Store et la liaison au code source Preview existant exact, sans modifier les versions dans l’application ni autoriser de téléversement avant la revue.",
+        "zh-Hans": "准备 Apple Store 1.0 构建标识并绑定现有 Preview 的确切源代码，不更改应用内版本，也不在审核前授权上传。"
+      }
+    },
+    "fix-apple-frozen-production-prepare.txt": {
+      "text": "Use the published product’s supported preparation command in iOS and Mac package and signed delivery paths while keeping native Store version 1.0 and the frozen app content.",
+      "source_sha256": "ce8f3717d63b4d37050d0c7971b350df1bfafa13f95026a7004e10712d7ddb9c",
+      "locales": {
+        "es": "Usar el comando de preparación compatible del producto publicado en los flujos de paquetes y distribución firmada de iOS y Mac, conservando la versión nativa 1.0 y el contenido congelado.",
+        "pt-BR": "Usar o comando de preparação compatível do produto publicado nos fluxos de pacotes e distribuição assinada do iOS e Mac, preservando a versão nativa 1.0 e o conteúdo congelado.",
+        "fr": "Utiliser la commande de préparation compatible du produit publié pour les paquets et la distribution signée iOS et Mac, en conservant la version native 1.0 et le contenu figé.",
+        "zh-Hans": "在 iOS 和 Mac 打包及签名分发流程中使用已发布产品支持的准备命令，同时保留原生商店版本 1.0 和冻结的应用内容。"
+      }
+    },
+    "fix-apple-exact-native-marketing-version.txt": {
+      "text": "Keep the exact existing Apple Store version 1.0 in the iOS and Mac app metadata before archive and signing, without changing the app build number or frozen content.",
+      "source_sha256": "bed2acd96637e72aa9d659cef4cc1a4d75bce6f732838505740e7bfdbd640ae7",
+      "locales": {
+        "es": "Conservar la versión exacta 1.0 de Apple Store en los metadatos de iOS y Mac antes de archivar y firmar, sin cambiar el número de compilación ni el contenido congelado.",
+        "pt-BR": "Manter a versão exata 1.0 da Apple Store nos metadados do iOS e Mac antes do arquivamento e da assinatura, sem alterar o número da compilação nem o conteúdo congelado.",
+        "fr": "Conserver la version exacte 1.0 de l’Apple Store dans les métadonnées iOS et Mac avant l’archivage et la signature, sans modifier le numéro de build ni le contenu figé.",
+        "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
+      }
+    },
+    "fix-apple-direct-store-delivery.txt": {
+      "text": "Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.",
+      "source_sha256": "2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450",
+      "locales": {
+        "es": "Usar una sola validación y carga de compilación firmada para Apple Store por plataforma, manteniendo las comprobaciones nativas pendientes antes del envío a App Review.",
+        "pt-BR": "Usar uma única validação e envio de compilação assinada para a Apple Store por plataforma, mantendo as verificações nativas restantes antes do envio à App Review.",
+        "fr": "Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
+        "zh-Hans": "每个 Apple 平台仅执行一次商店签名构建的验证和上传，并保留提交 App Review 之前的其余原生验收检查。"
+      }
+    },
+    "fix-apple-standing-store-delivery.txt": {
+      "source_sha256": "a5077eebac33d43d8be89282bf3314c92bb8da50540f97de9a0c0df2f223eed3",
+      "text": "Queue each verified ordinary release separately for iOS, macOS and tvOS Store delivery, with immutable upload ownership and actual Apple eligibility receipts.",
+      "locales": {
+        "es": "Poner cada versión normal verificada en una cola independiente para la entrega a las tiendas de iOS, macOS y tvOS, con propiedad de carga inmutable y comprobantes reales de elegibilidad de Apple.",
+        "pt-BR": "Colocar cada versão normal verificada em uma fila independente para entrega às lojas de iOS, macOS e tvOS, com propriedade de envio imutável e comprovantes reais de elegibilidade da Apple.",
+        "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
+        "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
+      }
     }
   }
 }

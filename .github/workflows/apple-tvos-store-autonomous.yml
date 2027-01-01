@@ -1,5 +1,7 @@
-# Private signed proof only; no provider API credentials or upload path.
-name: Exact Apple TV private signed-package proof (no upload)
+# Draft template only. Not an active GitHub Actions workflow until separately
+# reviewed, installed in .github/workflows, and policy/actual environment admitted.
+name: Exact Apple TV Store signed candidate and autonomous upload
+run-name: ${{ inputs.delivery_queue_intent_sha256 != '' && format('OCF public TV_OS 1.0 {0} origin {1} intent {2}', inputs.build_number, inputs.origin_release_run_id, inputs.delivery_queue_intent_sha256) || format('Exact Store TV_OS {0}', inputs.build_number) }}
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +14,22 @@ on:
       build_number:
         required: true
         type: string
+      origin_release_run_id:
+        description: Exact verified ordinary release run for standing delivery
+        required: false
+        type: string
+        default: ''
+      delivery_queue_intent_sha256:
+        description: Exact immutable queue intent
+        required: false
+        type: string
+        default: ''
+      mode:
+        description: Private signed proof OR exact admitted one-shot upload
+        type: choice
+        options: [proof, upload]
+        default: proof
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -22,13 +40,22 @@ env:
   OCF_TVOS_SOURCE_SHA: ${{ inputs.reviewed_product_sha }}
   OCF_TVOS_VERSION: '1.0'
   OCF_TVOS_BUILD: ${{ inputs.build_number }}
-  OCF_TVOS_MODE: proof
+  OCF_TVOS_MODE: ${{ inputs.mode }}
+  OCF_REVIEWED_SHA: ${{ inputs.reviewed_product_sha }}
+  OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+  OCF_APPLE_VERSION: '1.0'
+  OCF_APPLE_PUBLIC_STORE_VERSION: '1.0'
+  OCF_PUBLIC_UPLOAD_REQUESTED: ${{ inputs.mode == 'upload' }}
+  OCF_PUBLIC_UPLOAD_ENABLED: ${{ vars.APPLE_TVOS_STORE_UPLOAD_ENABLED }}
+  OCF_ORIGIN_RELEASE_RUN_ID: ${{ inputs.origin_release_run_id }}
+  OCF_DELIVERY_QUEUE_INTENT_SHA256: ${{ inputs.delivery_queue_intent_sha256 }}
+  OCF_AUTOMATIC_TV_OS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_TV_OS_STORE_ENABLED }}
   OCF_TVOS_SIGNING_ENABLED: ${{ vars.APPLE_TVOS_STORE_SIGNING_ENABLED }}
   OCF_TVOS_UPLOAD_ENABLED: ${{ vars.APPLE_TVOS_STORE_UPLOAD_ENABLED }}
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 jobs:
   admission:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_workflow_sha == github.sha && vars.APPLE_TVOS_STORE_SIGNING_ENABLED == 'true' && vars.APPLE_TVOS_STORE_UPLOAD_ENABLED != 'true'
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_workflow_sha == github.sha && vars.APPLE_TVOS_STORE_SIGNING_ENABLED == 'true' && (inputs.mode == 'proof' || vars.APPLE_TVOS_STORE_UPLOAD_ENABLED == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,15 +70,114 @@ jobs:
       - name: Verify exact source, native proof, protected workflow and actual ledger/environment
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 packaging/apple/tvos-release-draft/admission.py admit
-  signed-candidate:
+        run: |
+          if [[ -n "$OCF_DELIVERY_QUEUE_INTENT_SHA256" ]]; then
+            python3 packaging/apple/tvos-release-draft/admission.py admit-origin
+          else
+            python3 packaging/apple/tvos-release-draft/admission.py admit
+          fi
+  standing-native:
     needs: admission
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_workflow_sha == github.sha && vars.APPLE_TVOS_STORE_SIGNING_ENABLED == 'true' && vars.APPLE_TVOS_STORE_UPLOAD_ENABLED != 'true'
+    if: inputs.delivery_queue_intent_sha256 != '' && inputs.mode == 'upload' && vars.OCF_AUTOMATIC_TV_OS_STORE_ENABLED == 'true'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run actual native TV product and remote tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 packaging/apple/tvos-release-draft/admission.py admit-origin
+          product="$RUNNER_TEMP/ocf-standing-tv-source"
+          git worktree add --detach "$product" "$OCF_TVOS_SOURCE_SHA"
+          test "$(git -C "$product" rev-parse HEAD)" = "$OCF_TVOS_SOURCE_SHA"
+          test "$(xcodebuild -version)" = $'Xcode 26.5\nBuild version 17F42'
+          bash "$product/packaging/apple/tvos-product-rehearsal.sh" "$RUNNER_TEMP/ocf-standing-tv-native"
+          python3 - <<'PYRECEIPT'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'ocf-standing-tv-native/evidence'
+          source=os.environ['OCF_TVOS_SOURCE_SHA'];assert (root/'source.txt').read_text().strip()==source
+          summary=(root/'test-summary.json').read_bytes();s=json.loads(summary);assert (s['passedTests'],s['failedTests'],s['skippedTests'])==(4,0,0)
+          proof=(root/'product-receipt.txt').read_bytes();assert proof.startswith(b'PASS native device SDK, actual Simulator')
+          result={'schema':1,'source':source,'build':os.environ['OCF_TVOS_BUILD'],'control':os.environ['GITHUB_SHA'],'run':int(os.environ['GITHUB_RUN_ID']),'native_product_passed':True,'passed_tests':4,'failed_tests':0,'skipped_tests':0,'physical':False,'summary_sha256':hashlib.sha256(summary).hexdigest(),'product_receipt_sha256':hashlib.sha256(proof).hexdigest()}
+          dest=Path(os.environ['RUNNER_TEMP'])/'ocf-standing-tv-proof';dest.mkdir();(dest/'standing-native.json').write_text(json.dumps(result,sort_keys=True,separators=(',',':')))
+          PYRECEIPT
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tvos-standing-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/ocf-standing-tv-proof/standing-native.json
+          if-no-files-found: error
+          retention-days: 7
+  provider-preflight:
+    needs: [admission, standing-native]
+    if: always() && needs.admission.result == 'success' && ((inputs.delivery_queue_intent_sha256 == '' && needs.standing-native.result == 'skipped') || (inputs.delivery_queue_intent_sha256 != '' && needs.standing-native.result == 'success')) && inputs.mode == 'upload' && vars.APPLE_TVOS_STORE_UPLOAD_ENABLED == 'true'
+    environment: apple-tvos-store-autonomous
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck admission before any provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/apple/tvos-release-draft/admission.py admit
+      - name: Authoritative TV provider GET history, never infer absence from denial
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
+          OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
+          OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/ocf-tv-api.XXXXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          [[ "$OCF_APPLE_API_P8" == *'BEGIN PRIVATE KEY'* ]]
+          printf '%s\n' "$OCF_APPLE_API_P8" > "$key"
+          unset OCF_APPLE_API_P8
+          python3 packaging/apple/tvos-release-draft/provider.py "$key" preflight
+  reserve-once:
+    needs: provider-preflight
+    if: inputs.mode == 'upload' && vars.APPLE_TVOS_STORE_UPLOAD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Consume exact TV build atomically once, without any Apple credential
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/apple/tvos-release-draft/admission.py reserve
+  signed-candidate:
+    needs: [admission, reserve-once]
+    if: always() && needs.admission.result == 'success' && (inputs.mode == 'proof' && needs.reserve-once.result == 'skipped' || inputs.mode == 'upload' && needs.reserve-once.result == 'success' && vars.APPLE_TVOS_STORE_UPLOAD_ENABLED == 'true') && github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.reviewed_workflow_sha == github.sha && vars.APPLE_TVOS_STORE_SIGNING_ENABLED == 'true'
     environment: apple-tvos-store-autonomous
     runs-on: macos-26
     permissions:
       contents: read
       actions: read
+      id-token: write
+      attestations: write
     timeout-minutes: 35
     env:
       GH_TOKEN: ${{ github.token }}
@@ -63,16 +189,9 @@ jobs:
           persist-credentials: false
       - name: Stage exact reviewed native candidate without credentials
         run: bash packaging/apple/tvos-release-draft/signing.sh source
-      - name: Establish actual pinned altool television platform before signing
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          scratch=$(mktemp -d)
-          trap 'rm -rf "$scratch"' EXIT
-          if xcrun altool --help > "$scratch/altool-help.log" 2>&1; then rc=0; else rc=$?; fi
-          MANPAGER=cat man -P cat altool > "$scratch/altool-man.log" 2>&1 || :
-          python3 packaging/apple/tvos-release-draft/altool-diagnostic.py help "$scratch/altool-help.log" "$scratch/altool-man.log" "$rc"
+      - name: Verify one-run reservation for upload mode
+        if: inputs.mode == 'upload'
+        run: python3 packaging/apple/tvos-release-draft/admission.py reserved
       - name: Import only reviewed Apple Distribution identity and dedicated TV profile
         env:
           OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
@@ -82,12 +201,33 @@ jobs:
       - name: Build and verify private signed tvOS candidate
         run: bash packaging/apple/tvos-release-draft/signing.sh build
       - name: Require signed proof witness without uploading
+        if: inputs.mode == 'proof'
         run: bash packaging/apple/tvos-release-draft/signing.sh witness
+      - name: Validate and upload exact verified TV candidate once; reconcile actual processing
+        if: inputs.mode == 'upload' && vars.APPLE_TVOS_STORE_UPLOAD_ENABLED == 'true'
+        env:
+          OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
+          OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
+          OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}
+        run: bash packaging/apple/tvos-release-draft/signing.sh upload
+      - name: Attest the exact eligible Store terminal receipt
+        if: success() && inputs.delivery_queue_intent_sha256 != ''
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: ${{ runner.temp }}/ocf-public-store-terminal/provider-terminal.json
+      - name: Publish only the secret-free provider terminal receipt
+        if: success() && inputs.delivery_queue_intent_sha256 != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-apple-public-store-terminal-${{ github.run_id }}
+          path: ${{ runner.temp }}/ocf-public-store-terminal/provider-terminal.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Destroy private signing state
         if: always()
         run: bash packaging/apple/tvos-release-draft/signing.sh cleanup
       - name: Private proof nonsecret receipt only
-        if: success()
+        if: success() && inputs.mode == 'proof'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: tvos-private-signed-proof-receipt

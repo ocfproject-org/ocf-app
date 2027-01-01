@@ -145,6 +145,19 @@ class MacStoreTests(unittest.TestCase):
             (root / "signature.log").write_text(f"TeamIdentifier={TEAM}\nAuthority={APP_NAME}\n")
             fields = (BUNDLE, TEAM, "0.1.0", "12")
             mac.inspect(root, root / "source.plist", fields, NOW)
+            info_path = root / "info.plist"
+            original_info = plistlib.loads(info_path.read_bytes())
+            public_info = dict(original_info, CFBundleShortVersionString="1.0", CFBundleVersion="362")
+            info_path.write_bytes(plistlib.dumps(public_info))
+            public_fields = (BUNDLE, TEAM, "1.0", "362")
+            mac.inspect(root, root / "source.plist", public_fields, NOW)
+            for bad_info in (dict(public_info, TFInternalTestingOnly=True),
+                             dict(public_info, CFBundleShortVersionString="0.1.0"),
+                             dict(public_info, CFBundleVersion="361")):
+                info_path.write_bytes(plistlib.dumps(bad_info))
+                with self.assertRaises(ValueError):
+                    mac.inspect(root, root / "source.plist", public_fields, NOW)
+            info_path.write_bytes(plistlib.dumps(original_info))
             bad = copy.deepcopy(expected)
             bad["UUID"] = "2e020fd9-390b-42a0-bdcb-3ae65fb78ef0"
             (root / "embedded-profile.plist").write_bytes(plistlib.dumps(bad))
@@ -207,6 +220,7 @@ class MacStoreTests(unittest.TestCase):
         self.assertIn('mac-app-store-runtime-check.sh "$work" "$app"', core)
         self.assertNotIn("labs_visual_enable labs_visual_read", core)
         self.assertIn("mac_store_build", signing)
+        self.assertIn("source packaging/apple/mac-app-store-signing-core-v2.sh", signing)
         guard = (APPLE / "mac-app-store-runtime-check.sh").read_text()
         for field in ("for arch in arm64 x86_64", "lipo", "dyld_info -exports",
                       "verify-runtime-native-exports.py", "verify-native-localized-permissions.py",
@@ -233,11 +247,11 @@ class MacStoreTests(unittest.TestCase):
         self.assertIn("vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED == 'true'", workflow)
         self.assertIn("github.ref_protected", workflow)
         self.assertIn("needs: production-payload", workflow)
-        hold = workflow.index("production-readiness.py macos")
+        hold = workflow.index("public-store-delivery-admission.py macos")
         self.assertLess(hold, workflow.index("candidate:"))
-        self.assertLess(workflow.index("mac-app-store-readiness.py"), workflow.index("candidate:"))
+        self.assertLess(workflow.index("public-store-upload-reservation.py reserve MAC_OS"), workflow.index("candidate:"))
         signing = (APPLE / "mac-app-store-signing.sh").read_text()
-        self.assertIn("python3 packaging/apple/mac-app-store-readiness.py", signing)
+        self.assertIn("python3 packaging/apple/public-store-upload-reservation.py verify MAC_OS", signing)
         self.assertLess(hold, workflow.index("secrets."))
         for secret in ("APPLE_DISTRIBUTION_P12_BASE64", "APPLE_DISTRIBUTION_P12_PASSWORD",
                        "APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64",

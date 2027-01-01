@@ -11,6 +11,20 @@ source="${RUNNER_TEMP:?}/ocf-tvos-product"
 keychain="$state/tv.keychain-db"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 fail() { echo 'TV distribution operation failed closed. Private tool logs withheld.' >&2; exit 1; }
+# Fixed stage/class identifiers only. Never print Xcode lines, paths, identities, profiles or raw logs.
+build_fail() {
+  local stage="$1" logfile="${2:-}" category=OTHER
+  if [[ -n "$logfile" && -f "$logfile" ]]; then
+    if grep -Eqi 'No profiles for|provisioning profile.*(doesn.t include|does not include|expired)|requires a provisioning profile|No signing certificate|errSecInternalComponent|code signing is required|CodeSign.*failed' "$logfile"; then category=SIGNING_OR_PROFILE
+    elif grep -Eqi 'error: (failed to emit|compile|cannot find|no such module|type .* has no member)|SwiftCompile.*failed|CompileC.*failed' "$logfile"; then category=COMPILER
+    elif grep -Eqi 'Undefined symbols|linker command failed|library not found|ld:.*error' "$logfile"; then category=LINKER
+    elif grep -Eqi 'No space left on device|disk full' "$logfile"; then category=DISK_SPACE
+    elif grep -Eqi 'network connection was lost|timed out|could not connect|TLS handshake' "$logfile"; then category=NETWORK
+    fi
+  fi
+  printf 'TVOS_BUILD_FAILURE stage=%s category=%s\n' "$stage" "$category" >&2
+  fail
+}
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == macOS && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${GITHUB_REPOSITORY:-}" == ocfproject-org/ocf-app && "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_REF_PROTECTED:-}" == true && "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] || fail
 [[ ! -L "$state" && ! -L "$profiles" && ! -L "$source" ]] || fail
 admit() { python3 "$helper/admission.py" admit; }
@@ -74,27 +88,29 @@ case "${1:-}" in
     ;;
   build)
     admit
-    [[ -s "$state/installed-profile-uuid" && -f "$keychain" ]] || fail
+    [[ -s "$state/installed-profile-uuid" && -f "$keychain" ]] || build_fail prerequisites
     export OCF_TVOS_CONTROL_ROOT="$control" OCF_TVOS_SIGNED_CONTEXT=YES OCF_TVOS_PROFILE_UUID="$(cat "$state/installed-profile-uuid")" OCF_TVOS_KEYCHAIN="$keychain"
     export OCF_ENGINE_LIB="$state/native/libocf_engine.a" OCF_FLAC_LIB="$state/native/third_party/libflac/libocf_flac.a"
-    [[ -f "$OCF_ENGINE_LIB" && -f "$OCF_FLAC_LIB" ]] || fail
+    [[ -f "$OCF_ENGINE_LIB" && -f "$OCF_FLAC_LIB" ]] || build_fail native_libraries
     xcodebuild -project "$source/tvos/distribution/OCFTVSigned.xcodeproj" -scheme OCFTVSigned -configuration Release -sdk appletvos -destination 'generic/platform=tvOS' \
       -derivedDataPath "$state/derived" -archivePath "$state/TV.xcarchive" \
       "OCF_TVOS_CONTROL_ROOT=$control" OCF_TVOS_SIGNED_CONTEXT=YES "OCF_TVOS_PROFILE_UUID=$OCF_TVOS_PROFILE_UUID" "OCF_TVOS_KEYCHAIN=$keychain" \
       "OCF_TVOS_VERSION=$OCF_TVOS_VERSION" "OCF_TVOS_BUILD=$OCF_TVOS_BUILD" "OCF_TVOS_SOURCE_SHA=$OCF_TVOS_SOURCE_SHA" \
-      "OCF_ENGINE_LIB=$OCF_ENGINE_LIB" "OCF_FLAC_LIB=$OCF_FLAC_LIB" archive > "$state/archive.log" 2>&1 || fail
+      "OCF_ENGINE_LIB=$OCF_ENGINE_LIB" "OCF_FLAC_LIB=$OCF_FLAC_LIB" archive > "$state/archive.log" 2>&1 || build_fail archive "$state/archive.log"
     mkdir "$state/archive-evidence"
     app="$state/TV.xcarchive/Products/Applications/OCFTVDistribution.app"
+    printf 'TVOS_BUILD_STAGE archive_inspection\n'
     inspect_app "$app" "$state/archive-evidence"
     python3 "$helper/payload.py" archive "$state/archive-evidence" "$source" "$app"
     python3 "$helper/payload.py" export-options "$state"
-    xcodebuild -exportArchive -archivePath "$state/TV.xcarchive" -exportPath "$state/export" -exportOptionsPlist "$state/ExportOptions.plist" > "$state/export.log" 2>&1 || fail
-    shopt -s nullglob; ipas=("$state"/export/*.ipa); [[ ${#ipas[@]} == 1 && -s "${ipas[0]}" ]] || fail
+    xcodebuild -exportArchive -archivePath "$state/TV.xcarchive" -exportPath "$state/export" -exportOptionsPlist "$state/ExportOptions.plist" > "$state/export.log" 2>&1 || build_fail export "$state/export.log"
+    shopt -s nullglob; ipas=("$state"/export/*.ipa); [[ ${#ipas[@]} == 1 && -s "${ipas[0]}" ]] || build_fail exported_ipa
     cp "${ipas[0]}" "$state/verified.ipa"
-    unzip -tq "$state/verified.ipa" > "$state/unzip.log" 2>&1 || fail
-    mkdir "$state/unpacked"; ditto -x -k "$state/verified.ipa" "$state/unpacked" > "$state/ditto.log" 2>&1 || fail
-    apps=("$state"/unpacked/Payload/*.app); [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || fail
+    unzip -tq "$state/verified.ipa" > "$state/unzip.log" 2>&1 || build_fail zip_integrity
+    mkdir "$state/unpacked"; ditto -x -k "$state/verified.ipa" "$state/unpacked" > "$state/ditto.log" 2>&1 || build_fail unpack_ipa
+    apps=("$state"/unpacked/Payload/*.app); [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || build_fail unpacked_app
     app="${apps[0]}"
+    printf 'TVOS_BUILD_STAGE payload_inspection\n'
     inspect_app "$app" "$state"
     python3 "$helper/payload.py" payload "$state" "$source" "$app"
     ;;
@@ -119,27 +135,38 @@ PY
     trap 'rm -f -- "$key"' EXIT; printf '%s\n' "$OCF_APPLE_API_P8" > "$key"; unset OCF_APPLE_API_P8
     cd "$state"
     python3 "$helper/provider.py" "$key" preflight-reserved
-    # --help may return usage status; inspect the actual installed public
-    # help/man type declaration rather than guessing tvOS vs appletvos.
-    if xcrun altool --help > "$state/altool-help.log" 2>&1; then help_rc=0; else help_rc=$?; fi
-    if MANPAGER=cat man -P cat altool > "$state/altool-man.log" 2>&1; then :; else :; fi
-    capability=$(python3 "$helper/altool-diagnostic.py" help "$state/altool-help.log" "$state/altool-man.log" "$help_rc") || fail
-    read -r platform format <<< "$capability"
-    [[ "$platform" == appletvos || "$platform" == tvos ]] || fail
-    fmt=(); [[ "$format" != xml ]] || fmt=(--output-format xml)
-    echo "TVOS_ALTOOL_VALIDATION_START platform=$platform"
-    if xcrun altool --validate-app --type "$platform" -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" "${fmt[@]}" > "$state/validation.log" 2>&1; then validation_rc=0; else validation_rc=$?; fi
+    # The exact reviewed private proof captured modern altool 26.40.1
+    # installed usage: --platform appletvos (not legacy --type), positional
+    # validate path, -f upload path, kebab-case JWT flags, explicit identity.
+    # Admission rechecks that exact capability receipt before either call.
+    args=(--platform appletvos --apple-id 6852250373 --bundle-id org.ocfproject.ocf
+      --bundle-version "$OCF_TVOS_BUILD" --bundle-short-version-string "$OCF_TVOS_VERSION"
+      --api-key "$OCF_APPLE_API_KEY_ID" --api-issuer "$OCF_APPLE_API_ISSUER" --output-format json)
+    echo 'TVOS_ALTOOL_VALIDATION_START platform=appletvos syntax=modern'
+    if xcrun altool --validate-app "$state/verified.ipa" "${args[@]}" > "$state/validation.log" 2>&1; then validation_rc=0; else validation_rc=$?; fi
     python3 "$helper/altool-diagnostic.py" result validation "$state/validation.log" "$validation_rc" || :
     [[ "$validation_rc" == 0 ]] || fail
     echo 'TVOS_ALTOOL_VALIDATION_ACCEPTED'
-    # Validation may create the upload record itself. Re-reading pending history here can mistake our own attempt for a competing one. The immutable run-bound reservation and exact validated IPA still must match.
+    # Validation may create its own pending row. Do not re-run absence
+    # preflight. Immutable run-bound reservation and exact signed bytes.
     python3 "$helper/admission.py" reserved; verify_hash
-    echo "TVOS_ALTOOL_UPLOAD_START platform=$platform"
-    if xcrun altool --upload-app --type "$platform" -f "$state/verified.ipa" --apiKey "$OCF_APPLE_API_KEY_ID" --apiIssuer "$OCF_APPLE_API_ISSUER" "${fmt[@]}" > "$state/upload.log" 2>&1; then upload_rc=0; else upload_rc=$?; fi
+    echo 'TVOS_ALTOOL_UPLOAD_START platform=appletvos syntax=modern'
+    if xcrun altool --upload-app -f "$state/verified.ipa" "${args[@]}" > "$state/upload.log" 2>&1; then upload_rc=0; else upload_rc=$?; fi
     python3 "$helper/altool-diagnostic.py" result upload "$state/upload.log" "$upload_rc" || :
     [[ "$upload_rc" == 0 ]] || fail
     echo 'TVOS_ALTOOL_UPLOAD_COMMAND_ACCEPTED'
-    python3 "$helper/provider.py" "$key" reconcile
+    if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+      eligible=$(python3 "$helper/provider.py" "$key" reconcile)
+      printf '%s\n' "$eligible"
+      expected=$(python3 - "$state/signed-receipt.json" <<'PY'
+import json,sys
+print(json.load(open(sys.argv[1]))['ipa_sha256'])
+PY
+      )
+      printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" TV_OS "$state/verified.ipa" "$expected"
+    else
+      python3 "$helper/provider.py" "$key" reconcile
+    fi
     ;;
   cleanup)
     if [[ -s "$state/installed-profile-uuid" ]]; then
