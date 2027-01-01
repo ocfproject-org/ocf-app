@@ -1,0 +1,1 @@
+Prepare ordinary iOS and Mac App Store builds to stage and verify the exact approved guided visual runtime; detailed visuals remain held pending native qualification.
