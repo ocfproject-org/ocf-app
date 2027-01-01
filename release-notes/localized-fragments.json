@@ -440,6 +440,16 @@
         "fr": "Lier la correction de compilation du maintien de l’écran actif guidé sous Windows à son justificatif exact de revue indépendante.",
         "zh-Hans": "将 Windows 引导屏幕常亮编译修正绑定到其精确且经过独立审核的源文件凭证。"
       }
+    },
+    "fix-held-guided-desktop-recheck.txt": {
+      "text": "Wait for the guided renderer to become visible again after reopening it, and verify that visual appearance changes have been saved.",
+      "source_sha256": "35d896b5c9d725c44340244130cdcdd53d993b23931217dba3d24862f40102e9",
+      "locales": {
+        "es": "Esperar a que el renderizador guiado vuelva a ser visible al reabrirlo y verificar que se hayan guardado los cambios de apariencia visual.",
+        "pt-BR": "Aguardar que o renderizador guiado volte a ficar visível após reabri-lo e verificar se as alterações de aparência visual foram salvas.",
+        "fr": "Attendre que le rendu guidé redevienne visible après sa réouverture et vérifier que les changements d’apparence visuelle ont été enregistrés.",
+        "zh-Hans": "重新打开引导渲染器后，等待其恢复可见，并确认视觉外观更改已保存。"
+      }
     }
   }
 }
