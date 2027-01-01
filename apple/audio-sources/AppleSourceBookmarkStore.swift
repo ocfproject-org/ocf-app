@@ -3,6 +3,7 @@ import Foundation
 import Security
 import CryptoKit
 import CommonCrypto
+import Darwin
 
 enum AppleSourceStorageError: Error { case invalid, unavailable }
 
@@ -56,6 +57,7 @@ public final class AppleSourceBookmarkStore {
         return SymmetricKey(data:bytes)
     }
     private func validateRecord() throws -> Bool {
+        if (try? FileManager.default.destinationOfSymbolicLink(atPath:record.path)) != nil { throw AppleSourceStorageError.unavailable }
         if !FileManager.default.fileExists(atPath: record.path) { return false }
         let info=try record.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
         guard info.isRegularFile==true,info.isSymbolicLink != true,
@@ -105,5 +107,40 @@ public final class AppleSourceBookmarkStore {
         let cipher=Data(envelope[36..<(envelope.count-16)]),tag=Data(envelope.suffix(16))
         let box=try AES.GCM.SealedBox(nonce:AES.GCM.Nonce(data:iv),ciphertext:cipher,tag:tag)
         return try AES.GCM.open(box,using:derive(password,salt:salt),authenticating:header)
+    }
+}
+
+/// Exclusively owned cache root. Never remove another process's files; after a
+/// crash recover only UUID-named direct session directories under this root.
+public final class AppleSourceSessionRoot {
+    private let directory:URL
+    private let lock:Int32
+    public init(directory:URL) throws {
+        self.directory=directory
+        try AppleSourceBookmarkStore.privateDirectory(directory)
+        let path=directory.appendingPathComponent(".owner.lock").path
+        let descriptor=Darwin.open(path,O_RDWR|O_CREAT|O_NOFOLLOW,mode_t(0o600))
+        guard descriptor>=0 else {throw AppleSourceStorageError.unavailable}
+        guard flock(descriptor,LOCK_EX|LOCK_NB)==0 else {Darwin.close(descriptor);throw AppleSourceStorageError.unavailable}
+        do {
+            let manager=FileManager.default
+            for candidate in try manager.contentsOfDirectory(at:directory,includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey],options:[]) {
+                let name=candidate.lastPathComponent
+                guard let id=UUID(uuidString:name),id.uuidString.lowercased()==name else {continue}
+                let info=try candidate.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
+                guard info.isDirectory==true,info.isSymbolicLink != true else {continue}
+                // FileManager removes a symbolic link itself, not its target.
+                // Only the closed, UUID-named SDK session is recursively owned.
+                try manager.removeItem(at:candidate)
+            }
+        } catch {flock(descriptor,LOCK_UN);Darwin.close(descriptor);throw error}
+        lock=descriptor
+    }
+    deinit {flock(lock,LOCK_UN);Darwin.close(lock)}
+    public func makeSessionDirectory() throws -> URL {
+        let url=directory.appendingPathComponent(UUID().uuidString.lowercased(),isDirectory:true)
+        guard !FileManager.default.fileExists(atPath:url.path) else {throw AppleSourceStorageError.unavailable}
+        try AppleSourceBookmarkStore.privateDirectory(url)
+        return url
     }
 }

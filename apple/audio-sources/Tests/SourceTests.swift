@@ -12,6 +12,19 @@ final class SourceTests:XCTestCase {
         var changed=encrypted;changed[40]^=1
         XCTAssertThrowsError(try AppleSourceBookmarkStore.openBackup(changed,password:"synthetic-password-1"))
     }
+    func testIndependentAndroidUnicodePasswordFixture() throws {
+        let vector=try XCTUnwrap(Data(base64Encoded:"T0NGU1JDMDEAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobliAx4iQdWAznzCSTWIpMasnX8KQv+mKaHP5p0PcG93jzozbwg6wM"))
+        XCTAssertEqual(try AppleSourceBookmarkStore.openBackup(vector,password:"café 安全 synthetic"),Data("{\"version\":1,\"rows\":[]}".utf8))
+    }
+    func testSessionRootDoesNotCleanActiveOwner() throws {
+        let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        defer{try? FileManager.default.removeItem(at:dir)}
+        let owner=try AppleSourceSessionRoot(directory:dir)
+        let active=try owner.makeSessionDirectory()
+        XCTAssertThrowsError(try AppleSourceSessionRoot(directory:dir))
+        XCTAssertTrue(FileManager.default.fileExists(atPath:active.path))
+        withExtendedLifetime(owner){}
+    }
     func testActualSDKInvalidInputNoNetwork() throws {
         let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
         try AppleSourceBookmarkStore.privateDirectory(dir)

@@ -2,6 +2,7 @@
 // Actual installed native SDK registration and private backup proof; no network
 // share, provider secrets or third-party audio.
 import 'dart:typed_data';
+import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -28,5 +29,7 @@ void main() {
     expect(reopened, bytes);
     await expectLater(bookmarks.invokeMethod('openBackup', {'bytes':sealed,'password':'synthetic-password-2'}), throwsA(isA<PlatformException>()));
     expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+    final vector=base64Decode('T0NGU1JDMDEAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobliAx4iQdWAznzCSTWIpMasnX8KQv+mKaHP5p0PcG93jzozbwg6wM');
+    expect(await bookmarks.invokeMethod<Uint8List>('openBackup', {'bytes':vector,'password':'café 安全 synthetic'}), bytes);
   });
 }

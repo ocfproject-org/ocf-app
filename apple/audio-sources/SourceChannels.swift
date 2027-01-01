@@ -17,7 +17,7 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
         var transfer:String?, closing=false, busy=false, cancelled=false
         init(transport:OCFSourceTransport,directory:URL){self.transport=transport;self.directory=directory}
     }
-    private let root:URL, store:AppleSourceBookmarkStore
+    private let root:AppleSourceSessionRoot, store:AppleSourceBookmarkStore
     private var sessions:[String:Session]=[:]
     private let bookmarks=DispatchQueue(label:"org.ocf.audio-source.bookmarks",qos:.userInitiated)
     private var sink:FlutterEventSink?
@@ -26,8 +26,7 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
         let manager=FileManager.default
         let support=try manager.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
         let cache=try manager.url(for:.cachesDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
-        self.root=cache.appendingPathComponent("OCF-private-source-sessions",isDirectory:true)
-        try AppleSourceBookmarkStore.privateDirectory(root)
+        self.root=try AppleSourceSessionRoot(directory:cache.appendingPathComponent("OCF-private-source-sessions",isDirectory:true))
         self.store=try AppleSourceBookmarkStore(directory:support.appendingPathComponent("OCF-private-source-bookmarks",isDirectory:true))
         super.init()
         methods=FlutterMethodChannel(name:"ocf/private-audio-sources",binaryMessenger:messenger)
@@ -52,7 +51,7 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
         methods?.setMethodCallHandler(nil);events?.setStreamHandler(nil);bookmarkMethods?.setMethodCallHandler(nil)
         for session in sessions.values {
             session.transport.cancel()
-            session.queue.async {session.transport.close()}
+            session.queue.async { [root] in session.transport.close();withExtendedLifetime(root){} }
         }
     }
     func onListen(withArguments arguments:Any?,eventSink events:@escaping FlutterEventSink)->FlutterError? {sink=events;return nil}
@@ -71,11 +70,12 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
             guard sessions.count<4 else {result(Self.failure("BUSY"));return}
             guard let link=text("link"),link.utf8.count<=8192 else {result(Self.failure("INVALID_INPUT"));return}
             let key=text("key"),password=text("password"),id=UUID().uuidString.lowercased()
-            let directory=root.appendingPathComponent(id,isDirectory:true)
             do {
-                guard !FileManager.default.fileExists(atPath:directory.path) else {throw CocoaError(.fileWriteUnknown)}
-                try AppleSourceBookmarkStore.privateDirectory(directory)
-                guard let transport=OCFSourceTransport(privateSessionDirectory:directory) else {throw CocoaError(.fileWriteUnknown)}
+                let directory=try root.makeSessionDirectory()
+                guard let transport=OCFSourceTransport(privateSessionDirectory:directory) else {
+                    try? FileManager.default.removeItem(at:directory)
+                    throw CocoaError(.fileWriteUnknown)
+                }
                 let session=Session(transport:transport,directory:directory);sessions[id]=session;session.busy=true
                 session.queue.async { [weak self] in
                     let reply=transport.open(link:link,key:key,password:password)
@@ -97,7 +97,7 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
             result(nil)
         case "close":
             session.closing=true;sessions.removeValue(forKey:id);session.transport.cancel()
-            session.queue.async {session.transport.close();DispatchQueue.main.async{result(nil)}}
+            session.queue.async { [root] in session.transport.close();withExtendedLifetime(root){};DispatchQueue.main.async{result(nil)}}
         case "list","refresh","dispose","download":
             guard !session.busy else {result(Self.failure("BUSY"));return}
             let parent=text("parent"), token=text("token"),item=text("item"),revision=text("revision"),transfer=text("transfer")
