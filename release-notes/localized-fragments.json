@@ -330,6 +330,16 @@
         "fr": "Préparer un nouveau build Apple TV privé signé avec des diagnostics précis, conserver les allocations 362 et 363 déjà utilisées et laisser la distribution publique inchangée.",
         "zh-Hans": "准备新的 Apple TV 私有签名构建并提供精确的构建诊断，保留已使用的 362 和 363 编号，不更改公开分发。"
       }
+    },
+    "install-tvos-store-upload-364.txt": {
+      "text": "Prepare verified Apple TV build 364 for a single App Store Connect upload, preserving prior consumed builds 362 and 363 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "7f3c9b886ac607b99963bece99da04b07cd9c6a90beee5628345439e8c050af9",
+      "locales": {
+        "es": "Preparar la compilación verificada 364 de Apple TV para una única carga en App Store Connect, conservando las compilaciones 362 y 363 ya consumidas y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 364 do Apple TV para um único envio ao App Store Connect, preservando as compilações 362 e 363 já utilizadas e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
+      }
     }
   }
 }
