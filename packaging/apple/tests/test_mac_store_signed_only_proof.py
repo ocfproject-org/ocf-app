@@ -93,8 +93,8 @@ class MacSignedOnlyProofTest(unittest.TestCase):
         self.assertNotIn("altool ",core)
         self.assertNotIn("  upload)",proof_shell)
         self.assertIn("mac-app-store-signed-proof-admission.py",proof_shell)
-        self.assertIn("production-readiness.py macos",production)
-        self.assertIn("mac-app-store-readiness.py",production)
+        self.assertIn("public-store-upload-reservation.py verify MAC_OS",production)
+        self.assertIn("public-store-source-admission.py",production)
         self.assertIn("  upload)\n    gate\n",production)
         self.assertNotIn("OCF_MAC_SIGNED_PROOF_ENABLED",production)
         # The private signed-only proof remains unchanged and cannot select
@@ -104,10 +104,10 @@ class MacSignedOnlyProofTest(unittest.TestCase):
         # Keep both exact current pins and explicit no-publication controls.
         gate=production[production.index("gate() {"):production.index('case "${1:-}" in')]
         upload=production[production.index("  upload)\n"):production.index("  cleanup)\n")]
-        self.assertEqual(hashlib.sha256(gate.encode()).hexdigest(),'2c978652e82bd48c25ca67dd4441037537180bb0c176059ce1e5b5fbb2138d8c')
+        self.assertEqual(hashlib.sha256(gate.encode()).hexdigest(),'6b14867deec627d3e80a4b309bc9dfdd95f3e724d10dfe3173d014f4f14cdb55')
         self.assertEqual(hashlib.sha256(upload.encode()).hexdigest(),'4752c80da5cb00d99f026a672c887a374ba9c505cc96d2d8941fdd7e47b97322')
-        self.assertIn('production-readiness.py macos',gate)
-        self.assertIn('mac-app-store-readiness.py',gate)
+        self.assertIn('public-store-upload-reservation.py verify MAC_OS',gate)
+        self.assertIn('release.py config',gate)
         self.assertIn('public-store-source-admission.py',gate)
         self.assertIn('OCF_MAC_STORE_SIGNING_ENABLED',gate)
         self.assertIn('OCF_MAC_STORE_UPLOAD_REQUESTED',upload)

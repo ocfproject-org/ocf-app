@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Exact 362 private signed verification only. Never admits upload or review.
+"""Exact 362 Store delivery admission. Never submits for review.
 
-This separate, bounded preflight allows the existing signer to prove an exact
-Store-format signature before real-device acceptance. The production upload
-readiness gates, protected environments and one-use ledger remain unchanged.
+Owner approved one exact signed validation/upload following native packaging
+and real media checks. Picker/recording and full runtime acceptance remain
+required before App Review submission. Existing protected environment,
+one-use allocation, provider validation, and signed-byte checks still apply.
 """
 import hashlib, importlib.util, io, json, os, re, subprocess, sys, zipfile
 from pathlib import Path
@@ -26,8 +27,10 @@ def load(name):
 
 def context(platform,env):
     c,s,b=load('public-store-source-admission').context(env)
-    require(platform in WORKFLOWS and env.get('GITHUB_WORKFLOW_REF')==REPO+'/.github/workflows/'+WORKFLOWS[platform]+'@refs/heads/main','Wrong private proof workflow')
-    require((s,b)==(SOURCE,BUILD) and env.get('OCF_PUBLIC_UPLOAD_REQUESTED')=='false' and env.get('OCF_PUBLIC_UPLOAD_ENABLED')!='true' and env.get('OCF_PUBLIC_COMPETING_UPLOAD_ENABLED')!='true','Private proof only; no provider upload or competing route')
+    require(platform in WORKFLOWS and env.get('GITHUB_WORKFLOW_REF')==REPO+'/.github/workflows/'+WORKFLOWS[platform]+'@refs/heads/main','Wrong direct Store workflow')
+    require((s,b)==(SOURCE,BUILD) and env.get('OCF_PUBLIC_UPLOAD_REQUESTED')=='true' and env.get('OCF_PUBLIC_UPLOAD_ENABLED')=='true' and env.get('OCF_PUBLIC_COMPETING_UPLOAD_ENABLED')=='false','Exact authorized direct Store upload only; no competing route')
+    policy=load('public-store-upload-reservation')
+    policy.policy('IOS' if platform=='ios' else 'MAC_OS',s,b)
     return c
 
 def read(path):
@@ -79,7 +82,7 @@ def evidence(platform,readfn=read,download=blob):
 
 def main():
     platform=sys.argv[1];control=context(platform,os.environ);load('public-store-source-admission').verify_git(control,SOURCE,BUILD)
-    evidence(platform);print('Exact private signed verification admitted; public upload, recording/picker/physical acceptance and store review remain held.')
+    evidence(platform);print('Exact Store signed validation/upload admitted; App Review submission remains held for recording/picker/physical and other required acceptance.')
 if __name__=='__main__':
     try:main()
-    except (ValueError,KeyError,IndexError,TypeError,OSError,subprocess.CalledProcessError,zipfile.BadZipFile) as e:sys.exit('Private signed proof rejected: '+str(e))
+    except (ValueError,KeyError,IndexError,TypeError,OSError,subprocess.CalledProcessError,zipfile.BadZipFile) as e:sys.exit('Exact Store delivery admission rejected: '+str(e))

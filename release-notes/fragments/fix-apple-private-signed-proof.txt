@@ -1,1 +1,0 @@
-Verify the exact frozen Apple Store build privately before public delivery, without changing public upload, review or product acceptance requirements.

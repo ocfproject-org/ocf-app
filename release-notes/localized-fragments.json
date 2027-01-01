@@ -371,14 +371,14 @@
         "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
       }
     },
-    "fix-apple-private-signed-proof.txt": {
-      "text": "Verify the exact frozen Apple Store build privately before public delivery, without changing public upload, review or product acceptance requirements.",
-      "source_sha256": "12a50ff1624548cae800361bd08f990e860eb0fbe249756cd9801f9dbe0a5788",
+    "fix-apple-direct-store-delivery.txt": {
+      "text": "Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.",
+      "source_sha256": "2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450",
       "locales": {
-        "es": "Verificar de forma privada la compilación congelada exacta de Apple Store antes de la distribución pública, sin cambiar los requisitos de carga pública, revisión ni aceptación del producto.",
-        "pt-BR": "Verificar de forma privada a compilação congelada exata da Apple Store antes da distribuição pública, sem alterar os requisitos de envio público, revisão ou aceitação do produto.",
-        "fr": "Vérifier en privé la version figée exacte de l’Apple Store avant la distribution publique, sans modifier les exigences de téléversement public, de révision ou d’acceptation du produit.",
-        "zh-Hans": "在公开分发之前私下验证冻结的确切 Apple Store 构建，不更改公开上传、审核或产品验收要求。"
+        "es": "Usar una sola validación y carga de compilación firmada para Apple Store por plataforma, manteniendo las comprobaciones nativas pendientes antes del envío a App Review.",
+        "pt-BR": "Usar uma única validação e envio de compilação assinada para a Apple Store por plataforma, mantendo as verificações nativas restantes antes do envio à App Review.",
+        "fr": "Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
+        "zh-Hans": "每个 Apple 平台仅执行一次商店签名构建的验证和上传，并保留提交 App Review 之前的其余原生验收检查。"
       }
     }
   }
