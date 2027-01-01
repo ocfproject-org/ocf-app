@@ -19,24 +19,33 @@ if [[ $dynamic == *'[libgcc_s.so.1]'* ]]; then unwinder_dependency=', libgcc-s1'
 projectm_prefix=${4:-}
 guided_dependencies=
 guided_production=false
+guided_candidate=false
 case "${5:-}" in
   '') ;;
   --guided-production) guided_production=true ;;
+  --guided-held-candidate) guided_candidate=true ;;
   *) die 'Unknown guided production option.' ;;
 esac
 [[ $# -le 5 ]] || die 'Unexpected package arguments.'
 [[ -z ${OCF_DESKTOP_GUIDED_HOST_PROOF:-} ]] || die 'Production package cannot contain guided host proof.'
-if [[ "$guided_production" == true ]]; then
-  [[ "${OCF_DESKTOP_GUIDED_PRODUCTION:-}" == 1 && "${OCF_DESKTOP_LOCALE_PAYLOAD:-}" == 1 &&
-     "${OCF_OFFICIAL_GITHUB_LINUX_DEB:-}" == 1 ]] || die 'Exact ordinary guided production staging required.'
-  python3 "$here/packaging/guided-desktop-production.py" bundle --channel github-linux-deb --bundle "$bundle"
+if [[ "$guided_production" == true || "$guided_candidate" == true ]]; then
+  [[ "${OCF_DESKTOP_LOCALE_PAYLOAD:-}" == 1 && "${OCF_OFFICIAL_GITHUB_LINUX_DEB:-}" == 1 ]] || die 'Exact ordinary guided source staging required.'
+  if [[ "$guided_production" == true ]]; then
+    [[ "${OCF_DESKTOP_GUIDED_PRODUCTION:-}" == 1 && -z ${OCF_DESKTOP_GUIDED_HELD_CANDIDATE:-} ]] || die 'Exact ordinary guided production staging required.'
+    python3 "$here/packaging/guided-desktop-production.py" bundle --channel github-linux-deb --bundle "$bundle"
+  else
+    [[ "${OCF_DESKTOP_GUIDED_HELD_CANDIDATE:-}" == 1 && -z ${OCF_DESKTOP_GUIDED_PRODUCTION:-} &&
+       $(basename "$output") == ocf-held-guided_*.deb && ! -e "$output" && ! -L "$output" ]] || die 'Held guided candidate needs fresh non-release output.'
+    python3 "$here/packaging/guided-desktop-production.py" candidate-bundle --channel github-linux-deb --bundle "$bundle"
+  fi
   for dependency in libwebkit2gtk-4.1.so.0 libjavascriptcoregtk-4.1.so.0; do
     [[ $dynamic == *"[$dependency]"* ]] || die "Guided linked runtime dependency missing: $dependency"
   done
   guided_dependencies=', libwebkit2gtk-4.1-0 (>= 2.40), libjavascriptcoregtk-4.1-0 (>= 2.40)'
 else
   [[ -z ${OCF_DESKTOP_GUIDED_PRODUCTION:-} && -z ${OCF_DESKTOP_GUIDED_ADMISSION_RECORD:-} &&
-     -z ${OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE:-} ]] || die 'Guided production requires explicit package option.'
+     -z ${OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE:-} && -z ${OCF_DESKTOP_GUIDED_HELD_CANDIDATE:-} &&
+     -z ${OCF_DESKTOP_GUIDED_BUILD_REVIEW:-} ]] || die 'Guided production requires explicit package option.'
   [[ ! -e "$bundle/data/ocf_guided" && ! -L "$bundle/data/ocf_guided" ]] || die 'Ordinary installer rejects marked/stale guided assets.'
   if grep -aFq 'org.ocfproject.ocf/desktop-guided-native' "$bundle/ocf_preview"; then
     die 'Ordinary installer rejects marked native desktop host.'
@@ -88,6 +97,17 @@ if [[ $dynamic == *'[libprojectM-4.so.4]'* ]]; then
 elif [[ -n $projectm_prefix || -e "$bundle/lib/libprojectM-4.so.4" ]]; then
   echo "Do not add projectM source or a stale projectM library to the standard bundle." >&2
   exit 1
+fi
+sources_dependencies=
+if [[ -n ${OCF_DESKTOP_SOURCES_BUNDLE:-} ]]; then
+  python3 "$here/packaging/audio-sources/stage-desktop-sources.py" --prepared "$OCF_DESKTOP_SOURCES_BUNDLE" --target linux-x64
+  cmp -s "$bundle/lib/libocf_desktop_audio_sources.so" "$OCF_DESKTOP_SOURCES_BUNDLE/libocf_desktop_audio_sources.so" || die 'Staged Sources bridge differs from verified native SDK bytes.'
+  cmp -s "$bundle/data/ocf_audio_sources_notices/bridge-receipt.json" "$OCF_DESKTOP_SOURCES_BUNDLE/bridge-receipt.json" || die 'Sources bridge notices receipt missing.'
+  bridge_dynamic=$(readelf -d "$bundle/lib/libocf_desktop_audio_sources.so") || die 'Cannot inspect desktop Sources bridge.'
+  [[ $bridge_dynamic == *'[libsecret-1.so.0]'* ]] || die 'Linux Sources bridge lacks actual OS Secret Service dependency.'
+  sources_dependencies=', libsecret-1-0, ca-certificates'
+else
+  [[ ! -e "$bundle/lib/libocf_desktop_audio_sources.so" && ! -e "$bundle/data/ocf_audio_sources_notices" ]] || die 'Refusing stale desktop Sources bridge in an unmarked package.'
 fi
 bash "$here/packaging/check-linux-unwinder.sh" "$bundle"
 # The optional Original gallery installs upstream assets in the app's private data
@@ -164,7 +184,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Open Consciousness Functions contributors
 Installed-Size: $size
-Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0, ffmpeg$visualizer_dependencies$guided_dependencies
+Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0, ffmpeg$visualizer_dependencies$guided_dependencies$sources_dependencies
 Section: sound
 Priority: optional
 Description: Open Consciousness Functions native preview

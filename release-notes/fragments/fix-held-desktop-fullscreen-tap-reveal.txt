@@ -1,0 +1,1 @@
+Use the normal centered canvas tap to reveal and exit fullscreen controls during held desktop guided practice qualification, preserving observed renderer pixels and saved settings.

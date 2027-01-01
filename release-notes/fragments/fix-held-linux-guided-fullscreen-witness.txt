@@ -1,0 +1,1 @@
+Verify the held Linux guided visualization package using the real fullscreen canvas, visible native viewport, protected window geometry, and restored ordinary controls.

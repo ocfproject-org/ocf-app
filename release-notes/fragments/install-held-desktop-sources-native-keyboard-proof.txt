@@ -1,0 +1,1 @@
+Prepare checked native Windows clipboard key delivery and a standalone synthetic input transport preflight before the held Sources package build; actual Flutter field focus and exact text readback remain required.

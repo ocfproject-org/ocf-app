@@ -1,0 +1,1 @@
+Improve Linux detailed visualization startup failure diagnostics while retaining the existing native renderer behavior.

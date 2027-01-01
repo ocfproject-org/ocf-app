@@ -29,13 +29,14 @@ def digest(path):
     return "sha256:" + checksum.hexdigest()
 
 
-def stage(archive_path, expected_digest, version, destination):
+def stage(archive_path, expected_digest, version, destination, *, platform=None):
     if not re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}", version):
         raise ValueError("Invalid desktop version")
     if digest(archive_path) != expected_digest:
         raise ValueError("Verified artifact archive digest does not match")
-    allowed = {f"ocf-preview_{version}_{suffix}": f"SHA256SUMS-{platform}.txt"
-               for platform, suffix in SUFFIXES.items()}
+    if platform is not None and platform not in SUFFIXES:raise ValueError("Unknown verified platform scope")
+    allowed = {f"ocf-preview_{version}_{suffix}": f"SHA256SUMS-{lane}.txt"
+               for lane, suffix in SUFFIXES.items() if platform is None or lane==platform}
     with ZipFile(archive_path) as archive:
         members = archive.namelist()
         selected = {name: receipt for name, receipt in allowed.items() if name in members}
@@ -76,6 +77,10 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for arg in ("source", "version", "body-sha256", "artifact-id", "artifact-digest", "release-id"):
         cli.add_argument("--" + arg, required=True)
+    cli.add_argument("--platform", choices=SUFFIXES)
+    cli.add_argument("--setup-artifact-id")
+    cli.add_argument("--setup-artifact-digest")
+    cli.add_argument("--setup-zip-sha256")
     args = cli.parse_args()
     try:
         tag = tag_for_main_push(os.environ, args.source, args.version,
@@ -87,6 +92,13 @@ def main():
             raise ValueError("Invalid verified artifact ID")
         if not re.fullmatch(r"[1-9][0-9]*", args.release_id):
             raise ValueError("Invalid reserved release ID")
+        if args.platform=='windows':
+            if not (re.fullmatch(r'[1-9][0-9]*',args.setup_artifact_id or '') and
+                    re.fullmatch(r'[a-f0-9]{64}',args.setup_artifact_digest or '') and
+                    re.fullmatch(r'[a-f0-9]{64}',args.setup_zip_sha256 or '')):
+                raise ValueError('Scoped Windows publication requires exact standard-account-tested Setup artifact')
+        elif any((args.setup_artifact_id,args.setup_artifact_digest,args.setup_zip_sha256)):
+            raise ValueError('Unexpected Windows Setup evidence for another publication scope')
         api = f"repos/{REPO}"
 
         def ensure_tag():
@@ -98,7 +110,15 @@ def main():
         row = json.loads(gh(artifact_endpoint))
         run = os.environ["GITHUB_RUN_ID"]
         expected_digest = "sha256:" + args.artifact_digest
-        expected_name = rf"ocf-verified-desktop-{args.source}-{re.escape(run)}-[1-9][0-9]*"
+        scope=f"{args.platform}-" if args.platform else ""
+        expected_name = rf"ocf-verified-desktop-{scope}{args.source}-{re.escape(run)}-[1-9][0-9]*"
+        if args.platform:
+            import runpy
+            guide=runpy.run_path(str(Path(__file__).with_name('guided-desktop-ordinary-review.py')))
+            if (not guide['enabled'](Path(__file__).resolve().parents[1]) or
+                    row.get('workflow_run',{}).get('head_sha') != args.source or
+                    row['name'] != f'ocf-verified-desktop-{scope}{args.source}-{run}-{os.environ["GITHUB_RUN_ATTEMPT"]}'):
+                raise ValueError("Scoped verified artifact is not current reviewed guided release")
         if not (row["expired"] is False and row["digest"] == expected_digest
                 and str(row["workflow_run"]["id"]) == run
                 and re.fullmatch(expected_name, row["name"])
@@ -128,7 +148,19 @@ def main():
                 subprocess.run(["gh", "api", f"{artifact_endpoint}/zip"], stdout=handle, check=True)
             packages = work / "uploads"
             packages.mkdir()
-            hashes = stage(archive, expected_digest, args.version, packages)
+            hashes = stage(archive, expected_digest, args.version, packages,platform=args.platform)
+            if args.platform=='windows':
+                from publish_verified_windows_setup import require_same_run_artifact,stage as stage_setup
+                if hashes[f'ocf-preview_{args.version}_windows-x64.zip']!='sha256:'+args.setup_zip_sha256:
+                    raise ValueError('Standard-account Setup input differs from scoped verified Windows ZIP')
+                setup_endpoint=f'{api}/actions/artifacts/{args.setup_artifact_id}'
+                setup_metadata=json.loads(gh(setup_endpoint));setup_digest='sha256:'+args.setup_artifact_digest
+                require_same_run_artifact(setup_metadata,os.environ,args.source,setup_digest)
+                if setup_metadata['name']!=f'ocf-windows-setup-x64-{args.source}-{run}-{os.environ["GITHUB_RUN_ATTEMPT"]}':
+                    raise ValueError('Scoped Windows Setup must be tested in this current attempt')
+                setup_archive=work/'setup.zip';setup_temp=work/'verified-setup';setup_temp.mkdir()
+                with setup_archive.open('xb') as handle:subprocess.run(['gh','api',f'{setup_endpoint}/zip'],stdout=handle,check=True)
+                stage_setup(setup_archive,setup_digest,args.version,setup_temp)
 
             def upload(reserved_id, name):
                 endpoint = f"https://uploads.github.com/{api}/releases/{reserved_id}/assets"

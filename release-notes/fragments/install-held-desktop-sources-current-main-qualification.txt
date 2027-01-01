@@ -1,0 +1,1 @@
+Keep the desktop Sources successor aligned with the merged app, retaining native and package proofs independently of later UI observations and reusing only pinned public build dependencies.

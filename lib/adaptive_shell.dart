@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
@@ -121,6 +122,9 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
     List<(IconData, String)> destinations,
     bool television,
   ) {
+    final desktopRail = !television &&
+        (defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.windows);
     final navigation = FocusTraversalGroup(
       child: NavigationRail(
         scrollable: true,
@@ -136,6 +140,16 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
               ) : Icon(destinations[index].$1),
               label: television ? KeyedSubtree(
                 key: _railOutlineParts[index].label,
+                child: Text(destinations[index].$2),
+              ) : desktopRail ? Semantics(
+                // NavigationRail supplies the actual InkWell activation and
+                // selected state, but its destination omits enabled/button
+                // flags. On desktop AT-SPI this otherwise exposes a disabled
+                // panel despite ordinary pointer/keyboard navigation working.
+                // Merge those flags into the same destination, do not create
+                // a second gesture or change the visual/focus layout.
+                enabled: true,
+                button: true,
                 child: Text(destinations[index].$2),
               ) : Text(destinations[index].$2),
             ),
