@@ -1,0 +1,1 @@
+Prepare and verify the GNU Libtool and LTDL host requirements of the pinned Apple Sources SDK, including the exact vcpkg macro check; native qualification remains pending.

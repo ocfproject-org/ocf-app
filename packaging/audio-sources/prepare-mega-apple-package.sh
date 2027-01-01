@@ -64,19 +64,33 @@ checkout "$work/sdk" https://github.com/meganz/sdk.git "$sdk_sha"
 checkout "$work/vcpkg" https://github.com/microsoft/vcpkg.git "$vcpkg_sha"
 python3 -I "$here/patch-mega-apple.py" "$work/sdk" > "$work/sdk-platform-patch.log"
 phase=icu-host-prerequisites
-# The exact pinned ICU overlay explicitly requires these Homebrew packages.
-# Resolve only missing supported host tools; no SDK version or dependency pin changes.
+# The pinned ICU overlay and vcpkg-make/libsodium require these Homebrew
+# packages. The latter explicitly accepts either libtoolize or glibtoolize.
+# Resolve only missing supported host tools; no SDK or dependency pin changes.
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
 missing=()
-for package in autoconf automake autoconf-archive; do
+for package in autoconf automake autoconf-archive libtool; do
   if [[ -z "$(brew list --versions "$package" 2>/dev/null || true)" ]];then missing+=("$package");fi
 done
 if [[ ${#missing[@]} != 0 ]];then brew install "${missing[@]}" > "$work/icu-host-install.log" 2>&1;fi
-{ brew list --versions autoconf automake autoconf-archive; command -v autoreconf; command -v automake; autoreconf --version | head -1; automake --version | head -1; } > "$work/icu-host-tools.log" 2>&1
+# Homebrew installs GNU libtool with a g prefix on macOS; do not prepend
+# libexec/gnubin or shadow Apple's libtool, which creates the target archives.
+gnu_libtool="$(brew --prefix libtool)"
+archive_aclocal="$(brew --prefix autoconf-archive)/share/aclocal"
+export PATH="$gnu_libtool/bin:$PATH"
+export LIBTOOLIZE="$gnu_libtool/bin/glibtoolize"
+export ACLOCAL_PATH="$archive_aclocal:$gnu_libtool/share/aclocal${ACLOCAL_PATH:+:$ACLOCAL_PATH}"
+test -x "$LIBTOOLIZE"
+test -x "$gnu_libtool/bin/glibtool"
+test -r "$gnu_libtool/share/aclocal/libtool.m4"
+test -r "$gnu_libtool/share/aclocal/ltdl.m4"
+test -r "$gnu_libtool/include/ltdl.h"
+test -r "$gnu_libtool/lib/libltdl.dylib" || test -r "$gnu_libtool/lib/libltdl.a"
+{ brew list --versions autoconf automake autoconf-archive libtool; command -v autoreconf; command -v automake; command -v glibtoolize; autoreconf --version | head -1; automake --version | head -1; "$LIBTOOLIZE" --version | head -1; /usr/bin/make --version | head -1; perl -MIPC::Cmd -e 'print "Perl IPC::Cmd available\n"'; } > "$work/icu-host-tools.log" 2>&1
 # ICU 74.2 configure.ac requires AX_CHECK_COMPILE_FLAG, not just autoreconf.
 # Confirm the installed formula and the default autoreconf/aclocal lookup
 # using an owned host compiler probe before starting the expensive SDK build.
-archive_macro="$(brew --prefix autoconf-archive)/share/aclocal/ax_check_compile_flag.m4"
+archive_macro="$archive_aclocal/ax_check_compile_flag.m4"
 test -r "$archive_macro"
 mkdir "$work/icu-host-probe"
 cat > "$work/icu-host-probe/configure.ac" <<'HOST_PROBE'
@@ -87,6 +101,51 @@ AX_CHECK_COMPILE_FLAG([-Wall], [], [AC_MSG_ERROR([host compiler flag check faile
 AC_OUTPUT
 HOST_PROBE
 (cd "$work/icu-host-probe"; autoreconf -fi; ./configure) > "$work/icu-host-probe.log" 2>&1
+phase=libtool-host-prerequisites
+# Reproduce the exact pinned helper's macro discovery, including both libtool
+# and ltdl diagnostics. aclocal can return success even when it prints them.
+mkdir "$work/vcpkg-aclocal-host-probe"
+cp "$work/vcpkg/ports/vcpkg-make/configure.ac" "$work/vcpkg-aclocal-host-probe/configure.ac"
+(cd "$work/vcpkg-aclocal-host-probe"; aclocal --dry-run) > "$work/libtool-host-aclocal.log" 2>&1
+if grep -Eq 'System package .* is missing\.' "$work/libtool-host-aclocal.log"; then
+  echo "Pinned vcpkg host macro discovery failed; see libtool-host-aclocal.log" >&2
+  false
+fi
+# Host-only, credential-free probe. Link the formula's ltdl with the host
+# compiler and use GNU libtool to compile a real static convenience library.
+# Do not export host include/link flags into the Apple target SDK build.
+mkdir "$work/libtool-host-probe"
+cat > "$work/libtool-host-probe/configure.ac" <<'HOST_PROBE'
+AC_INIT([ocf-libtool-host-prerequisites],[1])
+AM_INIT_AUTOMAKE([foreign])
+AC_PROG_CC
+LT_INIT([disable-shared])
+AC_CHECK_HEADERS([ltdl.h], [], [AC_MSG_ERROR([host ltdl.h missing])])
+AC_CHECK_LIB([ltdl], [lt_dlinit], [], [AC_MSG_ERROR([host libltdl missing])])
+AC_CONFIG_FILES([Makefile])
+AC_OUTPUT
+HOST_PROBE
+cat > "$work/libtool-host-probe/Makefile.am" <<'HOST_PROBE'
+noinst_LTLIBRARIES = libocfhost.la
+libocfhost_la_SOURCES = library.c
+check_PROGRAMS = witness
+witness_SOURCES = witness.c
+witness_LDADD = libocfhost.la
+TESTS = witness
+HOST_PROBE
+printf '%s\n' 'int ocf_host_witness(void) { return 42; }' > "$work/libtool-host-probe/library.c"
+cat > "$work/libtool-host-probe/witness.c" <<'HOST_PROBE'
+#include <ltdl.h>
+int ocf_host_witness(void);
+int main(void) {
+    if (ocf_host_witness() != 42 || lt_dlinit() != 0) return 1;
+    return lt_dlexit() != 0;
+}
+HOST_PROBE
+(cd "$work/libtool-host-probe";
+ autoreconf -fi;
+ CPPFLAGS="-I$gnu_libtool/include" LDFLAGS="-L$gnu_libtool/lib" ./configure;
+ /usr/bin/make check) > "$work/libtool-host-probe.log" 2>&1
 phase=bootstrap
 "$work/vcpkg/bootstrap-vcpkg.sh" -disableMetrics > "$work/bootstrap.log" 2>&1
 mkdir "$work/aggregates" "$work/notices" "$work/headers"

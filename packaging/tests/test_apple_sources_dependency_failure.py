@@ -9,7 +9,7 @@ HELPER = pathlib.Path(__file__).resolve().parents[1] / 'apple/apple-sources-proo
 class AppleSourceDependencyFailureTests(unittest.TestCase):
     def test_pinned_icu_host_prerequisites_and_macro_are_verified_before_sdk_configure(self):
         script = (HELPER.parents[2] / 'audio-sources/prepare-mega-apple-package.sh').read_text()
-        self.assertIn('for package in autoconf automake autoconf-archive;', script)
+        self.assertIn('for package in autoconf automake autoconf-archive libtool;', script)
         self.assertIn('brew install "${missing[@]}"', script)
         self.assertIn('brew --prefix autoconf-archive', script)
         self.assertIn('ax_check_compile_flag.m4', script)
@@ -17,6 +17,42 @@ class AppleSourceDependencyFailureTests(unittest.TestCase):
         self.assertIn('autoreconf -fi; ./configure', script)
         self.assertLess(script.index('phase=icu-host-prerequisites'), script.index('phase=bootstrap'))
         self.assertLess(script.index('autoreconf -fi; ./configure'), script.index('phase=bootstrap'))
+
+    def test_pinned_libtool_and_ltdl_prerequisites_checked_before_sdk_bootstrap(self):
+        script = (HELPER.parents[2] / 'audio-sources/prepare-mega-apple-package.sh').read_text()
+        self.assertIn('brew --prefix libtool', script)
+        self.assertIn('export LIBTOOLIZE="$gnu_libtool/bin/glibtoolize"', script)
+        self.assertIn('export PATH="$gnu_libtool/bin:$PATH"', script)
+        self.assertNotIn('export PATH="$gnu_libtool/libexec/gnubin', script)
+        self.assertIn('share/aclocal/libtool.m4', script)
+        self.assertIn('share/aclocal/ltdl.m4', script)
+        self.assertIn('ports/vcpkg-make/configure.ac', script)
+        self.assertIn('aclocal --dry-run', script)
+        self.assertIn("if grep -Eq 'System package .* is missing", script)
+        self.assertIn('AC_CHECK_HEADERS([ltdl.h]', script)
+        self.assertIn('AC_CHECK_LIB([ltdl], [lt_dlinit]', script)
+        self.assertIn('LT_INIT([disable-shared])', script)
+        self.assertIn('/usr/bin/make check', script)
+        self.assertIn('perl -MIPC::Cmd', script)
+        self.assertIn('xcrun libtool -static', script)
+        self.assertLess(script.index('phase=libtool-host-prerequisites'), script.index('phase=bootstrap'))
+        self.assertLess(script.index('/usr/bin/make check'), script.index('phase=bootstrap'))
+
+    def test_aclocal_diagnostic_rejected_even_with_success_exit(self):
+        script = (HELPER.parents[2] / 'audio-sources/prepare-mega-apple-package.sh').read_text()
+        marker = "if grep -Eq 'System package .* is missing"
+        start = script.index(marker)
+        stop = script.index('\nfi', start) + len('\nfi')
+        gate = script[start:stop]
+        with tempfile.TemporaryDirectory() as d:
+            file = pathlib.Path(d) / 'libtool-host-aclocal.log'
+            file.write_text('System package libtool is missing.\nSystem package libltdl-dev is missing.\n')
+            result = subprocess.run(['bash', '-e', '-c', 'work="$1"\n' + gate + '\necho reached-bootstrap', 'gate', d], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn('reached-bootstrap', result.stdout)
+            file.write_text('warning: benign notice\n')
+            result = subprocess.run(['bash', '-e', '-c', 'work="$1"\n' + gate + '\necho reached-bootstrap', 'gate', d], capture_output=True, text=True, check=True)
+            self.assertIn('reached-bootstrap', result.stdout)
 
     def test_primary_error_survives_large_manifest_and_patch_logs(self):
         with tempfile.TemporaryDirectory() as d:

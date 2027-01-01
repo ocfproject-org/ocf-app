@@ -490,6 +490,16 @@
         "fr": "Préparer et vérifier les outils de compilation d’ICU requis par le SDK Sources pour Apple à la révision fixée, en conservant les diagnostics principaux en cas d’échec ; la qualification native reste en attente.",
         "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 ICU 主机构建工具，保留主要失败诊断；原生验证仍待完成。"
       }
+    },
+    "install-apple-sources-libtool-host-prerequisites.txt": {
+      "source_sha256": "f00c25ab223c6493f2c960a3ea0e3766cae958b56ce3b44959d26bd2bcaa2fbf",
+      "text": "Prepare and verify the GNU Libtool and LTDL host requirements of the pinned Apple Sources SDK, including the exact vcpkg macro check; native qualification remains pending.",
+      "locales": {
+        "es": "Preparar y verificar los requisitos de GNU Libtool y LTDL del host para el SDK fijado de Fuentes para Apple, incluida la comprobación exacta de macros de vcpkg; la validación nativa sigue pendiente.",
+        "pt-BR": "Preparar e verificar os requisitos de GNU Libtool e LTDL do host para o SDK fixado de Fontes para Apple, incluindo a verificação exata de macros do vcpkg; a qualificação nativa permanece pendente.",
+        "fr": "Préparer et vérifier les prérequis GNU Libtool et LTDL de l’hôte pour le SDK Sources pour Apple à la révision fixée, y compris la vérification exacte des macros vcpkg ; la qualification native reste en attente.",
+        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 GNU Libtool 和 LTDL 主机依赖，包括准确的 vcpkg 宏检查；原生验证仍待完成。"
+      }
     }
   }
 }
