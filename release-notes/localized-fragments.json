@@ -420,6 +420,16 @@
         "fr": "Le Visualiseur iOS, encore en cours de vérification, accepte désormais la première texture native et signale précisément les échecs de démarrage ; sa disponibilité publique reste soumise à la vérification native.",
         "zh-Hans": "仍在验证中的 iOS 可视化器现在接受首个原生纹理，并准确报告启动失败；公开提供仍需通过原生验证。"
       }
+    },
+    "fix-ios-projectm-continuous-proof-overhead.txt": {
+      "source_sha256": "66cc31d161eaefc02dde8465c41f1c4ce0483cb8b048effa17a79d14e79a9ce6",
+      "text": "Prepare the held iOS Visualizer catalog check to measure eight real native frames per original preset without repeated channel calls. Public availability still requires native verification.",
+      "locales": {
+        "es": "Prepara la comprobación pendiente del catálogo del Visualizador iOS para medir ocho fotogramas nativos reales de cada preset original sin llamadas repetidas al canal. La disponibilidad pública aún requiere verificación nativa.",
+        "pt-BR": "Prepara a verificação pendente do catálogo do Visualizador iOS para medir oito quadros nativos reais por preset original sem chamadas repetidas ao canal. A disponibilidade pública ainda exige verificação nativa.",
+        "fr": "Prépare la vérification en attente du catalogue du Visualiseur iOS pour mesurer huit images natives réelles par préréglage original sans appels répétés au canal. La disponibilité publique nécessite encore une vérification native.",
+        "zh-Hans": "准备尚未开放的 iOS 可视化器目录验证，对每个原始预设测量八帧真实原生画面，无需重复通道调用。公开提供此功能仍需原生验证。"
+      }
     }
   }
 }

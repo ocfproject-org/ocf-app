@@ -626,10 +626,19 @@ void main() {
         expect(selection?['state'], 'accepted');
         selectedSequence = await progress.timeCatalogCall<int>('frame', () => sequence().timeout(const Duration(seconds: 5)));
         catalogPhase = 'pcm'; checkpoint();
-        for (var i = 0; i < 8; i++) {
-          await progress.timeCatalogCall('pcm', () => renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm})
-              .timeout(const Duration(seconds: 30)));
-        }
+        final seriesClock=Stopwatch()..start();
+        final series=await renderer.invokeMapMethod<Object?, Object?>('proofPCMSeries',
+            {'id': id,'samples':pcm}).timeout(const Duration(seconds: 30));
+        expect(series?['complete'], isTrue);
+        expect(series?['frames'], 8);
+        final durations=(series!['renderMicros']! as List).cast<int>();
+        expect(durations, hasLength(8));
+        expect(durations.every((duration) => duration >= 0), isTrue);
+        final nativeMicros=durations.fold(0,(total,duration)=>total+duration);
+        expect(seriesClock.elapsedMicroseconds, greaterThanOrEqualTo(nativeMicros));
+        for (final duration in durations) { progress.addCatalogMicros('pcm',duration); }
+        print('OCF catalog PCM ordinal=$ordinal frames=8 nativeMicros=$nativeMicros wallMicros=${seriesClock.elapsedMicroseconds}');
+
         catalogPhase = 'frame'; checkpoint();
         final current = await progress.timeCatalogCall('frame', () => frame().timeout(const Duration(seconds: 5)));
         expect(current['failed'], false);
@@ -638,7 +647,9 @@ void main() {
         expect(current['hash'], matches(RegExp(r'^[0-9a-f]{16}$')));
         expect(current['sequence']! as int, greaterThan(beforeSequence));
         expect(current['sequence']! as int, greaterThan(selectedSequence));
+        expect(current['sequence']! as int, selectedSequence + 8);
         expect(current['acceptedPCMFrames']! as int, greaterThan(beforePCM));
+        expect(current['acceptedPCMFrames']! as int, beforePCM + 8*512);
         rendered++;
       }
       catalogPhase = 'complete'; checkpoint();

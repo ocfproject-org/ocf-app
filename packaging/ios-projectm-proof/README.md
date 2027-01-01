@@ -587,3 +587,23 @@ finished preset, 21 routine visits versus 552 remove 531 visits (96.2% of
 catalog-only work), reducing an estimated 46 minutes of serial native catalog
 progress to ~1m45s. Actual setup, build, download, product UI and cold/corrupt
 phase timing is separate. Do not report this estimate as measured hosted CI.
+
+
+## Same-instance host-overhead reduction (held)
+
+The previous real Intel continuous run reached 487/552 then timed out.
+Measured selection cost was 967.95 seconds, PCM calls 1461.95 seconds
+(3896 completed calls), and frame and state reads 2.02 seconds combined.
+That is actual wall timing; no claim of a native GPU bottleneck or
+improvement without a new exact hosted result. The held continuous proof
+now transfers the same 512-frame synthetic PCM chunk once and performs
+eight actual serial render/publish operations on the same native worker,
+rather than eight Swift/Flutter round trips. Each must succeed before it
+can count: final published sequence advances exactly eight and accepted
+PCM exactly 4096 stereo frames. The native durations and full batch wall
+duration are separately printed by ordinal; bounded progress timing counts
+all eight completed native operations and does not fabricate channel
+latencies. Ordinary playback, actual gallery transitions, shard proof,
+exact 552 ordering, all pixel/PCM and cache gates remain independent.
+The long separately marked Intel budget is unchanged; test this revised
+proof against actual Simulator results before considering performance proven.

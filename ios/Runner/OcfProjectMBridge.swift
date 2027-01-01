@@ -279,6 +279,39 @@ final class OcfProjectMBridge {
       result(nil)
       return
     }
+    // The held same-instance catalog proof invokes this fixed eight-frame
+    // batch instead of eight separate Flutter/Swift round trips. Every step
+    // still renders and publishes a real frame with the same native renderer.
+    // Ordinary playing/rotation and the separate shard route never use it.
+    if call.method == "proofPCMSeries" {
+      guard foreground && session.animate && !session.busy && !session.selecting,
+            let typed = args["samples"] as? FlutterStandardTypedData,
+            typed.data.count == 4096 else { error(result, "invalid_proof_series"); return }
+      session.busy = true
+      let samples = typed.data
+      worker.async { [weak self] in
+        var durations = [Int]()
+        var status = 0
+        for _ in 0..<8 {
+          let start = DispatchTime.now().uptimeNanoseconds
+          status = session.renderer?.render(pcm: samples) ?? -1
+          let end = DispatchTime.now().uptimeNanoseconds
+          guard status == 1 else { break }
+          durations.append(Int((end - start) / 1000))
+        }
+        DispatchQueue.main.async {
+          session.busy = false
+          guard let self, self.active === session, self.foreground, session.animate else {
+            result(FlutterError(code: "proof_series_interrupted", message: nil, details: nil)); return
+          }
+          session.acceptedPCMFrames += durations.count * 512
+          if !durations.isEmpty { self.registry.textureFrameAvailable(session.id) }
+          if status < 0 { self.reportFailure(session) }
+          result(["frames": durations.count, "renderMicros": durations, "complete": durations.count == 8])
+        }
+      }
+      return
+    }
     if call.method == "pcm" {
       guard foreground && session.animate && !session.busy && !session.selecting else { result(nil); return }
       guard let typed = args["samples"] as? FlutterStandardTypedData,

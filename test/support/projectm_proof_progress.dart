@@ -51,11 +51,19 @@ class ProjectMProofProgress {
     }
     final start = _clock.elapsedMicroseconds;
     final result = await call();
-    final duration = _clock.elapsedMicroseconds - start;
+    addCatalogMicros(phase, _clock.elapsedMicroseconds - start);
+    return result;
+  }
+  // Fixed native series measures each actual completed frame on its worker.
+  // Counts remain frame counts, not Flutter method invocation counts.
+  void addCatalogMicros(String phase, int duration) {
+    final row = _timing[phase];
+    if (row == null || duration < 0 || row[0] >= projectmTimingCallCaps[phase]!) {
+      throw StateError('Invalid catalog timing phase/count');
+    }
     var bucket = projectmTimingBoundsUs.indexWhere((limit) => duration < limit);
     if (bucket < 0) bucket = projectmTimingBoundsUs.length;
     row[0]++; row[1] += duration; row[2+bucket]++;
-    return result;
   }
   void mark(String stage, {String? mode, int? ordinal, int? accepted, String? catalogPhase}) {
     if (!projectmProgressStages.contains(stage) ||

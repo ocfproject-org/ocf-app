@@ -1,0 +1,1 @@
+Prepare the held iOS Visualizer catalog check to measure eight real native frames per original preset without repeated channel calls. Public availability still requires native verification.

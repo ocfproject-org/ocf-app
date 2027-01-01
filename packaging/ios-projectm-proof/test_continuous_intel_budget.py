@@ -36,10 +36,14 @@ class ContinuousBudget(unittest.TestCase):
         self.assertNotIn('CONTINUOUS_INTEL',arm)
         route=(HERE/'product-route.dart.in').read_text()
         for marker in ('continuousIntelProof ? 85 : 35','for (final index in catalogOrder) {',
-                       'for (var i = 0; i < 8; i++)','expect(rendered, catalogOrder.length)',
+                       "'proofPCMSeries'", "expect(series?['frames'], 8)", 'expect(rendered, catalogOrder.length)',
                        "expect(verifiedPack['proofTextureCount'], 67)",
-                       'greaterThan(selectedSequence)','greaterThan(beforePCM)'):
+                       'selectedSequence + 8','beforePCM + 8*512',"progress.addCatalogMicros('pcm',duration)"):
             self.assertIn(marker,route)
+        bridge=(ROOT/'ios/Runner/OcfProjectMBridge.swift').read_text()
+        self.assertIn('for _ in 0..<8',bridge)
+        self.assertIn('guard status == 1 else { break }',bridge)
+        self.assertIn('session.acceptedPCMFrames += durations.count * 512',bridge)
         driver=(HERE/'intel-continuous-driver.dart.in').read_text()
         self.assertIn("configured!='1200' && configured!='5220'",driver)
         self.assertIn('integrationDriver(timeout:',driver)
