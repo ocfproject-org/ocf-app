@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Offline device-spec check. Never install or distribute the throwaway-signed APKs.
 set -euo pipefail
-if [[ ( $# != 3 && ( $# != 4 || $4 != --include-armv7 ) ) || ! $2 =~ ^[1-9][0-9]{0,8}$ || ! $3 =~ ^[0-9a-f]{64}$ ]]; then
-  echo 'Usage: check-play-bundle-splits.sh BUNDLE.aab VERSION_CODE SHA256 [--include-armv7]' >&2
+if [[ $# -lt 3 || ! $2 =~ ^[1-9][0-9]{0,8}$ || ! $3 =~ ^[0-9a-f]{64}$ ]]; then
+  echo 'Usage: check-play-bundle-splits.sh BUNDLE.aab VERSION_CODE SHA256 [--include-armv7] [--sources-sdk-receipt RECEIPT]' >&2
   exit 2
 fi
 bundle=$(realpath -e -- "$1")
@@ -11,7 +11,16 @@ version_code=$2
 sha256=$3
 abis=(arm64-v8a x86_64)
 include_armv7=false
-if [[ $# == 4 ]]; then include_armv7=true; abis=(armeabi-v7a arm64-v8a x86_64); fi
+shift 3
+sources_receipt_args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --include-armv7) [[ $include_armv7 == false ]]; include_armv7=true; abis=(armeabi-v7a arm64-v8a x86_64); shift;;
+    --sources-sdk-receipt) [[ $# -ge 2 && ${#sources_receipt_args[@]} == 0 ]]; sources_receipt_args=(--sources-sdk-receipt "$(realpath -e -- "$2")"); shift 2;;
+    *) exit 2;;
+  esac
+done
+[[ ${#sources_receipt_args[@]} == 0 || $include_armv7 == true ]]
 scripts=$(cd -- "$(dirname -- "$0")" && pwd)
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
 tools=$(realpath -e -- "$ANDROID_HOME/build-tools/36.0.0")
@@ -61,7 +70,7 @@ for sdk in 24 36; do
     mapfile -d '' -t apks < <(find "$scratch/$case_id" -type f -name '*.apk' -print0 | sort -z)
     armv7_check=()
     if [[ $abi == armeabi-v7a ]]; then armv7_check=(--play-armv7-rehearsal); fi
-    python3 "$scripts/check-android-delivery.py" "${armv7_check[@]}" --build-tools "$tools" \
+    python3 "$scripts/check-android-delivery.py" "${armv7_check[@]}" "${sources_receipt_args[@]}" --build-tools "$tools" \
       --package org.ocfproject.ocf --version-code "$version_code" --cert-sha256 "$cert" \
       --abi "$abi" "${apks[@]}"
   done

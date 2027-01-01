@@ -1,0 +1,1 @@
+Prepare separate unsigned Android Sources package qualification builds with a synthetic version and explicit local-only marker. These builds are not eligible for signing or release; ordinary protected release admission is unchanged.

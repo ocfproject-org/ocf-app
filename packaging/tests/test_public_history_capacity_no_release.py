@@ -2,9 +2,11 @@
 import importlib.util
 import pathlib
 import subprocess
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "packaging"))
 spec = importlib.util.spec_from_file_location("control", ROOT / "packaging/sync-repository-changelog.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
@@ -12,9 +14,11 @@ spec.loader.exec_module(m)
 
 class HistoryCapacityControl(unittest.TestCase):
     def test_reviewed_exact_control_only(self):
-        old = "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c"
+        old = "96ad3c52daab0d46a57e0e66709d0f7b0248b51b"
         new = "a" * 40
-        introduction = subprocess.check_output(["git", "-C", str(ROOT), "log", "--diff-filter=A", "-1", "--format=%H", "--", "release-notes/fragments/fix-public-release-history-capacity.txt"], text=True).strip()
+        note = "release-notes/fragments/fix-public-release-history-capacity.txt"
+        history = subprocess.check_output(["git", "-C", str(ROOT), "log", "--ancestry-path", "--reverse", "--format=%H", old + "..HEAD"], text=True).splitlines()
+        introduction = next((ref for ref in history if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", ref + ":" + note], stderr=subprocess.DEVNULL).returncode == 0), None)
 
         def read(*args):
             if args[0] == "diff":

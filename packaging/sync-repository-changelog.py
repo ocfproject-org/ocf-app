@@ -890,11 +890,11 @@ def is_exact_public_store_standing_delivery(git,before,after):
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
 # Exact public history capacity control; no new app package.
-PUBLIC_HISTORY_CAPACITY_CONTENT = {'packaging/public_release_history.py': 'ebea643badbdc7b4ace804afe1d412d08c22a2b6c103d59e7f853ed66fa0c6fa', 'packaging/test/test_public_release_history.py': '0e7983bfa2368ccde2e68fa866c26872a75cf9cff766e802e66be67a1268590d', 'docs/milestones/PUBLIC_HISTORY_CAPACITY.md': '93d30e3f88463d495ed4c2c1c3c416c8f1222bbc65505830af08e8b35433587c', 'packaging/tests/test_public_history_capacity_no_release.py': 'c1fc8ad36d84dbe3a80d46a8a3ff5e4013514f2b5ecc79a9bb3195e27ace3589', 'release-notes/fragments/fix-public-release-history-capacity.txt': '6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f', 'release-notes/localized-fragments.json': '1a04a3de0ebdc4fcd06d7c9e3dfd8277d5a035b69ba1aea7dff8218c67b854c2'}
+PUBLIC_HISTORY_CAPACITY_CONTENT = {'packaging/public_release_history.py': 'ebea643badbdc7b4ace804afe1d412d08c22a2b6c103d59e7f853ed66fa0c6fa', 'packaging/test/test_public_release_history.py': '0e7983bfa2368ccde2e68fa866c26872a75cf9cff766e802e66be67a1268590d', 'docs/milestones/PUBLIC_HISTORY_CAPACITY.md': '93d30e3f88463d495ed4c2c1c3c416c8f1222bbc65505830af08e8b35433587c', 'packaging/tests/test_public_history_capacity_no_release.py': '521af2182e725b166329e6df628d7e8ab7615c0a41f1f3bc79647faa9c9a5461', 'release-notes/fragments/fix-public-release-history-capacity.txt': '6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f', 'release-notes/localized-fragments.json': '19ef73894708dfe2f881a2ccbcf5e971f04e10a261b01b23f9fde82010adfb49'}
 PUBLIC_HISTORY_CAPACITY_PATHS = frozenset(PUBLIC_HISTORY_CAPACITY_CONTENT) | {'packaging/sync-repository-changelog.py'}
 
 def is_exact_public_history_capacity(git,before,after):
-    if before!='3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    if before!='96ad3c52daab0d46a57e0e66709d0f7b0248b51b' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
     try:
         if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_HISTORY_CAPACITY_PATHS:return False
         return all(hashlib.sha256(git('show',after+':'+path)).hexdigest()==digest for path,digest in PUBLIC_HISTORY_CAPACITY_CONTENT.items())
