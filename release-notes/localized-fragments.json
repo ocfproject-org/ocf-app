@@ -451,6 +451,26 @@
         "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
       }
     },
+    "install-local-sources-package-qualification.txt": {
+      "source_sha256": "acd41c455a179ce650c7e5f6830efa6d1666a8abfb385d37233a627911bda87e",
+      "text": "Prepare separate unsigned Android Sources package qualification builds with a synthetic version and explicit local-only marker. These builds are not eligible for signing or release; ordinary protected release admission is unchanged.",
+      "locales": {
+        "es": "Preparar paquetes Android de calificación de Fuentes sin firma, con versión sintética y marca de uso solo local. No pueden firmarse ni publicarse; la admisión de las versiones protegidas normales no cambia.",
+        "pt-BR": "Preparar pacotes Android de qualificação de Fontes sem assinatura, com versão sintética e marca de uso apenas local. Não podem ser assinados nem publicados; a admissão das versões protegidas normais não muda.",
+        "fr": "Préparer des paquets Android non signés de qualification des Sources, avec une version synthétique et une marque locale explicite. Ils ne sont pas admissibles à la signature ni à la publication ; l’admission protégée ordinaire reste inchangée.",
+        "zh-Hans": "准备单独的未签名 Android 来源功能验证包，使用合成版本号和明确的仅本地标记。这些包不得签名或发布；常规受保护的发布准入机制保持不变。"
+      }
+    },
+    "install-sources-exact-abi-verification.txt": {
+      "source_sha256": "6868929355f328c0c3b5d967dad892f473918ef7e2b34c6a13b878d725381ea7",
+      "text": "Android Sources qualification verifies each SDK ABI and bundled notices from exact pinned bytes. ARMv7 accepts its verified 4 KiB SDK alignment only; 64-bit libraries retain 16 KiB checks. These local checks do not activate new distribution channels.",
+      "locales": {
+        "es": "La calificación de Fuentes en Android verifica cada ABI del SDK y sus avisos con los bytes exactos fijados. Solo se acepta la alineación verificada de 4 KiB del SDK ARMv7; las bibliotecas de 64 bits conservan los controles de 16 KiB. Estas comprobaciones locales no activan nuevos canales.",
+        "pt-BR": "A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
+        "fr": "La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
+        "zh-Hans": "Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
+      }
+    },
     "fix-sources-tv-remote-and-excerpt-labels.txt": {
       "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
       "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
@@ -459,6 +479,26 @@
         "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
         "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
         "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+      }
+    },
+    "install-sources-reviewed-multi-abi-package-path.txt": {
+      "source_sha256": "930a62cc942143343aa619aecc49f8f20a0ecb36de625b4f03f660d0a2f5346c",
+      "text": "Prepare reviewed Android Sources ABI and Play package paths with same-run SDK verification and technical metadata privacy controls. Additional distribution channels remain unactivated until their exact reviewed source is admitted through the normal release process.",
+      "locales": {
+        "es": "Preparar las rutas revisadas de ABI y paquetes Play de Fuentes en Android, con verificación del SDK en la misma ejecución y controles de privacidad de datos técnicos. Los canales adicionales siguen sin activarse hasta admitir su fuente exacta revisada mediante el proceso normal.",
+        "pt-BR": "Preparar os caminhos revisados de ABI e pacotes do Play para Fontes no Android, com verificação do SDK na mesma execução e controles de privacidade de metadados técnicos. Os canais adicionais permanecem desativados até a admissão da fonte exata revisada pelo processo normal.",
+        "fr": "Préparer les parcours ABI et Play revus pour Sources Android, avec vérification du SDK dans la même exécution et contrôles de confidentialité des métadonnées techniques. Les canaux supplémentaires restent inactifs jusqu’à l’admission du code exact revu par le processus normal.",
+        "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
+      }
+    },
+    "fix-apple-queue-publication-parity.txt": {
+      "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
+      "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
+      "locales": {
+        "es": "Corregir la comprobación del historial de versiones de la cola automática de Apple; las versiones anteriores de Apple permanecen retenidas hasta verificar la paridad de visualización guiada y Fuentes en cada plataforma.",
+        "pt-BR": "Corrigir a verificação do histórico de versões na fila automática da Apple; versões anteriores da Apple permanecem retidas até a paridade de visualização guiada e Fontes ser verificada em cada plataforma.",
+        "fr": "Corriger la vérification de l’historique des versions pour la file automatique Apple ; les anciennes versions Apple restent en attente jusqu’à la validation de la parité des visualisations guidées et des Sources sur chaque plateforme.",
+        "zh-Hans": "修正 Apple 商店自动交付队列的发布历史检查；旧版 Apple 构建仍暂停交付，直到各平台的引导可视化和来源功能均通过一致性验证。"
       }
     }
   }

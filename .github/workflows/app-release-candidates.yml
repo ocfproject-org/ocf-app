@@ -614,15 +614,43 @@ jobs:
             "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
             echo "$RUNNER_TEMP/ocf-regular-python/bin" >> "$GITHUB_PATH"
           fi
-      - name: Prepare public ARM64 Sources SDK
-        if: matrix.format == 'preview-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.guided-android-mode == 'guided-existing-preview-alpha-candidate'
+      - name: Prepare reviewed Sources SDK for exact Android artifact
+        if: (matrix.format == 'preview-arm64' || matrix.format == 'preview-armv7' || matrix.format == 'preview-x64' || matrix.format == 'aab') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.guided-android-mode == 'guided-existing-preview-alpha-candidate'
         shell: bash
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF_PROTECTED" == true ]]
+          marker=packaging/guided-android-sources-qualification.json
+          [[ -f "$marker" ]] || exit 0
+          scope=$(jq -c '.expected_platforms' "$marker")
+          abis=()
+          case "$FORMAT" in
+            preview-arm64) key=github-preview:arm64; abis=(arm64-v8a);;
+            preview-armv7) key=github-preview:armv7; abis=(armeabi-v7a);;
+            preview-x64) key=github-preview:x64; abis=(x86_64);;
+            aab) key=play:arm64; abis=(arm64-v8a armeabi-v7a x86_64);;
+            *) exit 1;;
+          esac
+          if ! jq -e --arg key "$key" '.expected_platforms | index($key) != null' "$marker" >/dev/null; then exit 0; fi
+          if [[ "$FORMAT" == aab ]]; then
+            [[ "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]
+            jq -e '(.expected_platforms | index("play:armv7") != null and index("play:x64") != null)' "$marker" >/dev/null
+          fi
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends autoconf automake libtool swig pkg-config ninja-build
-          bash packaging/audio-sources/build-mega-android-arm64.sh "$RUNNER_TEMP/ocf-mega-release"
+          # The pinned ICU host port checks AX_CHECK_COMPILE_FLAG during configure.
+          # Install the macro package as well as the autotools executables before
+          # either exact SDK build path; don't rely on the runner image baseline.
+          sudo apt-get install -y --no-install-recommends autoconf automake autoconf-archive libtool swig pkg-config ninja-build
+          test "$(dpkg-query -W -f='${Status}' autoconf-archive)" = 'install ok installed'
+          command -v autoconf >/dev/null
+          command -v automake >/dev/null
+          test -s /usr/share/aclocal/ax_check_compile_flag.m4
+          if [[ "$scope" == '["github-preview:arm64"]' ]]; then
+            [[ "$FORMAT" == preview-arm64 ]]
+            bash packaging/audio-sources/build-mega-android-arm64.sh "$RUNNER_TEMP/ocf-mega-release"
+          else
+            bash packaging/audio-sources/build-mega-android-sdk.sh "$RUNNER_TEMP/ocf-mega-release" "${abis[@]}"
+          fi
       - name: Verify unsigned package, keep only signing inputs
         shell: bash
         run: |
@@ -734,11 +762,17 @@ jobs:
               fi
               # This remains the final unsigned AAB signing input. The strict
               # packageReleaseBundle rehearsal is separate and never substituted.
+              play_sources_args=(); sources_receipt_args=()
+              if [[ -d "$RUNNER_TEMP/ocf-mega-release" ]]; then
+                [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true ]]
+                play_sources_args=(--audio-sources-sdk "$RUNNER_TEMP/ocf-mega-release")
+                sources_receipt_args=(--sources-sdk-receipt "$RUNNER_TEMP/ocf-mega-release/receipt.json")
+              fi
               OCF_ANDROID_UNSIGNED_VERSION_NAME="$VERSION" OCF_ANDROID_UNSIGNED_VERSION_CODE="$BUILD" \
-                bash "$work/packaging/rehearse-play-aab.sh" "$work" "${play_args[@]}" "${guided_args[@]}"
+                bash "$work/packaging/rehearse-play-aab.sh" "$work" "${play_args[@]}" "${guided_args[@]}" "${play_sources_args[@]}"
               file="$work/build/app/outputs/bundle/release/app-release.aab"
               if [[ "$ANDROID_ABI_PROFILE" == armv7-arm64-x64 ]]; then
-                bash "$work/packaging/check-play-bundle-splits.sh" "$file" "$BUILD" "$(sha256sum "$file" | cut -d' ' -f1)" --include-armv7
+                bash "$work/packaging/check-play-bundle-splits.sh" "$file" "$BUILD" "$(sha256sum "$file" | cut -d' ' -f1)" --include-armv7 "${sources_receipt_args[@]}"
               fi
               member=base/assets/flutter_assets/CHANGELOG.md
               ;;
@@ -752,7 +786,7 @@ jobs:
               if [[ "$joint" == true ]]; then
                 prepare_joint_payload github-preview "$((2000 + 10#$BUILD))" "$abi"
                 sources_args=()
-                if [[ "$FORMAT" == preview-arm64 && "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GUIDED_ANDROID_MODE" == guided-existing-preview-alpha-candidate ]]; then
+                if [[ -d "$RUNNER_TEMP/ocf-mega-release" && "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GUIDED_ANDROID_MODE" == guided-existing-preview-alpha-candidate ]]; then
                   [[ "$GITHUB_REF_PROTECTED" == true ]]
                   sources_args=(--audio-sources-sdk "$RUNNER_TEMP/ocf-mega-release")
                 fi
@@ -1099,7 +1133,10 @@ jobs:
   public-history-complete:
     name: Confirm complete immutable published history
     needs: [plan, freeze-plan, publish-desktop]
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.plan.outputs.changelog-only != 'true'
+    # The normal release graph includes intentional skipped fixture/optional
+    # jobs. Do not inherit the implicit success() condition from those jobs:
+    # this read-only proof depends on the exact successful publication chain.
+    if: ${{ !cancelled() && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.event_name == 'push' && needs.plan.result == 'success' && needs.freeze-plan.result == 'success' && needs.publish-desktop.result == 'success' && needs.plan.outputs.changelog-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
