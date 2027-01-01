@@ -95,13 +95,20 @@ class Geometry(unittest.TestCase):
     def test_failed_fullscreen_exit_does_not_record_witness(self):
         d=object.__new__(M['Candidate']);d.r={'phase':'stillwater'}
         d.discover_visible=mock.Mock(side_effect=[None,None,M['P']['Held']('no reveal')]);d.click=mock.Mock();d.until=mock.Mock()
-        d.full_client=mock.Mock(return_value=(0,0,1280,1500));d.x=mock.Mock();d.full_chrome_hidden=mock.Mock(return_value=True)
+        d.full_client=mock.Mock(return_value=(0,0,1280,1500));d.x=mock.Mock();d.pointer_at=mock.Mock(return_value=True);d.full_chrome_hidden=mock.Mock(return_value=True)
         def sample(*args):d.sample_bounds=(0,0,1280,1500);return {'samples':2304,'lit':100,'varied':100,'distinct':10,'changed':0}
         with mock.patch.object(M['P']['Driver'],'witness',side_effect=sample):
             with self.assertRaises(M['P']['Held']):d.witness(False)
         d.x.assert_any_call('click',1)
         self.assertFalse(hasattr(d,'fullscreenWitnesses'))
         self.assertEqual(d.pendingFullscreenPixels['phase'],'stillwater')
+
+    def test_pointer_readback_rejects_moved_or_ambiguous_location(self):
+        d=object.__new__(M['Candidate']);d.x=mock.Mock(return_value='X=640\nY=750\nSCREEN=0\nWINDOW=123')
+        self.assertTrue(d.pointer_at(640,750))
+        d.x.assert_called_once_with('getmouselocation','--shell')
+        self.assertFalse(d.pointer_at(641,750))
+        d.x.return_value='X=640\nY=750\nX=100';self.assertFalse(d.pointer_at(640,750))
 
     def test_owned_client_containment(self):
         self.assertTrue(M['in_client']((20,30,600,400),(10,20,700,500)))

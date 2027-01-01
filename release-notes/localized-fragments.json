@@ -630,6 +630,16 @@
         "fr": "Maintenir la qualification d’accessibilité des visualisations guidées de bureau suspendue en accord avec le code actuel révisé de l’application, tout en préservant les preuves natives et d’installation existantes.",
         "zh-Hans": "使暂缓发布的桌面引导可视化无障碍验证与当前已审核的应用源代码保持一致，并保留现有原生和安装验证证据。"
       }
+    },
+    "install-held-desktop-guided-pointer-readback.txt": {
+      "source_sha256": "76bbb3f050011dcaa2091bbd14367c56a00f7cfa4ae23d375bb1549d3cf80886",
+      "text": "Qualify held desktop fullscreen controls with actual pointer position verified before sampling the hidden native canvas, without changing the app behavior.",
+      "locales": {
+        "es": "Validar los controles de pantalla completa de escritorio pendientes de publicación con la posición real del puntero verificada antes de muestrear el lienzo nativo oculto, sin cambiar el comportamiento de la aplicación.",
+        "pt-BR": "Validar os controles de tela cheia de desktop ainda não publicados com a posição real do ponteiro verificada antes de amostrar a tela nativa com os controles ocultos, sem alterar o comportamento do aplicativo.",
+        "fr": "Qualifier les commandes plein écran de bureau suspendues avec la position réelle du pointeur vérifiée avant l’échantillonnage du rendu natif sans commandes visibles, sans modifier le comportement de l’application.",
+        "zh-Hans": "验证暂缓发布的桌面全屏控件，在采样无控件的原生画布之前确认实际指针位置，不改变应用行为。"
+      }
     }
   }
 }

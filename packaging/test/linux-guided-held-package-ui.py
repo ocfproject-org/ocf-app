@@ -157,6 +157,13 @@ class Candidate(P['Driver']):
         P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
         return bounds
 
+    def pointer_at(self,x,y):
+        # Read actual native pointer location without generating hover events.
+        raw=self.x('getmouselocation','--shell')
+        coords=re.findall(r'^([XY])=(-?[0-9]+)$',raw,re.M)
+        return (len(coords)==2 and len(dict(coords))==2 and
+                dict(coords)=={'X':str(x),'Y':str(y)})
+
     def full_chrome_hidden(self):
         # Do NOT query the AT-SPI Component geometry: the actual installed
         # Flutter renderer lost its entire accessible subtree after that query.
@@ -180,7 +187,15 @@ class Candidate(P['Driver']):
         leave='Exit full screen'
         # Normal user-visible controls, real accessible activation + observed
         # chrome state. In ordinary mode the idle timer cannot hide controls.
-        self.discover_visible(enter);self.click(enter);self.discover_visible(leave)
+        self.discover_visible(enter)
+        # Position while normal chrome is already visible: actual Flutter
+        # pointer hover intentionally reveals fullscreen chrome. Moving after
+        # the hidden-pixel witness would invalidate that very state.
+        before=self.full_client();x,y,w,h=before
+        center=(x+w//2,y+h//2)
+        self.x('mousemove',*center)
+        P['require'](self.pointer_at(*center))
+        self.click(enter);self.discover_visible(leave)
         self.fullscreenStage='fullscreen-entered'
         hidden_since=None
         def settled_hidden():
@@ -200,13 +215,12 @@ class Candidate(P['Driver']):
         bounds=self.full_client();P['require'](bounds==self.sample_bounds)
         # Use the ordinary documented tap-to-reveal interaction, rather than
         # a hover roundtrip that may coalesce in the actual X11 event stream.
-        # Reobserve hidden chrome after positioning so this tap cannot activate
+        # Reobserve hidden chrome and unchanged pointer so this tap cannot activate
         # an already visible overlay control. The exact owned canvas is full
         # window geometry; the pointer cannot land outside the measured view.
         x,y,w,h=bounds
-        self.x('mousemove',x+w//2,y+h//2)
-        self.until(settled_hidden)
-        P['require'](self.full_client()==bounds and self.full_chrome_hidden())
+        P['require'](bounds==before and self.pointer_at(*center) and
+                     self.full_client()==bounds and self.full_chrome_hidden())
         self.fullscreenStage='fullscreen-tap-reveal-request'
         self.x('click',1);self.discover_visible(leave);self.click(leave);self.discover_visible(enter)
         P['require'](self.r['controlDiagnostic']['screen']['Full screen'] and
