@@ -139,3 +139,32 @@ attestation required before advancing. The actual protected queue workflow,
 standing policy, downstream input/title/receipt integration and live real
 first eligible platform evidence remain **not activated**. No public Store
 submission or approval bypass is authorized.
+
+
+## First eligible Store deliveries and standing implementation (2027-01-01)
+
+Actual signed/validated/uploaded first builds: iOS 362 and macOS 362, both
+Apple `VALID` / `APP_STORE_ELIGIBLE`, selected in their 1.0 drafts; tvOS 364
+is `VALID` / `APP_STORE_ELIGIBLE` and selected. Those are genuine Apple
+readbacks, not synthetic results. The standing scope is only ordinary
+verified release builds 365 onward; no old build numbers will be reused.
+
+The three-platform queue now consumes the same protected ordinary release
+origin, validates exact immutable intent in each existing uploader, and
+uses the same proven signed distribution path. A queued TV build runs the
+actual native product/simulator acceptance on its exact source before
+protected signing, instead of demanding a redundant separately signed
+private package. Existing TV profile and privacy baselines are verified;
+any changed privacy declaration requires review. TV's historical 362/363
+no-send evidence and 364 successful upload allocation remain immutable.
+
+All queued uploaders emit a bounded, canonical, attested receipt only after
+provider `VALID` / `APP_STORE_ELIGIBLE` and exact verified signed hash.
+Upload-only observation may recognize the existing editable or active
+review train; it never changes a selected review build. A released 1.0
+train requires a newly authorized marketing version rather than blindly
+retrying. Existing signing environment review requirements remain intact;
+no automatic reviewer impersonation. Activation requires repository switches
+and exact protected-control merge. Uncertainty or delayed processing blocks
+only its platform; never send the same consumed identity again. Further
+native acceptance and App Review submission are separate from upload.

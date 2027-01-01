@@ -247,11 +247,11 @@ class MacStoreTests(unittest.TestCase):
         self.assertIn("vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED == 'true'", workflow)
         self.assertIn("github.ref_protected", workflow)
         self.assertIn("needs: production-payload", workflow)
-        hold = workflow.index("production-readiness.py macos")
+        hold = workflow.index("public-store-delivery-admission.py macos")
         self.assertLess(hold, workflow.index("candidate:"))
-        self.assertLess(workflow.index("mac-app-store-readiness.py"), workflow.index("candidate:"))
+        self.assertLess(workflow.index("public-store-upload-reservation.py reserve MAC_OS"), workflow.index("candidate:"))
         signing = (APPLE / "mac-app-store-signing.sh").read_text()
-        self.assertIn("python3 packaging/apple/mac-app-store-readiness.py", signing)
+        self.assertIn("python3 packaging/apple/public-store-upload-reservation.py verify MAC_OS", signing)
         self.assertLess(hold, workflow.index("secrets."))
         for secret in ("APPLE_DISTRIBUTION_P12_BASE64", "APPLE_DISTRIBUTION_P12_PASSWORD",
                        "APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64",

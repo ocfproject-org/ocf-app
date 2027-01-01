@@ -187,8 +187,12 @@ def no_send_prior(platform,n,obj,read=gh):
 
 def admission(platform,op):
     control,source,build=context(platform,os.environ);run=int(os.environ['GITHUB_RUN_ID'])
-    source_admission.verify_git(control,source,build)
-    a=policy(platform,source,build)
+    q=source_admission.queue_evidence(os.environ)
+    source_admission.verify_git(control,source,build,queued=q)
+    if q is None:a=policy(platform,source,build)
+    else:
+        item=q['item'];require(item['platform']==platform and item['source']==source and item['build']==num(build),'Wrong standing upload allocation')
+        a={'authority_receipt_sha256':item['authority_receipt_sha256'],'known_burns':[]}
     independent_exclusive(platform,run)
     immutable()
     expected=row(platform,control,source,build,run,a['authority_receipt_sha256'])

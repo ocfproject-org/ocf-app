@@ -25,7 +25,11 @@ reviewed_checkout() {
 
 case "${1:-}" in
   provision)
-    python3 packaging/apple/production-readiness.py ios
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      python3 "$control/packaging/apple/public-store-upload-reservation.py" verify IOS >/dev/null
+    else
+      python3 packaging/apple/production-readiness.py ios
+    fi
     python3 "$helper" config
     reviewed_checkout || die 'Exact reviewed control/product source required.'
     [[ -n "${OCF_APPLE_P12_BASE64:-}" && -n "${OCF_APPLE_P12_PASSWORD:-}" &&
@@ -177,7 +181,11 @@ case "${1:-}" in
       die 'Upload outcome unknown; one-use public allocation remains consumed. Observe provider status; never retry this build.'
     echo 'Apple upload command accepted the IPA. Processing, tester availability and installation are not verified.' >> "$GITHUB_STEP_SUMMARY"
     if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
-      python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible IOS "$OCF_APPLE_BUILD_NUMBER"
+      eligible=$(python3 "$control/packaging/apple/public-store-build-asc.py" "$key" await-eligible IOS "$OCF_APPLE_BUILD_NUMBER")
+      printf '%s\n' "$eligible"
+      if [[ -n ${OCF_DELIVERY_QUEUE_INTENT_SHA256:-} ]]; then
+        printf '%s\n' "$eligible" | python3 "$control/packaging/apple/public-store-queue-terminal.py" IOS "$root/verified.ipa" "$(cat "$root/verified-sha256")"
+      fi
     fi
     ;;
   cleanup)

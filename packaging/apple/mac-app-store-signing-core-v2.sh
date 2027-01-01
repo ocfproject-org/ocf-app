@@ -20,6 +20,7 @@ mac_store_build() {
     git archive "$OCF_REVIEWED_SHA" | tar -xf - -C "$work"
     if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 && "$OCF_APPLE_VERSION" == 1.0 ]]; then
       python3 "$work/packaging/apple/prepare-production.py" "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-macos-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+      python3 "$control/packaging/apple/public-store-native-marketing.py" "$work" macos
     else
       python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-macos-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
     fi

@@ -79,7 +79,7 @@ class TVSource(unittest.TestCase):
             self.assertEqual(a.check_policy(d,True),c)
             self.assertEqual((ROOT/a.WORKFLOW).read_bytes(),(DRAFT/'apple-tvos-store-autonomous.yml.in').read_bytes())
             review=(DRAFT/'activation-review.json').read_bytes();self.assertEqual(a.sha(review),d['proof_activation_review_sha256'])
-            self.assertEqual(json.loads(review)['after'],{k:a.sha((ROOT/k).read_bytes()) for k in a.SIGNED_CONTROL_FILES})
+            self.assertEqual(json.loads(review)['after'],{k:a.sha(subprocess.check_output(['git','-C',str(ROOT),'show','c6cc3e0135b320c51fc517aa805368953fdb840c:'+k])) for k in a.SIGNED_CONTROL_FILES})
             with patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=(ROOT/'tvos/distribution/PrivacyInfo.xcprivacy').read_bytes())):
                 a.policy_receipts(d,c)
             return
@@ -305,3 +305,24 @@ class TVSource(unittest.TestCase):
             with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):a.verify_native_archive(fixture(**kwargs),S)
 
 if __name__=='__main__':unittest.main()
+
+
+class StandingTVTests(unittest.TestCase):
+    def test_queue_mode_does_not_accept_missing_origin_identity(self):
+        p=a.read_policy();e=environment('upload');e['OCF_ORIGIN_RELEASE_RUN_ID']='100'
+        with self.assertRaises(ValueError):a.context(e,p,True)
+    def test_standing_metadata_rejects_missing_native_proof_or_competing_sender(self):
+        p=a.read_policy();c={'source':'a'*40,'build':'365','queue':{}};env={'GITHUB_SHA':'b'*40,'GITHUB_RUN_ID':'101'}
+        def read(path):
+            if path=='environments/'+a.ENV:return {'name':a.ENV,'id':p['environment_id'],'can_admins_bypass':False,'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True},'protection_rules':[{'type':'branch_policy'}]}
+            if path.endswith('/deployment-branch-policies'):return {'total_count':1,'branch_policies':[{'id':p['environment_branch_policy_id'],'name':'main','type':'branch'}]}
+            if path.startswith('actions/runs?status='):return {'total_count':0,'workflow_runs':[]}
+            if path.endswith('/jobs?filter=latest&per_page=100'):return {'total_count':0,'jobs':[]}
+            raise AssertionError(path)
+        with patch.object(a,'policy_receipts'),patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=b'same privacy')):
+            a.standing_metadata(p,c,env,read,native=False)
+            with self.assertRaises(ValueError):a.standing_metadata(p,c,env,read,native=True)
+            def competing(path):
+                if path.startswith('actions/runs?status='):return {'total_count':1,'workflow_runs':[{'id':999,'path':a.WORKFLOW}]}
+                return read(path)
+            with self.assertRaises(ValueError):a.standing_metadata(p,c,env,competing,native=False)

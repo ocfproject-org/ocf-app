@@ -124,3 +124,11 @@ class PublicStore(unittest.TestCase):
         self.assertEqual(m.scope_entry('/v1/buildUploads/valid-123'),'GET /v1/buildUploads/valid-123')
         for bad in ('/v1/buildUploads/../users','/v1/users','/v1/apps/123/buildUploads','/v1/appStoreVersions/unapproved/build'):
             with self.assertRaises(ValueError):m.scope_entry(bad)
+
+    def test_standing_upload_can_observe_active_review_but_not_replace_or_release(self):
+        for platform in m.VERSIONS:
+            read,_=fixture(platform,state='WAITING_FOR_REVIEW')
+            with self.assertRaises(ValueError):m.draft(None,platform,read)
+            self.assertEqual(m.draft(None,platform,read,upload_only=True),m.VERSIONS[platform])
+            read,_=fixture(platform,state='READY_FOR_DISTRIBUTION')
+            with self.assertRaises(ValueError):m.draft(None,platform,read,upload_only=True)

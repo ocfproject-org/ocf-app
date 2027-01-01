@@ -341,6 +341,16 @@
         "zh-Hans": "恢复 Apple TV 上传前检查中 GitHub 证据的现有只读身份验证，不更改商店权限、构建标识或其他平台的发布。"
       }
     },
+    "fix-guided-tv-menu-focus-and-outline.txt": {
+      "text": "Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.",
+      "source_sha256": "9f109ef134ad799ac8c48b8fe83da058eb73ddd0c015c73bb3ee6fa0a24fca52",
+      "locales": {
+        "es": "Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
+        "pt-BR": "Melhorar a navegação por controle remoto nas meditações guiadas do Android TV, restaurar os controles visíveis em tela cheia e manter o contorno de foco fora do texto dos controles.",
+        "fr": "Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
+        "zh-Hans": "改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+      }
+    },
     "install-tvos-store-recovery-364.txt": {
       "text": "Prepare a fresh private Apple TV signed candidate with precise build diagnostics, retaining the consumed 362 and 363 allocations and leaving public delivery unchanged.",
       "source_sha256": "aa7f69792f6320fef9fd9fab47884b81b4e1cf28819d64a423c6615c4ea81886",
@@ -389,6 +399,36 @@
         "pt-BR": "Usar o comando de preparação compatível do produto publicado nos fluxos de pacotes e distribuição assinada do iOS e Mac, preservando a versão nativa 1.0 e o conteúdo congelado.",
         "fr": "Utiliser la commande de préparation compatible du produit publié pour les paquets et la distribution signée iOS et Mac, en conservant la version native 1.0 et le contenu figé.",
         "zh-Hans": "在 iOS 和 Mac 打包及签名分发流程中使用已发布产品支持的准备命令，同时保留原生商店版本 1.0 和冻结的应用内容。"
+      }
+    },
+    "fix-apple-exact-native-marketing-version.txt": {
+      "text": "Keep the exact existing Apple Store version 1.0 in the iOS and Mac app metadata before archive and signing, without changing the app build number or frozen content.",
+      "source_sha256": "bed2acd96637e72aa9d659cef4cc1a4d75bce6f732838505740e7bfdbd640ae7",
+      "locales": {
+        "es": "Conservar la versión exacta 1.0 de Apple Store en los metadatos de iOS y Mac antes de archivar y firmar, sin cambiar el número de compilación ni el contenido congelado.",
+        "pt-BR": "Manter a versão exata 1.0 da Apple Store nos metadados do iOS e Mac antes do arquivamento e da assinatura, sem alterar o número da compilação nem o conteúdo congelado.",
+        "fr": "Conserver la version exacte 1.0 de l’Apple Store dans les métadonnées iOS et Mac avant l’archivage et la signature, sans modifier le numéro de build ni le contenu figé.",
+        "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
+      }
+    },
+    "fix-apple-direct-store-delivery.txt": {
+      "text": "Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.",
+      "source_sha256": "2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450",
+      "locales": {
+        "es": "Usar una sola validación y carga de compilación firmada para Apple Store por plataforma, manteniendo las comprobaciones nativas pendientes antes del envío a App Review.",
+        "pt-BR": "Usar uma única validação e envio de compilação assinada para a Apple Store por plataforma, mantendo as verificações nativas restantes antes do envio à App Review.",
+        "fr": "Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
+        "zh-Hans": "每个 Apple 平台仅执行一次商店签名构建的验证和上传，并保留提交 App Review 之前的其余原生验收检查。"
+      }
+    },
+    "fix-apple-standing-store-delivery.txt": {
+      "source_sha256": "a5077eebac33d43d8be89282bf3314c92bb8da50540f97de9a0c0df2f223eed3",
+      "text": "Queue each verified ordinary release separately for iOS, macOS and tvOS Store delivery, with immutable upload ownership and actual Apple eligibility receipts.",
+      "locales": {
+        "es": "Poner cada versión normal verificada en una cola independiente para la entrega a las tiendas de iOS, macOS y tvOS, con propiedad de carga inmutable y comprobantes reales de elegibilidad de Apple.",
+        "pt-BR": "Colocar cada versão normal verificada em uma fila independente para entrega às lojas de iOS, macOS e tvOS, com propriedade de envio imutável e comprovantes reais de elegibilidade da Apple.",
+        "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
+        "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
     }
   }

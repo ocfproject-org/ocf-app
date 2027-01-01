@@ -1,4 +1,5 @@
 name: Prepare native Mac App Store candidate (held)
+run-name: ${{ inputs.delivery_queue_intent_sha256 != '' && format('OCF public MAC_OS 1.0 {0} origin {1} intent {2}', inputs.build_number, inputs.origin_release_run_id, inputs.delivery_queue_intent_sha256) || format('Exact Store MAC_OS {0}', inputs.build_number) }}
 
 on:
   workflow_dispatch:
@@ -15,6 +16,21 @@ on:
         description: Next unused Mac build number, equal to the published Preview alpha number
         required: true
         type: string
+      origin_release_run_id:
+        description: Exact verified ordinary release run for a standing queue delivery
+        required: false
+        type: string
+        default: ''
+      delivery_queue_intent_sha256:
+        description: Exact immutable queue intent, independently verified before signing
+        required: false
+        type: string
+        default: ''
+      version:
+        description: Existing Store marketing version
+        required: false
+        type: string
+        default: '1.0'
       upload_to_app_store_connect:
         description: Explicitly authorize upload of a verified package; not review, release or tester assignment
         required: true
@@ -32,8 +48,12 @@ env:
   OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_control_sha }}
   OCF_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
   OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
-  OCF_APPLE_VERSION: '1.0'
+  OCF_APPLE_VERSION: ${{ inputs.version }}
   OCF_APPLE_PUBLIC_STORE_VERSION: '1.0'
+  OCF_ORIGIN_RELEASE_RUN_ID: ${{ inputs.origin_release_run_id }}
+  OCF_DELIVERY_QUEUE_INTENT_SHA256: ${{ inputs.delivery_queue_intent_sha256 }}
+  OCF_AUTOMATIC_IOS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_IOS_STORE_ENABLED }}
+  OCF_AUTOMATIC_MAC_OS_STORE_ENABLED: ${{ vars.OCF_AUTOMATIC_MAC_OS_STORE_ENABLED }}
   OCF_PUBLIC_UPLOAD_REQUESTED: ${{ inputs.upload_to_app_store_connect }}
   OCF_PUBLIC_UPLOAD_ENABLED: ${{ vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED }}
   OCF_PUBLIC_COMPETING_UPLOAD_ENABLED: ${{ (vars.APPLE_MAC_STORE_AUTONOMOUS_UPLOAD_ENABLED == 'true' || vars.APPLE_NOTARIZATION_ENABLED == 'true') && 'true' || 'false' }}
@@ -69,11 +89,12 @@ jobs:
           export PATH="$RUNNER_TEMP/ocf-mac-store-public-python/bin:$PATH"
           export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-mac-store-public-python/bin/python"
           bash packaging/apple/public-store-stage.sh "$SOURCE" "$BUILD" apple-macos-production "$RUNNER_TEMP/ocf-apple-public-stage"
-      - name: Hold before access to Mac App Store credentials
+      - name: Check exact signed Store delivery admission (review remains held)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 packaging/apple/production-readiness.py macos
-          python3 packaging/apple/mac-app-store-readiness.py
+          python3 packaging/apple/public-store-delivery-admission.py macos
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: apple-mac-store-public-stage
@@ -121,6 +142,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write
+      attestations: write
     environment: apple-testflight
     timeout-minutes: 45
     defaults:
@@ -142,11 +165,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Recheck exact production hold, identity and pinned toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 packaging/apple/public-store-source-admission.py
-          python3 packaging/apple/production-readiness.py macos
-          python3 packaging/apple/mac-app-store-readiness.py
+          python3 packaging/apple/public-store-delivery-admission.py macos
           python3 packaging/apple/release.py config
           xcode=$(xcodebuild -version)
           grep -Fxq 'Xcode 26.5' <<< "$xcode"
@@ -163,6 +187,7 @@ jobs:
           path: ${{ runner.temp }}/ocf-apple-public-stage
       - name: Import Apple Distribution, Mac profile and Mac Installer Distribution identities
         env:
+          GH_TOKEN: ${{ github.token }}
           OCF_APPLE_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
           OCF_APPLE_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
           OCF_MAC_PROFILE_BASE64: ${{ secrets.APPLE_MAC_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
@@ -170,6 +195,8 @@ jobs:
           OCF_MAC_INSTALLER_P12_PASSWORD: ${{ secrets.APPLE_MAC_INSTALLER_DISTRIBUTION_P12_PASSWORD }}
         run: bash packaging/apple/mac-app-store-signing.sh provision
       - name: Build and verify native signed universal Mac App Store package
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash packaging/apple/mac-app-store-signing.sh build
       - name: Validate and upload only the exact verified package
         if: inputs.upload_to_app_store_connect && vars.APPLE_MAC_APP_STORE_UPLOAD_ENABLED == 'true'
@@ -192,6 +219,19 @@ jobs:
           test -s "$root/verified.pkg"
           test "$(shasum -a 256 "$root/verified.pkg" | cut -d ' ' -f1)" = "$(cat "$root/verified.sha256")"
           [[ "$REQUEST_UPLOAD" != true || "$ENABLE_UPLOAD" == true ]]
+      - name: Attest the exact eligible Store terminal receipt
+        if: success() && inputs.delivery_queue_intent_sha256 != ''
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: ${{ runner.temp }}/ocf-public-store-terminal/provider-terminal.json
+      - name: Publish only the secret-free provider terminal receipt
+        if: success() && inputs.delivery_queue_intent_sha256 != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-apple-public-store-terminal-${{ github.run_id }}
+          path: ${{ runner.temp }}/ocf-public-store-terminal/provider-terminal.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Remove private keychain, profiles, candidate and raw logs
         if: always()
         run: bash packaging/apple/mac-app-store-signing.sh cleanup

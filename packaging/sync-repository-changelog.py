@@ -836,8 +836,61 @@ def is_exact_public_store_frozen_prepare_fix(git,before,after):
         return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
+
+PUBLIC_STORE_EXACT_MARKETING_PATHS=frozenset({
+    '.github/workflows/apple-autonomous-unsigned-rehearsal.yml',
+    '.github/workflows/apple-testflight.yml',
+    'packaging/apple/mac-app-store-native-rehearsal-v2.sh',
+    'packaging/apple/mac-app-store-signing-core-v2.sh',
+    'packaging/apple/public-store-native-marketing.py',
+    'packaging/apple/public-store-source-admission.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_public_store_control_no_release.py',
+    'release-notes/fragments/fix-apple-exact-native-marketing-version.txt',
+    'release-notes/localized-fragments.json',
+})
+
+def is_exact_public_store_marketing_fix(git,before,after):
+    if before!='f5b74a47d9136634ce37573781a494f11aa7258d' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_STORE_EXACT_MARKETING_PATHS:return False
+        for path in PUBLIC_STORE_EXACT_MARKETING_PATHS:
+            if path.endswith(('.yml','.sh')):
+                old=git('show',before+':'+path);new=git('show',after+':'+path)
+                lines=[line for line in new.splitlines(keepends=True) if b'public-store-native-marketing.py' in line]
+                if len(lines)!=1 or new.replace(lines[0],b'',1)!=old:return False
+        old=json.loads(git('show',before+':release-notes/localized-fragments.json'));new=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(old)!=set(new) or old['schema']!=new['schema']:return False
+        a,b=old['fragments'],new['fragments'];key='fix-apple-exact-native-marketing-version.txt'
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+# Exact owner-approved Store control, never a fresh public product release.
+PUBLIC_STORE_DIRECT_DELIVERY_CONTENT = {'.github/workflows/apple-testflight.yml': '40bd4e4f4791c3cfee4acf0bf8a7646a276f979c1ef84bbb7dcfcb81f3e82769', '.github/workflows/apple-mac-app-store.yml': 'be4f00c4c1195ba9fb38eb35cae105c44dcefda3583ccf617cfa807d6f621109', 'packaging/apple/public-store-source-admission.py': '64b142c6b261f2375b87ce078aa8c81e2f0f14cfbd1741fdeddf3d5f3d32efec', 'packaging/apple/public-store-delivery-admission.py': 'b26aaba43adddae52772a81440211898ad39f6afb3568dd85f77bdfdabdb9924', 'packaging/apple/public-store-upload-policy.json': '90709c7f303b4062cfbfacf4d7df81638e116724e071404d3cf40d1a90cb00bf', 'packaging/apple/signing.sh': 'e2199a88c046d55fcd13e456474a327390e08c5581b4b96ffa7a7ff56029d572', 'packaging/apple/mac-app-store-signing.sh': 'b483da0832569d8b31cc28bc2c8a6716eb09004b992771c5800fdc9cb2ab5a7a', 'packaging/apple/tests/test_public_store_delivery_admission.py': 'bd50b0492dd408cff1d869c3366ecef06726dc8eca7d72907d83cd0f8914bcac', 'packaging/apple/tests/test_public_store_source_admission.py': '9a1e93b628fb4cb127a47a36e37d4b68ce1d3f6ea6f2384a39efdf51957f3a8c', 'packaging/apple/tests/test_mac_app_store_release.py': 'd597bfc55df2a4bcc382689252e06b31600bc724dfcd522211a8bc365bb0b74d', 'packaging/apple/tests/test_mac_store_signed_only_proof.py': '3929831c77cefc8f639958994677a8378453c43b7feaf7917315437f6f488392', 'packaging/tests/test_public_store_control_no_release.py': 'a8301586bb77215c9190a28b256b6f42362a02aacc05dffe9f09b9f7347f43a9', 'docs/milestones/APPLE_PRODUCTION_PREPARATION.md': 'b3e2b7bbb6ca08180863430e18d3de8414c56ab1512bef19f127c9eeae59c1bd', 'release-notes/fragments/fix-apple-direct-store-delivery.txt': '2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450', 'release-notes/localized-fragments.json': 'cbe87400fe68e1d57e7d570f13b982f305983292926304ef4c8a75f2155d46b7'}
+PUBLIC_STORE_DIRECT_DELIVERY_PATHS=frozenset(PUBLIC_STORE_DIRECT_DELIVERY_CONTENT)|{'packaging/sync-repository-changelog.py'}
+
+def is_exact_public_store_direct_delivery(git,before,after):
+    if before!='140181ea92646c68be09ae7e5a1db38ce5c944f8' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_STORE_DIRECT_DELIVERY_PATHS:return False
+        return all(hashlib.sha256(git('show',after+':'+path)).hexdigest()==digest for path,digest in PUBLIC_STORE_DIRECT_DELIVERY_CONTENT.items())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+# Exact standing Store delivery control: no new ordinary product release.
+PUBLIC_STORE_STANDING_DELIVERY_CONTENT = {'.github/workflows/apple-mac-app-store.yml': 'bd370ff9a53a003af3c958dacfea551ceac06844907e89c53cd3b8a8555cb2fd', '.github/workflows/apple-store-delivery-queue.yml': '7c6a1bcf68d20da92d00ab1159e5fc8b73533f8c4f5c4162a2434739305c978c', '.github/workflows/apple-testflight.yml': '2c3e2e54f02a69d5d802f733f8404d2a733d52763030b9038d729fa3c94ae1ca', '.github/workflows/apple-tvos-store-autonomous.yml': 'a8e4f246d764b34b59b768acd862118e3e040782cedea7b73ddd69f4f82f626c', 'docs/milestones/APPLE_STORE_AUTOMATIC_DELIVERY_PLAN.md': '1aecad5aba9b946e75d535b76da7f0b4b382740c6798a9d5f91aa7569df088a2', 'packaging/apple/mac-app-store-signing.sh': '0c3f078587c49613fed2f4c5a9bb7709ad148e71930df1c479fe2f1aae0881de', 'packaging/apple/public-store-build-asc.py': '24e895852266679ed6b66d5a6adeedc95035004fa866903375d8f87e273ef43d', 'packaging/apple/public-store-delivery-admission.py': '2892654878ea7ff259fb325a3a16f68465ba4f341560a71d3e06fad045a06240', 'packaging/apple/public-store-delivery-plan.py': 'df1107fb4eaaf0ba15e8c36677c0454cf99e1e09e775a84b993840efbbbc1f5c', 'packaging/apple/public-store-delivery-queue.py': 'e57200eeb5cfedaf97eb7652091d782282c454e3831ca4b5f12156e13768f198', 'packaging/apple/public-store-delivery-standing-policy.json': '63291ca0c767d20f88317f2a4ba361cac63b21f16a43b2504c56c33be865f678', 'packaging/apple/public-store-queue-terminal.py': '326cb582ae20250623b6e39d53f63adfec08cb3f52e650098d22b6a6cf480b37', 'packaging/apple/public-store-source-admission.py': '365262edfb7ea9f8c4a923ddf6ada1ac1b19c4e6e4adc8d398146174184f8509', 'packaging/apple/public-store-upload-reservation.py': '085def72272b8aa2089efb922d74ec23f548a85cb411e181acedc776bb79ea4c', 'packaging/apple/signing.sh': '93b51d3f7ccd6ec0b8f2b8b8a04898d4b54ec275e0fc6860865b58536b187014', 'packaging/apple/tests/test_mac_store_signed_only_proof.py': '9df0e647ac463c7a43fc7d8962fba97a8c04d1e297439f1886d1416a2a0a2d35', 'packaging/apple/tests/test_public_store_build_asc.py': 'e7f1e7e2782d6d794f3196337e835b43fb9ba5d3992ef0775dbbc4b803444f0f', 'packaging/apple/tests/test_public_store_delivery_plan.py': '3f140898e434e805b08da10d6bd60674f2a1e2f986b28b3ca70ca17c5efcb41a', 'packaging/apple/tests/test_public_store_delivery_queue.py': 'ee6a3ac36c11ae82bb44024d4ce917501adb35a6ab92a6741fb8565cc85f3a1a', 'packaging/apple/tests/test_public_store_queue_terminal.py': '1f029b42f84256662c95003a8538f086e8a61ee49f14f2dbaabcd3d14a65bb7a', 'packaging/apple/tests/test_public_store_source_admission.py': '05d4bae3667d6fcb881453f3c7d548733945881b79e89e00e2850b026b520c02', 'packaging/apple/tests/test_tvos_release_draft.py': '20627d1fa65ee6972616ab0639c754ca15d29957fea989d5584a1f84c953d441', 'packaging/apple/tvos-release-draft/admission.py': '7da218a63167f1b1070f929ab2bdfcef0d2d5396934dd8b808567ec73b65a78e', 'packaging/apple/tvos-release-draft/apple-tvos-store-autonomous.yml.in': 'a8e4f246d764b34b59b768acd862118e3e040782cedea7b73ddd69f4f82f626c', 'packaging/apple/tvos-release-draft/provider.py': '28008eaff8431911c923952caabcd79f663991c6866477d8a012eec76ac0f222', 'packaging/apple/tvos-release-draft/signing.sh': 'bbbb1440147c6e9b1d4f19748c54391874e38c7a10cf35188502696912527193', 'packaging/apple/workflow-templates/apple-store-delivery-queue.yml.template': '7c6a1bcf68d20da92d00ab1159e5fc8b73533f8c4f5c4162a2434739305c978c', 'packaging/tests/test_public_store_control_no_release.py': 'b9a6732fd2dd308d1dbd8d577c3669067d02c7becbbd2bac25133caffb7bb973', 'release-notes/fragments/fix-apple-standing-store-delivery.txt': 'a5077eebac33d43d8be89282bf3314c92bb8da50540f97de9a0c0df2f223eed3', 'release-notes/localized-fragments.json': 'ec3b9c0c46317ec6544d908b3a598f364091325a0992768c891a8329bb059784'}
+PUBLIC_STORE_STANDING_DELIVERY_PATHS=frozenset(PUBLIC_STORE_STANDING_DELIVERY_CONTENT)|{'packaging/sync-repository-changelog.py'}
+
+def is_exact_public_store_standing_delivery(git,before,after):
+    if before!='cd79adfe0053270583c212a7db2b1e010875e512' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_STORE_STANDING_DELIVERY_PATHS:return False
+        return all(hashlib.sha256(git('show',after+':'+path)).hexdigest()==digest for path,digest in PUBLIC_STORE_STANDING_DELIVERY_CONTENT.items())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after)
 
 
 def main():

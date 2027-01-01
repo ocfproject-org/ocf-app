@@ -169,5 +169,9 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(self.store.get(q.record_ref(mac,'queued')),mac)
 
     def test_disabled_policy_and_context_reject(self):
-        self.assertFalse(any(s['admitted'] for s in q.policy_file().values()))
+        p=q.policy_file();self.assertEqual(set(p),{'IOS','MAC_OS','TV_OS'})
+        item={'build':365,'source':S,'tag':'v0.1.0-alpha.365','origin_run':1,'release_id':2}
+        self.assertEqual(q.plan.queued(item,p,{k:False for k in p}),[])
+        self.assertEqual(q.plan.queued({**item,'build':364},p,{k:True for k in p}),[])
+        self.assertTrue(all(v['first_eligible_build_verified'] and v['minimum_build']==365 for v in p.values()))
         with self.assertRaises(ValueError):q.context({'GITHUB_ACTIONS':'true'})
