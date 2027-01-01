@@ -371,7 +371,7 @@
         "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
       }
     },
-    "verify-apple-private-signed-proof.txt": {
+    "fix-apple-private-signed-proof.txt": {
       "text": "Verify the exact frozen Apple Store build privately before public delivery, without changing public upload, review or product acceptance requirements.",
       "source_sha256": "12a50ff1624548cae800361bd08f990e860eb0fbe249756cd9801f9dbe0a5788",
       "locales": {
