@@ -42,16 +42,25 @@ def native_component_bounds(node, atspi, pid, report, recoverable):
         # Separate documented geometry methods on exactly the same live
         # Component can succeed even when the combined method is unsupported.
         # Never infer one half from the client or return partial geometry.
-        report('component-position-size')
+        report('component-position')
         a=atspi.Component.get_position(component,atspi.CoordType.SCREEN)
+        report('component-size')
         b=atspi.Component.get_size(component)
+        report('component-position-recheck')
         c=atspi.Component.get_position(component,atspi.CoordType.SCREEN)
+        report('component-size-recheck')
         d=atspi.Component.get_size(component)
         values=(a.x,a.y,b.x,b.y)
-        if values!=(c.x,c.y,d.x,d.y):raise LookupError('unstable-native-component')
+        if values!=(c.x,c.y,d.x,d.y):
+            report('unstable-native-component')
+            raise LookupError('unstable-native-component')
         method='native-position-size'
-    if (not all(type(v) is int for v in values) or min(values[2:])<=0 or
-            not exact_live()):raise LookupError('invalid-native-component')
+    if (not all(type(v) is int for v in values) or min(values[2:])<=0):
+        report('invalid-native-component')
+        raise LookupError('invalid-native-component')
+    if not exact_live():
+        report('native-image-identity-lost')
+        raise LookupError('native-image-identity-lost')
     report(method)
     return values
 
@@ -65,13 +74,39 @@ def in_client(box,client):
 class Candidate(P['Driver']):
     geometryMethod='not-queried'
 
+    def record_geometry(self,method):
+        # Retain only closed labels, never accessibility strings or coordinates.
+        self.geometryMethod=method
+        counts=getattr(self,'geometryCounts',{})
+        counts[method]=min(10000,counts.get(method,0)+1)
+        self.geometryCounts=counts
+
     def extent(self,node):
         if self.r['lastControl']!=P['DETAIL']:
             return super().extent(node)
         from gi.repository import Atspi
-        def report(method):self.geometryMethod=method
-        return native_component_bounds(node,Atspi,self.proc.pid,report,
+        return native_component_bounds(node,Atspi,self.proc.pid,self.record_geometry,
             (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError))
+
+    def viewport_geometry(self):
+        try:
+            return super().viewport_geometry()
+        finally:
+            d=self.r['controlDiagnostic'] or {}
+            history=getattr(self,'geometryObservations',[])
+            history.append({k:d.get(k) for k in ('appRoots','visited','exact','shownExact','extentErrors')})
+            self.geometryObservations=history[-8:]
+
+    def restore_renderer(self):
+        self.lifecycleStage='hide-request'
+        self.click('Hide imagery');self.discover_visible('Show imagery')
+        self.lifecycleStage='hide-observed'
+        self.click('Show imagery')
+        self.lifecycleStage='show-request'
+        self.renderer_start()
+        self.lifecycleStage='viewport-presence'
+        self.discover_visible('Hide imagery')
+        self.lifecycleStage='show-observed'
 
     def witness(self,moving):
         self.sample_bounds=None
@@ -157,7 +192,10 @@ def main():
     except Exception:
         r['passed']=False
     finally:
-        if driver:driver.stop();driver.stop_sink()
+        if driver:
+            # Capture liveness before teardown, not afterward.
+            driver.runnerAlive=driver.proc is not None and driver.proc.poll() is None
+            driver.stop();driver.stop_sink()
     # Retain the closed-schema observed control witness on failure. The
     # underlying proof driver's diagnostic contains only enumerated control
     # names, bounded counts and booleans, never raw accessibility text.
@@ -173,6 +211,10 @@ def main():
              'scenes':r['scenes'],'phase':r['phase'],'appearanceSaved':r['appearanceSaved'],
              'pathsOptionsSaved':r['pathsOptionsSaved'],'failureControlDiagnostic':diagnostic,
              'viewportGeometryMethod':getattr(driver,'geometryMethod','not-queried'),
+             'viewportGeometryCounts':getattr(driver,'geometryCounts',{}),
+             'viewportGeometryObservations':getattr(driver,'geometryObservations',[]),
+             'visibilityLifecycleStage':getattr(driver,'lifecycleStage','not-requested'),
+             'runnerAliveBeforeTeardown':getattr(driver,'runnerAlive',False),
              'coldAppearanceSaved':r['coldAppearanceSaved'],
              'coldPathsOptionObserved':r['coldPathsOptionObserved'],'silentVisualMonitor':r['silentVisualMonitor'],
              'passed':r['passed'],'productionAdmission':False,'distributionAuthorized':False}
