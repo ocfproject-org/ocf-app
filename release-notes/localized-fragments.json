@@ -530,6 +530,16 @@
         "fr": "Consigner le plan des dépendances épinglées et les diagnostics de compilation limités de Sources pour Apple avant la qualification native, sans activer le fournisseur ni la fonctionnalité.",
         "zh-Hans": "在原生验证前记录 Apple Sources 的固定依赖计划和有界构建诊断；不启用提供商或功能。"
       }
+    },
+    "install-apple-sources-icu-host-prerequisites.txt": {
+      "source_sha256": "22b2e600410db8027a916ac9f41b17e2829ed8a381b7890571dae1853ab097a5",
+      "text": "Prepare and verify ICU host build tools required by the pinned Apple Sources SDK, retaining primary failure diagnostics; native qualification is still pending.",
+      "locales": {
+        "es": "Preparar y verificar las herramientas de compilación de ICU requeridas por el SDK fijado de Fuentes para Apple, conservando los diagnósticos principales de los fallos; la validación nativa sigue pendiente.",
+        "pt-BR": "Preparar e verificar as ferramentas de compilação do ICU exigidas pelo SDK fixado de Fontes para Apple, mantendo os diagnósticos primários de falhas; a qualificação nativa ainda está pendente.",
+        "fr": "Préparer et vérifier les outils de compilation d’ICU requis par le SDK Sources pour Apple à la révision fixée, en conservant les diagnostics principaux en cas d’échec ; la qualification native reste en attente.",
+        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 ICU 主机构建工具，保留主要失败诊断；原生验证仍待完成。"
+      }
     }
   }
 }
