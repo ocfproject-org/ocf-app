@@ -480,6 +480,16 @@
         "fr": "Maintenir la qualification des sources de bureau en accord avec les améliorations communes de navigation TV et de formulation des sources privées, en utilisant le véritable lanceur du paquet et des commandes d’accessibilité compatibles.",
         "zh-Hans": "使桌面来源功能验证与共享的电视导航及私人来源说明改进保持一致，使用真实的软件包启动程序和兼容的无障碍控件。"
       }
+    },
+    "fix-desktop-sources-rail-semantics.txt": {
+      "source_sha256": "2a9bb47a3e147ec75265acca9dba0265ba3d9ff833f8869579d8fe8c2435b06a",
+      "text": "Make desktop navigation rail destinations announce enabled accessible actions, retaining the existing visual controls, keyboard traversal, and television navigation.",
+      "locales": {
+        "es": "Hacer que los destinos de la barra de navegación de escritorio anuncien acciones de accesibilidad habilitadas, conservando los controles visuales, el recorrido por teclado y la navegación de televisión existentes.",
+        "pt-BR": "Fazer com que os destinos da barra de navegação no desktop anunciem ações acessíveis habilitadas, mantendo os controles visuais, a navegação por teclado e a navegação de televisão existentes.",
+        "fr": "Faire annoncer aux destinations du rail de navigation de bureau des actions d’accessibilité activées, en préservant les commandes visuelles, la navigation au clavier et la navigation télévision existantes.",
+        "zh-Hans": "让桌面导航栏目标明确提供已启用的无障碍操作，同时保留现有可视化控件、键盘遍历和电视导航。"
+      }
     }
   }
 }
