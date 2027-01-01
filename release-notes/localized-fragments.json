@@ -510,6 +510,16 @@
         "fr": "Maintenir la préparation des sources de bureau en accord avec l’application fusionnée, en conservant les preuves natives et de paquet indépendamment des observations ultérieures de l’interface et en réutilisant uniquement les dépendances publiques de compilation épinglées.",
         "zh-Hans": "使桌面来源功能的后续准备与已合并应用保持一致，独立保留原生和软件包验证证据，不受后续界面观察结果影响，并仅复用固定版本的公开构建依赖项。"
       }
+    },
+    "install-held-desktop-sources-windows-msaa.txt": {
+      "source_sha256": "aad83cd7f29ca83d1337cac47509c44502b8a557d055ae791330c81ccbf73614",
+      "text": "Qualify the held Windows Sources interface through Flutter’s actual native accessibility provider, including focused clipboard readback and cold reopening of a saved synthetic source.",
+      "locales": {
+        "es": "Validar la interfaz de Fuentes de Windows pendiente de publicación mediante el proveedor nativo de accesibilidad de Flutter, incluida la lectura del texto pegado en el campo enfocado y la reapertura en frío de una fuente sintética guardada.",
+        "pt-BR": "Validar a interface de Fontes do Windows ainda não publicada pelo provedor nativo de acessibilidade do Flutter, incluindo a leitura do texto colado no campo em foco e a reabertura de uma fonte sintética salva após reiniciar.",
+        "fr": "Qualifier l’interface Sources de Windows suspendue au moyen du fournisseur d’accessibilité natif de Flutter, avec lecture du texte collé dans le champ ciblé et réouverture à froid d’une source synthétique enregistrée.",
+        "zh-Hans": "使用 Flutter 的实际原生无障碍提供程序验证暂缓发布的 Windows 来源界面，包括读取焦点字段中粘贴的文本以及冷启动后重新打开已保存的合成来源。"
+      }
     }
   }
 }

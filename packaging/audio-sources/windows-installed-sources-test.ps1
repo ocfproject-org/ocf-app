@@ -1,43 +1,60 @@
 # SPDX-License-Identifier: Apache-2.0
 # Real packaged ordinary Windows app, hosted disposable account only. No remote links opened.
+#Requires -Version 5.1
 param([Parameter(Mandatory=$true)][string]$App)
 $ErrorActionPreference='Stop'
 if($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted'){throw 'Disposable hosted account required.'}
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class OcfSourcesWindow { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
-
+Add-Type -AssemblyName Accessibility,System.Windows.Forms
+Add-Type -Path (Join-Path $PSScriptRoot '../test/windows-guided-owned-msaa.cs') -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class OcfSourcesWindow {
+ [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd,int cmd);
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+ [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hwnd,System.Text.StringBuilder s,int max);
+ public static bool Owns(IntPtr hwnd,int pid){uint p;return GetWindowThreadProcessId(hwnd,out p)!=0 && p==(uint)pid;}
+}
+'@
+if ([OcfSourcesWindow]::SetThreadDpiAwarenessContext([IntPtr](-4)) -eq [IntPtr]::Zero) {throw 'DPI-safe observation unavailable'}
 $label='Synthetic desktop source'
 $link='https://mega.nz/folder/ABCDEFGH#abcdefghijklmnopqrstuv'
 function Wait-Observed([scriptblock]$Observe){$deadline=[DateTime]::UtcNow.AddSeconds(45);do{try{$value=& $Observe;if($null -ne $value){return $value}}catch{$script:LastError=$_.Exception.GetType().Name};Start-Sleep -Milliseconds 200}while([DateTime]::UtcNow -lt $deadline);throw "Actual ordinary Sources UI observation timed out at $script:Stage."}
-function Start-App{$script:Stage='owned-window';$script:Process=Start-Process -FilePath $App -PassThru;$script:Root=Wait-Observed { $script:Process.Refresh();if(!$script:Process.HasExited -and $script:Process.MainWindowHandle -ne 0){$node=[Windows.Automation.AutomationElement]::FromHandle($script:Process.MainWindowHandle);if($node.Current.ProcessId -eq $script:Process.Id -and $node.Current.Name -ceq 'OCF Preview'){$node}}}}
-function Find-Unique([string]$Name,[bool]$Enabled=$false){
-  $condition=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty,$script:Process.Id)
-  $nodes=$script:Root.FindAll([Windows.Automation.TreeScope]::Descendants,$condition)
-  if($nodes.Count -gt 1200){throw 'Owned accessibility tree exceeded bound.'}
-  $found=@();$seen=@{};$matches=0
-  foreach($node in $nodes){
-    if($node.Current.ProcessId -ne $script:Process.Id -or $node.Current.IsOffscreen -or -not (($node.Current.Name -split "`r?`n") -ccontains $Name)){continue}
-    $id=$node.GetRuntimeId() -join ',';if($id -and $seen.ContainsKey($id)){continue};if($id){$seen[$id]=$true};$matches++
-    if($Enabled){$pattern=$null;if(!$node.Current.IsEnabled -or !($node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern) -or $node.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$pattern))){continue}}
-    $found+=,$node
-  }
-  $script:Observation=@{ownedNodes=$nodes.Count;matching=$matches;eligible=$found.Count}
-  if($found.Count -eq 1){return $found[0]}
+function Assert-Owner{if(!$script:Process -or $script:Process.HasExited -or ![OcfSourcesWindow]::Owns($script:Window,$script:Process.Id) -or [OcfSourcesWindow]::GetForegroundWindow() -ne $script:Window){throw 'Owned foreground window lost.'}}
+function Start-App{
+  $script:Stage='owned-window';$script:Process=Start-Process -FilePath $App -WorkingDirectory (Split-Path -Parent $App) -PassThru
+  $script:Window=Wait-Observed {$script:Process.Refresh();if(!$script:Process.HasExited -and $script:Process.MainWindowHandle -ne 0 -and [OcfSourcesWindow]::Owns($script:Process.MainWindowHandle,$script:Process.Id)){$script:Process.MainWindowHandle}}
+  [OcfSourcesWindow]::ShowWindow($script:Window,3)|Out-Null;[OcfSourcesWindow]::SetForegroundWindow($script:Window)|Out-Null
+  $null=Wait-Observed {if([OcfSourcesWindow]::GetForegroundWindow() -eq $script:Window){$script:Window}}
+  Assert-Owner;$title=New-Object System.Text.StringBuilder 256;[OcfSourcesWindow]::GetWindowText($script:Window,$title,256)|Out-Null
+  if($title.ToString() -cne 'OCF Preview'){throw 'Unexpected owned app title.'}
 }
+function Find-Unique([string]$Name,[bool]$Enabled=$false){
+  Assert-Owner;$snapshot=[OcfOwnedMsaa]::Observe($script:Window,$script:Process.Id);$nodes=@($snapshot.Nodes);Assert-Owner
+  $matches=@($nodes|Where-Object{!$_.IsOffscreen -and [OcfOwnedMsaa]::MatchesCaption($_.Name,$Name)})
+  $found=@($matches|Where-Object{!$Enabled -or $_.IsEnabled})
+  $script:Observation=@{accessibilityApi='MSAA';ownedWindows=$snapshot.OwnedWindows;ownedNodes=$nodes.Count;matching=$matches.Count;eligible=$found.Count;readHresult=$snapshot.ReadHresult;directChildRead=$snapshot.DirectChildRead}
+  if($found.Count -eq 1){return $found[0]}
+  if($found.Count -gt 1){throw 'Ambiguous exact visible control.'}
+}
+function Find-Stable([string]$Name){$first=Find-Unique $Name $true;if(!$first){return};Start-Sleep -Milliseconds 450;$fresh=Find-Unique $Name $true;if(!$fresh){return};if($first.Name -ceq $fresh.Name -and $first.Left -eq $fresh.Left -and $first.Top -eq $fresh.Top -and $first.Width -eq $fresh.Width -and $first.Height -eq $fresh.Height){return $fresh}}
 function Show-Control([string]$Name){$script:Stage="show:$Name";Wait-Observed {Find-Unique $Name}}
-function Invoke-Control([string]$Name){$script:Stage="action:$Name";$node=Wait-Observed {Find-Unique $Name $true};$pattern=$null;if($node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)){$pattern.Invoke()}elseif($node.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$pattern)){$pattern.Select()}else{throw 'Actual accessible control has no supported action.'}}
+function Invoke-Control([string]$Name){$script:Stage="action:$Name";$node=Wait-Observed {Find-Stable $Name};Assert-Owner;if(!$node.Activate()){throw 'Exact accessible control has no supported action.'};Assert-Owner}
 function Open-Sources{Invoke-Control 'Library';Invoke-Control 'Sources';$null=Show-Control 'Add sources'}
-function Close-App{if($null -ne $script:Process -and !$script:Process.HasExited){$script:Process.CloseMainWindow()|Out-Null;if(!$script:Process.WaitForExit(10000)){Stop-Process -Id $script:Process.Id}}}
-$script:Process=$null;$script:Stage='not-started';$script:Observation=@{};$script:LastError=$null
+function Close-App{if($null -ne $script:Process -and !$script:Process.HasExited){$script:Process.CloseMainWindow()|Out-Null;if(!$script:Process.WaitForExit(10000)){Stop-Process -Id $script:Process.Id;throw 'Actual ordinary runner did not close cleanly.'}}}
+$script:Process=$null;$script:Window=[IntPtr]::Zero;$script:Stage='not-started';$script:Observation=@{};$script:LastError=$null
 try{
-  Start-App;Open-Sources;Invoke-Control 'Add sources';$field=Show-Control 'Paste folder links';$value=$null
-  if(!$field.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$value)){throw 'Actual link input is not editable.'}
-  $script:Stage='focus:Paste folder links';$field.SetFocus();$null=Wait-Observed { $focused=[Windows.Automation.AutomationElement]::FocusedElement;if($focused.Current.ProcessId -eq $script:Process.Id -and (($focused.GetRuntimeId() -join ',') -ceq ($field.GetRuntimeId() -join ',')) -and [OcfSourcesWindow]::GetForegroundWindow() -eq $script:Process.MainWindowHandle){$focused} }
-  $script:Stage='actual-clipboard-paste';$payload="$label`n$link";Set-Clipboard -Value $payload;[Windows.Forms.SendKeys]::SendWait('^a');[Windows.Forms.SendKeys]::SendWait('^v')
-  $null=Wait-Observed { if(($value.Current.Value -replace "`r`n","`n") -ceq $payload){$field} }
+  Start-App;Open-Sources;Invoke-Control 'Add sources';$script:Stage='focus:Paste folder links';$field=Wait-Observed {Find-Stable 'Paste folder links'}
+  # Precisely owned, fresh native input bounds; focus only once, then verify
+  # actual field focus before emitting normal clipboard keyboard input.
+  if(!$field.ActivateMenuPointer()){throw 'Exact visible input focus unavailable.'};Assert-Owner
+  $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused()){$f}}
+  $script:Stage='actual-clipboard-paste';$payload="$label`n$link";Set-Clipboard -Value $payload;Assert-Owner;[Windows.Forms.SendKeys]::SendWait('^a');[Windows.Forms.SendKeys]::SendWait('^v')
+  $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused() -and ($f.FocusedValue() -replace "`r`n","`n") -ceq $payload){$f}}
   Invoke-Control 'Review links';$null=Show-Control 'Save selected sources';Invoke-Control 'Save selected sources';$null=Show-Control $label
   Close-App;Start-App;Open-Sources;$null=Show-Control $label
-  '{"actualPackagedSourcesUi":true,"syntheticLinkReview":true,"actualClipboardPasteExact":true,"encryptedBookmarkSavedAndReopened":true,"providerNetworkTransfer":"not-tested"}'
+  '{"actualPackagedSourcesUi":true,"accessibilityApi":"MSAA","syntheticLinkReview":true,"actualClipboardPasteExact":true,"encryptedBookmarkSavedAndReopened":true,"providerNetworkTransfer":"not-tested"}'
 }catch{[ordered]@{stage=$script:Stage;observation=$script:Observation;lastErrorType=$script:LastError;runnerAlive=$null -ne $script:Process -and !$script:Process.HasExited}|ConvertTo-Json -Compress|Write-Output;throw}finally{Close-App}

@@ -189,7 +189,8 @@ jobs:
           if((Get-FileHash (Join-Path $extract 'ocf_desktop_audio_sources.dll')).Hash -cne (Get-FileHash (Join-Path $env:OCF_DESKTOP_SOURCES_BUNDLE 'ocf_desktop_audio_sources.dll')).Hash){throw 'Packaged Sources DLL differs.'}
           $proofRoot=Join-Path $env:RUNNER_TEMP 'ocf-desktop-mega/build-work'
           [ordered]@{actualOrdinaryZipBuilt=$true;source=$env:REVIEWED_SOURCE;packageSha256=(Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant();nativeBridgeMatch=$true}|ConvertTo-Json -Compress|Set-Content (Join-Path $proofRoot 'package-proof.json')
-          & packaging/audio-sources/windows-installed-sources-test.ps1 -App (Join-Path $extract 'ocf_preview.exe') | Tee-Object -FilePath (Join-Path $proofRoot 'ui-proof.log')
+          & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-installed-sources-test.ps1 -App (Join-Path $extract 'ocf_preview.exe') | Tee-Object -FilePath (Join-Path $proofRoot 'ui-proof.log')
+          if($LASTEXITCODE -ne 0){throw 'Actual packaged Sources UI proof failed.'}
       - name: Retain available compact ordinary package and UI proof even after UI failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
