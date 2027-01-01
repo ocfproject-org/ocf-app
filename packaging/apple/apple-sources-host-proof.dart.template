@@ -2,7 +2,6 @@
 // Actual installed native SDK registration and private backup proof; no network
 // share, provider secrets or third-party audio.
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -11,7 +10,7 @@ import 'package:ocf_preview/main.dart' as app;
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('actual host Sources channel and portable private backup', (tester) async {
-    app.main();
+    await app.main();
     await tester.pumpAndSettle(const Duration(seconds: 3));
     const methods = MethodChannel('ocf/private-audio-sources');
     const bookmarks = MethodChannel('ocf/private-audio-source-bookmarks');
