@@ -47,10 +47,10 @@ function Open-Sources{Invoke-Control 'Library';Invoke-Control 'Sources';$null=Sh
 function Close-App{if($null -ne $script:Process -and !$script:Process.HasExited){$script:Process.CloseMainWindow()|Out-Null;if(!$script:Process.WaitForExit(10000)){Stop-Process -Id $script:Process.Id;throw 'Actual ordinary runner did not close cleanly.'}}}
 function Send-FieldShortcut([string]$Action){
   $n=Find-Unique 'Paste folder links' $true;if(!$n -or !$n.IsFocused()){throw 'Exact field semantic focus lost.'}
-  $row=[ordered]@{action=$Action;nativeFocus=$n.NativeFlutterKeyboardFocused();nativeFocusAfter=$false;expected=4;accepted=0;win32Error=0};$script:Keyboard+=,$row
+  $row=[ordered]@{action=$Action;nativeFocus=$n.NativeFlutterKeyboardFocused();nativeFocusAfter=$false;expected=$(if($Action -ceq 'select-to-end'){6}else{4});accepted=0;win32Error=0};$script:Keyboard+=,$row
   if(!$row.nativeFocus){throw 'Actual Flutter HWND keyboard focus absent.'}
   $r=$n.SendFocusedShortcut($Action);$row.nativeFocus=$r.NativeFocusBefore;$row.nativeFocusAfter=$r.NativeFocusAfter;$row.expected=$r.Expected;$row.accepted=$r.Accepted;$row.win32Error=$r.Error
-  if($r.Expected -ne 4 -or $r.Accepted -ne 4 -or !$r.NativeFocusBefore -or !$r.NativeFocusAfter){throw 'Native clipboard shortcut not completely delivered.'}
+  if($r.Expected -ne $(if($Action -ceq 'select-to-end'){6}else{4}) -or $r.Accepted -ne $r.Expected -or !$r.NativeFocusBefore -or !$r.NativeFocusAfter){throw 'Native clipboard shortcut not completely delivered.'}
 }
 $script:Process=$null;$script:Window=[IntPtr]::Zero;$script:Stage='not-started';$script:Observation=@{};$script:Keyboard=@();$script:LastError=$null
 try{
@@ -67,7 +67,7 @@ try{
   try{$value=$f.FocusedValue();$script:Observation['msaaValueLength']=$value.Length;$script:Observation['msaaValueExact']=(($value -replace "`r`n","`n") -ceq $payload)}catch{$script:Observation['msaaValueUnavailable']=$true}
   $sentinel='synthetic-copy-sentinel-' + [Guid]::NewGuid().ToString('N');Set-Clipboard -Value $sentinel
   if((Get-Clipboard -Raw) -cne $sentinel){throw 'Fresh synthetic clipboard sentinel not observed.'}
-  Assert-Owner;Send-FieldShortcut 'select-all';Send-FieldShortcut 'copy'
+  Assert-Owner;Send-FieldShortcut 'start-of-text';Send-FieldShortcut 'select-to-end';Send-FieldShortcut 'copy'
   $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused()){Assert-Owner;$copy=Get-Clipboard -Raw;$script:Observation['copiedLength']=$copy.Length;$script:Observation['copyChanged']=($copy -cne $sentinel);if(($copy -replace "`r`n","`n") -ceq $payload){$f}}}
   # Review activates the real control; selection does not edit text.
   Assert-Owner

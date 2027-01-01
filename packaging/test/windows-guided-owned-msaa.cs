@@ -83,6 +83,8 @@ public static class OcfOwnedMsaa {
     private static KeyboardPacket Key(ushort virtualKey,uint flags) {
         uint scan=MapVirtualKey(virtualKey,0);
         if(scan==0||scan>UInt16.MaxValue)throw new InvalidOperationException("Native shortcut scan mapping unavailable");
+        // Home and End are dedicated extended navigation keys.
+        if(virtualKey==0x24||virtualKey==0x23)flags|=1;
         return new KeyboardPacket {Type=1,Value=new KeyboardUnion {Keyboard=new KeyboardInput {VirtualKey=virtualKey,Scan=(ushort)scan,Flags=flags}}};
     }
     // Closed set of ordinary clipboard shortcuts only. Held synthetic UI
@@ -91,20 +93,26 @@ public static class OcfOwnedMsaa {
     public static KeyboardDelivery SendOwnedShortcut(IntPtr root,int pid,string action) {
         AssertOwned(root,pid);
         if(!KeyboardAbiVerified())throw new InvalidOperationException("Native keyboard ABI unavailable");
-        ushort letter;
-        switch(action) {case "select-all":letter=0x41;break;case "paste":letter=0x56;break;case "copy":letter=0x43;break;default:throw new ArgumentException("Unsupported synthetic clipboard shortcut");}
-        var result=new KeyboardDelivery {Expected=4,NativeFocusBefore=NativeKeyboardFocused(root,pid)};
+        ushort letter;bool shift=false;
+        switch(action) {case "select-all":letter=0x41;break;case "paste":letter=0x56;break;case "copy":letter=0x43;break;
+            case "start-of-text":letter=0x24;break;case "select-to-end":letter=0x23;shift=true;break;
+            default:throw new ArgumentException("Unsupported synthetic clipboard shortcut");}
+        KeyboardPacket[] keys=shift?new[]{Key(0x11,0),Key(0x10,0),Key(letter,0),Key(letter,2),Key(0x10,2),Key(0x11,2)}:
+            new[]{Key(0x11,0),Key(letter,0),Key(letter,2),Key(0x11,2)};
+        var result=new KeyboardDelivery {Expected=keys.Length,NativeFocusBefore=NativeKeyboardFocused(root,pid)};
         if(!result.NativeFocusBefore)return result;
         foreach(int modifier in new int[]{0x11,0x10,0x12,0x5b,0x5c})
             if((GetAsyncKeyState(modifier)&0x8000)!=0)throw new InvalidOperationException("Native shortcut modifier already held");
-        KeyboardPacket[] keys={Key(0x11,0),Key(letter,0),Key(letter,2),Key(0x11,2)};
-        uint sent=SendKeyboardInput(4,keys,Marshal.SizeOf(typeof(KeyboardPacket)));
-        result.Accepted=(int)sent;result.Error=sent==4?0:Marshal.GetLastWin32Error();
+        uint sent=SendKeyboardInput((uint)keys.Length,keys,Marshal.SizeOf(typeof(KeyboardPacket)));
+        result.Accepted=(int)sent;result.Error=sent==keys.Length?0:Marshal.GetLastWin32Error();
         // Partial delivery is never retried. Release only our synthetic
-        // modifier if the batch already pressed it; report original count.
-        if(sent>0&&sent<4&&NativeKeyboardFocused(root,pid)) {
-            KeyboardPacket[] release=sent==2?new[]{Key(letter,2),Key(0x11,2)}:new[]{Key(0x11,2)};
-            SendKeyboardInput((uint)release.Length,release,Marshal.SizeOf(typeof(KeyboardPacket)));
+        // keys still held by that incomplete batch, if focus remains owned.
+        if(sent>0&&sent<keys.Length&&NativeKeyboardFocused(root,pid)) {
+            var release=new List<KeyboardPacket>();
+            if(sent==(shift?3u:2u))release.Add(Key(letter,2));
+            if(shift&&sent>=2&&sent<=4)release.Add(Key(0x10,2));
+            release.Add(Key(0x11,2));
+            SendKeyboardInput((uint)release.Count,release.ToArray(),Marshal.SizeOf(typeof(KeyboardPacket)));
         }
         result.NativeFocusAfter=NativeKeyboardFocused(root,pid);
         AssertOwned(root,pid);

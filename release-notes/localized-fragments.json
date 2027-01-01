@@ -580,6 +580,16 @@
         "fr": "Préparer l’envoi vérifié de touches natives Windows pour le presse-papiers et un essai synthétique autonome du transport avant la compilation du paquet Sources suspendu ; le focus réel du champ Flutter et la lecture exacte du texte restent obligatoires.",
         "zh-Hans": "在暂缓发布的来源安装包编译前，准备经过验证的 Windows 原生剪贴板按键传递与独立合成输入预检；实际 Flutter 字段焦点和精确文本回读仍为必需。"
       }
+    },
+    "install-held-desktop-sources-native-selection-proof.txt": {
+      "source_sha256": "ff64a6655f43a5492a6ca44032180dd36dac25bb50c42858a53aaf95587703fc",
+      "text": "Require observed full multiline selection in the standalone Windows input transport proof, then verify normal native clipboard copy rather than assuming a shortcut selected the whole field.",
+      "locales": {
+        "es": "Exigir la selección completa observada del texto de varias líneas en la prueba independiente de transporte de entrada de Windows y verificar después la copia nativa normal al portapapeles, sin suponer que un atajo seleccionó todo el campo.",
+        "pt-BR": "Exigir seleção observada de todo o texto de várias linhas no teste independente de transporte de entrada do Windows e verificar a cópia nativa normal para a área de transferência, sem presumir que um atalho selecionou todo o campo.",
+        "fr": "Exiger l’observation de la sélection complète du texte multiligne dans l’essai autonome du transport d’entrée Windows, puis vérifier la copie native normale vers le presse-papiers, sans supposer qu’un raccourci a sélectionné tout le champ.",
+        "zh-Hans": "在独立的 Windows 输入传递验证中要求实际观察到完整多行文本选择，再验证正常原生剪贴板复制，不假定快捷键已选中整个字段。"
+      }
     }
   }
 }

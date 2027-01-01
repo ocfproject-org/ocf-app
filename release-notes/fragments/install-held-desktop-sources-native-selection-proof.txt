@@ -1,0 +1,1 @@
+Require observed full multiline selection in the standalone Windows input transport proof, then verify normal native clipboard copy rather than assuming a shortcut selected the whole field.

@@ -10,15 +10,17 @@ if(![OcfOwnedMsaa]::KeyboardAbiVerified()){throw 'Native keyboard ABI mismatch.'
 $form=New-Object Windows.Forms.Form;$form.Text='Synthetic OCF input transport proof';$form.Width=480;$form.Height=200
 $box=New-Object Windows.Forms.TextBox;$box.Multiline=$true;$box.Dock='Fill';$form.Controls.Add($box)
 function Pump-Until([scriptblock]$Probe){$deadline=[DateTime]::UtcNow.AddSeconds(8);do{[Windows.Forms.Application]::DoEvents();if(& $Probe){return};Start-Sleep -Milliseconds 40}while([DateTime]::UtcNow -lt $deadline);throw 'Actual native input transport observation timed out.'}
-$events=@()
-function Send-Own([string]$Action){$r=[OcfOwnedMsaa]::SendOwnedShortcut($form.Handle,$PID,$Action);$script:events+=,@{action=$Action;accepted=$r.Accepted;expected=$r.Expected;nativeFocusBefore=$r.NativeFocusBefore;nativeFocusAfter=$r.NativeFocusAfter;win32Error=$r.Error};if($r.Accepted -ne 4 -or !$r.NativeFocusBefore -or !$r.NativeFocusAfter){throw 'Native shortcut delivery failed.'}}
+$events=@();$stage='focus';$diag=@{}
+function Send-Own([string]$Action){$r=[OcfOwnedMsaa]::SendOwnedShortcut($form.Handle,$PID,$Action);$script:events+=,@{action=$Action;accepted=$r.Accepted;expected=$r.Expected;nativeFocusBefore=$r.NativeFocusBefore;nativeFocusAfter=$r.NativeFocusAfter;win32Error=$r.Error};if($r.Accepted -ne $r.Expected -or $r.Expected -ne $(if($Action -ceq 'select-to-end'){6}else{4}) -or !$r.NativeFocusBefore -or !$r.NativeFocusAfter){throw 'Native shortcut delivery failed.'}}
 try{
   $form.Show();$form.Activate();$null=$box.Focus()
   Pump-Until {$box.Focused -and [OcfOwnedMsaa]::NativeKeyboardFocused($form.Handle,$PID)}
-  $payload="synthetic desktop input`nsecond line";[Windows.Forms.Clipboard]::SetText($payload)
+  $stage='paste';$payload="synthetic desktop input`nsecond line";[Windows.Forms.Clipboard]::SetText($payload)
   Send-Own 'select-all';Send-Own 'paste';Pump-Until {($box.Text -replace "`r`n","`n") -ceq $payload}
-  $sentinel='synthetic-copy-'+[Guid]::NewGuid().ToString('N');[Windows.Forms.Clipboard]::SetText($sentinel)
+  $stage='select-entire-multiline';Send-Own 'start-of-text';Pump-Until {$box.SelectionStart -eq 0 -and $box.SelectionLength -eq 0}
+  Send-Own 'select-to-end';Pump-Until {$diag.selectionStart=$box.SelectionStart;$diag.selectedLength=$box.SelectionLength;$diag.textLength=$box.Text.Length; $box.SelectionStart -eq 0 -and $box.SelectionLength -eq $box.Text.Length}
+  $stage='copy';$sentinel='synthetic-copy-'+[Guid]::NewGuid().ToString('N');[Windows.Forms.Clipboard]::SetText($sentinel)
   if([Windows.Forms.Clipboard]::GetText() -cne $sentinel){throw 'Synthetic clipboard sentinel unavailable.'}
-  Send-Own 'select-all';Send-Own 'copy';Pump-Until {([Windows.Forms.Clipboard]::GetText() -replace "`r`n","`n") -ceq $payload}
-  [ordered]@{actualNativeKeyboardTransport=$true;syntheticActualTextCopy=$true;flutterSourcesUiVerified=$false;events=$events}|ConvertTo-Json -Depth 5 -Compress
-}catch{[ordered]@{actualNativeKeyboardTransport=$false;flutterSourcesUiVerified=$false;events=$events;errorType=$_.Exception.GetType().Name}|ConvertTo-Json -Depth 5 -Compress;throw}finally{$form.Close();$form.Dispose();$box.Dispose();[Windows.Forms.Clipboard]::Clear()}
+  Send-Own 'copy';Pump-Until {$copy=[Windows.Forms.Clipboard]::GetText();$diag.copiedLength=$copy.Length;$diag.copyChanged=$copy -cne $sentinel;($copy -replace "`r`n","`n") -ceq $payload}
+  [ordered]@{actualNativeKeyboardTransport=$true;syntheticActualTextCopy=$true;flutterSourcesUiVerified=$false;events=$events;selection=$diag}|ConvertTo-Json -Depth 5 -Compress
+}catch{[ordered]@{actualNativeKeyboardTransport=$false;flutterSourcesUiVerified=$false;stage=$stage;events=$events;selection=$diag;errorType=$_.Exception.GetType().Name}|ConvertTo-Json -Depth 5 -Compress;throw}finally{$form.Close();$form.Dispose();$box.Dispose();[Windows.Forms.Clipboard]::Clear()}
