@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #if OCF_MAC_PROJECTM_PROOF
 import Cocoa
+import Darwin
 import CoreVideo
 import FlutterMacOS
 import IOKit.pwr_mgt
@@ -127,7 +128,8 @@ final class OcfMacProjectMBridge {
 
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     if call.method == "available" {
-      result(OcfMacProjectMRenderer.backendLinked())
+      result(OcfMacProjectMRenderer.backendLinked() &&
+        ["ocf_labs_visual_enable", "ocf_labs_visual_read"].allSatisfy { dlsym(UnsafeMutableRawPointer(bitPattern: -2), $0) != nil })
       return
     }
     guard let args = call.arguments as? [String: Any] else {
