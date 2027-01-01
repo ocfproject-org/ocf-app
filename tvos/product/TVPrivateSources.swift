@@ -184,6 +184,31 @@ final class TVPrivateSourcesModel:ObservableObject {
         try await store.edit(key:old.key,title:title,focusLevel:focusLevel)
         return TVVisualAudioLocal(offer:offer,url:local.url)
     }
+    #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST
+    /// Only the disposable native UI-test app can seed a cached listing.
+    /// Its deliberately unsupported link cannot reach any provider.
+    func prepareCachedUIFixture()async throws{
+        guard ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-ui-fixture"),TVVisualAudioLibrary.managedMetadata().isEmpty,let registry=TVManagedAudioStore.shared else{throw TVSourceError.invalidInput}
+        let transfer=FileManager.default.temporaryDirectory.appendingPathComponent("ocf-tv-source-ui-"+UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:transfer,withIntermediateDirectories:false)
+        defer{try? FileManager.default.removeItem(at:transfer)}
+        let seconds=30,frames=48_000*seconds
+        var wav=Data()
+        func text(_ value:String){wav.append(contentsOf:value.utf8)}
+        func u16(_ value:UInt16){var n=value.littleEndian;withUnsafeBytes(of:&n){wav.append(contentsOf:$0)}}
+        func u32(_ value:UInt32){var n=value.littleEndian;withUnsafeBytes(of:&n){wav.append(contentsOf:$0)}}
+        text("RIFF");u32(UInt32(36+frames*4));text("WAVEfmt ");u32(16);u16(1);u16(2);u32(48_000);u32(192_000);u16(4);u16(16);text("data");u32(UInt32(frames*4));wav.append(Data(repeating:0,count:frames*4))
+        let audio=transfer.appendingPathComponent("synthetic-signal.wav");try wav.write(to:audio)
+        let local=try await registry.save(input:audio,transferRoot:transfer,title:"Synthetic signal",role:"signalBed",format:"wav",seconds:Double(seconds),focusLevel:12)
+        let folder=try TVSourceItem(["id":"synthetic-folder","revision":"one","name":"Focus folder","folder":true,"bytes":Int64(0)])
+        let item=try TVSourceItem(["id":"synthetic-signal","revision":"one","name":"synthetic-signal.wav","folder":false,"bytes":Int64(wav.count)])
+        let other=try TVSourceItem(["id":"synthetic-text","revision":"one","name":"ignore.txt","folder":false,"bytes":Int64(1)])
+        var bookmark=TVSourceBookmark(TVSourceReview(link:"ocf-fixture://offline-only",access:.embeddedKey,label:"Synthetic Sources"))
+        bookmark.downloads=[TVSourceDownload(item:item.id,revision:item.revision,audio:local.offer.key,role:local.offer.role)]
+        bookmark.cache=[TVSourceCache(parent:nil,items:[folder]),TVSourceCache(parent:folder.id,items:[item,other])]
+        current=bookmark;items=[folder];path=[];sourceName="Synthetic Sources";offline=true;status="offline"
+    }
+    #endif
     private struct Prepared:Sendable{let url:URL;let format:String;let seconds:Double}
     private nonisolated static func prepare(_ file:TVSourceStagedFile,root:URL,originalName:String,trim:(Double,Double)?,preferFlac:Bool)throws->Prepared{
         var url=file.url,format=(originalName as NSString).pathExtension.lowercased()
@@ -204,6 +229,7 @@ struct TVPrivateSourcesView:View {
     @Environment(\.scenePhase) private var phase
     @StateObject private var localTransfer=TVLocalTransfer()
     @State private var backupMode=0;@State private var backupPassword="";@State private var backupConfirm=""
+    @State private var actionReturnFocus:String?
     private var privacyNotice:String{[
         "es":"Al explorar o descargar, la app se conecta directamente con MEGA. MEGA puede conservar información técnica de conexión y uso conforme a su política de privacidad (mega.io/privacy).",
         "pt-BR":"Ao navegar ou baixar, o aplicativo se conecta diretamente ao MEGA. O MEGA pode conservar informações técnicas de conexão e uso conforme sua política de privacidade (mega.io/privacy).",
@@ -307,7 +333,7 @@ struct TVPrivateSourcesView:View {
         }
     }
     private var focusRow:some View {
-        HStack {Text(tr("Focus level"));button("−","focusDown"){if let n=model.focusLevel{model.focusLevel=n>1 ? n-1:nil}};Text(model.focusLevel.map{String($0)} ?? tr("Off"));button("+","focusUp"){model.focusLevel=min(999,(model.focusLevel ?? 0)+1)}}.disabled(pending)
+        HStack {Text(tr("Focus level"));button("−","focusDown"){if let n=model.focusLevel{model.focusLevel=n>1 ? n-1:nil}};Text(model.focusLevel.map{String($0)} ?? tr("Off")).accessibilityIdentifier("sources-focus-level");button("+","focusUp"){model.focusLevel=min(999,(model.focusLevel ?? 0)+1)}}.disabled(pending)
     }
     private var trimRow:some View {
         HStack {
@@ -325,20 +351,20 @@ struct TVPrivateSourcesView:View {
     }
     private var actionRow:some View {
         HStack {
-            button("Preview selected","preview"){model.action(save:false,preview:true,player:player,volume:volume,onUse:use,use:false)}
-            button("Use this session","use"){model.action(save:false,preview:false,player:player,volume:volume,onUse:use,use:true)}
-            button("Save to Library","save"){model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:false)}
-            button("Save and use","saveUse"){model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:true)}
+            button("Preview selected","preview"){actionReturnFocus="preview";model.action(save:false,preview:true,player:player,volume:volume,onUse:use,use:false);if !pending{actionReturnFocus=nil}}
+            button("Use this session","use"){actionReturnFocus="use";model.action(save:false,preview:false,player:player,volume:volume,onUse:use,use:true);if !pending{actionReturnFocus=nil}}
+            button("Save to Library","save"){actionReturnFocus="save";model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:false);if !pending{actionReturnFocus=nil}}
+            button("Save and use","saveUse"){actionReturnFocus="saveUse";model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:true);if !pending{actionReturnFocus=nil}}
         }.disabled(pending || (model.offline && !model.selectedCached))
     }
     private var browsingPane:some View {
         VStack(alignment:.leading,spacing:12) {
             breadcrumbs
             Text(privacyNotice).font(.system(size:19)).lineLimit(3)
-            TextField(tr("Search loaded folders"),text:$model.query).focused($focus,equals:"search").disabled(pending)
+            TextField(tr("Search loaded folders"),text:$model.query).focused($focus,equals:"search").accessibilityIdentifier("sources-search").disabled(pending)
             fileRows
             if model.selected != nil {
-                TextField(tr("Title"),text:$model.title).focused($focus,equals:"title").disabled(pending)
+                TextField(tr("Title"),text:$model.title).focused($focus,equals:"title").accessibilityIdentifier("sources-title").disabled(pending)
                 roleRow
                 if model.role=="signalBed"{focusRow}
                 trimRow
@@ -408,9 +434,17 @@ struct TVPrivateSourcesView:View {
                 button("Cancel transfer","cancel",action:model.cancel)
             }else if model.busy{ProgressView()}
             if player.sourcePreviewActive{button("Stop preview","stopPreview"){player.stop()}}
-            if !model.status.isEmpty{Text(tr(model.status)).font(.system(size:24))}
+            if !model.status.isEmpty{Text(tr(model.status)).font(.system(size:24)).accessibilityIdentifier("sources-status")}
             Spacer(minLength:0)
-        }.padding(.horizontal,80).padding(.vertical,40).task{await model.load();focus="links"}.onChange(of:phase){_,value in if value == .background{localTransfer.stop()}}.onDisappear{localTransfer.stop()}.onExitCommand{if !pending{if model.browsing{model.close(player:player)}else{close()}}}
+        }.padding(.horizontal,80).padding(.vertical,40)
+        .task{await model.load();focus=model.browsing ? "refresh":"links"}
+        .onChange(of:model.browsing){_,value in focus=value ? "refresh":"links"}
+        .onChange(of:model.path.count){_,_ in if model.browsing{focus=model.visible.isEmpty ? "refresh":"item-0"}}
+        .onChange(of:model.transferring){_,value in if value{focus="cancel"}}
+        .onChange(of:pending){_,value in if !value,let action=actionReturnFocus{focus=action;actionReturnFocus=nil}}
+        .onChange(of:phase){_,value in if value == .background{localTransfer.stop()}}
+        .onDisappear{localTransfer.stop()}
+        .onExitCommand{if !pending{if model.browsing{model.close(player:player)}else{close()}}}
     }
 }
 #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST

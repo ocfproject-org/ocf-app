@@ -114,7 +114,7 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('verify-tvos-guided-executable.sh',build)
         self.assertIn('capture-dependency-failure.py',build)
         self.assertIn('ENABLE_DEBUG_DYLIB=NO',build)
-        self.assertIn("r['passedTests']==1 and r['failedTests']==0 and r['skippedTests']==0",build)
+        self.assertIn("r['passedTests']==2 and r['failedTests']==0 and r['skippedTests']==0",build)
 
     def test_cached_source_save_edits_verified_metadata_without_retransfer(self):
         src=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
@@ -131,6 +131,24 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('prefs.bed==edited.offer.key',fixture)
         self.assertIn('Data(contentsOf:edited.url)==payload',fixture)
         self.assertIn('catch TVRecordingError.identity',fixture)
+
+    def test_ordinary_tv_sources_remote_proof_stages_original_payload_and_uses_real_route(self):
+        workflow=(ROOT/'.github/workflows/apple-tvos-sources-sdk-proof.yml').read_text()
+        build=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        source=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        self.assertIn('needs: source-projection',workflow)
+        self.assertIn('project_guided_native.py --repo .',workflow)
+        self.assertLess(build.index('stage_guided_development_payload.py'),build.index('xcodebuild test-without-building'))
+        self.assertIn('-only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticCachedSourcesRemoteNavigationAndSave',build)
+        test=remote.split('func testSyntheticCachedSourcesRemoteNavigationAndSave()',1)[1].split('func testSyntheticSourceBookmark',1)[0]
+        self.assertIn('app.buttons["openSources"]',test)
+        self.assertIn('remote.press(.select)',test)
+        self.assertIn('sources-save',test);self.assertIn('sources-stopPreview',test)
+        fixture=source.split('func prepareCachedUIFixture()',1)[1].split('#endif',1)[0]
+        self.assertIn('ocf-fixture://offline-only',fixture)
+        self.assertIn('offline=true',fixture)
+        self.assertNotIn('handle.open',fixture)
 
     def test_tv_backup_and_export_transfer_stays_explicit_and_local(self):
         transfer=(ROOT/'tvos/product/TVLocalTransfer.swift').read_text()

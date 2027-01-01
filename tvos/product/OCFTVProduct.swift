@@ -103,8 +103,9 @@ struct TVProductView: View {
         }
         .preferredColorScheme(.dark)
         #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST && OCF_TV_MEGA_DEV && OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV
-        .overlay(alignment:.bottom){if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture"){Text(sourceStorageFixtureStatus).accessibilityIdentifier("tvSourceStorageFixtureStatus")}}
+        .overlay(alignment:.bottom){if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture") || ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-ui-fixture"){Text(sourceStorageFixtureStatus).accessibilityIdentifier("tvSourceStorageFixtureStatus")}}
         .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture"){do{try await TVPrivateSourcesStorageProof.run();sourceStorageFixtureStatus="PASS"}catch{sourceStorageFixtureStatus="FAILED"}}}
+        .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-ui-fixture"){do{try await sourceModel.prepareCachedUIFixture();sourceStorageFixtureStatus="PASS"}catch{sourceStorageFixtureStatus="FAILED"}}}
         #endif
         #if OCF_TV_RECORDING_DEV
         .task { await recordings.refresh() }

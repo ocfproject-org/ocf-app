@@ -72,8 +72,15 @@ suppress TLS/SDK hash checks. Dedicated arm64 TV device and simulator triplets,
 separate installed dependencies, no vcpkg binary cache, actual Mach-O platform
 and architecture receipts, linkable common ObjC/C++ transport, TV private
 store typecheck, real device and simulator Xcode app compile/link plus
-synthetic Simulator storage fixture are wired in a credential-free exact-head draft workflow. No
-remote media lookup, account credentials, installer, signing or publishing.
+synthetic Simulator storage fixture are wired in a credential-free exact-head draft workflow.
+The same existing pinned source projection stages the real guided payload into
+both unsigned app bundles so the ordinary Library Sources button is available.
+A second simulator XCTest enters that button with the native Siri Remote,
+navigates a synthetic offline-only cached folder, previews cached synthetic
+silence, saves a Focus attribute, reopens it and reads the persisted value.
+The fixture link deliberately cannot resolve to a provider; it does not
+substitute for SDK/network qualification. No remote media lookup, account
+credentials, installer, signing or publishing.
 
 ## Evidence and remaining qualification
 

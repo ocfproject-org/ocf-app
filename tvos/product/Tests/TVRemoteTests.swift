@@ -539,6 +539,61 @@ final class TVRemoteTests: XCTestCase {
         XCTAssertTrue(studioSurface.waitForExistence(timeout:8));screenshot("guided-native-paths-map-return")
     }
     #if OCF_TV_MEGA_TEST
+    // D-pad traversal through the actual Sources screen must handle both
+    // buttons and native search/title fields without selecting the keyboard.
+    private func sourceFocusViaRemote(_ target:XCUIElement){
+        XCTAssertTrue(target.waitForExistence(timeout:8))
+        for _ in 0..<24{
+            if target.hasFocus{return}
+            let controls=app.buttons.allElementsBoundByIndex+app.textFields.allElementsBoundByIndex+app.secureTextFields.allElementsBoundByIndex
+            guard let current=controls.first(where:{$0.hasFocus}) else{XCTFail("No native Sources focusable control");return}
+            let dx=target.frame.midX-current.frame.midX,dy=target.frame.midY-current.frame.midY
+            if abs(dy)>24{remote.press(dy>0 ? .down:.up);if current.hasFocus && abs(dx)>24{remote.press(dx>0 ? .right:.left)}}
+            else{remote.press(dx>=0 ? .right:.left)}
+        }
+        waitFocus(target)
+    }
+    func testSyntheticCachedSourcesRemoteNavigationAndSave(){
+        continueAfterFailure=false
+        app.launchArguments=["-AppleLanguages","(en-US)","-AppleLocale","en_US","-ocf-tv-source-ui-fixture"]
+        app.launch()
+        waitLabel(app.staticTexts["tvSourceStorageFixtureStatus"],"PASS")
+        // Enter through the ordinary Library button; the fixture only seeds
+        // offline input and cannot provide a remote network implementation.
+        focusViaRemote(app.buttons["openSources"],preferVertical:true);remote.press(.select)
+        let folder=app.buttons["sources-item-0"],sourceRoot=app.buttons["sources-root"]
+        waitUntil({folder.exists && folder.label.contains("Focus folder")},timeout:8)
+        sourceFocusViaRemote(folder);remote.press(.select)
+        let crumb=app.buttons["sources-crumb-0"]
+        XCTAssertTrue(crumb.waitForExistence(timeout:8));XCTAssertTrue(crumb.label.contains("Focus folder"))
+        let file=app.buttons["sources-item-0"]
+        XCTAssertTrue(file.label.contains("synthetic-signal.wav"))
+        XCTAssertFalse(app.buttons["sources-item-1"].exists,"Non-audio file must not appear")
+        sourceFocusViaRemote(file);remote.press(.select)
+        let focusLevel=app.staticTexts["sources-focus-level"]
+        waitLabel(focusLevel,"12")
+        let preview=app.buttons["sources-preview"]
+        sourceFocusViaRemote(preview);remote.press(.select)
+        let stop=app.buttons["sources-stopPreview"]
+        XCTAssertTrue(stop.waitForExistence(timeout:8))
+        sourceFocusViaRemote(stop);remote.press(.select)
+        waitUntil({!stop.exists},timeout:8)
+        sourceFocusViaRemote(app.buttons["sources-focusUp"]);remote.press(.select)
+        waitLabel(focusLevel,"13")
+        sourceFocusViaRemote(app.buttons["sources-save"]);remote.press(.select)
+        waitLabel(app.staticTexts["sources-status"],"Audio saved.")
+        // Navigate to the parent and re-enter; metadata must be read from the
+        // genuine saved registry rather than only the visible edit state.
+        sourceFocusViaRemote(sourceRoot);remote.press(.select)
+        waitUntil({folder.exists && folder.label.contains("Focus folder")},timeout:8)
+        sourceFocusViaRemote(folder);remote.press(.select)
+        waitUntil({file.exists && file.label.contains("synthetic-signal.wav")},timeout:8)
+        sourceFocusViaRemote(file);remote.press(.select)
+        waitLabel(focusLevel,"13")
+        screenshot("native-tv-sources-cached-focus-details")
+        sourceFocusViaRemote(app.buttons["sources-done"]);remote.press(.select)
+        XCTAssertTrue(app.buttons["openSources"].waitForExistence(timeout:8))
+    }
     func testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction(){
         app.launchArguments=["-ocf-tv-source-storage-fixture"]
         app.launch()

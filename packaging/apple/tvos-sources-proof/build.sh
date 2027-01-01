@@ -5,8 +5,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-[[ $# == 2 ]] || { echo 'Usage: build.sh SOURCE_SHA EMPTY_OUTPUT' >&2; exit 2; }
-source_sha="$1"; out="$2"
+[[ $# == 3 ]] || { echo 'Usage: build.sh SOURCE_SHA EMPTY_OUTPUT GUIDED_PAYLOAD' >&2; exit 2; }
+source_sha="$1"; out="$2"; payload="$(cd "$3" && pwd)"
 [[ "$source_sha" =~ ^[a-f0-9]{40}$ ]] && test "$(git -C "$root" rev-parse HEAD)" = "$source_sha"
 test -z "$(git -C "$root" status --porcelain)"
 test "$(uname -s)" = Darwin && test "$(uname -m)" = arm64
@@ -23,6 +23,19 @@ printf '%s\n' "$source_sha" > "$evidence/source.txt"
 export GIT_TERMINAL_PROMPT=0 VCPKG_DISABLE_METRICS=1 VCPKG_BINARY_SOURCES=clear
 sdk_sha=c9b4bb1648595a27a566f0854694332bca58dd78
 vcpkg_sha=9e593bb18ea69cc5095e012465dcd675a822ed0d
+# Catch source grammar in the actual supported TV SDKs before spending
+# runner time compiling the pinned third-party dependency graph.
+stage=swift-parse
+for platform in appletvos appletvsimulator; do
+  sdkroot="$(xcrun --sdk "$platform" --show-sdk-path)"
+  target=arm64-apple-tvos17.0
+  if [[ "$platform" == appletvsimulator ]]; then target+=-simulator; fi
+  for file in "$root"/tvos/product/*.swift "$root"/tvos/product/Tests/TVRemoteTests.swift; do
+    if ! xcrun --sdk "$platform" swiftc -frontend -parse -swift-version 5 -sdk "$sdkroot" -target "$target" -D DEBUG -D OCF_TV_RECORDING_DEV -D OCF_TV_GUIDED_DEV -D OCF_TV_MEGA_DEV -D OCF_TV_GUIDED_TEST -D OCF_TV_MEGA_TEST "$file" >> "$evidence/$platform-swift-parse.txt" 2>&1; then
+      tail -100 "$evidence/$platform-swift-parse.txt";exit 1
+    fi
+  done
+done
 stage=local-transfer-policy
 clang++ -std=c++17 -O2 "$root/native/tv_transfer_policy.cpp" "$root/native/tests/tv_transfer_policy_test.cpp" -o "$out/tv-transfer-policy-test"
 "$out/tv-transfer-policy-test" > "$evidence/local-transfer-policy.txt"
@@ -123,6 +136,7 @@ PYCODE
   fi
   app="$derived/Build/Products/Debug-$platform/OCFTVProduct.app";exe="$app/OCFTVProduct"
   test -s "$exe" && test ! -e "$app/_CodeSignature" && test ! -e "$app/embedded.mobileprovision"
+  python3 "$root/tvos/product/stage_guided_development_payload.py" --payload "$payload" --app "$app" > "$evidence/$platform-guided-stage.txt"
   if [[ -e "$app/OCFTVProduct.debug.dylib" || -e "$app/__preview.dylib" ]]; then echo "Unexpected split debug/preview app binary" | tee "$evidence/$platform-product-binary-error.txt" >&2; exit 1; fi
   xcrun vtool -show-build "$exe" > "$evidence/$platform-product-load-commands.txt"
   grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$evidence/$platform-product-load-commands.txt"
@@ -150,15 +164,15 @@ print(runs[0])
 PYCODE
 )"
     result="$out/simulator-storage-results.xcresult"
-    xcodebuild test-without-building -xctestrun "$run" -destination "platform=tvOS Simulator,id=$simulator" -resultBundlePath "$result" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction > "$evidence/simulator-storage-proof.txt" 2>&1
+    xcodebuild test-without-building -xctestrun "$run" -destination "platform=tvOS Simulator,id=$simulator" -resultBundlePath "$result" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticCachedSourcesRemoteNavigationAndSave > "$evidence/simulator-storage-proof.txt" 2>&1
     grep -F '** TEST SUCCEEDED **' "$evidence/simulator-storage-proof.txt"
     xcrun xcresulttool get test-results summary --path "$result" > "$evidence/simulator-storage-summary.json"
     python3 - "$evidence/simulator-storage-summary.json" <<'PYCODE'
 import json,sys
-r=json.load(open(sys.argv[1]));assert r['passedTests']==1 and r['failedTests']==0 and r['skippedTests']==0
+r=json.load(open(sys.argv[1]));assert r['passedTests']==2 and r['failedTests']==0 and r['skippedTests']==0
 PYCODE
   fi
   shasum -a 256 "$probe" > "$evidence/$platform-probe.sha256"
   printf 'PASS actual %s arm64 target compiled and linked shared SDK transport; no network folder/media execution\n' "$platform" | tee "$evidence/$platform-terminal.txt"
 done
-printf 'PASS both exact tvOS SDK device and simulator link/product proofs, TV private store typecheck, synthetic eviction fixture\n' | tee "$evidence/terminal.txt"
+printf 'PASS both exact tvOS SDK device and simulator link/product proofs, TV private store typecheck, synthetic eviction and ordinary cached Sources remote fixtures\n' | tee "$evidence/terminal.txt"
