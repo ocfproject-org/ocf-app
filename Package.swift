@@ -18,7 +18,6 @@ let package = Package(
                 path:".",
                 sources:["native/audio_sources/mega_folder_session.cpp","apple/audio-sources/SourceTransport.mm"],
                 publicHeadersPath:"apple/audio-sources/include",
-                cxxSettings:[.unsafeFlags(["-fobjc-arc"],.when(platforms:[.iOS,.macOS]))],
                 linkerSettings:[.linkedFramework("Foundation"),.linkedFramework("AudioToolbox")]),
         .target(name:"OCFAppleSourceStorage",path:"apple/audio-sources",
                 exclude:["include","SourceTransport.mm","SourceChannels.swift","Tests"],
