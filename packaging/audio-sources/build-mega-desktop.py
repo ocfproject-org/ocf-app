@@ -8,7 +8,10 @@ PINS={'sdk':'c9b4bb1648595a27a566f0854694332bca58dd78','vcpkg':'9e593bb18ea69cc5
 def run(args,**kw):subprocess.run([str(x) for x in args],check=True,**kw)
 def git(path,*args):return subprocess.check_output(['git','-C',str(path),*args],text=True).strip()
 def digest(path):
-    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+    value=hashlib.sha256()
+    with path.open('rb') as f:
+        for block in iter(lambda:f.read(1024*1024),b''):value.update(block)
+    return value.hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('sdk','vcpkg','work'):p.add_argument('--'+name,type=Path,required=True)
