@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/audio_sources/browse_session.dart';
 import 'package:ocf_preview/audio_sources/source_browse_page.dart';
-import 'package:ocf_preview/media.dart';
 import 'source_browse_page_test.dart' show Fixture;
 
 void main() {
