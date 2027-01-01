@@ -1,7 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 #Requires -Version 7.0
 $ErrorActionPreference='Stop'
-if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or $env:GITHUB_EVENT_NAME -cne 'pull_request' -or $env:GITHUB_JOB -cne 'windows-package' -or $env:GITHUB_RUN_ATTEMPT -cne '1' -or $env:OCF_DESKTOP_GUIDED_HOST_PROOF) { throw 'Exact hosted held Setup scope required' }
+$ordinary=$false
+if ($env:OCF_ORDINARY_GUIDED_REVIEW -ceq '1') {
+    & python (Join-Path $PSScriptRoot '../guided-desktop-ordinary-review.py') scope --source $env:REVIEWED_SOURCE --platform windows
+    if ($LASTEXITCODE -ne 0) { throw 'Exact ordinary guided package scope required' }
+    $ordinary=$true
+}
+if (!$ordinary) { if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or $env:GITHUB_EVENT_NAME -cne 'pull_request' -or $env:GITHUB_JOB -cne 'windows-package' -or $env:GITHUB_RUN_ATTEMPT -cne '1' -or $env:OCF_DESKTOP_GUIDED_HOST_PROOF) { throw 'Exact hosted held Setup scope required' } }
+
 $out=Join-Path $env:RUNNER_TEMP ocf-held-guided-package-windows
 $build=Get-Content -LiteralPath (Join-Path $out package-build-result.json) -Raw|ConvertFrom-Json
 if ($build.source -cne $env:REVIEWED_SOURCE -or $build.distributionAuthorized -ne $false -or $build.packageBuilt -ne $true) { throw 'Held package build identity mismatch' }

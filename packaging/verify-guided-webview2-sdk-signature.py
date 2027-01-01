@@ -317,8 +317,9 @@ def held_archive_destination(temp, requested, source):
     expected=temp/FILENAME
     native = (os.environ.get('OCF_DESKTOP_GUIDED_HOST_PROOF') == '1'
               and not os.environ.get('OCF_HELD_GUIDED_PACKAGE_SDK_INPUT'))
-    if (os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
-            or not (native or held_package_sdk_scope(source))
+    ordinary=runpy.run_path(str(Path(__file__).with_name('guided-desktop-ordinary-review.py')))['protected_build_scope'](Path(__file__).resolve().parents[1],source,'windows',os.environ)
+    if ((not ordinary and os.environ.get('GITHUB_RUN_ATTEMPT')!='1')
+            or not (native or held_package_sdk_scope(source) or ordinary)
             or os.environ.get('OCF_DESKTOP_GUIDED_PRODUCTION')
             or os.environ.get('OCF_DESKTOP_GUIDED_HOST_PRODUCTION')
             or os.environ.get('REVIEWED_SOURCE')!=source

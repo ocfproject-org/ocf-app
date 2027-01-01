@@ -284,7 +284,8 @@ def main():
     temp=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
     out=temp/'ocf-held-guided-package-linux';work=temp/'ocf-held-guided-installed-linux'
     source=os.environ['REVIEWED_SOURCE']
-    P['require'](all(os.environ.get(k)==v for k,v in {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'pull_request','GITHUB_RUN_ATTEMPT':'1','GITHUB_JOB':'linux-package'}.items())
+    ordinary=runpy.run_path(str(HERE.parent/'guided-desktop-ordinary-review.py'))['protected_build_scope'](HERE.parent.parent,source,'linux',os.environ)
+    P['require']((ordinary or all(os.environ.get(k)==v for k,v in {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'pull_request','GITHUB_RUN_ATTEMPT':'1','GITHUB_JOB':'linux-package'}.items()))
                  and os.geteuid()!=0 and not os.environ.get('OCF_DESKTOP_GUIDED_HOST_PROOF') and re.fullmatch('[0-9a-f]{40}',source)
                  and P['isolated_network'](Path('/proc/net/dev').read_text()))
     P['profile_scope'](work,os.environ,os.geteuid())

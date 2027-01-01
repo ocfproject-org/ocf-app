@@ -640,6 +640,16 @@
         "fr": "Qualifier les commandes plein écran de bureau suspendues avec la position réelle du pointeur vérifiée avant l’échantillonnage du rendu natif sans commandes visibles, sans modifier le comportement de l’application.",
         "zh-Hans": "验证暂缓发布的桌面全屏控件，在采样无控件的原生画布之前确认实际指针位置，不改变应用行为。"
       }
+    },
+    "install-prepare-reviewed-ordinary-guided-desktop.txt": {
+      "source_sha256": "fc956e43dc084f86cd2555faeae48aa50c859b5dd9cf52ff15b7a4eddf7bb144",
+      "text": "Prepare a gated ordinary desktop guided visualization release route using exact current installer runtime, audio silence, rollback and independently verified package evidence; the capability remains disabled pending qualification.",
+      "locales": {
+        "es": "Preparar una vía de publicación controlada de las visualizaciones guiadas de escritorio, con pruebas del instalador actual, silencio de audio, reversión y verificación independiente del paquete; permanece desactivada hasta su validación.",
+        "pt-BR": "Preparar uma rota controlada de publicação das visualizações guiadas de desktop com testes do instalador atual, silêncio de áudio, reversão e verificação independente do pacote; permanece desativada até a qualificação.",
+        "fr": "Préparer une voie de publication contrôlée des visualisations guidées de bureau avec essais du programme d’installation actuel, silence audio, retour à la version précédente et vérification indépendante du paquet ; elle reste désactivée en attendant sa qualification.",
+        "zh-Hans": "准备受控的桌面引导可视化正式发布流程，验证当前安装包运行、音频静默、版本回退及独立包验证；该功能在验证完成前保持禁用。"
+      }
     }
   }
 }

@@ -89,6 +89,95 @@ def exact_package_review(package, build_raw, review_raw, runtime, *, source, ver
                 type(silent['peak']) is int and 0<=silent['peak']<=8,'visual-only route was not silent')
     else:
         require(runtime['artifacts']==build['artifacts'],'Windows Setup/ZIP runtime identity differs')
+        silent=runtime['silentVisualMonitor'];require(set(silent)=={'samples','peak','actualRenderEndpoints'} and silent['actualRenderEndpoints'] is True and type(silent['samples']) is int and silent['samples']>=50 and type(silent['peak']) in (float,int) and 0<=silent['peak']<=.001,'Windows actual render endpoint silence absent')
     return {'source':source,'platform':platform,'version':version,'package_sha256':build['artifacts'][role]['sha256'],
             'build_review_sha256':build['build_review_sha256'], 'actual_installed_runtime_verified':True,
             'distribution_authorized':False}
+
+CAPABILITY='qualified-current-package-v1'
+
+def enabled(root):
+    import json
+    record=json.loads((root/'packaging/ordinary-release-capabilities.json').read_bytes(),object_pairs_hook=M['unique'])
+    require(record['schema']==1,'unexpected ordinary capability schema')
+    value=record.get('desktop_guided')
+    require(value in (None,CAPABILITY),'unreviewed ordinary guided capability')
+    return value==CAPABILITY
+
+
+def protected_build_scope(root,source,platform,env):
+    """Only the explicit reviewed capability on the real main-push build job.
+
+    This selects candidate preparation, never publication. The verifier still
+    authenticates the resulting artifact and exact current runtime separately.
+    """
+    required={'OCF_ORDINARY_GUIDED_REVIEW':'1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
+              'GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'push','GITHUB_REF':'refs/heads/main',
+              'GITHUB_SHA':source,'REVIEWED_SOURCE':source,'GITHUB_JOB':platform,
+              'GITHUB_WORKFLOW_REF':'ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/main'}
+    return bool(platform in ('linux','windows') and M['REV'].fullmatch(source) and enabled(root) and
+                all(env.get(k)==v for k,v in required.items()) and re.fullmatch(r'[1-9][0-9]*',env.get('GITHUB_RUN_ATTEMPT','')) and not any(env.get(k) for k in
+                ('OCF_DESKTOP_GUIDED_HOST_PROOF','OCF_DESKTOP_GUIDED_ADMISSION_RECORD','OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE','OCF_DESKTOP_GUIDED_PRODUCTION')))
+
+if __name__=='__main__':
+    import argparse,os
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['enabled','scope']);p.add_argument('--source');p.add_argument('--platform',choices=['linux','windows']);a=p.parse_args()
+    if a.action=='enabled':print('1' if enabled(ROOT.parent) else '0')
+    elif not protected_build_scope(ROOT.parent,a.source,a.platform,os.environ):p.error('ordinary guided build scope is not authorized by current reviewed source')
+
+
+def validate_source_inputs(root,review,dependency_raw):
+    """Re-derive independent, scoped historical pins on exact current checkout."""
+    import json
+    R=runpy.run_path(str(ROOT/'prepare-held-guided-desktop-review.py'))
+    platform=review['platform'];source=review['source'];evidence=review['evidence']
+    expected=R['reviewed_inputs'](root,platform,source)
+    require(all(evidence[k]==v for k,v in expected.items()) and
+            evidence['native_source_proof']==R['proof'](root,platform) and
+            evidence['native_dependencies']==M['digest'](dependency_raw),'reviewed native/source provenance differs')
+    base=M['base_files'](root)
+    if platform=='windows':
+        R['proof'](root,'sdk')
+        doc=json.loads(dependency_raw.decode('utf-8-sig'),object_pairs_hook=M['unique'])
+        require(doc['source']==source and doc['passed'] is True and doc['archive_hashes_verified'] is True and
+                doc['nuget_authenticode_microsoft_valid'] is True and doc['nuget_fixed_signer_config_verified'] is True and
+                doc['archive_sha256_expected']==M['WEBVIEW2_SHA256'] and doc['version']==M['WEBVIEW2_VERSION'] and
+                doc['distribution_authorized'] is False and review['sdk']['signature_receipt_sha256']==M['digest'](dependency_raw),
+                'fresh verified official SDK receipt absent')
+        for k in ('notices/webview2/LICENSE.webview2.txt','notices/webview2/source-receipt.json'):
+            base[k]=review['runtime_files'][k]
+    else:
+        require(0<len(dependency_raw)<2048 and len(dependency_raw.splitlines())==3 and
+                all(any(re.fullmatch(re.escape(name)+rb'(?::[a-z0-9-]+)?=[^\r\n]+',line) is not None for line in dependency_raw.splitlines()) for name in
+                    (b'libwebkit2gtk-4.1-dev',b'libgtk-3-dev',b'libjavascriptcoregtk-4.1-dev')),'Linux dependency receipt differs')
+    require(base==review['runtime_files'],'current runtime assets differ from scoped source review')
+
+
+def verify_guided_members(rows, read, prefix, review):
+    """Inspect archive members directly, no untrusted extraction or execution."""
+    wanted=dict(review['runtime_files']);wanted['admission-summary.json']=M['digest'](M['candidate_summary'](review))
+    actual={};seen=set()
+    for name,item,directory,regular,size in rows:
+        if name.rstrip('/')==prefix.rstrip('/'):
+            require(directory,'guided root is not a directory');continue
+        if not name.startswith(prefix):
+            require('/data/ocf_guided/' not in '/'+name.rstrip('/')+'/','guided member outside exact package prefix');continue
+        rel=name[len(prefix):].rstrip('/')
+        if not rel:
+            require(directory,'guided path is not a directory');continue
+        M['safe_relative'](rel)
+        require(rel not in seen,'duplicate guided archive member');seen.add(rel)
+        if directory:
+            require(any(k.startswith(rel+'/') for k in wanted),'unexpected guided directory');continue
+        require(regular and rel in wanted and 0<size<=12<<20,'unsafe or unexpected guided file')
+        data=read(item,size+1);require(len(data)==size,'truncated guided archive member');actual[rel]=M['digest'](data)
+    require(actual==wanted,'exact packaged guided runtime assets/summary differ')
+
+LINUX_BASELINE_VERSION='0.1.0-alpha.380'
+LINUX_BASELINE_SHA256='103f95616daaad811ef07c144f732f9060a877553e3ed3465baca2aa04fda011'
+
+def validate_linux_rollback(row,source,version,package_sha):
+    require(row=={'schema':1,'source':source,'version':version,'package_sha256':package_sha,
+                  'baseline_version':LINUX_BASELINE_VERSION,'baseline_sha256':LINUX_BASELINE_SHA256,
+                  'actual_downgrade_verified':True,'actual_upgrade_verified':True,'synthetic_profile_unchanged':True},
+            'actual same-package downgrade/upgrade receipt absent')

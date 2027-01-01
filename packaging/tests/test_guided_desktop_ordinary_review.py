@@ -20,7 +20,7 @@ class Review(unittest.TestCase):
         runtime=dict(schema=1,kind=f'held-{platform}-installed-guided-representative',source=S,passed=True,actualInstalledBytesVerified=True,phase='complete',productionAdmission=False,distributionAuthorized=False,coldAppearanceSaved=True,coldPathsOptionObserved=True,scenes=[dict(scene='stillwater',actions=['save-appearance','hide-show'],pixels=p.copy()),dict(scene='paths',actions=['change-duration','play-pause','seek-reset' if platform=='linux' else 'restart','camera-reset'],pixels=p.copy())])
         if platform=='linux':
             runtime.update(package_sha256=art['deb']['sha256'],appearanceSaved=True,pathsOptionsSaved=True,failureControlDiagnostic=None,pendingFullscreenPixels=None,fullscreenStage='fullscreen-exited',visibilityLifecycleStage='show-observed',viewportGeometryMethod='owned-fullscreen-client',fullscreenWitnesses=[dict(phase=x,clientWidth=1280,clientHeight=1500,chromeHidden=True,restoredControls=True) for x in ('stillwater','paths','cold-appearance','cold-paths')],silentVisualMonitor=dict(samples=32774,peak=0))
-        else:runtime['artifacts']=copy.deepcopy(art)
+        else:runtime.update(artifacts=copy.deepcopy(art),silentVisualMonitor={'samples':100,'peak':0.0,'actualRenderEndpoints':True})
         return build,review,runtime
     def check(self,b,r,u,p):return M['exact_package_review'](self.package,G['canonical'](b),G['canonical'](r),u,source=S,version=V,platform=p)
     def test_exact_package_not_authorization(self):
@@ -50,4 +50,30 @@ class Review(unittest.TestCase):
         for k,v in [('expired',True),('digest','sha256:'+'c'*64),('workflow_run',{'id':101}),('name','elsewhere')]:
             bad={**row,k:v}
             with self.assertRaises(ValueError):M['origin'](bad,**args)
+    def test_capability_disabled_and_exact_protected_scope_required(self):
+        import json
+        root=Path(self.tmp.name);p=root/'packaging/ordinary-release-capabilities.json';p.parent.mkdir();p.write_text('{"schema":1}')
+        env={'OCF_ORDINARY_GUIDED_REVIEW':'1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
+             'GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'push','GITHUB_REF':'refs/heads/main',
+             'GITHUB_SHA':S,'REVIEWED_SOURCE':S,'GITHUB_JOB':'linux','GITHUB_RUN_ATTEMPT':'2',
+             'GITHUB_WORKFLOW_REF':'ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/main'}
+        self.assertFalse(M['protected_build_scope'](root,S,'linux',env))
+        p.write_text(json.dumps({'schema':1,'desktop_guided':M['CAPABILITY']}))
+        self.assertTrue(M['protected_build_scope'](root,S,'linux',env))
+        for key,value in [('GITHUB_EVENT_NAME','pull_request'),('GITHUB_SHA','c'*40),('GITHUB_JOB','windows'),('GITHUB_WORKFLOW_REF','foreign'),('OCF_DESKTOP_GUIDED_HOST_PROOF','1'),('OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE','fake')]:
+            self.assertFalse(M['protected_build_scope'](root,S,'linux',{**env,key:value}))
+    def test_exact_guided_archive_members_and_no_unmarked_extra(self):
+        b,r,u=self.inputs('linux');r['runtime_files']={'example':G['digest'](b'asset')}
+        assets={'example':b'asset','admission-summary.json':G['candidate_summary'](r)}
+        prefix='usr/lib/ocf-preview/data/ocf_guided/'
+        rows=[(prefix.rstrip('/'),None,True,False,0)]+[(prefix+n,n,False,True,len(v)) for n,v in assets.items()]
+        M['verify_guided_members'](rows,lambda n,size:assets[n],prefix,r)
+        for altered in (rows[:-1],rows+[rows[1]],rows+[('other/data/ocf_guided/example','example',False,True,5)],[(prefix+'example','example',False,False,5),rows[1]]):
+            with self.assertRaises(ValueError):M['verify_guided_members'](altered,lambda n,size:assets[n],prefix,r)
+    def test_windows_silence_and_linux_rollback_required(self):
+        b,r,u=self.inputs('windows');u['silentVisualMonitor']['actualRenderEndpoints']=False
+        with self.assertRaises(ValueError):self.check(b,r,u,'windows')
+        row={'schema':1,'source':S,'version':V,'package_sha256':H,'baseline_version':M['LINUX_BASELINE_VERSION'],'baseline_sha256':M['LINUX_BASELINE_SHA256'],'actual_downgrade_verified':True,'actual_upgrade_verified':True,'synthetic_profile_unchanged':True}
+        M['validate_linux_rollback'](row,S,V,H)
+        with self.assertRaises(ValueError):M['validate_linux_rollback']({**row,'actual_downgrade_verified':False},S,V,H)
 if __name__=='__main__':unittest.main()

@@ -30,6 +30,9 @@ def main():
         p=row['pixels'];require(set(p)=={'samples','lit','varied','distinct','changed'} and p['samples']==2304 and all(type(v) is int and 0<=v<=2304 for v in p.values()) and p['lit']>20 and p['varied']>20 and p['distinct']>=8 and (i==0 or p['changed']>20),'invalid real pixel evidence')
     passed=code==0 and r['passed'] is True and r['phase']=='complete' and len(scenes)==2 and r['coldAppearanceSaved'] is True and r['coldPathsOptionObserved'] is True
     receipt={'schema':1,'kind':'held-windows-installed-guided-representative','source':build['source'],'artifacts':build['artifacts'],'actualInstalledBytesVerified':installed['installed_exact'] is True,'scenes':scenes,'phase':r['phase'],'coldAppearanceSaved':r['coldAppearanceSaved'],'coldPathsOptionObserved':r['coldPathsOptionObserved'],'passed':passed,'productionAdmission':False,'distributionAuthorized':False}
+    if os.environ.get('OCF_ORDINARY_GUIDED_REVIEW')=='1':
+        silence=r.get('silentVisualMonitor');require(isinstance(silence,dict) and set(silence)=={'samples','peak','actualRenderEndpoints'} and silence['actualRenderEndpoints'] is True and type(silence['samples']) is int and silence['samples']>=50 and type(silence['peak']) in (float,int) and 0<=silence['peak']<=.001,'actual hosted visual-only silence absent')
+        receipt['silentVisualMonitor']=silence
     with (out/'package-runtime-result.json').open('xb') as f:f.write(M['canonical'](receipt))
     return 0 if passed else 1
 if __name__=='__main__':raise SystemExit(main())

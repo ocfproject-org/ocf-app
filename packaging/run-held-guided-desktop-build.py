@@ -25,7 +25,8 @@ def build(channel,out,sdk_receipt):
     expected={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'ocfproject-org/ocf-app',
               'GITHUB_EVENT_NAME':'pull_request','GITHUB_RUN_ATTEMPT':'1',
               'GITHUB_JOB':platform+'-package','REVIEWED_SOURCE':source}
-    M['require'](all(os.environ.get(k)==v for k,v in expected.items()),'held hosted package scope required')
+    ordinary=runpy.run_path(str(ROOT/'packaging/guided-desktop-ordinary-review.py'))['protected_build_scope'](ROOT,source,platform,os.environ)
+    M['require'](ordinary or all(os.environ.get(k)==v for k,v in expected.items()),'held hosted or exact reviewed ordinary candidate scope required')
     M['require'](not (ROOT/'.git').exists() and not os.environ.get('OCF_DESKTOP_GUIDED_HOST_PROOF')
                  and not os.environ.get('OCF_DESKTOP_GUIDED_ADMISSION_RECORD') and not os.environ.get('OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE'),
                  'candidate cannot use proof or distribution authorization')
