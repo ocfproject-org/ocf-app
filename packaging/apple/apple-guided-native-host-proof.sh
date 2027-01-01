@@ -176,7 +176,7 @@ PY
       driver_checkpoint fail
       # Only the fixed proof-only native checkpoints, not a raw Simulator log.
       if phase_output native-log "$tmp/native-log.txt" xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "OCF_GUIDED_PROOF"'; then
-        grep -oE 'OCF_GUIDED_PROOF (offline-rules (ready|unavailable) code=[0-9-]+|assets count=[0-9]+ available=(yes|no))' "$tmp/native-log.txt" | tail -12 || true
+        grep -oE 'OCF_GUIDED_PROOF (offline-rules (ready|unavailable) code=[0-9-]+|assets count=[0-9]+ available=(yes|no)|stage=(waiting-rules|starting-navigation|response-accepted|document-finished|initializing|native-ready))' "$tmp/native-log.txt" | tail -12 || true
       fi
       exit 1
     fi

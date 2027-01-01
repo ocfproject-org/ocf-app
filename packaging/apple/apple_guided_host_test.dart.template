@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show debugPrintSynchronously;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,13 +30,14 @@ void main() {
     }
     expect(_proof,isTrue,reason:'Use an explicitly marked disposable host proof, never an installable release.');
     Future<MethodChannel> show(String name, String type, Map<String, Object> recipe) async {
-      debugPrint('GUIDED_APPLE_CHECK view=$name create');
+      debugPrintSynchronously('GUIDED_APPLE_CHECK view=$name create');
       final id = Completer<int>();
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: GuidedNativeViewport(
         key: UniqueKey(), viewType: type, creationParams: recipe, onCreated: id.complete, onUnavailable: () => fail('GUIDED_APPLE_CHECK view=$name native platform view did not create'),
       ))));
       for (var i = 0; i < 100 && !id.isCompleted; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       final ch = MethodChannel('$type/${await id.future.timeout(const Duration(seconds: 10))}');
+      debugPrintSynchronously('GUIDED_APPLE_CHECK view=$name created');
       var ready = false;
       final readyWindow=GuidedNativeReadyWindow(70);
       try {
@@ -54,10 +56,20 @@ void main() {
         final failure=guidedAppleReadyFailure(error);
         fail('GUIDED_APPLE_CHECK view=$name ready-failure=$failure witness=$fields');
       }
-      debugPrint('GUIDED_APPLE_CHECK view=$name ready');
+      debugPrintSynchronously('GUIDED_APPLE_CHECK view=$name ready');
       return ch;
     }
-    Future<Object?> request(MethodChannel ch, String method, [Object? args]) => ch.invokeMethod<Object?>(method,args).timeout(const Duration(seconds: 8));
+    Future<Object?> request(MethodChannel ch, String method, [Object? args]) async {
+      debugPrintSynchronously('GUIDED_APPLE_CHECK command=$method start');
+      try {
+        final value=await ch.invokeMethod<Object?>(method,args).timeout(const Duration(seconds: 8));
+        debugPrintSynchronously('GUIDED_APPLE_CHECK command=$method response');
+        return value;
+      } on TimeoutException {
+        debugPrintSynchronously('GUIDED_APPLE_CHECK command=$method timeout');
+        rethrow;
+      }
+    }
     Future<void> clear() async { await tester.pumpWidget(const SizedBox()); await tester.pump(); }
     final witnesses=<Map<String,Object?>>[];
     Future<String> pixels(MethodChannel ch, String runtime) async {

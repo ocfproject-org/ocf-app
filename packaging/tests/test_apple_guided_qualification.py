@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
+import subprocess
+import sys
 import json
 import re
 from pathlib import Path
@@ -20,6 +22,19 @@ class AppleGuidedQualification(unittest.TestCase):
         for name in MODULE.RUNTIMES:
             for path in [f'docs/third-party/{name}', f'android/app/src/stillwater/assets/{name}']:
                 target=dest/path; target.parent.mkdir(parents=True,exist_ok=True); shutil.copytree(ROOT/path,target)
+
+    def test_held_driver_keeps_stages_and_source_position_without_path(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raw=Path(temp)/'raw.log'
+            driver=ROOT/'packaging/apple/run-guided-host-drive.py'
+            command="print('GUIDED_APPLE_CHECK command=appearance timeout'); print('file:///Users/runner/private/apple_guided_host_test.dart:79:18'); print('http://127.0.0.1:9999/secret'); raise SystemExit(1)"
+            result=subprocess.run([sys.executable,str(driver),'--log',str(raw),'--',sys.executable,'-c',command],capture_output=True,text=True)
+            self.assertEqual(result.returncode,1)
+            self.assertIn('command=appearance timeout',result.stdout)
+            self.assertIn('[runner path omitted]:79:18',result.stdout)
+            self.assertNotIn('/Users/runner',result.stdout)
+            self.assertNotIn('127.0.0.1',result.stdout)
+            self.assertNotIn('secret',result.stdout)
 
     def test_exact_asset_bytes_and_existing_unmarked_scope(self):
         with tempfile.TemporaryDirectory() as temp:

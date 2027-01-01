@@ -155,7 +155,7 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     private var proofAction = "not-seen", proofResponse = "not-seen", proofFinish = "not-seen", proofInit = "not-run"
     private var proofActionFrame = "not-seen", proofActionURL = "not-seen", proofResponseFrame = "not-seen", proofResponseURL = "not-seen", proofFinishURL = "not-seen"
     private func proofMark(_ stage: String) {
-        if guidedAppleHostProof { proofStage = stage }
+        if guidedAppleHostProof { proofStage = stage; NSLog("OCF_GUIDED_PROOF stage=%@", stage) }
     }
     private func proofError(_ error: Error) {
         guard guidedAppleHostProof else { return }

@@ -34,6 +34,7 @@ def run(log, command, deadline=1000):
                 trigger=any(s in line for s in ('GUIDED_APPLE_', 'TestFailure','Expected:', 'Actual:', 'EXCEPTION CAUGHT', 'Timed out', 'Error connecting', 'Error:'))
                 if trigger or context:
                     clean=re.sub(r'(?:https?|wss?)://[^\s]+','[URL omitted]',line.rstrip())
+                    clean=re.sub(r'/Users/[^\s:]+(?=:[0-9]+:[0-9]+)','[runner path omitted]',clean)
                     clean=re.sub(r'/Users/[^\s]+','[runner path omitted]',clean)
                     matches.append(clean[:1000]);matches=matches[-50:]
                 context=12 if trigger else max(0,context-1)
