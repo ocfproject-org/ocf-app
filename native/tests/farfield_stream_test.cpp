@@ -5,6 +5,33 @@
 #include "../stream.hpp"
 #include <cassert>
 
+// Consume faster than the device clock to exercise the actual 20-minute
+// boundary without waiting for wall time or storing a full session.
+static void check_hold(bool repeat) {
+  constexpr std::size_t end = 1200ull * 48000;
+  ma_result result{};
+  auto stream = ocf::PcmStream::open_farfield("focus-10", repeat, 48000, result);
+  assert(stream && result == MA_SUCCESS);
+  std::size_t frames = 0;
+  ocf::Stereo buf[4096];
+  bool audible_after_hold = false;
+  while (!stream->drained() && frames < end + 48000) {
+    const auto n = stream->read(buf, 4096);
+    if (!n) std::this_thread::sleep_for(std::chrono::microseconds(250));
+    for (std::size_t i = 0; i < n; ++i) {
+      assert(std::abs(buf[i].left) <= .50001f && std::abs(buf[i].right) <= .50001f);
+      if (frames + i >= end) audible_after_hold |= std::abs(buf[i].left) > 1e-6f;
+    }
+    frames += n;
+  }
+  assert(stream->failure() == MA_SUCCESS);
+  if (repeat) {
+    assert(audible_after_hold && !stream->drained());
+  } else {
+    assert(frames == end && stream->drained());
+  }
+}
+
 int main() {
   constexpr auto id = "focus-10";
   ma_result status{};
@@ -46,5 +73,7 @@ int main() {
     assert(count >= 48000 && audible && !stream->drained());
     assert(stream->failure() == MA_SUCCESS);
     ff_close(reference);
+    stream.reset();
+    check_hold(repeat);
   }
 }
