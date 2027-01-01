@@ -400,6 +400,16 @@
         "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
+    },
+    "install-macos-visualizer-native-proof.txt": {
+      "source_sha256": "fcee3cf1a381ac4a576322351aed188bb4e4c8f515f5f94632565eb2420477f8",
+      "text": "Prepare the macOS Visualizer native texture and stereo feed in a credential-free test candidate; ordinary macOS builds do not enable it.",
+      "locales": {
+        "es": "Se prepara la textura nativa y la señal estéreo del Visualizador de macOS en una versión de prueba sin credenciales; las compilaciones normales de macOS no lo habilitan.",
+        "pt-BR": "A textura nativa e o sinal estéreo do Visualizador do macOS são preparados em uma versão de teste sem credenciais; as compilações normais do macOS não o habilitam.",
+        "fr": "La texture native et le signal stéréo du Visualiseur macOS sont préparés dans une version de test sans identifiants ; les versions ordinaires de macOS ne l’activent pas.",
+        "zh-Hans": "在无需凭据的测试候选版本中准备 macOS 可视化器的原生纹理与立体声输入；普通 macOS 构建不会启用该功能。"
+      }
     }
   }
 }

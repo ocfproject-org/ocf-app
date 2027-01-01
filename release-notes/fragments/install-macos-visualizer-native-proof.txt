@@ -1,0 +1,1 @@
+Prepare the macOS Visualizer native texture and stereo feed in a credential-free test candidate; ordinary macOS builds do not enable it.
