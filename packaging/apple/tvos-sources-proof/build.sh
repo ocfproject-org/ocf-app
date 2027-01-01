@@ -97,7 +97,7 @@ PY
   cmake -S "$root/native" -B "$engine" -G 'Unix Makefiles' -DCMAKE_SYSTEM_NAME=tvOS -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$platform" --show-sdk-path)" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON -DOCF_GUIDED_VISUAL_AUDIO=ON -DOCF_LABS_VISUAL_AUDIO=OFF -DOCF_LABS_CONTINUOUS_ANALYSIS=OFF > "$evidence/$platform-engine-configure.txt" 2>&1
   cmake --build "$engine" --target ocf_engine --parallel 4 > "$evidence/$platform-engine-build.txt" 2>&1
   stage="$platform-product";project="$root/tvos/product/OCFTVProduct.xcodeproj"
-  product_args=( -project "$project" -scheme OCFTVProduct -configuration Debug -sdk "$platform" "CODE_SIGNING_ALLOWED=NO" "CODE_SIGNING_REQUIRED=NO" "OCF_ENGINE_LIB=$engine/libocf_engine.a" "OCF_FLAC_LIB=$engine/third_party/libflac/libocf_flac.a" "OCF_TV_SOURCE_LDFLAGS=$aggregate $flags -framework Network" "OTHER_LDFLAGS=-force_load $engine/libocf_engine.a $engine/third_party/libflac/libocf_flac.a -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework SceneKit -framework Metal -framework MetalKit -framework JavaScriptCore -framework ImageIO $aggregate $flags -framework Network" "EXCLUDED_SOURCE_FILE_NAMES=" "SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV OCF_TV_MEGA_DEV OCF_TV_GUIDED_TEST OCF_TV_MEGA_TEST" "GCC_PREPROCESSOR_DEFINITIONS=OCF_GUIDED_VISUAL_AUDIO=1 OCF_TV_MEGA_DEV=1" "OTHER_SWIFT_FLAGS=-Xcc -DOCF_GUIDED_VISUAL_AUDIO=1 -Xcc -DOCF_TV_MEGA_DEV=1" )
+  product_args=( -project "$project" -scheme OCFTVProduct -configuration Debug -sdk "$platform" "CODE_SIGNING_ALLOWED=NO" "CODE_SIGNING_REQUIRED=NO" "ENABLE_DEBUG_DYLIB=NO" "OCF_ENGINE_LIB=$engine/libocf_engine.a" "OCF_FLAC_LIB=$engine/third_party/libflac/libocf_flac.a" "OCF_TV_SOURCE_LDFLAGS=$aggregate $flags -framework Network" "OTHER_LDFLAGS=-force_load $engine/libocf_engine.a $engine/third_party/libflac/libocf_flac.a -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework SceneKit -framework Metal -framework MetalKit -framework JavaScriptCore -framework ImageIO $aggregate $flags -framework Network" "EXCLUDED_SOURCE_FILE_NAMES=" "SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV OCF_TV_MEGA_DEV OCF_TV_GUIDED_TEST OCF_TV_MEGA_TEST" "GCC_PREPROCESSOR_DEFINITIONS=OCF_GUIDED_VISUAL_AUDIO=1 OCF_TV_MEGA_DEV=1" "OTHER_SWIFT_FLAGS=-Xcc -DOCF_GUIDED_VISUAL_AUDIO=1 -Xcc -DOCF_TV_MEGA_DEV=1" )
   derived="$out/product-$platform"
   if [[ "$platform" == appletvos ]]; then
     xcodebuild "${product_args[@]}" -destination 'generic/platform=tvOS' -derivedDataPath "$derived" build > "$evidence/$platform-product-build.txt" 2>&1
@@ -120,6 +120,7 @@ PYCODE
   fi
   app="$derived/Build/Products/Debug-$platform/OCFTVProduct.app";exe="$app/OCFTVProduct"
   test -s "$exe" && test ! -e "$app/_CodeSignature" && test ! -e "$app/embedded.mobileprovision"
+  if [[ -e "$app/OCFTVProduct.debug.dylib" || -e "$app/__preview.dylib" ]]; then echo "Unexpected split debug/preview app binary" | tee "$evidence/$platform-product-binary-error.txt" >&2; exit 1; fi
   xcrun vtool -show-build "$exe" > "$evidence/$platform-product-load-commands.txt"
   grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$evidence/$platform-product-load-commands.txt"
   xcrun nm -gU "$exe" > "$evidence/$platform-product-symbols.txt"
@@ -144,8 +145,14 @@ walk(v);assert any(pathlib.Path(x.replace('__TESTROOT__',str(root))).resolve()==
 print(runs[0])
 PYCODE
 )"
-    xcodebuild test-without-building -xctestrun "$run" -destination "platform=tvOS Simulator,id=$simulator" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction > "$evidence/simulator-storage-proof.txt" 2>&1
+    result="$out/simulator-storage-results.xcresult"
+    xcodebuild test-without-building -xctestrun "$run" -destination "platform=tvOS Simulator,id=$simulator" -resultBundlePath "$result" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction > "$evidence/simulator-storage-proof.txt" 2>&1
     grep -F '** TEST SUCCEEDED **' "$evidence/simulator-storage-proof.txt"
+    xcrun xcresulttool get test-results summary --path "$result" > "$evidence/simulator-storage-summary.json"
+    python3 - "$evidence/simulator-storage-summary.json" <<'PYCODE'
+import json,sys
+r=json.load(open(sys.argv[1]));assert r['passedTests']==1 and r['failedTests']==0 and r['skippedTests']==0
+PYCODE
   fi
   shasum -a 256 "$probe" > "$evidence/$platform-probe.sha256"
   printf 'PASS actual %s arm64 target compiled and linked shared SDK transport; no network folder/media execution\n' "$platform" | tee "$evidence/$platform-terminal.txt"
