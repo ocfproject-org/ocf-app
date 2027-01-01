@@ -174,7 +174,14 @@ SelectedFile MegaFolderSession::download(const std::string& item,const std::stri
   if(err!=mega::MegaError::API_OK)throw Failure(error_code(temporary==mega::MegaError::API_EOVERQUOTA||temporary==mega::MegaError::API_EACCESS||temporary==mega::MegaError::API_ENOENT?temporary:err,"TRANSFER"));
   if(std::filesystem::is_symlink(part)||!std::filesystem::is_regular_file(part)||std::filesystem::file_size(part)!=static_cast<uint64_t>(bytes))throw Failure("TRANSFER");
   if(revision_of(*s.node(item))!=revision)throw Failure("CHANGED");
-  s.check_cancelled();std::filesystem::rename(part,final);s.files.emplace(receipt,final);return {receipt,final,bytes};
+  {std::lock_guard<std::mutex> guard(s.cancel_mutex);
+   if(s.cancellation.cancelled())throw Failure("CANCELLED");
+   // Linearize successful receipt publication against concurrent cancellation.
+   // A cancel before this boundary removes the partial; after it, the adapter
+   // can dispose the completed receipt rather than losing a pending cancel.
+   std::filesystem::rename(part,final);s.files.emplace(receipt,final);s.cancellation.finish();
+  }
+  return {receipt,final,bytes};
  }catch(...){std::error_code ec;std::filesystem::remove_all(dir,ec);throw;}
 }
 void MegaFolderSession::cancel() noexcept{if(impl_)impl_->cancel();}
