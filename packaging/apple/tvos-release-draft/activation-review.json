@@ -1,22 +1,22 @@
 {
   "after": {
     ".github/workflows/apple-tvos-store-autonomous.yml": "b0ec8fa4b93c3a82727e48faf00c43bb5697af98dd70b4968b432f81a8610e48",
-    "packaging/apple/tvos-release-draft/admission.py": "1cacb06deceb37f59dcbe7503a08d616f5f78a49c9044a584c2be02128592a9a",
+    "packaging/apple/tvos-release-draft/admission.py": "2c05e208d6598351bd57dad7f124b8c2afea968530fbb3875b4b843e867c40d4",
     "packaging/apple/tvos-release-draft/payload.py": "ca3b87430d3e83fe287adc247f71482a16559adce1b3ee83ecbbb416c6c5dac9",
-    "packaging/apple/tvos-release-draft/provider.py": "2830c5629e38298abe96416bf7a8c65c98cb8be24609b08373213af3576ed696",
-    "packaging/apple/tvos-release-draft/signing.sh": "19fa70f7edc2c170542d4259497e38663b69f77d066539b39e9cacad95dc74ac"
+    "packaging/apple/tvos-release-draft/provider.py": "ab91534660fdc817704b08e6474cc207a2a31366f8f323f359a3a1f37acafd2e",
+    "packaging/apple/tvos-release-draft/signing.sh": "bc3dc49a1eed7ba7943b05cdf7be1dcbaaf29337498a59faad0aa94d268fc7bc"
   },
   "before": {
     ".github/workflows/apple-tvos-store-autonomous.yml": "20e9f14d56186fd541a6f79a536680c8efe9b1207f5316685ccd23eca092db6b",
-    "packaging/apple/tvos-release-draft/admission.py": "f83082a25a1d879f51903a0fa0791c1620c536423ab83a4cefa7fac5912cea17",
+    "packaging/apple/tvos-release-draft/admission.py": "4e8b38de1c20a3a037dc111501e88d57153c4d1a703ad4f130250175d3cec46b",
     "packaging/apple/tvos-release-draft/payload.py": "ca3b87430d3e83fe287adc247f71482a16559adce1b3ee83ecbbb416c6c5dac9",
-    "packaging/apple/tvos-release-draft/provider.py": "2830c5629e38298abe96416bf7a8c65c98cb8be24609b08373213af3576ed696",
-    "packaging/apple/tvos-release-draft/signing.sh": "181d933737df3f1ba078b5dc07f99dd2b166adb59d8b1ece36405df462d0edd6"
+    "packaging/apple/tvos-release-draft/provider.py": "ab91534660fdc817704b08e6474cc207a2a31366f8f323f359a3a1f37acafd2e",
+    "packaging/apple/tvos-release-draft/signing.sh": "bc3dc49a1eed7ba7943b05cdf7be1dcbaaf29337498a59faad0aa94d268fc7bc"
   },
-  "build": "363",
-  "proof_job": 164216966716,
-  "proof_run": 53033919503,
-  "proof_workflow": "9fe950f38b6678f9e2485a61020bd9cbfc919a3f",
+  "build": "364",
+  "proof_job": 164321016692,
+  "proof_run": 53065639584,
+  "proof_workflow": "6b1faae958c0d7b6725c15bc6548ddc724068493",
   "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
   "status": "REVIEWED_UPLOAD_ONLY_ACTIVATION"
 }

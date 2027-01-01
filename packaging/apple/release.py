@@ -23,7 +23,12 @@ def config(env):
     require(bundle == "org.ocfproject.ocf",
             "Set the separately verified production OCF bundle identifier; preview is not production")
     require(re.fullmatch(r"[A-Z0-9]{10}", team), "Set the approved Apple team identifier")
-    require(version == "0.1.0", "Marketing version must match the admitted release series")
+    # The existing internal/owner/direct-download series remains 0.1.0.
+    # Only the separate standard Store workflows select the editable App
+    # Store Connect 1.0 version; the app's own alpha tag remains independent.
+    store_version = env.get("OCF_APPLE_PUBLIC_STORE_VERSION", "")
+    require((store_version, version) in (("", "0.1.0"), ("1.0", "1.0")),
+            "Marketing version must match the admitted legacy or public Store series")
     require(re.fullmatch(r"[1-9][0-9]{0,3}", number), "Provide the exact unused Preview alpha build number (1-9999)")
     require(re.fullmatch(r"[a-f0-9]{40}", env.get("OCF_REVIEWED_SHA", "")),
             "Provide the exact reviewed commit")
@@ -110,6 +115,9 @@ def validate_signed(info, profile, expected_profile, entitlements, leaf, fields,
     require(leaf == profile["DeveloperCertificates"][0], "IPA signing certificate differs from profile")
     require((info.get("CFBundleIdentifier"), info.get("CFBundleShortVersionString"), info.get("CFBundleVersion"))
             == (bundle, version, number), "IPA bundle, version or build does not match reviewed request")
+    if version == "1.0":
+        require(info.get("TFInternalTestingOnly", False) is False,
+                "Public Store candidate is marked internal-only; do not upload")
     require(info.get("CFBundleSupportedPlatforms") == ["iPhoneOS"], "IPA is not for a physical iOS device")
     require(re.fullmatch(r"iphoneos(?:2[6-9]|[3-9][0-9])\.[0-9]+(?:\.[0-9]+)?", info.get("DTSDKName", "")),
             "IPA does not record the required iOS SDK")
@@ -132,6 +140,18 @@ def validate_signed(info, profile, expected_profile, entitlements, leaf, fields,
             "IPA has an unexpected shared keychain group")
 
 
+def export_options(fields, uuid):
+    bundle, team, version, _ = fields
+    options = {
+        "method": "app-store-connect", "destination": "export", "signingStyle": "manual",
+        "teamID": team, "provisioningProfiles": {bundle: uuid},
+        "signingCertificate": "Apple Distribution", "manageAppVersionAndBuildNumber": False,
+    }
+    if version == "1.0":
+        options["testFlightInternalTestingOnly"] = False
+    return options
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=["config", "profile", "prepare", "inspect"])
@@ -150,11 +170,7 @@ def main():
     elif args.operation == "prepare":
         project = Path("ios/Runner.xcodeproj/project.pbxproj")
         project.write_text(prepare_project(project.read_text(), bundle, team, uuid))
-        write_plist(root / "ExportOptions.plist", {
-            "method": "app-store-connect", "destination": "export", "signingStyle": "manual",
-            "teamID": team, "provisioningProfiles": {bundle: uuid},
-            "signingCertificate": "Apple Distribution", "manageAppVersionAndBuildNumber": False,
-        })
+        write_plist(root / "ExportOptions.plist", export_options(fields, uuid))
     elif args.operation == "inspect":
         validate_signed(read_plist(root / "info.plist"), read_plist(root / "embedded-profile.plist"),
                         profile, read_plist(root / "signed-entitlements.plist"),

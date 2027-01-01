@@ -470,6 +470,36 @@
         "fr": "Maintenir la restauration du rendu de bureau et la vérification de l’apparence enregistrée alignées sur les contrôles de boutique examinés, sans publier la version de test.",
         "zh-Hans": "使暂缓发布的桌面渲染器恢复和已保存外观检查与当前审核的商店控制保持一致，不发布测试版本。"
       }
+    },
+    "install-tvos-store-upload-364.txt": {
+      "text": "Prepare verified Apple TV build 364 for a single App Store Connect upload, preserving prior consumed builds 362 and 363 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "7f3c9b886ac607b99963bece99da04b07cd9c6a90beee5628345439e8c050af9",
+      "locales": {
+        "es": "Preparar la compilación verificada 364 de Apple TV para una única carga en App Store Connect, conservando las compilaciones 362 y 363 ya consumidas y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 364 do Apple TV para um único envio ao App Store Connect, preservando as compilações 362 e 363 já utilizadas e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
+      }
+    },
+    "install-apple-public-store-source-control.txt": {
+      "source_sha256": "43ed214e28456b79923decd38d86be08c5b8dff0e3e4b966072bda51c161d327",
+      "text": "Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.",
+      "locales": {
+        "es": "Prepara la identidad de compilación 1.0 de Apple Store y vincula el código fuente exacto de Preview existente, sin cambiar las versiones dentro de la app ni admitir cargas antes de la revisión.",
+        "pt-BR": "Prepara a identidade de compilação 1.0 da Apple Store e vincula a origem exata do Preview existente, sem alterar as versões no app nem autorizar envios antes da revisão.",
+        "fr": "Prépare l’identité de compilation 1.0 de l’Apple Store et la liaison au code source Preview existant exact, sans modifier les versions dans l’application ni autoriser de téléversement avant la revue.",
+        "zh-Hans": "准备 Apple Store 1.0 构建标识并绑定现有 Preview 的确切源代码，不更改应用内版本，也不在审核前授权上传。"
+      }
+    },
+    "install-held-desktop-current-store-pricing-control.txt": {
+      "text": "Keep the held desktop visualization restoration and saved appearance verification aligned with the reviewed Apple Store delivery controls, without releasing the test package.",
+      "source_sha256": "dc5738aad6ac69660ddb5aa50a669d1ed1abfe6c001d61db72cc31d971bf5531",
+      "locales": {
+        "es": "Mantener la restauración de las visualizaciones de escritorio y la verificación de la apariencia guardada alineadas con los controles revisados de distribución en Apple Store, sin publicar el paquete de prueba.",
+        "pt-BR": "Manter a restauração das visualizações de desktop e a verificação da aparência salva alinhadas aos controles revisados de distribuição na Apple Store, sem publicar o pacote de teste.",
+        "fr": "Maintenir la restauration des visualisations de bureau et la vérification de l’apparence enregistrée en accord avec les contrôles de distribution Apple examinés, sans publier le paquet de test.",
+        "zh-Hans": "使暂缓发布的桌面可视化恢复及已保存外观验证与审核后的 Apple 商店分发控制保持一致，不发布测试包。"
+      }
     }
   }
 }
