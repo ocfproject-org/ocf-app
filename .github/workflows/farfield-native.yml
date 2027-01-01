@@ -65,6 +65,20 @@ jobs:
           python tools/build_farfield.py --farfield "$FARFIELD_SOURCE" \
             --output build/arm64 --target "$target"
           test -n "$(zig ar t "build/arm64/lib/$archive")"
+      - name: Exercise the Flutter picker and Dart FFI against the live Linux engine
+        if: runner.os == 'Linux'
+        env:
+          FLUTTER_SUPPRESS_ANALYTICS: 'true'
+          FLUTTER_VERSION: '3.50.1'
+          FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+        run: |
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export PATH="$sdk/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          OCF_FARFIELD_PACED_NULL=1 LD_LIBRARY_PATH="$PWD/build/native-live" \
+            flutter test --no-pub --concurrency=1 test/quick_play_realtime_test.dart test/farfield_sources_test.dart
       - name: Verify Apple device and simulator static integrations
         if: runner.os == 'macOS'
         run: |
@@ -132,4 +146,4 @@ jobs:
           target=/data/local/tmp/ocf-live
           "$adb" shell "mkdir -p $target"
           "$adb" push build/ocf-x86_64/{libocf_engine.so,farfield_test} "$target/"
-          timeout 120 "$adb" shell "cd $target && chmod +x farfield_test && LD_LIBRARY_PATH=. ./farfield_test"
+          timeout 120 "$adb" shell "cd $target && chmod +x farfield_test && LD_LIBRARY_PATH=$target ./farfield_test"

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/affirmation_track.dart';
+import 'package:ocf_preview/audio_source_chooser.dart';
 import 'package:ocf_preview/energy_bar_audio.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/farfield_live_catalog.dart';
@@ -12,7 +13,11 @@ import 'package:ocf_preview/focus_journey.dart';
 import 'package:ocf_preview/focus_journey_library.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
+import 'package:ocf_preview/mix_panel.dart';
 import 'package:ocf_preview/morning_sessions.dart';
+import 'package:ocf_preview/native_backup_export.dart';
+import 'package:ocf_preview/native_backup_import.dart';
+import 'package:ocf_preview/native_backup_selection.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
 import 'package:ocf_preview/personal_assembly.dart';
 import 'package:ocf_preview/personal_plan.dart';
@@ -23,6 +28,8 @@ import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/template_preparation.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_native_plan.dart';
+import 'package:ocf_preview/timeline_page.dart';
+import 'package:ocf_preview/web_backup_store.dart';
 
 const primary = 'ocf-farfield:focus-23-voyager';
 const background = 'ocf-farfield:relaxation';
@@ -51,6 +58,26 @@ SessionTimeline planFor(
     ),
   ],
 );
+
+Future<void> selectLive(
+  WidgetTester tester,
+  Finder button,
+  String title,
+) async {
+  await tester.ensureVisible(button);
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(EditableText),
+    ),
+    title,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile, title));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -182,7 +209,7 @@ void main() {
 
   test(
     'Quick Play favorites persist distinct live layers, cue and wall time',
-    () {
+    () async {
       final favorite = QuickPlayFavorite(
         name: 'Morning',
         sourceKey: primary,
@@ -201,6 +228,34 @@ void main() {
       );
       expect(saved.id, favorite.id);
       expect(saved.mediaKeys, {primary, background, cue});
+      await WebBackupStore(library.root).saveQuickPlayFavorite(saved);
+      final scratch = await Directory.systemTemp.createTemp('ocf-live-store-');
+      addTearDown(() => scratch.delete(recursive: true));
+      final target = await Directory('${scratch.path}/restored').create();
+      final work = await Directory('${scratch.path}/work').create();
+      final archive = await prepareNativeBackup(
+        source: library.root,
+        workParent: work,
+        categories: {BackupCategory.sessions},
+        inspectAudio: (_) async => fail('No recordings expected'),
+      );
+      addTearDown(archive.dispose);
+      final restore = await prepareSelectedNativeRestore(
+        archive: archive.file,
+        target: target,
+        workParent: work,
+        categories: {BackupCategory.sessions},
+        inspectAudio: (_) async => fail('No recordings expected'),
+      );
+      addTearDown(restore.dispose);
+      expect(restore.unresolvedMedia, 0);
+      await restore.apply();
+      expect(
+        (await WebBackupStore(target).quickPlayFavorites()).single.id,
+        saved.id,
+      );
+      expect(await ManagedLibrary(target).list(), isEmpty);
+
       for (final seconds in [null, 60, 7200]) {
         final request = QuickPlayRequest(
           source: RealtimeFocusAudio.available[primary]!,
@@ -350,6 +405,110 @@ void main() {
     );
   });
 
+  testWidgets('mix exposes three live choices and keeps speech separate', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final draft = MixDraft();
+    Widget panel() => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: MixPanel(
+            draft: draft,
+            media: const [],
+            active: false,
+            onSave: null,
+          ),
+        ),
+      ),
+    );
+    final buttons = find.byKey(const ValueKey('farfield-live-picker'));
+    RealtimeFocusAudio.configure((_) => false);
+    await tester.pumpWidget(panel());
+    expect(buttons, findsNothing);
+    RealtimeFocusAudio.configure((_) => true);
+    await tester.pumpWidget(panel());
+    expect(buttons, findsNWidgets(3));
+    expect(
+      find.descendant(
+        of: find.byType(AudioSourceChooser<String>).at(2),
+        matching: buttons,
+      ),
+      findsNothing,
+    );
+    for (final (lane, title) in [
+      'Relaxation',
+      'Focus 23 · Voyager',
+      'SAM gamma · Closed path, 40 Hz',
+    ].indexed) {
+      await selectLive(tester, buttons.at(lane), title);
+    }
+    expect(draft.files, [background, primary, null]);
+    expect(draft.liveBackground, cue);
+    expect(draft.noise, isNull);
+    expect(draft.loopMask, 3);
+    expect(MixDraft.decode(draft.encode()).sourceKeys, {
+      primary,
+      background,
+      cue,
+    });
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('edit and reopen a 90-minute timeline bed with no downloads', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(410, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        MaterialApp(
+          home: TimelinePage(
+            library: library,
+            media: const [],
+            starter: SessionTimeline(
+              title: 'Long practice',
+              blocks: [
+                SessionSegment(
+                  title: 'Hold',
+                  fixedFrames: 5400 * timelineRate,
+                  voices: const [],
+                ),
+              ],
+            ),
+            loadFocusBeds: () async => [],
+          ),
+        ),
+      ),
+    );
+    final edit = find.byTooltip('Edit block 1');
+    for (var i = 0; i < 250 && edit.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(edit);
+    await selectLive(
+      tester,
+      find.byKey(const ValueKey('farfield-live-picker')),
+      'Focus 23 · Voyager',
+    );
+    final title = find.text('Focus 23 · Voyager · Farfield');
+    expect(title, findsOneWidget);
+    await tap(find.widgetWithText(FilledButton, 'Save block'));
+    await tap(edit);
+    expect(title, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'search and pick a live-only Quick Play source and a second background',
     (tester) async {
@@ -386,21 +545,14 @@ void main() {
         ('primary', 'Focus 23 · Voyager'),
         ('background', 'Relaxation'),
       ]) {
-        await tap(
+        await selectLive(
+          tester,
           find.descendant(
             of: find.byKey(ValueKey('quick-${selection.$1}-source')),
             matching: find.byKey(const ValueKey('farfield-live-picker')),
           ),
-        );
-        await tester.enterText(
-          find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.byType(EditableText),
-          ),
           selection.$2,
         );
-        await tester.pumpAndSettle();
-        await tap(find.widgetWithText(ListTile, selection.$2));
       }
       await tap(find.text('Start playback'));
       expect(result!.source.key, primary);

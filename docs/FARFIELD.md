@@ -87,3 +87,7 @@ After changing audio definitions or the engine, add `--calibrate` to the SDK com
 Compare levels with the existing downloads and check sustained playback, power usage and interruptions on physical devices before enabling by default. See the [app test matrix](APP_TEST_MATRIX.md).
 
 The optional [Farfield workflow](../.github/workflows/farfield-native.yml) runs on manual dispatch only. It builds test binaries and does not sign or distribute apps. Successful cross-compilation verifies target artifacts. Device playback, interruptions, audio routing and battery behavior still need hardware checks.
+
+## Future Smart Play option
+
+A future narration-only distribution could package verified voice clips with their cue times and preparation choices. Smart Play could then assemble those clips against an independently adjustable Farfield bed on the device. That needs a separate catalog of narration, exact clip boundaries and timing checks against the published mixes. Current Smart Play continues to use the original mastered recordings.
