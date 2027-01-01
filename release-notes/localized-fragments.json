@@ -440,6 +440,16 @@
         "fr": "Qualifier les sources des paquets ordinaires Linux et Windows à l’aide du SDK natif exact et de vérifications du magasin de clés du système, y compris la révision et la réouverture d’une source synthétique sans télécharger d’audio externe.",
         "zh-Hans": "通过精确的原生 SDK 和操作系统密钥存储冒烟检查，验证常规 Linux 和 Windows 软件包的来源功能，包括在不下载外部音频的情况下审核并重新打开合成来源。"
       }
+    },
+    "fix-desktop-sources-sdk-log-minimization.txt": {
+      "source_sha256": "f4d17ed7414b9bece30bf5a9e5ecfe613dddd8e3cf5baacccf980a683bc3ef6d",
+      "text": "Minimize local MEGA SDK logging for dedicated read-only desktop folder connections, while retaining private storage and explicit transfer selection.",
+      "locales": {
+        "es": "Reducir al mínimo los registros locales del SDK de MEGA en las conexiones de carpetas de escritorio dedicadas y de solo lectura, manteniendo el almacenamiento privado y la selección explícita de transferencias.",
+        "pt-BR": "Minimizar os registros locais do SDK do MEGA nas conexões de pastas de desktop dedicadas e somente leitura, mantendo o armazenamento privado e a seleção explícita de transferências.",
+        "fr": "Réduire au minimum les journaux locaux du SDK MEGA pour les connexions de dossiers de bureau dédiées en lecture seule, tout en conservant le stockage privé et la sélection explicite des transferts.",
+        "zh-Hans": "尽量减少独立只读桌面文件夹连接的本地 MEGA SDK 日志，同时保留私人存储及明确的传输选择。"
+      }
     }
   }
 }
