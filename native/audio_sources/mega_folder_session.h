@@ -38,6 +38,9 @@ class MegaFolderSession final {
            const std::optional<std::string>& password);
  std::vector<Item> list(const std::optional<std::string>& parent);
  void refresh();
+ // Prepare before publishing the active transfer ID to a concurrent cancel
+ // caller. This is the only method which clears a previous cancellation.
+ void prepare_download();
  SelectedFile download(const std::string& item, const std::string& revision,
                        Progress progress);
  void cancel() noexcept;

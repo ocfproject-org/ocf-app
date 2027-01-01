@@ -5,6 +5,11 @@ using namespace ocf::audio_sources;
 using namespace ocf::audio_sources::protocol;
 template<class F> void rejected(F f){bool failed=false;try{f();}catch(const Failure&){failed=true;}assert(failed);}
 int main(){
+ CancellationLatch latch;assert(!latch.prepared());latch.cancel();assert(!latch.cancelled());
+ latch.prepare();assert(latch.prepared());rejected([&]{latch.prepare();});
+ // Cancel after publishing active ID but before SDK token attachment.
+ latch.cancel();assert(latch.cancelled());latch.finish();assert(!latch.cancelled()&&!latch.prepared());
+ latch.cancel();latch.prepare();assert(!latch.cancelled());latch.finish();
  const std::string base="https://mega.nz/folder/ABCDEFGH", key="abcdefghijklmnopqrstuv";
  const std::string full=base+"#"+key;
  assert(complete_link(full,std::nullopt)==full);
