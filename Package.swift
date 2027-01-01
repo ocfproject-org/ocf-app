@@ -21,7 +21,7 @@ let package = Package(
                 linkerSettings:[.linkedFramework("Foundation"),.linkedFramework("AudioToolbox")]),
         .target(name:"OCFAppleSourceStorage",path:"apple/audio-sources",
                 exclude:["include","SourceTransport.mm","SourceChannels.swift","Tests"],
-                sources:["AppleSourceBookmarkStore.swift"]),
+                sources:["AppleSourceBookmarkStore.swift"],resources:[.copy("Notices")]),
         .testTarget(name:"OCFAppleSourceTests",dependencies:["OCFAppleSourceTransport","OCFAppleSourceStorage"],
                     path:"apple/audio-sources/Tests")
     ],
