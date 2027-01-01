@@ -18,6 +18,10 @@ class WindowsSourcesHarness(unittest.TestCase):
     def test_checks_actual_focus_and_exact_value_before_review(self):
         self.assertLess(self.ps.index('ActivateMenuPointer()'),self.ps.index("SendWait('^v')"))
         self.assertLess(self.ps.index('FocusedValue()'),self.ps.index("Invoke-Control 'Review links'"))
+        self.assertLess(self.ps.index('Set-Clipboard -Value $sentinel'),self.ps.index("SendWait('^c')"))
+        self.assertLess(self.ps.index("SendWait('^c')"),self.ps.index("Invoke-Control 'Review links'"))
+        self.assertIn('Get-Clipboard -Raw',self.ps)
+        self.assertIn('copyChanged',self.ps)
         self.assertIn('get_accState(child)) & 0x4',self.msaa)
         self.assertIn('get_accValue(child)',self.msaa)
         self.assertIn('Close-App;Start-App;Open-Sources;$null=Show-Control $label',self.ps)

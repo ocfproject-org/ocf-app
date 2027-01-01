@@ -520,6 +520,16 @@
         "fr": "Qualifier l’interface Sources de Windows suspendue au moyen du fournisseur d’accessibilité natif de Flutter, avec lecture du texte collé dans le champ ciblé et réouverture à froid d’une source synthétique enregistrée.",
         "zh-Hans": "使用 Flutter 的实际原生无障碍提供程序验证暂缓发布的 Windows 来源界面，包括读取焦点字段中粘贴的文本以及冷启动后重新打开已保存的合成来源。"
       }
+    },
+    "install-held-desktop-sources-windows-copy-readback.txt": {
+      "source_sha256": "53ff4bd656abdf4dc407a2718d7c99577252db58bb8f0ca843899f1d2106adbc",
+      "text": "Verify held Windows Sources input through an actual focused clipboard copy with a fresh synthetic sentinel, rather than relying on incomplete accessibility value text.",
+      "locales": {
+        "es": "Verificar el campo de Fuentes de Windows pendiente de publicación mediante una copia real al portapapeles desde el campo enfocado y un marcador sintético nuevo, sin depender del texto de accesibilidad incompleto.",
+        "pt-BR": "Verificar o campo de Fontes do Windows ainda não publicado com uma cópia real pelo campo em foco e um marcador sintético novo, sem depender do texto incompleto de acessibilidade.",
+        "fr": "Vérifier le champ Sources de Windows suspendu par une copie réelle depuis le champ ciblé et un nouveau marqueur synthétique, sans dépendre du texte d’accessibilité incomplet.",
+        "zh-Hans": "通过从实际焦点字段复制文本并使用全新的合成标记，验证暂缓发布的 Windows 来源输入，而不依赖不完整的无障碍值文本。"
+      }
     }
   }
 }

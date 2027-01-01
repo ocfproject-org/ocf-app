@@ -53,7 +53,17 @@ try{
   if(!$field.ActivateMenuPointer()){throw 'Exact visible input focus unavailable.'};Assert-Owner
   $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused()){$f}}
   $script:Stage='actual-clipboard-paste';$payload="$label`n$link";Set-Clipboard -Value $payload;Assert-Owner;[Windows.Forms.SendKeys]::SendWait('^a');[Windows.Forms.SendKeys]::SendWait('^v')
-  $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused() -and ($f.FocusedValue() -replace "`r`n","`n") -ceq $payload){$f}}
+  # Pinned Flutter MSAA exposes the focused field but accValue can omit its
+  # text. Use a normal actual user copy, not claimed success from paste alone.
+  # The fresh sentinel rules out stale clipboard contents from the earlier paste.
+  $script:Stage='actual-focused-copy-readback';$f=Wait-Observed {$n=Find-Stable 'Paste folder links';if($n -and $n.IsFocused()){$n}}
+  try{$value=$f.FocusedValue();$script:Observation['msaaValueLength']=$value.Length;$script:Observation['msaaValueExact']=(($value -replace "`r`n","`n") -ceq $payload)}catch{$script:Observation['msaaValueUnavailable']=$true}
+  $sentinel='synthetic-copy-sentinel-' + [Guid]::NewGuid().ToString('N');Set-Clipboard -Value $sentinel
+  if((Get-Clipboard -Raw) -cne $sentinel){throw 'Fresh synthetic clipboard sentinel not observed.'}
+  Assert-Owner;[Windows.Forms.SendKeys]::SendWait('^a');[Windows.Forms.SendKeys]::SendWait('^c')
+  $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused()){Assert-Owner;$copy=Get-Clipboard -Raw;$script:Observation['copiedLength']=$copy.Length;$script:Observation['copyChanged']=($copy -cne $sentinel);if(($copy -replace "`r`n","`n") -ceq $payload){$f}}}
+  # Collapse the actual selection normally; do not edit the submitted value.
+  Assert-Owner;[Windows.Forms.SendKeys]::SendWait('{END}')
   Invoke-Control 'Review links';$null=Show-Control 'Save selected sources';Invoke-Control 'Save selected sources';$null=Show-Control $label
   Close-App;Start-App;Open-Sources;$null=Show-Control $label
   '{"actualPackagedSourcesUi":true,"accessibilityApi":"MSAA","syntheticLinkReview":true,"actualClipboardPasteExact":true,"encryptedBookmarkSavedAndReopened":true,"providerNetworkTransfer":"not-tested"}'
