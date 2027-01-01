@@ -62,13 +62,32 @@ class PublicStoreControl(unittest.TestCase):
         def read(*args):
             if args[0]=='diff':return ('\n'.join(sorted(m.PUBLIC_STORE_STANDING_DELIVERY_PATHS))+'\n').encode()
             ref,path=args[1].split(':',1)
-            return (ROOT/path).read_bytes() if ref==new else subprocess.check_output(['git','-C',str(ROOT),'show',args[1]])
+            return subprocess.check_output(['git','-C',str(ROOT),'show','e407d7eba1915b2fa2e20938e79f6a53516218b5:'+path if ref==new else args[1]])
         self.assertTrue(m.is_exact_public_store_standing_delivery(read,old,new))
         self.assertFalse(m.is_exact_public_store_standing_delivery(lambda *a:read(*a)+b'lib/main.dart\n' if a[0]=='diff' else read(*a),old,new))
         def tamper(*a):
             v=read(*a)
             return v+b'\n' if a[0]=='show' and a[1]==new+':.github/workflows/apple-store-delivery-queue.yml' else v
         self.assertFalse(m.is_exact_public_store_standing_delivery(tamper,old,new))
+    def test_exact_queue_origin_control_no_product_release(self):
+        old='cc9e718b54310b6b5128740a0347ab3253715cf8';new='f'*40
+        note='release-notes/fragments/fix-apple-queue-publication-parity.txt'
+        introduction=subprocess.check_output(['git','-C',str(ROOT),'log','--diff-filter=A','-1','--format=%H','HEAD','--',note],text=True).strip()
+        def read(*args):
+            if args[0]=='diff':return ('\n'.join(sorted(m.PUBLIC_STORE_QUEUE_ORIGIN_FIX_PATHS))+'\n').encode()
+            ref,path=args[1].split(':',1)
+            if ref!=new:return subprocess.check_output(['git','-C',str(ROOT),'show',args[1]])
+            if introduction:return subprocess.check_output(['git','-C',str(ROOT),'show',introduction+':'+path])
+            return (ROOT/path).read_bytes()
+        self.assertTrue(m.is_exact_public_store_queue_origin_fix(read,old,new))
+        self.assertTrue(m.is_no_release(read,old,new))
+        self.assertFalse(m.is_exact_public_store_queue_origin_fix(read,'a'*40,new))
+        self.assertFalse(m.is_exact_public_store_queue_origin_fix(lambda *a:read(*a)+b'lib/main.dart\n' if a[0]=='diff' else read(*a),old,new))
+        def tamper(*a):
+            raw=read(*a)
+            if a[0]=='show' and a[1]==new+':packaging/apple/public-store-delivery-standing-policy.json':return raw+b'\n'
+            return raw
+        self.assertFalse(m.is_exact_public_store_queue_origin_fix(tamper,old,new))
     def test_actual_frozen_apple_plists_only_marketing_changes(self):
         h='548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2';spec=importlib.util.spec_from_file_location('stamp',ROOT/'packaging/apple/public-store-native-marketing.py'); q=importlib.util.module_from_spec(spec);spec.loader.exec_module(q)
         with tempfile.TemporaryDirectory() as td:
