@@ -27,6 +27,10 @@ if [[ -d "$stage" ]]; then
 import json,hashlib,sys,pathlib
 stage,notices=map(pathlib.Path,sys.argv[1:3]);r=json.loads((stage/'receipt.json').read_bytes())
 assert r['sdk_revision']==sys.argv[3] and r['vcpkg_revision']==sys.argv[4] and set(sys.argv[5:])<=set(r['slices'])
+xc=stage/'OCFAppleSourceTransport.xcframework'
+assert {str(p.relative_to(xc)) for p in xc.rglob('*') if p.is_file()}==set(r['xcframework_files'])
+assert {str(p.relative_to(notices)) for p in notices.rglob('*') if p.is_file()}==set(r['notice_files'])
+assert not any(p.is_symlink() for p in xc.rglob('*')) and not any(p.is_symlink() for p in notices.rglob('*'))
 for n,h in r['xcframework_files'].items():assert hashlib.sha256((stage/'OCFAppleSourceTransport.xcframework'/n).read_bytes()).hexdigest()==h
 for n,h in r['notice_files'].items():assert hashlib.sha256((notices/n).read_bytes()).hexdigest()==h
 print(json.dumps(r))

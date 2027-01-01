@@ -25,7 +25,11 @@ refresh and selected download are explicit user actions.
   provider-side retention/linkage of this identifier are not yet verified.
   setCookieSettings writes a logged-in account attribute, not an appropriate
   guest diagnostics switch. Read-only Apple build excludes optional incompatible
-  WebSocket upload mode; all other source and six binary checksums retained.
+  WebSocket upload mode. The prior upstream SPM route was tested and failed
+  on ICU C++ public headers; the reviewed replacement uses the same official
+  SDK revision and pinned vcpkg public dependencies (including ICU static),
+  with only an exact public Apple framework build adaptation. SDK and
+  generated linked dependency notices are hashed per actual package target.
 - MEGA's privacy policy (https://mega.io/privacy; official alternate
   https://megalink.nz/zh-hant/privacy) says its service may retain IP/port,
   API/link activity timing, device/OS information and inferred country.

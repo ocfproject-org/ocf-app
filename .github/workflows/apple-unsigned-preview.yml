@@ -52,7 +52,7 @@ jobs:
       OCF_APP_BUILD: ${{ needs.identity.outputs.build }}
     name: Archive and launch unsigned Apple previews
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -133,7 +133,7 @@ jobs:
     if: github.event_name == 'push' || inputs.exercise_offline
     name: Exercise exact official FLAC offline on iPhone Simulator
     runs-on: macos-26
-    timeout-minutes: 42
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
