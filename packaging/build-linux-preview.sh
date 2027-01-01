@@ -89,10 +89,18 @@ if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
         )
     fi
 fi
-"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" "${channel_args[@]}" "${locale_args[@]}" "${guided_args[@]}" \
+source_args=()
+if [[ -n ${OCF_DESKTOP_SOURCES_BUNDLE:-} ]]; then
+    python3 packaging/audio-sources/stage-desktop-sources.py --prepared "$OCF_DESKTOP_SOURCES_BUNDLE" --target linux-x64
+    source_args+=(--dart-define=OCF_DESKTOP_AUDIO_SOURCES=true)
+fi
+"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" "${channel_args[@]}" "${locale_args[@]}" "${guided_args[@]}" "${source_args[@]}" \
     --dart-define="OCF_APP_VERSION=${version%+*}" \
     --dart-define="OCF_APP_BUILD=$build" \
     --dart-define="OCF_APP_BUILD_DATE_UTC=$date_utc"
+if [[ -n ${OCF_DESKTOP_SOURCES_BUNDLE:-} ]]; then
+    python3 packaging/audio-sources/stage-desktop-sources.py --prepared "$OCF_DESKTOP_SOURCES_BUNDLE" --target linux-x64 --bundle build/linux/x64/release/bundle
+fi
 if [[ "$staged_locale" == true ]]; then
     bundle=build/linux/x64/release/bundle/data/flutter_assets
     "${locale_gate[@]}" verify-desktop-tree "$bundle"

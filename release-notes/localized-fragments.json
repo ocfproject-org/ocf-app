@@ -410,6 +410,16 @@
         "fr": "La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
         "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
       }
+    },
+    "install-desktop-private-sources-preparation.txt": {
+      "source_sha256": "98b3540b1e7a7a0251401399f82f5c59f5eb9533e66579d1638298667042a5db",
+      "text": "Prepare the native Linux and Windows private audio Sources bridge, encrypted bookmarks, portable backup, and verified SDK dependencies for desktop qualification.",
+      "locales": {
+        "es": "Preparar el puente nativo de fuentes de audio privadas para Linux y Windows, los marcadores cifrados, las copias de seguridad portátiles y las dependencias verificadas del SDK para la validación de escritorio.",
+        "pt-BR": "Preparar a integração nativa de fontes de áudio privadas no Linux e Windows, os favoritos criptografados, o backup portátil e as dependências verificadas do SDK para a validação em desktop.",
+        "fr": "Préparer le pont natif des sources audio privées pour Linux et Windows, les favoris chiffrés, la sauvegarde portable et les dépendances vérifiées du SDK pour la qualification de bureau.",
+        "zh-Hans": "为桌面平台验证准备 Linux 和 Windows 原生私人音频来源桥接、加密书签、可移植备份以及经过验证的 SDK 依赖项。"
+      }
     }
   }
 }

@@ -112,9 +112,21 @@ try {
     }
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
-    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines @guidedDefines
+    $sourceDefines = @()
+    if ($env:OCF_DESKTOP_SOURCES_BUNDLE) {
+        & python packaging/audio-sources/stage-desktop-sources.py --prepared $env:OCF_DESKTOP_SOURCES_BUNDLE --target windows-x64
+        if ($LASTEXITCODE -ne 0) { throw 'Native Sources bridge receipt failed.' }
+        $sourceDefines = @('--dart-define=OCF_DESKTOP_AUDIO_SOURCES=true')
+    }
+    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate" @localeDefines @guidedDefines @sourceDefines
     if ($LASTEXITCODE -ne 0) { throw 'Flutter Windows release build failed.' }
     $bundle = Join-Path $root 'build\windows\x64\runner\Release'
+    if ($env:OCF_DESKTOP_SOURCES_BUNDLE) {
+        & python packaging/audio-sources/stage-desktop-sources.py --prepared $env:OCF_DESKTOP_SOURCES_BUNDLE --target windows-x64 --bundle $bundle
+        if ($LASTEXITCODE -ne 0) { throw 'Native Sources bridge staging failed.' }
+    } elseif ((Test-Path -LiteralPath (Join-Path $bundle 'ocf_desktop_audio_sources.dll')) -or (Test-Path -LiteralPath (Join-Path $bundle 'data/ocf_audio_sources_notices'))) {
+        throw 'Refusing stale desktop Sources bridge in an unmarked package.'
+    }
     foreach ($name in @('ocf_preview.exe', 'ocf_engine.dll', 'flutter_windows.dll',
             'file_selector_windows_plugin.dll', 'data\app.so', 'data\icudtl.dat', 'data\flutter_assets')) {
         if (!(Test-Path -LiteralPath (Join-Path $bundle $name))) {

@@ -89,6 +89,17 @@ elif [[ -n $projectm_prefix || -e "$bundle/lib/libprojectM-4.so.4" ]]; then
   echo "Do not add projectM source or a stale projectM library to the standard bundle." >&2
   exit 1
 fi
+sources_dependencies=
+if [[ -n ${OCF_DESKTOP_SOURCES_BUNDLE:-} ]]; then
+  python3 "$here/packaging/audio-sources/stage-desktop-sources.py" --prepared "$OCF_DESKTOP_SOURCES_BUNDLE" --target linux-x64
+  cmp -s "$bundle/lib/libocf_desktop_audio_sources.so" "$OCF_DESKTOP_SOURCES_BUNDLE/libocf_desktop_audio_sources.so" || die 'Staged Sources bridge differs from verified native SDK bytes.'
+  cmp -s "$bundle/data/ocf_audio_sources_notices/bridge-receipt.json" "$OCF_DESKTOP_SOURCES_BUNDLE/bridge-receipt.json" || die 'Sources bridge notices receipt missing.'
+  bridge_dynamic=$(readelf -d "$bundle/lib/libocf_desktop_audio_sources.so") || die 'Cannot inspect desktop Sources bridge.'
+  [[ $bridge_dynamic == *'[libsecret-1.so.0]'* ]] || die 'Linux Sources bridge lacks actual OS Secret Service dependency.'
+  sources_dependencies=', libsecret-1-0, ca-certificates'
+else
+  [[ ! -e "$bundle/lib/libocf_desktop_audio_sources.so" && ! -e "$bundle/data/ocf_audio_sources_notices" ]] || die 'Refusing stale desktop Sources bridge in an unmarked package.'
+fi
 bash "$here/packaging/check-linux-unwinder.sh" "$bundle"
 # The optional Original gallery installs upstream assets in the app's private data
 # only after the user opens Eyes Open; no redistributable package contains them.
@@ -164,7 +175,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Open Consciousness Functions contributors
 Installed-Size: $size
-Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0, ffmpeg$visualizer_dependencies$guided_dependencies
+Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0, ffmpeg$visualizer_dependencies$guided_dependencies$sources_dependencies
 Section: sound
 Priority: optional
 Description: Open Consciousness Functions native preview
