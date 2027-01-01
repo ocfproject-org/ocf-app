@@ -63,6 +63,9 @@ NSNumber *audioChannels(NSURL *url) {
 - (NSDictionary *)refresh {
     try{_session->refresh();return ok();}catch(const ocf::audio_sources::Failure& error){return fail(error.what());}catch(...){return fail(nullptr);}
 }
+- (NSDictionary *)prepareDownload {
+    try{_session->prepare_download();return ok();}catch(const ocf::audio_sources::Failure& error){return fail(error.what());}catch(...){return fail(nullptr);}
+}
 - (NSDictionary *)downloadItem:(NSString *)item revision:(NSString *)revision progress:(void (^)(int64_t,int64_t))progress {
     try {
         auto file=_session->download(text(item),text(revision),[progress](int64_t got,int64_t total){@autoreleasepool {progress(got,total);}});

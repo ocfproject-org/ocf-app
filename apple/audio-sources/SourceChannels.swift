@@ -14,7 +14,7 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
     private final class Session {
         let queue=DispatchQueue(label:"org.ocf.audio-source.session",qos:.userInitiated)
         let transport:OCFSourceTransport, directory:URL
-        var transfer:String?, closing=false, busy=false
+        var transfer:String?, closing=false, busy=false, cancelled=false
         init(transport:OCFSourceTransport,directory:URL){self.transport=transport;self.directory=directory}
     }
     private let root:URL, store:AppleSourceBookmarkStore
@@ -93,7 +93,7 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
         guard let id=text("session"),let session=sessions[id],!session.closing else {result(Self.failure("CLOSED"));return}
         switch call.method {
         case "cancel":
-            if let transfer=text("transfer"),session.transfer==transfer {session.transport.cancel()}
+            if let transfer=text("transfer"),session.transfer==transfer {session.cancelled=true;session.transport.cancel()}
             result(nil)
         case "close":
             session.closing=true;sessions.removeValue(forKey:id);session.transport.cancel()
@@ -103,7 +103,12 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
             let parent=text("parent"), token=text("token"),item=text("item"),revision=text("revision"),transfer=text("transfer")
             if call.method=="dispose" && token==nil {result(Self.failure("INVALID_INPUT"));return}
             if call.method=="download" && (item==nil || revision==nil || transfer==nil) {result(Self.failure("INVALID_INPUT"));return}
-            if call.method=="download" {session.transfer=transfer}
+            if call.method=="download" {
+                let prepared=session.transport.prepareDownload()
+                guard prepared["error"] == nil else {Self.finish(prepared,result);return}
+                session.cancelled=false
+                session.transfer=transfer
+            }
             session.busy=true
             session.queue.async { [weak self] in
                 let reply:[String:Any]
@@ -121,8 +126,17 @@ final class AppleSourceChannels: NSObject, FlutterStreamHandler {
                     }
                 }
                 DispatchQueue.main.async {
-                    session.busy=false;session.transfer=nil
-                    if session.closing {result(Self.failure("CANCELLED"))} else {Self.finish(reply,result)}
+                    let discard=call.method=="download" && (session.closing || session.cancelled)
+                    session.transfer=nil
+                    if discard,let value=reply["value"] as? [String:Any],let token=value["token"] as? String {
+                        session.queue.async {
+                            _=session.transport.dispose(token:token)
+                            DispatchQueue.main.async {session.busy=false;result(Self.failure("CANCELLED"))}
+                        }
+                    } else {
+                        session.busy=false
+                        if discard || session.closing {result(Self.failure("CANCELLED"))} else {Self.finish(reply,result)}
+                    }
                 }
             }
         default:result(FlutterMethodNotImplemented)
