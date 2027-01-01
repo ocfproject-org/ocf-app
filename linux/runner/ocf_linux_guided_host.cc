@@ -147,7 +147,8 @@ struct View : std::enable_shared_from_this<View> {
   GCancellable* cancel=nullptr;
   guint tick=0;
   uint32_t width,height;
-  bool closed=false,failed=false,initialized=false,seen_frame=false;
+  bool closed=false,failed=false,initialized=false,seen_frame=false,init_pending=false,document_ready=false;
+  gint64 last_init_probe=0;
   bool visible=true,snapshot_pending=false,navigated=false,registered=false,imagery_hidden=false;
 #ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
   ocf::guided::ProofPixels proof;
@@ -167,7 +168,12 @@ struct View : std::enable_shared_from_this<View> {
   bool Open(FlEngine* engine){
     registrar=FL_TEXTURE_REGISTRAR(g_object_ref(fl_engine_get_texture_registrar(engine)));
     texture=reinterpret_cast<OcfGuidedTexture*>(g_object_new(ocf_guided_texture_get_type(),nullptr));
-    if(!fl_texture_registrar_register_texture(registrar,FL_TEXTURE(texture)))return false;
+    if(!fl_texture_registrar_register_texture(registrar,FL_TEXTURE(texture))){
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      TraceLifecycle("register-failed");
+#endif
+      return false;
+    }
     registered=true;
     auto* messenger=fl_engine_get_binary_messenger(engine);
     g_autoptr(FlStandardMethodCodec) codec=fl_standard_method_codec_new();
@@ -202,6 +208,35 @@ struct View : std::enable_shared_from_this<View> {
     }),nullptr);
     window=gtk_offscreen_window_new();
     web=WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(context));
+    // A committed load is not a script-ready document. In the ordinary
+    // Flutter app, evaluating at COMMITTED left the request pending until the
+    // readiness deadline. Use the document-end signal as the normal trigger;
+    // the exact local origin, successful real initialization and actual frame
+    // remain independent requirements.
+    auto* manager=webkit_web_view_get_user_content_manager(web);
+    g_signal_connect(manager,"script-message-received::ocfGuidedDocumentReady",
+      G_CALLBACK(+[](WebKitUserContentManager*,WebKitJavascriptResult* result,gpointer p){
+        auto* self=Self(p);
+        if(self->closed||self->failed||self->document_ready||!self->web)return;
+        const char* uri=webkit_web_view_get_uri(self->web);
+        auto* value=webkit_javascript_result_get_js_value(result);
+        if(!uri||std::string_view(uri)!=ocf::guided::kLocalUri||
+            !value||!jsc_value_is_boolean(value)||!jsc_value_to_boolean(value))return;
+        self->document_ready=true;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+        g_print("OCF_GUIDED_HOST_DOCUMENT ready\n");
+#endif
+        self->TryInitialize();
+      }),this);
+    if(!webkit_user_content_manager_register_script_message_handler(manager,"ocfGuidedDocumentReady"))
+      return false;
+    auto* ready_script=webkit_user_script_new(
+      "if(location.href==='ocf-guided://local/index.html'&&"
+      "typeof window.__ocfDesktopHost?.initialize==='function'){"
+      "window.webkit.messageHandlers.ocfGuidedDocumentReady.postMessage(true);}",
+      WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END,nullptr,nullptr);
+    webkit_user_content_manager_add_script(manager,ready_script);
+    webkit_user_script_unref(ready_script);
     auto* settings=webkit_web_view_get_settings(web);
     auto setting=[settings](const char* name,gboolean value){
       if(g_object_class_find_property(G_OBJECT_GET_CLASS(settings),name))
@@ -252,36 +287,70 @@ struct View : std::enable_shared_from_this<View> {
     g_signal_connect(web,"load-changed",G_CALLBACK(+[](WebKitWebView*,WebKitLoadEvent event,gpointer p){
       auto* self=Self(p);
       self->load_event=static_cast<int64_t>(event);
-      if(event!=WEBKIT_LOAD_FINISHED||self->closed||self->failed||self->initialized)return;
-      ++self->init_attempts;
-      auto weak=self->weak_from_this();
-      self->Eval(self->init,[weak](FlValue* value){
-        if(auto view=weak.lock()){
-          view->init_result=Bool(value).value_or(false)?1:0;
-          if(view->init_result==1)view->initialized=true;
-          else view->Fail(3);
-        }
-      });
+      // LOAD_FINISHED is a valid fallback if the document-end message did
+      // not arrive. Never evaluate against a merely committed document.
+      self->TryInitialize();
     }),this);
     gtk_container_add(GTK_CONTAINER(window),GTK_WIDGET(web));
     Resize(width,height);gtk_widget_show_all(window);
     webkit_web_view_load_uri(web,ocf::guided::kLocalUri.data());
-    tick=g_timeout_add(33,[](gpointer p)->gboolean{Self(p)->Snapshot();return G_SOURCE_CONTINUE;},this);
+    tick=g_timeout_add(33,[](gpointer p)->gboolean{Self(p)->TryInitialize();Self(p)->Snapshot();return G_SOURCE_CONTINUE;},this);
     return true;
   }
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+  void TraceLifecycle(const char* phase){
+    // Proof runner only: fixed counters, not document or error content.
+    int64_t calls=0,missing=0,presented=0;
+    if(texture){
+      auto* b=texture->buffer;std::lock_guard guard(b->mutex);
+      calls=b->copy_calls;missing=b->copy_missing;presented=b->copy_presented;
+    }
+    std::string values;
+    for(int64_t value:{failure_code,scheme_served,load_event,init_attempts,init_result,
+      static_cast<int64_t>(initialized),static_cast<int64_t>(visible),
+      snapshot_attempts,snapshot_returns,snapshot_errors,
+      static_cast<int64_t>(snapshot_pending),no_allocation,last_surface_status,
+      static_cast<int64_t>(seen_frame),calls,missing,presented}){
+      if(!values.empty())values+=",";
+      values+=std::to_string(value);
+    }
+    g_printerr("OCF_GUIDED_HOST_LIFECYCLE %s %s\n",phase,values.c_str());
+    int responsive=-1;
+    if(web&&g_object_class_find_property(G_OBJECT_GET_CLASS(web),"is-web-process-responsive")){
+      gboolean value=FALSE;g_object_get(web,"is-web-process-responsive",&value,nullptr);responsive=value?1:0;
+    }
+    g_printerr("OCF_GUIDED_HOST_DIMENSIONS %u,%u,%d,%d,%d\n",width,height,
+       web?gtk_widget_get_allocated_width(GTK_WIDGET(web)):0,
+       web?gtk_widget_get_allocated_height(GTK_WIDGET(web)):0,responsive);
+  }
+#endif
   void Fail(int64_t reason){
     if(closed||failed)return;
-    failure_code=reason;failed=true;initialized=false;visible=false;
+    failure_code=reason;failed=true;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+    TraceLifecycle("native-fail");
+#endif
+    initialized=false;visible=false;
     if(window)gtk_widget_hide(window);
     if(web)webkit_web_view_stop_loading(web);
     if(channel)fl_method_channel_invoke_method(channel,"unavailable",nullptr,nullptr,nullptr,nullptr);
   }
   void Close(){
-    if(closed)return;closed=true;
+    if(closed)return;
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+    TraceLifecycle("close");
+#endif
+    closed=true;
     if(tick){g_source_remove(tick);tick=0;}
     if(cancel)g_cancellable_cancel(cancel);
     if(channel)fl_method_channel_set_method_call_handler(channel,nullptr,nullptr,nullptr);
-    if(web)g_signal_handlers_disconnect_by_data(web,this);
+    if(web){
+      auto* manager=webkit_web_view_get_user_content_manager(web);
+      g_signal_handlers_disconnect_by_data(manager,this);
+      webkit_user_content_manager_unregister_script_message_handler(manager,"ocfGuidedDocumentReady");
+      webkit_user_content_manager_remove_all_scripts(manager);
+      g_signal_handlers_disconnect_by_data(web,this);
+    }
     if(window)gtk_widget_destroy(window);
     window=nullptr;web=nullptr;
     if(registered&&texture&&registrar)fl_texture_registrar_unregister_texture(registrar,FL_TEXTURE(texture));
@@ -289,8 +358,18 @@ struct View : std::enable_shared_from_this<View> {
     g_clear_object(&context);g_clear_object(&cancel);g_clear_object(&docs);g_clear_object(&channel);
   }
   void Resize(uint32_t w,uint32_t h){
-    width=w;height=h;if(web)gtk_widget_set_size_request(GTK_WIDGET(web),w,h);
-    if(window)gtk_window_resize(GTK_WINDOW(window),w,h);
+    width=w;height=h;
+    // Bootstrap an offscreen WebGL renderer at the proven native host size.
+    // Retain the requested physical dimensions; expand immediately after the
+    // actual JS bridge initializes, before any readiness/frame is admitted.
+    uint32_t view_w=w,view_h=h;
+    if(!initialized){
+      const double scale=std::min(1.0,std::min(640.0/w,360.0/h));
+      view_w=std::max(2u,static_cast<uint32_t>(w*scale));
+      view_h=std::max(2u,static_cast<uint32_t>(h*scale));
+    }
+    if(web)gtk_widget_set_size_request(GTK_WIDGET(web),view_w,view_h);
+    if(window)gtk_window_resize(GTK_WINDOW(window),view_w,view_h);
   }
   void Visibility(bool v){
     if(closed||failed||v==visible)return;
@@ -316,6 +395,33 @@ struct View : std::enable_shared_from_this<View> {
         }
         if(task->complete)task->complete(decoded);
       },state);
+  }
+  void TryInitialize(){
+    if(closed||failed||initialized||init_pending||!web||
+        load_event<WEBKIT_LOAD_COMMITTED||
+        (!document_ready&&load_event!=WEBKIT_LOAD_FINISHED))return;
+    const auto now=g_get_monotonic_time();
+    if(last_init_probe&&now-last_init_probe<250000)return;
+    last_init_probe=now;init_pending=true;++init_attempts;
+    // Null means the fixed document's bridge is not present yet; the
+    // existing bounded UI readiness deadline remains authoritative.
+    const bool probe_finished=load_event==WEBKIT_LOAD_FINISHED;
+    auto weak=weak_from_this();
+    Eval("typeof window.__ocfDesktopHost?.initialize === 'function' ? ("+init+") : null",
+      [weak,probe_finished](FlValue* value){
+        if(auto view=weak.lock()){
+          view->init_pending=false;
+          if(view->closed||view->failed)return;
+          auto result=Bool(value);
+          if(result){
+            view->init_result=*result?1:0;
+            if(*result){view->initialized=true;view->Resize(view->width,view->height);}
+            else view->Fail(3);
+          }else if(probe_finished){
+            view->init_result=0;view->Fail(3);
+          }
+        }
+      });
   }
   void Method(FlMethodCall* call){
     if(closed||failed){Error(call);return;}
@@ -358,6 +464,9 @@ struct View : std::enable_shared_from_this<View> {
   }
   void Snapshot(){
     if(closed||failed||!initialized||!visible||imagery_hidden||snapshot_pending||!web)return;
+    // Do not admit bootstrap pixels as the requested ordinary-app frame.
+    if(!seen_frame&&(gtk_widget_get_allocated_width(GTK_WIDGET(web))!=static_cast<int>(width)||
+        gtk_widget_get_allocated_height(GTK_WIDGET(web))!=static_cast<int>(height))){++no_allocation;return;}
     snapshot_pending=true;++snapshot_attempts;
     auto* weak=new std::weak_ptr<View>(weak_from_this());
     webkit_web_view_get_snapshot(web,WEBKIT_SNAPSHOT_REGION_VISIBLE,WEBKIT_SNAPSHOT_OPTIONS_NONE,cancel,
@@ -492,6 +601,9 @@ struct Host {
 #endif
     if(!available){Error(call);return;}
     if(method=="create"){
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE request\n");
+#endif
       if(!Keys(args,{"viewType","creationParams","width","height"})||views.size()>=kMaxViews){Error(call);return;}
       auto type=Str(Get(args,"viewType"),80);auto scene=type?ocf::guided::ParseScene(*type):std::nullopt;
       auto w=Int(Get(args,"width")),h=Int(Get(args,"height"));
@@ -502,12 +614,21 @@ struct Host {
       auto json=Json(init);auto script=json?ocf::guided::InitializeScript(*json):std::nullopt;
       auto doc=Document(*scene);
       if(!doc||!script){Error(call);return;}
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE validated\n");
+#endif
       auto v=std::make_shared<View>(++sequence,*scene,*type,std::move(*doc),std::move(*script),*w,*h);
       if(!v->Open(engine)){v->Close();Error(call);return;}
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE opened\n");
+#endif
       views.emplace(v->id,v);
       g_autoptr(FlValue) result=fl_value_new_map();
       fl_value_set_string_take(result,"id",fl_value_new_int(v->id));
       fl_value_set_string_take(result,"textureId",fl_value_new_int(fl_texture_get_id(FL_TEXTURE(v->texture))));
+#ifdef OCF_DESKTOP_GUIDED_HOST_PROOF
+      g_printerr("OCF_GUIDED_HOST_CREATE reply\n");
+#endif
       fl_method_call_respond_success(call,result,nullptr);return;
     }
     auto id=Int(method=="dispose"?args:Get(args,"id"));

@@ -630,6 +630,266 @@
         "fr": "Préparer l’intégration exacte du SDK Sources sous Linux et Windows, les essais synthétiques de l’interface et des sauvegardes chiffrées, ainsi que la vérification indépendante des installateurs de la même exécution ; la fonctionnalité reste suspendue jusqu’à son activation validée.",
         "zh-Hans": "准备 Linux 和 Windows 正式安装包中精确的来源 SDK 集成、合成界面和加密备份检查，以及同一次运行中安装包的独立验证；功能仍暂缓启用，直至通过审核。"
       }
+    },
+    "install-desktop-guided-held-qualification.txt": {
+      "source_sha256": "0516798235e57a4629631f11b63c0a89f8c149ca685f98631ee4ac375a1c44a1",
+      "text": "Prepare separate Linux and Windows guided visualization verification without changing the existing Android release paths.",
+      "locales": {
+        "es": "Prepara una verificación independiente de la visualización guiada para Linux y Windows sin cambiar las rutas de publicación de Android existentes.",
+        "pt-BR": "Prepara uma verificação separada da visualização guiada no Linux e Windows sem alterar os fluxos de lançamento existentes do Android.",
+        "fr": "Prépare une vérification distincte de la visualisation guidée sous Linux et Windows sans modifier les circuits de publication Android existants.",
+        "zh-Hans": "准备独立的 Linux 和 Windows 引导式可视化验证，不改变现有 Android 发布流程。"
+      }
+    },
+    "fix-guided-desktop-accessible-controls.txt": {
+      "source_sha256": "5eaeee1f382736026edd5d358a1ab6f59df721098eace4e89c69aede9c8a33eb",
+      "text": "Expose localized accessible names for guided visualization controls, including desktop Back, Save appearance, playback and settings.",
+      "locales": {
+        "es": "Expone nombres accesibles traducidos para los controles de visualización guiada, incluidos Volver en escritorio, Guardar apariencia, reproducción y ajustes.",
+        "pt-BR": "Expõe nomes acessíveis traduzidos para os controles de visualização guiada, incluindo Voltar no computador, Salvar aparência, reprodução e configurações.",
+        "fr": "Expose des noms accessibles localisés pour les commandes de visualisation guidée, notamment Retour sur ordinateur, Enregistrer l’apparence, lecture et paramètres.",
+        "zh-Hans": "为引导式可视化控件提供本地化的无障碍名称，包括桌面返回、保存外观、播放和设置。"
+      }
+    },
+    "fix-guided-desktop-renderer-readiness.txt": {
+      "source_sha256": "fde30649aecc351fa2498be8a4fefb2c3f5d01a82c3043e0653206fd7efe2cf6",
+      "text": "Allow the desktop detailed visualization renderer more time to initialize while keeping appearance controls disabled until it is ready.",
+      "locales": {
+        "es": "Da más tiempo al renderizador de visualización detallada de escritorio para iniciarse y mantiene los controles de apariencia desactivados hasta que esté listo.",
+        "pt-BR": "Dá mais tempo para o renderizador de visualização detalhada no computador iniciar e mantém os controles de aparência desativados até ficar pronto.",
+        "fr": "Accorde plus de temps au moteur de visualisation détaillée sur ordinateur pour démarrer, en laissant les commandes d’apparence désactivées tant qu’il n’est pas prêt.",
+        "zh-Hans": "为桌面精细可视化渲染器提供更多初始化时间，并在就绪前保持外观控件禁用。"
+      }
+    },
+    "fix-guided-linux-texture-startup.txt": {
+      "source_sha256": "61ce88459a0632fb800cf6df5eddd2fd8c9379f00cfe1bfc8d989b4c18045a65",
+      "text": "Improve Linux detailed visualization startup failure diagnostics while retaining the existing native renderer behavior.",
+      "locales": {
+        "es": "Mejora el diagnóstico de errores de inicio de las visualizaciones detalladas de Linux y conserva el comportamiento del renderizador nativo existente.",
+        "pt-BR": "Melhora o diagnóstico de falhas na inicialização das visualizações detalhadas do Linux e mantém o comportamento do renderizador nativo existente.",
+        "fr": "Améliore le diagnostic des échecs de démarrage des visualisations détaillées sous Linux tout en conservant le comportement du moteur de rendu natif existant.",
+        "zh-Hans": "改进 Linux 精细可视化启动失败的诊断，同时保留原生渲染器的现有行为。"
+      }
+    },
+    "install-held-guided-desktop-package-candidate.txt": {
+      "source_sha256": "8ac8dd7285da9e189af2a7679202c63fc7737604e47613f7e8ac1b2bbae9f6cc",
+      "text": "Held qualification of ordinary Linux and Windows guided desktop installers uses the production renderer, existing app identity and display wake lifecycle. This candidate is for private QA only; no installer is authorized for release.",
+      "locales": {
+        "es": "La validación reservada de los instaladores de escritorio guiados normales de Linux y Windows utiliza el renderizador de producción, la identidad existente de la aplicación y el ciclo de activación de pantalla. Este candidato es solo para pruebas privadas; ningún instalador está autorizado para su publicación.",
+        "pt-BR": "A qualificação reservada dos instaladores de desktop guiados normais do Linux e Windows usa o renderizador de produção, a identidade existente do aplicativo e o ciclo de ativação da tela. Este candidato é apenas para testes privados; nenhum instalador está autorizado para publicação.",
+        "fr": "La qualification réservée des installateurs de bureau guidés ordinaires Linux et Windows utilise le moteur de rendu de production, l’identité existante de l’application et le cycle de maintien de l’écran actif. Ce candidat est réservé aux tests privés ; aucun installateur n’est autorisé à être publié.",
+        "zh-Hans": "Linux 和 Windows 常规引导式桌面安装程序的保留验证使用生产渲染器、现有应用标识以及屏幕唤醒生命周期。此候选版本仅用于私有测试；未授权发布任何安装程序。"
+      }
+    },
+    "fix-held-guided-locale-projector-environment.txt": {
+      "source_sha256": "d66d634c73c1d032f242aed8ca6cc90555d0f401572935df42b5bf103033f7dd",
+      "text": "Use the existing pinned locale projector dependencies when building held Linux and Windows guided installers, so qualification checks the real localized package.",
+      "locales": {
+        "es": "Usar las dependencias fijadas del proyector de idiomas al compilar los instaladores guiados de Linux y Windows en evaluación, para comprobar el paquete localizado real.",
+        "pt-BR": "Usar as dependências fixadas do projetor de idiomas ao compilar os instaladores guiados de Linux e Windows em avaliação, para verificar o pacote localizado real.",
+        "fr": "Utiliser les dépendances épinglées du projecteur de langues pour compiler les installateurs guidés Linux et Windows en qualification, afin de vérifier le véritable paquet localisé.",
+        "zh-Hans": "构建待验证的 Linux 和 Windows 引导安装程序时使用已有的固定语言资源生成依赖，以验证实际的本地化安装包。"
+      }
+    },
+    "install-desktop-guided-package-checkout.txt": {
+      "source_sha256": "a82c25b87465adf8efe7bb75e34b2b0ce4c54e1e8d4d27e95276739611ca2bf8",
+      "text": "Preserve exact reviewed source bytes in the held Windows installer check and retain bounded Linux installer failure diagnostics.",
+      "locales": {
+        "es": "Conservar los bytes exactos de las fuentes revisadas en la comprobación del instalador de Windows en evaluación y retener diagnósticos acotados de fallos del instalador de Linux.",
+        "pt-BR": "Preservar os bytes exatos do código revisado na verificação do instalador Windows em avaliação e manter diagnósticos limitados de falhas do instalador Linux.",
+        "fr": "Préserver les octets exacts des sources vérifiées lors du contrôle de l’installateur Windows en qualification et conserver les diagnostics limités des échecs de l’installateur Linux.",
+        "zh-Hans": "在待验证的 Windows 安装程序检查中保留已审核源文件的精确字节，并保留有限的 Linux 安装程序故障诊断。"
+      }
+    },
+    "install-desktop-guided-sdk-input.txt": {
+      "source_sha256": "95e6eb90eb897b54f00bb2d318d24530573c4b88b68d7a5b1684b599654f06dd",
+      "text": "Use the same verified official Windows SDK bytes in the isolated held installer test without enabling production distribution.",
+      "locales": {
+        "es": "Utilizar los mismos bytes verificados del SDK oficial de Windows en la prueba aislada del instalador en evaluación, sin habilitar la distribución de producción.",
+        "pt-BR": "Usar os mesmos bytes verificados do SDK oficial do Windows no teste isolado do instalador em avaliação, sem habilitar a distribuição de produção.",
+        "fr": "Utiliser les mêmes octets vérifiés du SDK Windows officiel dans le test isolé de l’installateur en qualification, sans activer la distribution en production.",
+        "zh-Hans": "在隔离的待验证 Windows 安装程序测试中使用相同的已验证官方 SDK 字节，不启用生产分发。"
+      }
+    },
+    "install-desktop-guided-first-checkout.txt": {
+      "source_sha256": "e4d644b472f25cd6ae6687cd21ffc488546f95371867fb7da6e5b1cfb8515261",
+      "text": "Qualify Windows installers from the exact reviewed source checkout, with no automatic line-ending conversion.",
+      "locales": {
+        "es": "Verificar los instaladores de Windows desde la copia exacta de las fuentes revisadas, sin conversión automática de finales de línea.",
+        "pt-BR": "Qualificar os instaladores Windows a partir da cópia exata do código revisado, sem conversão automática de finais de linha.",
+        "fr": "Qualifier les installateurs Windows à partir de la copie exacte des sources vérifiées, sans conversion automatique des fins de ligne.",
+        "zh-Hans": "从精确的已审核源文件检出结果验证 Windows 安装程序，不自动转换行尾。"
+      }
+    },
+    "fix-desktop-guided-viewport-accessibility.txt": {
+      "source_sha256": "de5d404e9088fedf38a29362728e127aa27ad15d2e7b28bea6715e85ac9d0b53",
+      "text": "Expose the desktop guided visualization surface as an independent accessible visual region, without changing its rendering or playback.",
+      "locales": {
+        "es": "Exponer la superficie de visualización guiada de escritorio como una región visual accesible independiente, sin cambiar su renderizado ni reproducción.",
+        "pt-BR": "Expor a superfície de visualização guiada no desktop como uma região visual acessível independente, sem alterar a renderização ou a reprodução.",
+        "fr": "Exposer la surface de visualisation guidée sur ordinateur comme une région visuelle accessible indépendante, sans modifier son rendu ni sa lecture.",
+        "zh-Hans": "将桌面引导可视化画面作为独立的无障碍视觉区域公开，不改变其渲染或播放。"
+      }
+    },
+    "fix-windows-guided-awake-compiler-warning.txt": {
+      "source_sha256": "25fd5d4b10e19d8584663a2dea5bf48be6869756e0ee767b51ea65b65f446423",
+      "text": "Correct a Windows compiler warning in the guided display-awake claim handler without changing its behavior.",
+      "locales": {
+        "es": "Corregir una advertencia del compilador de Windows en el gestor de solicitudes para mantener activa la pantalla durante la guía, sin cambiar su comportamiento.",
+        "pt-BR": "Corrigir um aviso do compilador do Windows no manipulador de solicitações para manter a tela ativa durante a orientação, sem alterar seu comportamento.",
+        "fr": "Corriger un avertissement du compilateur Windows dans le gestionnaire des demandes de maintien de l’écran allumé pendant la séance guidée, sans modifier son comportement.",
+        "zh-Hans": "修正 Windows 编译器对引导过程中保持屏幕唤醒请求处理程序的警告，不改变其行为。"
+      }
+    },
+    "install-windows-guided-awake-review.txt": {
+      "source_sha256": "c3609f71a22b17ad35a9a96e0a2322eeee11c694b1c75c83e5d1db1707b4f8be",
+      "text": "Bind the Windows guided awake compiler fix to its exact independently reviewed source receipt.",
+      "locales": {
+        "es": "Vincular la corrección de compilación del modo de pantalla activa guiado de Windows con su comprobante exacto de revisión independiente.",
+        "pt-BR": "Vincular a correção de compilação de tela ativa guiada do Windows ao recibo exato de revisão independente do código.",
+        "fr": "Lier la correction de compilation du maintien de l’écran actif guidé sous Windows à son justificatif exact de revue indépendante.",
+        "zh-Hans": "将 Windows 引导屏幕常亮编译修正绑定到其精确且经过独立审核的源文件凭证。"
+      }
+    },
+    "fix-held-guided-desktop-recheck.txt": {
+      "text": "Wait for the guided renderer to become visible again after reopening it, and verify that visual appearance changes have been saved.",
+      "source_sha256": "35d896b5c9d725c44340244130cdcdd53d993b23931217dba3d24862f40102e9",
+      "locales": {
+        "es": "Esperar a que el renderizador guiado vuelva a ser visible al reabrirlo y verificar que se hayan guardado los cambios de apariencia visual.",
+        "pt-BR": "Aguardar que o renderizador guiado volte a ficar visível após reabri-lo e verificar se as alterações de aparência visual foram salvas.",
+        "fr": "Attendre que le rendu guidé redevienne visible après sa réouverture et vérifier que les changements d’apparence visuelle ont été enregistrés.",
+        "zh-Hans": "重新打开引导渲染器后，等待其恢复可见，并确认视觉外观更改已保存。"
+      }
+    },
+    "install-held-desktop-current-store-control.txt": {
+      "text": "Keep the held desktop renderer restoration and saved appearance checks aligned with current reviewed store controls, without publishing the test build.",
+      "source_sha256": "556f9964c39a4b79697fd01c1670648170db8c042b2c7a6f5e1f465eb34085b9",
+      "locales": {
+        "es": "Mantener la restauración del renderizador de escritorio y las comprobaciones de apariencia guardada alineadas con los controles de tienda revisados, sin publicar la versión de prueba.",
+        "pt-BR": "Manter a restauração do renderizador de desktop e as verificações de aparência salva alinhadas aos controles de loja revisados, sem publicar a versão de teste.",
+        "fr": "Maintenir la restauration du rendu de bureau et la vérification de l’apparence enregistrée alignées sur les contrôles de boutique examinés, sans publier la version de test.",
+        "zh-Hans": "使暂缓发布的桌面渲染器恢复和已保存外观检查与当前审核的商店控制保持一致，不发布测试版本。"
+      }
+    },
+    "install-held-desktop-current-store-pricing-control.txt": {
+      "text": "Keep the held desktop visualization restoration and saved appearance verification aligned with the reviewed Apple Store delivery controls, without releasing the test package.",
+      "source_sha256": "dc5738aad6ac69660ddb5aa50a669d1ed1abfe6c001d61db72cc31d971bf5531",
+      "locales": {
+        "es": "Mantener la restauración de las visualizaciones de escritorio y la verificación de la apariencia guardada alineadas con los controles revisados de distribución en Apple Store, sin publicar el paquete de prueba.",
+        "pt-BR": "Manter a restauração das visualizações de desktop e a verificação da aparência salva alinhadas aos controles revisados de distribuição na Apple Store, sem publicar o pacote de teste.",
+        "fr": "Maintenir la restauration des visualisations de bureau et la vérification de l’apparence enregistrée en accord avec les contrôles de distribution Apple examinés, sans publier le paquet de test.",
+        "zh-Hans": "使暂缓发布的桌面可视化恢复及已保存外观验证与审核后的 Apple 商店分发控制保持一致，不发布测试包。"
+      }
+    },
+    "fix-held-linux-guided-fullscreen-witness.txt": {
+      "source_sha256": "7ed84f54da6e516f705f89d37538fd12171092c584dbc3a9cb3d4643383d549e",
+      "text": "Verify the held Linux guided visualization package using the real fullscreen canvas, visible native viewport, protected window geometry, and restored ordinary controls.",
+      "locales": {
+        "es": "Verificar el paquete de visualización guiada de Linux pendiente de publicación mediante el lienzo real a pantalla completa, la vista nativa visible, la geometría protegida de la ventana y los controles habituales restaurados.",
+        "pt-BR": "Verificar o pacote de visualização guiada do Linux ainda não publicado usando a área de visualização real em tela cheia, a vista nativa visível, a geometria protegida da janela e os controles comuns restaurados.",
+        "fr": "Vérifier le paquet de visualisation guidée Linux dont la publication reste suspendue, avec le canevas réel en plein écran, la vue native visible, la géométrie protégée de la fenêtre et les commandes ordinaires rétablies.",
+        "zh-Hans": "使用真实的全屏画布、可见的原生视图、受保护的窗口几何信息以及恢复后的常规控件，验证暂缓发布的 Linux 引导可视化软件包。"
+      }
+    },
+    "fix-held-desktop-receipt-schema.txt": {
+      "source_sha256": "a132a9d9feb3a428f30d5edbe0f1d167af8fd0c3ea4a1993e51ab9cdc5d9cf68",
+      "text": "Preserve the verified historical desktop renderer receipt while separately validating the newer held fullscreen installation observations.",
+      "locales": {
+        "es": "Conservar el comprobante histórico verificado del renderizador de escritorio y validar por separado las nuevas observaciones de la instalación a pantalla completa pendiente de publicación.",
+        "pt-BR": "Preservar o comprovante histórico verificado do renderizador de desktop e validar separadamente as novas observações da instalação em tela cheia ainda não publicada.",
+        "fr": "Préserver le justificatif historique vérifié du moteur de rendu de bureau tout en validant séparément les observations récentes de l’installation en plein écran dont la publication reste suspendue.",
+        "zh-Hans": "保留已验证的历史桌面渲染器凭证，并单独验证暂缓发布的新版全屏安装观察结果。"
+      }
+    },
+    "fix-held-desktop-fullscreen-tap-reveal.txt": {
+      "source_sha256": "ca6cd615b18420fc2c59347de248d4e26d5610dc51e7f0c26a796aa6b67e55f1",
+      "text": "Use the normal centered canvas tap to reveal and exit fullscreen controls during held desktop guided practice qualification, preserving observed renderer pixels and saved settings.",
+      "locales": {
+        "es": "Usar el toque normal en el centro del lienzo para mostrar los controles y salir de pantalla completa durante la validación de prácticas guiadas de escritorio pendiente de publicación, conservando los píxeles observados y los ajustes guardados.",
+        "pt-BR": "Usar o toque normal no centro da área visual para revelar os controles e sair da tela cheia durante a validação de práticas guiadas de desktop ainda não publicada, preservando os pixels observados e as configurações salvas.",
+        "fr": "Utiliser le toucher normal au centre du canevas pour révéler les commandes et quitter le plein écran pendant la qualification suspendue des pratiques guidées de bureau, en préservant les pixels observés et les réglages enregistrés.",
+        "zh-Hans": "在暂缓发布的桌面引导练习验证中，使用正常的画布中心轻触来显示控件并退出全屏，同时保留已观察到的渲染像素和保存设置。"
+      }
+    },
+    "fix-desktop-fullscreen-accessible-actions.txt": {
+      "source_sha256": "be2f0bd005a7c306d47f00e04e18243a82d72524ee743d657e49da83574fe0a5",
+      "text": "Make desktop fullscreen visual controls respond to legitimate accessibility actions after reveal, with distinct localized enter and exit labels while retaining the mobile tap replay defense.",
+      "locales": {
+        "es": "Permitir que los controles visuales de pantalla completa del escritorio respondan a acciones de accesibilidad legítimas tras mostrarse, con etiquetas localizadas distintas para entrar y salir y conservando la protección móvil contra toques repetidos.",
+        "pt-BR": "Permitir que os controles visuais de tela cheia no desktop respondam a ações legítimas de acessibilidade após serem revelados, com rótulos localizados distintos para entrar e sair, mantendo a proteção móvel contra repetição de toques.",
+        "fr": "Permettre aux commandes visuelles de plein écran sur ordinateur de répondre aux actions d’accessibilité légitimes après leur affichage, avec des libellés localisés distincts pour entrer et sortir et en préservant la protection mobile contre la répétition des gestes.",
+        "zh-Hans": "使桌面全屏可视化控件在显示后响应正常的无障碍操作，提供不同的本地化进入和退出标签，同时保留移动端的触控重放防护。"
+      }
+    },
+    "install-held-desktop-guided-current-app-source.txt": {
+      "source_sha256": "fec0dc6e0a30943faf3dbb5e24cf8391ef1213152e7f3eb8a0d8e63aac828bc0",
+      "text": "Keep the held desktop guided visualization accessibility qualification aligned with the current reviewed app source while preserving existing native and installation evidence.",
+      "locales": {
+        "es": "Mantener la validación de accesibilidad de las visualizaciones guiadas de escritorio pendiente de publicación alineada con el código actual revisado de la aplicación, conservando las evidencias nativas y de instalación existentes.",
+        "pt-BR": "Manter a validação de acessibilidade das visualizações guiadas de desktop ainda não publicada alinhada ao código atual revisado do aplicativo, preservando as evidências nativas e de instalação existentes.",
+        "fr": "Maintenir la qualification d’accessibilité des visualisations guidées de bureau suspendue en accord avec le code actuel révisé de l’application, tout en préservant les preuves natives et d’installation existantes.",
+        "zh-Hans": "使暂缓发布的桌面引导可视化无障碍验证与当前已审核的应用源代码保持一致，并保留现有原生和安装验证证据。"
+      }
+    },
+    "install-held-desktop-guided-pointer-readback.txt": {
+      "source_sha256": "76bbb3f050011dcaa2091bbd14367c56a00f7cfa4ae23d375bb1549d3cf80886",
+      "text": "Qualify held desktop fullscreen controls with actual pointer position verified before sampling the hidden native canvas, without changing the app behavior.",
+      "locales": {
+        "es": "Validar los controles de pantalla completa de escritorio pendientes de publicación con la posición real del puntero verificada antes de muestrear el lienzo nativo oculto, sin cambiar el comportamiento de la aplicación.",
+        "pt-BR": "Validar os controles de tela cheia de desktop ainda não publicados com a posição real do ponteiro verificada antes de amostrar a tela nativa com os controles ocultos, sem alterar o comportamento do aplicativo.",
+        "fr": "Qualifier les commandes plein écran de bureau suspendues avec la position réelle du pointeur vérifiée avant l’échantillonnage du rendu natif sans commandes visibles, sans modifier le comportement de l’application.",
+        "zh-Hans": "验证暂缓发布的桌面全屏控件，在采样无控件的原生画布之前确认实际指针位置，不改变应用行为。"
+      }
+    },
+    "install-prepare-reviewed-ordinary-guided-desktop.txt": {
+      "source_sha256": "fc956e43dc084f86cd2555faeae48aa50c859b5dd9cf52ff15b7a4eddf7bb144",
+      "text": "Prepare a gated ordinary desktop guided visualization release route using exact current installer runtime, audio silence, rollback and independently verified package evidence; the capability remains disabled pending qualification.",
+      "locales": {
+        "es": "Preparar una vía de publicación controlada de las visualizaciones guiadas de escritorio, con pruebas del instalador actual, silencio de audio, reversión y verificación independiente del paquete; permanece desactivada hasta su validación.",
+        "pt-BR": "Preparar uma rota controlada de publicação das visualizações guiadas de desktop com testes do instalador atual, silêncio de áudio, reversão e verificação independente do pacote; permanece desativada até a qualificação.",
+        "fr": "Préparer une voie de publication contrôlée des visualisations guidées de bureau avec essais du programme d’installation actuel, silence audio, retour à la version précédente et vérification indépendante du paquet ; elle reste désactivée en attendant sa qualification.",
+        "zh-Hans": "准备受控的桌面引导可视化正式发布流程，验证当前安装包运行、音频静默、版本回退及独立包验证；该功能在验证完成前保持禁用。"
+      }
+    },
+    "install-prepare-independent-reviewed-desktop-lanes.txt": {
+      "source_sha256": "f03d4e3a462a220a7de846505fc6ba5540251c9b2542d5f3f99cc903e98c53ff",
+      "text": "Prepare independent verified desktop package lanes: Linux requires its own runtime and rollback, while Windows also requires the exact same-run standard-account-tested Setup before promotion. Existing immutable release checks remain in force and the capability remains disabled.",
+      "locales": {
+        "es": "Preparar vías independientes de paquetes de escritorio verificados: Linux exige sus propias pruebas de ejecución y reversión, mientras Windows también necesita el instalador exacto probado con una cuenta estándar en la misma ejecución. Se mantienen las comprobaciones de versiones inmutables y la capacidad permanece desactivada.",
+        "pt-BR": "Preparar rotas independentes de pacotes de desktop verificados: Linux exige seus próprios testes de execução e reversão, enquanto Windows também exige o instalador exato testado com uma conta padrão na mesma execução. As verificações de publicação imutável permanecem e a capacidade continua desativada.",
+        "fr": "Préparer des voies indépendantes pour les paquets de bureau vérifiés : Linux exige ses propres essais d’exécution et de retour arrière, tandis que Windows exige aussi le programme d’installation exact testé avec un compte standard pendant la même exécution. Les contrôles de publication immuable restent en vigueur et la fonctionnalité reste désactivée.",
+        "zh-Hans": "准备独立验证的桌面打包渠道：Linux 需要自身的运行与回退验证，Windows 发布前还需在同一运行中以标准账户验证完全相同的安装包。现有不可变发布检查保持有效，该功能仍处于禁用状态。"
+      }
+    },
+    "install-prepare-desktop-guided-current-android-app-source.txt": {
+      "source_sha256": "b6e58b3a7b54b57e8869bc8bcbed0b9399a76167014fe4282887e60d5752df37",
+      "text": "Keep the disabled ordinary desktop guided candidate review aligned with the independently merged Android package preparation, without activating desktop features or changing any release eligibility.",
+      "locales": {
+        "es": "Mantener la revisión desactivada de las visualizaciones guiadas de escritorio alineada con la preparación del paquete Android integrada de forma independiente, sin activar funciones de escritorio ni cambiar la elegibilidad de publicación.",
+        "pt-BR": "Manter a revisão desativada das visualizações guiadas de desktop alinhada à preparação do pacote Android integrada separadamente, sem ativar recursos de desktop nem alterar a elegibilidade de publicação.",
+        "fr": "Maintenir la revue désactivée des visualisations guidées de bureau alignée avec la préparation du paquet Android intégrée séparément, sans activer les fonctionnalités de bureau ni modifier l’admissibilité à la publication.",
+        "zh-Hans": "使禁用状态下的桌面引导可视化候选审核与独立合并的 Android 打包准备保持一致，不启用桌面功能或改变任何发布资格。"
+      }
+    },
+    "install-prepare-held-linux-ordinary-rollback-proof.txt": {
+      "source_sha256": "c7ae644f541a255f1155f33bdb0c2e08ad948dee9c1b36c6027bec629a51d03e",
+      "text": "Prepare a synthetic Linux-only held ordinary guided installer review using the existing exact draft marker, same-package rollback and independent archive verification. Windows standard-account review remains pending and distribution stays disabled.",
+      "locales": {
+        "es": "Preparar una revisión sintética de Linux del instalador ordinario guiado mediante el marcador de borrador exacto existente, reversión del mismo paquete y verificación independiente del archivo. La revisión de cuenta estándar de Windows sigue pendiente y la distribución permanece desactivada.",
+        "pt-BR": "Preparar a revisão sintética do instalador guiado comum apenas no Linux com o marcador exato de rascunho existente, reversão do mesmo pacote e verificação independente do arquivo. A revisão de conta padrão do Windows continua pendente e a distribuição permanece desativada.",
+        "fr": "Préparer une revue synthétique Linux du programme d’installation guidé ordinaire au moyen du marqueur de brouillon exact existant, du retour arrière du même paquet et d’une vérification indépendante de l’archive. La revue du compte standard Windows reste en attente et la distribution reste désactivée.",
+        "zh-Hans": "使用现有精确草稿标记、同一安装包回退及独立归档验证，准备仅 Linux 的合成普通引导安装包审核。Windows 标准账户审核仍待完成，分发保持禁用。"
+      }
+    },
+    "install-prepare-held-linux-current-apple-control.txt": {
+      "source_sha256": "a7e16e6f9f5c751c08ab5e3001459d48a7e70ec5765acd853cf8c22185178573",
+      "text": "Keep the disabled Linux-only guided package review aligned with the merged Apple delivery control changes while preserving the exact desktop runtime scope and all release holds.",
+      "locales": {
+        "es": "Mantener la revisión desactivada del paquete guiado exclusivo de Linux alineada con los cambios integrados en el control de entrega de Apple, conservando el alcance exacto de ejecución de escritorio y todas las suspensiones de publicación.",
+        "pt-BR": "Manter a revisão desativada do pacote guiado exclusivo do Linux alinhada às alterações integradas no controle de entrega da Apple, preservando o escopo exato de execução de desktop e todas as suspensões de publicação.",
+        "fr": "Maintenir la revue désactivée du paquet guidé Linux alignée avec les changements intégrés du contrôle de livraison Apple, en préservant la portée exacte d’exécution de bureau et toutes les suspensions de publication.",
+        "zh-Hans": "使禁用状态下仅 Linux 的引导安装包审核与已合并的 Apple 交付控制变更保持一致，保留准确的桌面运行时范围和所有发布暂停。"
+      }
     }
   }
 }
