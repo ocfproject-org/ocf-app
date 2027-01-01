@@ -13,6 +13,7 @@ import re
 import runpy
 import subprocess
 import sys
+import time
 
 sys.dont_write_bytecode=True
 HERE=Path(__file__).resolve().parent
@@ -71,6 +72,28 @@ def in_client(box,client):
             x+w<=left+width<=1440 and y+h<=top+height<=1700)
 
 
+def root_children(raw):
+    # XQueryTree direct root children from xwininfo, bounded before inspection.
+    P['require'](len(raw)<=65536)
+    count=re.findall(r'^\s*([0-9]{1,3}) child(?:ren|)[:.]?\s*$',raw,re.M)
+    ids=[int(v,16) for v in re.findall(r'^\s+(0x[0-9a-fA-F]{1,16})\s',raw,re.M)]
+    P['require'](len(count)==1 and int(count[0])==len(ids) and len(ids)<=128 and len(ids)==len(set(ids)))
+    return ids
+
+
+def window_viewable(raw):
+    P['require'](len(raw)<=65536)
+    mode=re.findall(r'^\s*Map State: (IsViewable|IsUnMapped|IsUnViewable)\s*$',raw,re.M)
+    kind=re.findall(r'^\s*Class: (InputOutput|InputOnly)\s*$',raw,re.M)
+    P['require'](len(mode)==len(kind)==1)
+    return mode[0]=='IsViewable' and kind[0]=='InputOutput'
+
+
+def overlaps(a,b):
+    x,y,w,h=a;u,v,p,q=b
+    return w>0 and h>0 and p>0 and q>0 and max(x,u)<min(x+w,u+p) and max(y,v)<min(y+h,v+q)
+
+
 class Candidate(P['Driver']):
     geometryMethod='not-queried'
 
@@ -108,26 +131,102 @@ class Candidate(P['Driver']):
         self.discover_visible('Hide imagery')
         self.lifecycleStage='show-observed'
 
+    def full_client(self):
+        # The normal real fullscreen routes make the canvas fill the whole
+        # Flutter view. Their actual layout is tested separately, not inferred
+        # from the ordinary window. Independent X11 client measurement is valid
+        # only after the observed fullscreen/chrome state transition.
+        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        def info(*args):
+            return subprocess.run(['xwininfo',*args],check=True,capture_output=True,text=True,timeout=5).stdout
+        raw=info('-id',self.window);bounds=P['owned_client'](raw)
+        P['require'](window_viewable(raw) and in_client(bounds,bounds))
+        owned=int(self.window);siblings=root_children(info('-root','-children'))
+        P['require'](owned in siblings)
+        # Private Xvfb has no window manager. Reject even a potentially
+        # overlapping visible root sibling; never sample pixels through a cover.
+        for ident in siblings:
+            if ident==owned:continue
+            raw=info('-id',hex(ident))
+            P['require'](not window_viewable(raw) or not overlaps(bounds,P['owned_client'](raw)))
+        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        return bounds
+
+    def full_chrome_hidden(self):
+        # Do NOT query the AT-SPI Component geometry: the actual installed
+        # Flutter renderer lost its entire accessible subtree after that query.
+        # Observe the exact live owned native image AND vanished chrome. The
+        # ordinary surface remains visible and the app tree must still exist.
+        self.mark_control(P['DETAIL'])
+        target=self.control_target(P['DETAIL'],False,False,'await-visible',presence=True,semantic_only=True)
+        scan=self.r['controlDiagnostic']
+        hidden=target is not None and scan['visibleExact']==1 and scan['visited']>1 and not any(
+            scan['screen'][k] for k in (*P['NATIVE_FALLBACK_MARKERS'],'Fullscreen / controls','Full screen','Exit full screen',
+                'Hide imagery','Show imagery','Save appearance','Play visuals','Pause visuals','Restart visuals','Reset camera'))
+        return hidden
+
     def witness(self,moving):
+        phase=self.r['phase']
+        stillwater=phase in ('stillwater','cold-appearance')
+        P['require'](stillwater or phase in ('paths','cold-paths'))
+        enter='Fullscreen / controls' if stillwater else 'Full screen'
+        leave=enter if stillwater else 'Exit full screen'
+        # Normal user-visible controls, real accessible activation + observed
+        # chrome state. In ordinary mode the idle timer cannot hide controls.
+        self.discover_visible(enter);self.click(enter);self.discover_visible(leave)
+        self.fullscreenStage='fullscreen-entered'
+        hidden_since=None
+        def settled_hidden():
+            nonlocal hidden_since
+            if not self.full_chrome_hidden():hidden_since=None;return None
+            if hidden_since is None:hidden_since=time.monotonic()
+            # Semantics are excluded at the start of the normal 180 ms fade.
+            # Require continuously observed hidden chrome through the fade.
+            return time.monotonic()-hidden_since>=.25
+        self.until(settled_hidden)
+        self.fullscreenStage='fullscreen-chrome-hidden'
         self.sample_bounds=None
-        return super().witness(moving)
+        result=super().witness(moving)
+        self.fullscreenStage='fullscreen-pixels-observed'
+        bounds=self.full_client();P['require'](bounds==self.sample_bounds)
+        # Reveal using a real user pointer on the measured actual fullscreen
+        # canvas; recheck owner before sending and then observe the exit action.
+        x,y,w,h=bounds
+        self.x('mousemove',x+w//2,y+h//2);self.x('mousemove',x+w//2+1,y+h//2)
+        P['require'](self.full_client()==bounds)
+        self.discover_visible(leave);self.click(leave);self.discover_visible(enter)
+        if stillwater:
+            # The Stillwater button has the same localized accessible name in
+            # either mode. After leaving it must remain visible across the
+            # existing 3-second fullscreen idle interval, unlike full mode.
+            normal_since=None
+            def ordinary_controls():
+                nonlocal normal_since
+                self.mark_control(enter)
+                target=self.control_target(enter,False,False,'await-visible',presence=True,semantic_only=True)
+                if target is None:normal_since=None;return None
+                if normal_since is None:normal_since=time.monotonic()
+                return time.monotonic()-normal_since>=3.4
+            self.until(ordinary_controls)
+        witnesses=getattr(self,'fullscreenWitnesses',[])
+        witnesses.append({'phase':phase,'clientWidth':w,'clientHeight':h,'chromeHidden':True,'restoredControls':True})
+        self.fullscreenWitnesses=witnesses
+        self.fullscreenStage='fullscreen-exited'
+        return result
 
     def sample(self):
-        # Existing strict owned native bounds, never proof-only geometry.
-        _,(x,y,w,h)=self.viewport_geometry()
+        # Crop only after fresh exact live fullscreen state; all full-canvas
+        # bounds derive from the actual X client and tested route layout, not
+        # estimated offsets or merely a window with controls still showing.
+        P['require'](self.full_chrome_hidden())
         self.control_stage('viewport-crop-check')
-        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
-        def client():
-            result=subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5)
-            return P['owned_client'](result.stdout)
-        bounds=(x,y,w,h);client_before=client()
-        P['require'](in_client(bounds,client_before))
-        P['require'](self.sample_bounds is None or self.sample_bounds==(bounds,client_before))
-        self.sample_bounds=(bounds,client_before)
+        bounds=self.full_client();x,y,w,h=bounds
+        P['require'](self.sample_bounds is None or self.sample_bounds==bounds)
+        self.sample_bounds=bounds
+        self.record_geometry('owned-fullscreen-client')
         l,t=x+w//5,y+h//5;r,b=x+w*4//5,y+h*4//5
         image=self.grab.grab(bbox=(l,t,r,b),xdisplay=os.environ['DISPLAY']).convert('RGB')
-        P['require'](self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid)
-                     and client()==client_before)
+        P['require'](self.full_client()==bounds and self.full_chrome_hidden())
         pixels=[image.getpixel((i*(image.width-1)//63,j*(image.height-1)//35)) for j in range(36) for i in range(64)]
         self.control_stage('viewport-sampled')
         return pixels
@@ -214,6 +313,8 @@ def main():
              'viewportGeometryCounts':getattr(driver,'geometryCounts',{}),
              'viewportGeometryObservations':getattr(driver,'geometryObservations',[]),
              'visibilityLifecycleStage':getattr(driver,'lifecycleStage','not-requested'),
+             'fullscreenWitnesses':getattr(driver,'fullscreenWitnesses',[]),
+             'fullscreenStage':getattr(driver,'fullscreenStage','not-entered'),
              'runnerAliveBeforeTeardown':getattr(driver,'runnerAlive',False),
              'coldAppearanceSaved':r['coldAppearanceSaved'],
              'coldPathsOptionObserved':r['coldPathsOptionObserved'],'silentVisualMonitor':r['silentVisualMonitor'],

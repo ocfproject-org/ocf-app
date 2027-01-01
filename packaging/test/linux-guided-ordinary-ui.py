@@ -124,7 +124,8 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool �
                  'Focus 15 → 21','Energy Conversion Box','Detailed 3D style','Paths · Guided backgrounds',
                  'Save appearance','Hide imagery','Show imagery','Back','Pause','Next','Restart',
                  'Next step','Reset','Settings','5 Minutes','Done','Play visuals','Pause visuals',
-                 'Restart visuals','Reset camera','pixel-sample','seek-slider',DETAIL}
+                 'Restart visuals','Reset camera','Fullscreen / controls','Full screen','Exit full screen',
+                 'pixel-sample','seek-slider',DETAIL}
 
 CONTROL_STAGES = {'locate','action-lookup','accessible-action','accessible-complete','geometry-locate',
                   'pointer-action','pointer-complete','box-pointer-action','box-pointer-complete','await-visible','visible','selected-home',
@@ -137,7 +138,8 @@ SCREEN_MARKERS = ('OCF Preview','Listen','Play','Library','Create','Settings','V
                   'Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21',
                   'Energy Conversion Box','Paths · Guided backgrounds',DETAIL,'Save appearance',
                   'Hide imagery','Show imagery','Lightweight views','Appearance saved',
-                  'Appearance was not saved',*NATIVE_FALLBACK_MARKERS)
+                  'Appearance was not saved','Fullscreen / controls','Full screen','Exit full screen',
+                  'Play visuals','Pause visuals','Restart visuals','Reset camera',*NATIVE_FALLBACK_MARKERS)
 ROOT_COUNTS = ('desktopRoots','appRoots','pidErrors','pidUnknown')
 SCAN_COUNTS = (*ROOT_COUNTS,'visited','showing','exact','partial','shownExact','visibleExact',
                'sensitiveExact','enabledExact','actionableExact','selectedExact','boundedExact','extentErrors','zeroExtent',
@@ -772,7 +774,7 @@ class Driver:
             # remain mandatory. No absent/failed action becomes a pointer tap.
             scene_controls=('Play','Pause','Next','Restart','Next step','Reset','Back',
                             'Settings','5 Minutes','Done','Play visuals','Pause visuals',
-                            'Restart visuals','Reset camera','Detailed 3D style',
+                            'Restart visuals','Reset camera','Fullscreen / controls','Full screen','Exit full screen','Detailed 3D style',
                             'Detailed 3D','Learn Energy Bar Tool · Focus 10',
                             'Focus 15 → 21','Energy Conversion Box','Paths · Guided backgrounds')
             if (caption in ('Save appearance','Hide imagery','Show imagery') or

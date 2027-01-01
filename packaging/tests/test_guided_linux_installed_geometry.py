@@ -53,6 +53,47 @@ class Geometry(unittest.TestCase):
         self.assertEqual(seen,['component-interface','component-extents','component-position','component-size'])
         self.assertNotIn('native-position-size',seen)
 
+    def test_root_cover_and_mapped_geometry_fail_closed(self):
+        self.assertEqual(M['root_children']('  2 children:\n    0xabc title\n    0xdef other\n'),[0xabc,0xdef])
+        self.assertTrue(M['window_viewable']('  Map State: IsViewable\n  Class: InputOutput\n'))
+        self.assertFalse(M['window_viewable']('  Map State: IsUnMapped\n  Class: InputOutput\n'))
+        self.assertTrue(M['overlaps']((0,0,1280,1500),(100,100,200,200)))
+        self.assertFalse(M['overlaps']((0,0,1280,1500),(-2000,0,100,100)))
+        with self.assertRaises(M['P']['Held']):M['root_children']('  1 child:\n  0xabc title\n  0xdef other')
+
+    def test_owned_client_rejects_other_pid_or_cover(self):
+        d=object.__new__(M['Candidate']);d.window='2748';d.proc=NS(pid=123)
+        d.x=mock.Mock(side_effect=lambda name,*args:'2748' if name=='getwindowfocus' else '456')
+        with self.assertRaises(M['P']['Held']):d.full_client()
+        d.x.side_effect=lambda name,*args:'2748' if name=='getwindowfocus' else '123'
+        def geom(x,y,w,h):return f'  Map State: IsViewable\n  Class: InputOutput\n  Absolute upper-left X: {x}\n  Absolute upper-left Y: {y}\n  Width: {w}\n  Height: {h}\n'
+        root='  2 children:\n    0xabc title\n    0xdef other\n'
+        replies=[NS(stdout=geom(0,0,1280,1500)),NS(stdout=root),NS(stdout=geom(100,100,200,200))]
+        with mock.patch('subprocess.run',side_effect=replies):
+            with self.assertRaises(M['P']['Held']):d.full_client()
+        replies[-1]=NS(stdout=geom(-2000,0,100,100))
+        with mock.patch('subprocess.run',side_effect=replies):self.assertEqual(d.full_client(),(0,0,1280,1500))
+
+    def test_fullscreen_requires_live_native_image_and_no_visible_chrome(self):
+        d=object.__new__(M['Candidate']);d.mark_control=mock.Mock();d.r={'controlDiagnostic':{}}
+        screen={name:False for name in M['P']['SCREEN_MARKERS']}
+        scan={'visibleExact':1,'visited':8,'screen':screen}
+        d.r['controlDiagnostic']=scan;d.control_target=mock.Mock(return_value=(object(),None))
+        self.assertTrue(d.full_chrome_hidden())
+        for label in ('Exit full screen','Hide imagery','Pause visuals',M['P']['NATIVE_FALLBACK_MARKERS'][0]):
+            screen[label]=True;self.assertFalse(d.full_chrome_hidden());screen[label]=False
+        scan['visited']=1;self.assertFalse(d.full_chrome_hidden());scan['visited']=8
+        d.control_target.return_value=None;self.assertFalse(d.full_chrome_hidden())
+
+    def test_failed_fullscreen_exit_does_not_record_witness(self):
+        d=object.__new__(M['Candidate']);d.r={'phase':'stillwater'}
+        d.discover_visible=mock.Mock(side_effect=[None,None,M['P']['Held']('no reveal')]);d.click=mock.Mock();d.until=mock.Mock()
+        d.full_client=mock.Mock(return_value=(0,0,1280,1500));d.x=mock.Mock()
+        def sample(*args):d.sample_bounds=(0,0,1280,1500);return {'pixels':'synthetic'}
+        with mock.patch.object(M['P']['Driver'],'witness',side_effect=sample):
+            with self.assertRaises(M['P']['Held']):d.witness(False)
+        self.assertFalse(hasattr(d,'fullscreenWitnesses'))
+
     def test_owned_client_containment(self):
         self.assertTrue(M['in_client']((20,30,600,400),(10,20,700,500)))
         for box in [(0,30,600,400),(20,0,600,400),(20,30,701,400),(20,30,600,501),(20,30,159,400)]:

@@ -187,6 +187,7 @@ void main() {
     await tester.tap(fullscreen);
     await tester.pump();
     final fullRect = tester.getRect(canvas);
+    expect(fullRect, Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio);
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(milliseconds: 260));
     expect(tester.getRect(canvas), fullRect);

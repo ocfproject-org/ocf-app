@@ -312,6 +312,12 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(const Key('paths-fullscreen')));
         await tester.pump();
+        final stage = find.byKey(const Key('paths-native-stage'));
+        expect(tester.getRect(stage), Offset.zero & size);
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.getRect(stage), Offset.zero & size);
+        expect(find.byKey(const Key('paths-fullscreen')).hitTestable(), findsNothing);
         expect(find.byKey(const Key('paths-play')), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
