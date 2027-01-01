@@ -2,6 +2,15 @@ name: Hosted preview build checks
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional existing release tag for a retained Windows package
+        required: false
+        type: string
+      previous_source:
+        description: Full previous release commit SHA for the tagged package
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -19,6 +28,7 @@ env:
 jobs:
   apple:
     name: iOS and macOS compile checks (no distribution signing)
+    if: ${{ !inputs.release_tag }}
     runs-on: macos-26
     timeout-minutes: 35
     steps:
@@ -55,11 +65,15 @@ jobs:
   windows:
     name: Windows x64 installer bundle compile check
     runs-on: windows-2025
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      PREVIOUS_SOURCE: ${{ inputs.previous_source }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
           fetch-depth: 0
       - name: Install pinned Flutter
         shell: pwsh
@@ -75,9 +89,35 @@ jobs:
       - name: Build and verify Windows preview bundle
         shell: pwsh
         run: |
-          # Private smoke version only; this workflow cannot publish.
-          $base = git merge-base HEAD 'v0.1.0-alpha.121'
-          if ($LASTEXITCODE -ne 0) { throw 'Could not find the checked release baseline.' }
-          .\packaging\build-windows-preview.ps1 -PlannedVersion '0.1.0-alpha.122+122' -PreviousSource $base -SmokeNativeAudio
+          if ($env:RELEASE_TAG) {
+            if ($env:RELEASE_TAG -cnotmatch '^v(?<version>0[.]1[.]0-alpha[.](?<build>[1-9][0-9]*))$') {
+              throw 'Expected an existing OCF Alpha tag.'
+            }
+            $version = $Matches.version
+            $build = $Matches.build
+            $source = git rev-parse HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Could not read the checked-out source.' }
+            $tagSource = git rev-parse "refs/tags/$($env:RELEASE_TAG)^{commit}"
+            if ($LASTEXITCODE -ne 0 -or $tagSource -cne $source) { throw 'Exact tag checkout failed.' }
+            $out = Join-Path $env:RUNNER_TEMP 'ocf-windows-candidate'
+            .\packaging\build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "$version+$build" -PreviousSource $env:PREVIOUS_SOURCE -SmokeLaunch -SmokeNativeAudio
+            $name = "ocf-preview_${version}_windows-x64.zip"
+            $hash = (Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name" | Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
+            "$source" | Set-Content -LiteralPath (Join-Path $out 'source.txt') -Encoding ascii
+          } else {
+            # Private smoke version only; this workflow cannot publish.
+            $base = git merge-base HEAD 'v0.1.0-alpha.121'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not find the checked release baseline.' }
+            .\packaging\build-windows-preview.ps1 -PlannedVersion '0.1.0-alpha.122+122' -PreviousSource $base -SmokeNativeAudio
+          }
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified the locked dependencies.' }
+      - name: Retain verified Windows bundle and receipts
+        if: ${{ inputs.release_tag }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-windows-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-windows-candidate/*
+          if-no-files-found: error
+          retention-days: 7
