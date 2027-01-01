@@ -10,14 +10,14 @@ void main() {
       'runtime':'stillwater','stage':'initializing','failure':'initialization-rejected',
       'domain':'webkit','code':4,'action':'allowed','response':'allowed','finish':'accepted',
       'actionFrame':'main','responseFrame':'main','actionURL':'match','responseURL':'match','finishURL':'match',
-      'init':'error','closed':false,'failed':true,'loaded':false,'ready':false,'positiveBounds':true,
+      'init':'error','closed':false,'failed':true,'loaded':false,'ready':false,'positiveBounds':true,'attachedAtNavigation':true,'boundsAtNavigation':true,'navigationReturned':true,'scheme':'served',
       'privatePath':'/private/person','unexpectedPayload':'https://private.example/value',
     });
     expect(fields,{
       'runtime':'stillwater','stage':'initializing','failure':'initialization-rejected',
       'domain':'webkit','action':'allowed','response':'allowed','finish':'accepted','init':'error',
       'actionFrame':'main','responseFrame':'main','actionURL':'match','responseURL':'match','finishURL':'match',
-      'closed':false,'failed':true,'loaded':false,'ready':false,'positiveBounds':true,'code':4,
+      'closed':false,'failed':true,'loaded':false,'ready':false,'positiveBounds':true,'attachedAtNavigation':true,'boundsAtNavigation':true,'navigationReturned':true,'scheme':'served','code':4,
     });
     final invalid=guidedAppleReadyFields({'runtime':'/private/person','code':100001,'stage':'arbitrary','failed':'true','actionURL':'https://private.example/secret'});
     expect(invalid.values.toSet(),{'unknown'});

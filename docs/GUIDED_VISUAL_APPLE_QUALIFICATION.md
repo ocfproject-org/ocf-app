@@ -259,3 +259,46 @@ observation helper and unchanged non-Apple behavior. Apple SDK/native
 execution is independently held. Actual future exact same-source marked
 and unmarked host proofs must pass; the complete pixel/design/module route
 is still required.
+
+
+### Initial native presentation lifecycle (held successor)
+
+Actual credential-free run 53199089804 on source 119466ba completed
+dependency resolution, analysis, iOS build and exact asset validation,
+installation, launch and native channel creation. The unmarked host passed;
+the marked Stillwater view failed with `response-deadline` at
+`starting-navigation`, with no action, response or finish delegate callback.
+The view had positive bounds when the failure was observed; there is no
+historical observation of its attachment or size at the actual load call.
+An earlier native run admitted an exact main response before failing to
+finish, so the intermittent causes cannot be conclusively attributed to
+one WebKit event from the old witnesses.
+
+The existing factory constructs a zero-frame WKWebView and calls its session
+before returning the platform view for Flutter composition. Rule-list
+callbacks may already be cached and synchronous, so the previous first
+navigation could be issued while the view was detached or zero-sized.
+The real iOS and macOS view subclasses now notify the session on window
+attachment and layout. The session waits for all three actual prerequisites:
+an attached window, positive finite bounds, and independently installed
+offline deny rules. It rechecks all three on the next main runloop and
+issues exactly one request; an absent navigation object is a real failure,
+not a ready state. No polling retry or repeated load is added.
+
+Presentation has its own maximum twelve seconds within the already existing
+44-second absolute hard bound; starting navigation once permits up to the
+existing twelve-second response interval, never beyond that same hard
+deadline. The existing exact response, finish, JS initialization, request
+timeout and non-Apple Flutter behavior are unchanged. Detachment, invalid
+layout, missing rules, late events, duplicate layout events and disposal
+cannot refresh the absolute deadline. Pure Swift synthetic-time checks
+exercise these transitions, and the normal native marked driver now
+independently requires actual attachment, positive bounds, returned
+navigation and successful immutable scheme delivery before proceeding with
+the existing real pixel, command, module and private design tests. The same
+closed witness remains readable after failure and contains no raw URLs,
+paths, content or error descriptions.
+
+This is a lifecycle correction justified by the real source and failure
+location, not proof that the simulator stall has been resolved. Actual
+same-source marked and unmarked native qualification remains required.

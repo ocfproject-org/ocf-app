@@ -183,6 +183,33 @@ class AppleGuidedQualification(unittest.TestCase):
         for name in ('model','energy-bar','box','box-reopened','trip','paths'):
             self.assertIn("show('"+name+"',",proof)
 
+    def test_apple_initial_navigation_waits_for_real_presentation_and_offline_rules(self):
+        contract=(ROOT/'native/apple/GuidedVisualContract.swift').read_text()
+        self.assertIn('guard phase == .presentation, !expired(at: now), rulesReady, attached, positiveBounds else { return false }',contract)
+        self.assertIn('phase = .response; deadline = min(now + Self.responseSeconds, hardDeadline)',contract)
+        host=(ROOT/MODULE.HOST).read_text()
+        begin=host.split('func begin(_ web:',1)[1].split('func presentationChanged()',1)[0]
+        start=host.split('func presentationChanged()',1)[1].split('deinit { cleanup() }',1)[0]
+        self.assertNotIn('web.load(',begin)
+        self.assertLess(begin.index('web.configuration.userContentController.add(list)'),begin.index('self.rulesReady = true'))
+        self.assertIn('self.presentationChanged()',begin)
+        for callback in ('didMoveToWindow()', 'layoutSubviews()', 'viewDidMoveToWindow()', 'layout()'):
+            self.assertIn(callback,host)
+        self.assertIn('web.window != nil, web.hasPositiveBounds',start)
+        self.assertIn('DispatchQueue.main.async { [weak self, weak web] in',start)
+        self.assertIn('let attached = web.window != nil, positiveBounds = web.hasPositiveBounds',start)
+        self.assertLess(start.index('window.startNavigation('),start.index('web.load('))
+        self.assertEqual(host.count('web.load('),1)
+        self.assertIn('if navigation == nil { self.unavailable("navigation-not-issued") }',start)
+        proof=(ROOT/'packaging/apple/apple_guided_host_test.dart.template').read_text()
+        for field in ('attachedAtNavigation','boundsAtNavigation','navigationReturned','scheme'):
+            self.assertIn(f"launch['{field}']",proof)
+        probe=(ROOT/'packaging/apple/tests/GuidedVisualContractProbe.swift').read_text()
+        for marker in ('!detached.startNavigation(at: 101','!detached.startNavigation(at: 102','!detached.startNavigation(at: 103',
+                       '!detached.startNavigation(at: 111','!absent.startNavigation(at: 112','!disposed.startNavigation(at: 101',
+                       'detached.deadline == 144','!detached.acceptInitialization(at: 144)'):
+            self.assertIn(marker,probe)
+
     def test_apple_load_progress_windows_are_bounded_once_and_keep_renderer_gates(self):
         contract=(ROOT/'native/apple/GuidedVisualContract.swift').read_text()
         policy=contract.split('struct GuidedVisualLoadWindow {',1)[1].split('enum GuidedVisualContract',1)[0]

@@ -106,17 +106,36 @@ private final class GuidedOfflineRules {
 
 private final class GuidedOfflineScheme: NSObject, WKURLSchemeHandler {
     let url: URL; let data: Data
+    private(set) var proofState = "not-seen"
     init(url: URL, data: Data) { self.url = url; self.data = data }
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         // Exact single immutable document, no files or forward proxy.
-        guard task.request.url == url, task.request.httpMethod == "GET" else { task.didFailWithError(URLError(.unsupportedURL)); return }
+        guard task.request.url == url, task.request.httpMethod == "GET" else {
+            if guidedAppleHostProof && proofState != "served" { proofState = "denied" }
+            task.didFailWithError(URLError(.unsupportedURL)); return
+        }
+        if guidedAppleHostProof { proofState = "accepted"; NSLog("OCF_GUIDED_PROOF scheme accepted") }
         task.didReceive(URLResponse(url: url, mimeType: "text/html", expectedContentLength: data.count, textEncodingName: "utf-8"))
         task.didReceive(data); task.didFinish()
+        if guidedAppleHostProof { proofState = "served"; NSLog("OCF_GUIDED_PROOF scheme served") }
     }
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
+        if guidedAppleHostProof && proofState != "served" { proofState = "stopped" }
+    }
 }
 private final class GuidedWebView: WKWebView {
     var session: GuidedAppleSession?
+    var offlineScheme: GuidedOfflineScheme?
+    var hasPositiveBounds: Bool {
+        bounds.width.isFinite && bounds.height.isFinite && bounds.width > 0 && bounds.height > 0
+    }
+    #if os(iOS)
+    override func didMoveToWindow() { super.didMoveToWindow(); session?.presentationChanged() }
+    override func layoutSubviews() { super.layoutSubviews(); session?.presentationChanged() }
+    #else
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); session?.presentationChanged() }
+    override func layout() { super.layout(); session?.presentationChanged() }
+    #endif
 }
 
 /// One private design filename, same closed schema as Android. No external
@@ -152,6 +171,8 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
     private var closed = false, failed = false, ready = false, loaded = false, suspended = false, hidden = false
     // Fixed proof-only observations; never a product capability or recovery.
     private var proofStage = "created", proofFailure = "none", proofDomain = "none", proofCode = 0
+    private var proofAttachedAtNavigation = false, proofBoundsAtNavigation = false, proofNavigationReturned = false
+    private var rulesReady = false, navigationScheduled = false
     private var proofAction = "not-seen", proofResponse = "not-seen", proofFinish = "not-seen", proofInit = "not-run"
     private var proofActionFrame = "not-seen", proofActionURL = "not-seen", proofResponseFrame = "not-seen", proofResponseURL = "not-seen", proofFinishURL = "not-seen"
     private func proofMark(_ stage: String) {
@@ -214,10 +235,11 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         GuidedOfflineRules.shared.load { [weak self, weak web] list in
             guard let self = self, let web = web, !self.closed, !self.failed else { return }
             guard let list = list else { self.unavailable("rules-missing"); return }
-            guard let window = self.loadingWindow, !window.expired(at: self.monotonicNow) else { self.unavailable("response-deadline"); return }
-            self.proofMark("starting-navigation")
+            guard let window = self.loadingWindow, !window.expired(at: self.monotonicNow) else { self.unavailable("presentation-deadline"); return }
             web.configuration.userContentController.add(list)
-            web.load(URLRequest(url: self.kind.url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
+            self.rulesReady = true
+            self.proofMark("waiting-presentation")
+            self.presentationChanged()
         }
         #if os(iOS)
         let background = UIApplication.didEnterBackgroundNotification
@@ -225,6 +247,37 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
         let background = NSApplication.didHideNotification
         #endif
         observer = NotificationCenter.default.addObserver(forName: background, object: nil, queue: .main) { [weak self] _ in self?.setSuspended(true) }
+    }
+    // A Flutter platform-view factory returns a zero-frame view before it is
+    // composed into a window. In particular, cached rule compilation can call
+    // back synchronously while the view is still detached. Wait for real
+    // composition and begin once on the next main runloop, not in the factory.
+    func presentationChanged() {
+        guard !closed, !failed, rulesReady, !navigationScheduled,
+              loadingWindow?.phase == .presentation,
+              let web = web, web.window != nil, web.hasPositiveBounds else { return }
+        navigationScheduled = true
+        DispatchQueue.main.async { [weak self, weak web] in
+            guard let self = self else { return }
+            self.navigationScheduled = false
+            guard let web = web, !self.closed, !self.failed,
+                  var window = self.loadingWindow, window.phase == .presentation else { return }
+            let now = self.monotonicNow
+            if window.expired(at: now) { self.unavailable(window.failureReason); return }
+            let attached = web.window != nil, positiveBounds = web.hasPositiveBounds
+            guard window.startNavigation(at: now, rulesReady: self.rulesReady, attached: attached, positiveBounds: positiveBounds) else { return }
+            self.loadingWindow = window; self.scheduleLoadDeadline()
+            if guidedAppleHostProof {
+                self.proofAttachedAtNavigation = attached; self.proofBoundsAtNavigation = positiveBounds
+            }
+            self.proofMark("starting-navigation")
+            let navigation = web.load(URLRequest(url: self.kind.url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
+            if guidedAppleHostProof {
+                self.proofNavigationReturned = navigation != nil
+                NSLog("OCF_GUIDED_PROOF load attachment=%@ bounds=%@ navigation=%@", attached ? "yes" : "no", positiveBounds ? "positive" : "empty", navigation == nil ? "none" : "issued")
+            }
+            if navigation == nil { self.unavailable("navigation-not-issued") }
+        }
     }
     deinit { cleanup() }
     private func cleanup() {
@@ -360,7 +413,9 @@ private final class GuidedAppleSession: NSObject, WKNavigationDelegate, WKUIDele
                     "domain":proofDomain, "code":proofCode, "action":proofAction, "response":proofResponse, "finish":proofFinish,
                     "actionFrame":proofActionFrame, "actionURL":proofActionURL, "responseFrame":proofResponseFrame, "responseURL":proofResponseURL, "finishURL":proofFinishURL,
                     "init":proofInit, "closed":closed, "failed":failed, "loaded":loaded, "ready":ready,
-                    "positiveBounds":(web?.bounds.width ?? 0) > 0 && (web?.bounds.height ?? 0) > 0]
+                    "positiveBounds":web?.hasPositiveBounds == true,
+                    "attachedAtNavigation":proofAttachedAtNavigation, "boundsAtNavigation":proofBoundsAtNavigation,
+                    "navigationReturned":proofNavigationReturned, "scheme":web?.offlineScheme?.proofState ?? "not-seen"]
             result(witness); return
         }
         guard !closed, !failed else { result(FlutterError(code: "guided_unavailable", message: nil, details: nil)); return }
@@ -650,8 +705,10 @@ private final class GuidedAppleFactory: NSObject, FlutterPlatformViewFactory {
             channel.setMethodCallHandler { call, result in if call.method == "dispose" { channel.setMethodCallHandler(nil); result(nil) } else { result(FlutterError(code: "invalid_guided_view", message: nil, details: nil)) } }
             return GuidedWebView(frame: .zero, configuration: config)
         }
-        config.setURLSchemeHandler(GuidedOfflineScheme(url: kind.url, data: data), forURLScheme: "ocfguided-local")
+        let offlineScheme = GuidedOfflineScheme(url: kind.url, data: data)
+        config.setURLSchemeHandler(offlineScheme, forURLScheme: "ocfguided-local")
         let web = GuidedWebView(frame: .zero, configuration: config)
+        web.offlineScheme = offlineScheme
         #if os(iOS)
         web.isOpaque = false; web.backgroundColor = .black
         #endif

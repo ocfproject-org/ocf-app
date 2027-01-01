@@ -9,21 +9,23 @@ import CoreFoundation
 // accepted exact response/document-finish events advance the window once;
 // duplicate callbacks cannot renew it. No renderer readiness is conferred.
 struct GuidedVisualLoadWindow {
-    enum Phase { case response, finish, initialization, complete, stopped }
+    enum Phase { case presentation, response, finish, initialization, complete, stopped }
+    static let presentationSeconds: TimeInterval = 12
     static let responseSeconds: TimeInterval = 12
     static let finishSeconds: TimeInterval = 24
     static let initializationSeconds: TimeInterval = 8
     static let hardSeconds = responseSeconds + finishSeconds + initializationSeconds
-    private(set) var phase: Phase = .response
+    private(set) var phase: Phase = .presentation
     private(set) var deadline: TimeInterval
     let hardDeadline: TimeInterval
     init(now: TimeInterval) {
-        deadline = now + Self.responseSeconds
+        deadline = now + Self.presentationSeconds
         hardDeadline = now + Self.hardSeconds
     }
-    var active: Bool { phase == .response || phase == .finish || phase == .initialization }
+    var active: Bool { phase == .presentation || phase == .response || phase == .finish || phase == .initialization }
     var failureReason: String {
         switch phase {
+        case .presentation: return "presentation-deadline"
         case .response: return "response-deadline"
         case .finish: return "finish-deadline"
         case .initialization: return "initialization-deadline"
@@ -31,6 +33,12 @@ struct GuidedVisualLoadWindow {
         }
     }
     func expired(at now: TimeInterval) -> Bool { active && (now >= deadline || now >= hardDeadline) }
+    // The initial request is issued once, only for an attached laid-out view
+    // with the independent deny rules installed. No callback renews the hard cap.
+    mutating func startNavigation(at now: TimeInterval, rulesReady: Bool, attached: Bool, positiveBounds: Bool) -> Bool {
+        guard phase == .presentation, !expired(at: now), rulesReady, attached, positiveBounds else { return false }
+        phase = .response; deadline = min(now + Self.responseSeconds, hardDeadline); return true
+    }
     mutating func acceptResponse(at now: TimeInterval) -> Bool {
         guard phase == .response, !expired(at: now) else { return false }
         phase = .finish; deadline = min(now + Self.finishSeconds, hardDeadline); return true

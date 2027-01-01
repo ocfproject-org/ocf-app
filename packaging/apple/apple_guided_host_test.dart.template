@@ -56,6 +56,13 @@ void main() {
         final failure=guidedAppleReadyFailure(error);
         fail('GUIDED_APPLE_CHECK view=$name ready-failure=$failure witness=$fields');
       }
+      // Prove actual launch conditions and immutable scheme delivery, not
+      // merely the existence of positive bounds observed after the deadline.
+      final launch=guidedAppleReadyFields(await ch.invokeMapMethod<Object?, Object?>('qualificationReadyWitness').timeout(const Duration(seconds: 2)));
+      expect(launch['attachedAtNavigation'],true,reason:'GUIDED_APPLE_CHECK attached at initial navigation');
+      expect(launch['boundsAtNavigation'],true,reason:'GUIDED_APPLE_CHECK positive bounds at initial navigation');
+      expect(launch['navigationReturned'],true,reason:'GUIDED_APPLE_CHECK actual navigation issued');
+      expect(launch['scheme'],'served',reason:'GUIDED_APPLE_CHECK immutable document served');
       debugPrintSynchronously('GUIDED_APPLE_CHECK view=$name ready');
       return ch;
     }
