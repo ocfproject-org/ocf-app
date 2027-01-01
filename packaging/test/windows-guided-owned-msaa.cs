@@ -35,6 +35,82 @@ public static class OcfOwnedMsaa {
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, [In] Input[] input, int size);
+    // Separate native keyboard packet uses the complete Win32 INPUT union,
+    // including MOUSEINPUT for correct pointer-sized alignment on x64.
+    [StructLayout(LayoutKind.Sequential)] private struct KeyboardInput {
+        public ushort VirtualKey, Scan;
+        public uint Flags, Time;
+        public UIntPtr ExtraInfo;
+    }
+    [StructLayout(LayoutKind.Explicit)] private struct KeyboardUnion {
+        [FieldOffset(0)] public MouseInput Mouse;
+        [FieldOffset(0)] public KeyboardInput Keyboard;
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct KeyboardPacket {
+        public uint Type;
+        public KeyboardUnion Value;
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int L,T,R,B; }
+    [StructLayout(LayoutKind.Sequential)] private struct GuiThreadInfo {
+        public uint Size,Flags;
+        public IntPtr Active,Focus,Capture,MenuOwner,MoveSize,Caret;
+        public NativeRect CaretRect;
+    }
+    [DllImport("user32.dll",EntryPoint="SendInput",SetLastError=true)] private static extern uint SendKeyboardInput(uint count,[In] KeyboardPacket[] input,int size);
+    [DllImport("user32.dll",SetLastError=true)] private static extern bool GetGUIThreadInfo(uint thread,ref GuiThreadInfo info);
+    [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code,uint mapType);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+
+    public static bool KeyboardAbiVerified() {
+        // Current Windows x64 package: INPUT=40, KEYBDINPUT=24,
+        // MOUSEINPUT=32, GUITHREADINFO=72. Fail closed on other ABI.
+        return IntPtr.Size==8 && Marshal.SizeOf(typeof(KeyboardPacket))==40 &&
+               Marshal.SizeOf(typeof(KeyboardInput))==24 && Marshal.SizeOf(typeof(MouseInput))==32 &&
+               Marshal.SizeOf(typeof(GuiThreadInfo))==72;
+    }
+    public static bool NativeKeyboardFocused(IntPtr root,int pid) {
+        AssertOwned(root,pid);
+        GuiThreadInfo info=new GuiThreadInfo { Size=(uint)Marshal.SizeOf(typeof(GuiThreadInfo)) };
+        return GetGUIThreadInfo(0,ref info) && Owned(info.Active,root,pid) && Owned(info.Focus,root,pid);
+    }
+    public sealed class KeyboardDelivery {
+        public int Expected {get;internal set;}
+        public int Accepted {get;internal set;}
+        public int Error {get;internal set;}
+        public bool NativeFocusBefore {get;internal set;}
+        public bool NativeFocusAfter {get;internal set;}
+    }
+    private static KeyboardPacket Key(ushort virtualKey,uint flags) {
+        uint scan=MapVirtualKey(virtualKey,0);
+        if(scan==0||scan>UInt16.MaxValue)throw new InvalidOperationException("Native shortcut scan mapping unavailable");
+        return new KeyboardPacket {Type=1,Value=new KeyboardUnion {Keyboard=new KeyboardInput {VirtualKey=virtualKey,Scan=(ushort)scan,Flags=flags}}};
+    }
+    // Closed set of ordinary clipboard shortcuts only. Held synthetic UI
+    // uses this on the owned actual Flutter field; a standalone hosted
+    // transport preflight uses an isolated, own-process WinForms text box.
+    public static KeyboardDelivery SendOwnedShortcut(IntPtr root,int pid,string action) {
+        AssertOwned(root,pid);
+        if(!KeyboardAbiVerified())throw new InvalidOperationException("Native keyboard ABI unavailable");
+        ushort letter;
+        switch(action) {case "select-all":letter=0x41;break;case "paste":letter=0x56;break;case "copy":letter=0x43;break;default:throw new ArgumentException("Unsupported synthetic clipboard shortcut");}
+        var result=new KeyboardDelivery {Expected=4,NativeFocusBefore=NativeKeyboardFocused(root,pid)};
+        if(!result.NativeFocusBefore)return result;
+        foreach(int modifier in new int[]{0x11,0x10,0x12,0x5b,0x5c})
+            if((GetAsyncKeyState(modifier)&0x8000)!=0)throw new InvalidOperationException("Native shortcut modifier already held");
+        KeyboardPacket[] keys={Key(0x11,0),Key(letter,0),Key(letter,2),Key(0x11,2)};
+        uint sent=SendKeyboardInput(4,keys,Marshal.SizeOf(typeof(KeyboardPacket)));
+        result.Accepted=(int)sent;result.Error=sent==4?0:Marshal.GetLastWin32Error();
+        // Partial delivery is never retried. Release only our synthetic
+        // modifier if the batch already pressed it; report original count.
+        if(sent>0&&sent<4&&NativeKeyboardFocused(root,pid)) {
+            KeyboardPacket[] release=sent==2?new[]{Key(letter,2),Key(0x11,2)}:new[]{Key(0x11,2)};
+            SendKeyboardInput((uint)release.Length,release,Marshal.SizeOf(typeof(KeyboardPacket)));
+        }
+        result.NativeFocusAfter=NativeKeyboardFocused(root,pid);
+        AssertOwned(root,pid);
+        return result;
+    }
+
     [DllImport("oleacc.dll")] private static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out object value);
     [DllImport("oleacc.dll")] private static extern int AccessibleChildren(IAccessible parent, int start, int count,
         [Out, MarshalAs(UnmanagedType.LPArray, ArraySubType=UnmanagedType.Struct, SizeParamIndex=2)] object[] children,
@@ -182,6 +258,17 @@ public static class OcfOwnedMsaa {
             AssertOwned(root, pid);
             if (!Owned(origin, root, pid) || !IsEnabled || IsOffscreen) return false;
             return (Convert.ToInt32(accessible.get_accState(child)) & 0x4) != 0;
+        }
+        public bool NativeFlutterKeyboardFocused() {
+            AssertOwned(root,pid);
+            GuiThreadInfo info=new GuiThreadInfo { Size=(uint)Marshal.SizeOf(typeof(GuiThreadInfo)) };
+            return GetGUIThreadInfo(0,ref info) && Owned(info.Active,root,pid) && info.Focus==origin && Owned(origin,root,pid);
+        }
+        public KeyboardDelivery SendFocusedShortcut(string action) {
+            if(!IsFocused()||!NativeFlutterKeyboardFocused())throw new InvalidOperationException("Exact owned Flutter field lacks native or semantic focus");
+            KeyboardDelivery result=SendOwnedShortcut(root,pid,action);
+            if(!IsFocused()||!NativeFlutterKeyboardFocused())throw new InvalidOperationException("Exact owned Flutter field lost native or semantic focus");
+            return result;
         }
         public string FocusedValue() {
             if (!IsFocused()) throw new InvalidOperationException("Exact owned field is not focused");

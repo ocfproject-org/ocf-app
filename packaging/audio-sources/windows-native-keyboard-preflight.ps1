@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Actual user-input transport check in a disposable self-owned synthetic field.
+# This is not a substitute for the ordinary Flutter Sources UI proof.
+#Requires -Version 5.1
+$ErrorActionPreference='Stop'
+if($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or $env:GITHUB_EVENT_NAME -cne 'pull_request' -or $env:RUNNER_OS -cne 'Windows' -or $env:GITHUB_HEAD_REF -cne 'supervisor/desktop-mega-sources-20270101' -or $env:GITHUB_JOB -cne 'qualified-native-bridge'){throw 'Exact disposable hosted transport probe required.'}
+Add-Type -AssemblyName Accessibility,System.Windows.Forms,System.Drawing
+Add-Type -Path (Join-Path $PSScriptRoot '../test/windows-guided-owned-msaa.cs') -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
+if(![OcfOwnedMsaa]::KeyboardAbiVerified()){throw 'Native keyboard ABI mismatch.'}
+$form=New-Object Windows.Forms.Form;$form.Text='Synthetic OCF input transport proof';$form.Width=480;$form.Height=200
+$box=New-Object Windows.Forms.TextBox;$box.Multiline=$true;$box.Dock='Fill';$form.Controls.Add($box)
+function Pump-Until([scriptblock]$Probe){$deadline=[DateTime]::UtcNow.AddSeconds(8);do{[Windows.Forms.Application]::DoEvents();if(& $Probe){return};Start-Sleep -Milliseconds 40}while([DateTime]::UtcNow -lt $deadline);throw 'Actual native input transport observation timed out.'}
+$events=@()
+function Send-Own([string]$Action){$r=[OcfOwnedMsaa]::SendOwnedShortcut($form.Handle,$PID,$Action);$script:events+=,@{action=$Action;accepted=$r.Accepted;expected=$r.Expected;nativeFocusBefore=$r.NativeFocusBefore;nativeFocusAfter=$r.NativeFocusAfter;win32Error=$r.Error};if($r.Accepted -ne 4 -or !$r.NativeFocusBefore -or !$r.NativeFocusAfter){throw 'Native shortcut delivery failed.'}}
+try{
+  $form.Show();$form.Activate();$null=$box.Focus()
+  Pump-Until {$box.Focused -and [OcfOwnedMsaa]::NativeKeyboardFocused($form.Handle,$PID)}
+  $payload="synthetic desktop input`nsecond line";[Windows.Forms.Clipboard]::SetText($payload)
+  Send-Own 'select-all';Send-Own 'paste';Pump-Until {($box.Text -replace "`r`n","`n") -ceq $payload}
+  $sentinel='synthetic-copy-'+[Guid]::NewGuid().ToString('N');[Windows.Forms.Clipboard]::SetText($sentinel)
+  if([Windows.Forms.Clipboard]::GetText() -cne $sentinel){throw 'Synthetic clipboard sentinel unavailable.'}
+  Send-Own 'select-all';Send-Own 'copy';Pump-Until {([Windows.Forms.Clipboard]::GetText() -replace "`r`n","`n") -ceq $payload}
+  [ordered]@{actualNativeKeyboardTransport=$true;syntheticActualTextCopy=$true;flutterSourcesUiVerified=$false;events=$events}|ConvertTo-Json -Depth 5 -Compress
+}catch{[ordered]@{actualNativeKeyboardTransport=$false;flutterSourcesUiVerified=$false;events=$events;errorType=$_.Exception.GetType().Name}|ConvertTo-Json -Depth 5 -Compress;throw}finally{$form.Close();$form.Dispose();$box.Dispose();[Windows.Forms.Clipboard]::Clear()}

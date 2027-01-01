@@ -570,6 +570,16 @@
         "fr": "Maintenir la qualification Sources de bureau suspendue alignée avec la préparation du paquet SDK Android intégrée séparément, tout en préservant les entrées d’exécution de bureau et la portée des essais Windows uniquement.",
         "zh-Hans": "使暂缓发布的桌面来源功能验证与独立合并的 Android SDK 打包准备保持一致，保留现有桌面运行时输入及仅 Windows 的验证范围。"
       }
+    },
+    "install-held-desktop-sources-native-keyboard-proof.txt": {
+      "source_sha256": "a9002775d149e7f334710c3dee81b7969c0d17d7818f565c760a60f5477d0683",
+      "text": "Prepare checked native Windows clipboard key delivery and a standalone synthetic input transport preflight before the held Sources package build; actual Flutter field focus and exact text readback remain required.",
+      "locales": {
+        "es": "Preparar el envío comprobado de teclas nativas de Windows para el portapapeles y una prueba de transporte sintética independiente antes de compilar el paquete de Fuentes pendiente de publicación; siguen siendo necesarios el foco real del campo de Flutter y la lectura exacta del texto.",
+        "pt-BR": "Preparar o envio verificado de teclas nativas do Windows para a área de transferência e um teste sintético independente de transporte antes de compilar o pacote de Fontes ainda não publicado; o foco real do campo Flutter e a leitura exata do texto continuam obrigatórios.",
+        "fr": "Préparer l’envoi vérifié de touches natives Windows pour le presse-papiers et un essai synthétique autonome du transport avant la compilation du paquet Sources suspendu ; le focus réel du champ Flutter et la lecture exacte du texte restent obligatoires.",
+        "zh-Hans": "在暂缓发布的来源安装包编译前，准备经过验证的 Windows 原生剪贴板按键传递与独立合成输入预检；实际 Flutter 字段焦点和精确文本回读仍为必需。"
+      }
     }
   }
 }

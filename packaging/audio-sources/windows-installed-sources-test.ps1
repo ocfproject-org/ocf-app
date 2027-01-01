@@ -45,14 +45,21 @@ function Show-Control([string]$Name){$script:Stage="show:$Name";Wait-Observed {F
 function Invoke-Control([string]$Name){$script:Stage="action:$Name";$node=Wait-Observed {Find-Stable $Name};Assert-Owner;if(!$node.Activate()){throw 'Exact accessible control has no supported action.'};Assert-Owner}
 function Open-Sources{Invoke-Control 'Library';Invoke-Control 'Sources';$null=Show-Control 'Add sources'}
 function Close-App{if($null -ne $script:Process -and !$script:Process.HasExited){$script:Process.CloseMainWindow()|Out-Null;if(!$script:Process.WaitForExit(10000)){Stop-Process -Id $script:Process.Id;throw 'Actual ordinary runner did not close cleanly.'}}}
-$script:Process=$null;$script:Window=[IntPtr]::Zero;$script:Stage='not-started';$script:Observation=@{};$script:LastError=$null
+function Send-FieldShortcut([string]$Action){
+  $n=Find-Unique 'Paste folder links' $true;if(!$n -or !$n.IsFocused()){throw 'Exact field semantic focus lost.'}
+  $row=[ordered]@{action=$Action;nativeFocus=$n.NativeFlutterKeyboardFocused();nativeFocusAfter=$false;expected=4;accepted=0;win32Error=0};$script:Keyboard+=,$row
+  if(!$row.nativeFocus){throw 'Actual Flutter HWND keyboard focus absent.'}
+  $r=$n.SendFocusedShortcut($Action);$row.nativeFocus=$r.NativeFocusBefore;$row.nativeFocusAfter=$r.NativeFocusAfter;$row.expected=$r.Expected;$row.accepted=$r.Accepted;$row.win32Error=$r.Error
+  if($r.Expected -ne 4 -or $r.Accepted -ne 4 -or !$r.NativeFocusBefore -or !$r.NativeFocusAfter){throw 'Native clipboard shortcut not completely delivered.'}
+}
+$script:Process=$null;$script:Window=[IntPtr]::Zero;$script:Stage='not-started';$script:Observation=@{};$script:Keyboard=@();$script:LastError=$null
 try{
   Start-App;Open-Sources;Invoke-Control 'Add sources';$script:Stage='focus:Paste folder links';$field=Wait-Observed {Find-Stable 'Paste folder links'}
   # Precisely owned, fresh native input bounds; focus only once, then verify
   # actual field focus before emitting normal clipboard keyboard input.
   if(!$field.ActivateMenuPointer()){throw 'Exact visible input focus unavailable.'};Assert-Owner
   $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused()){$f}}
-  $script:Stage='actual-clipboard-paste';$payload="$label`n$link";Set-Clipboard -Value $payload;Assert-Owner;[Windows.Forms.SendKeys]::SendWait('^a');[Windows.Forms.SendKeys]::SendWait('^v')
+  $script:Stage='actual-clipboard-paste';$payload="$label`n$link";Set-Clipboard -Value $payload;Assert-Owner;Send-FieldShortcut 'select-all';Send-FieldShortcut 'paste'
   # Pinned Flutter MSAA exposes the focused field but accValue can omit its
   # text. Use a normal actual user copy, not claimed success from paste alone.
   # The fresh sentinel rules out stale clipboard contents from the earlier paste.
@@ -60,11 +67,11 @@ try{
   try{$value=$f.FocusedValue();$script:Observation['msaaValueLength']=$value.Length;$script:Observation['msaaValueExact']=(($value -replace "`r`n","`n") -ceq $payload)}catch{$script:Observation['msaaValueUnavailable']=$true}
   $sentinel='synthetic-copy-sentinel-' + [Guid]::NewGuid().ToString('N');Set-Clipboard -Value $sentinel
   if((Get-Clipboard -Raw) -cne $sentinel){throw 'Fresh synthetic clipboard sentinel not observed.'}
-  Assert-Owner;[Windows.Forms.SendKeys]::SendWait('^a');[Windows.Forms.SendKeys]::SendWait('^c')
+  Assert-Owner;Send-FieldShortcut 'select-all';Send-FieldShortcut 'copy'
   $null=Wait-Observed {$f=Find-Unique 'Paste folder links' $true;if($f -and $f.IsFocused()){Assert-Owner;$copy=Get-Clipboard -Raw;$script:Observation['copiedLength']=$copy.Length;$script:Observation['copyChanged']=($copy -cne $sentinel);if(($copy -replace "`r`n","`n") -ceq $payload){$f}}}
-  # Collapse the actual selection normally; do not edit the submitted value.
-  Assert-Owner;[Windows.Forms.SendKeys]::SendWait('{END}')
+  # Review activates the real control; selection does not edit text.
+  Assert-Owner
   Invoke-Control 'Review links';$null=Show-Control 'Save selected sources';Invoke-Control 'Save selected sources';$null=Show-Control $label
   Close-App;Start-App;Open-Sources;$null=Show-Control $label
-  '{"actualPackagedSourcesUi":true,"accessibilityApi":"MSAA","syntheticLinkReview":true,"actualClipboardPasteExact":true,"encryptedBookmarkSavedAndReopened":true,"providerNetworkTransfer":"not-tested"}'
-}catch{[ordered]@{stage=$script:Stage;observation=$script:Observation;lastErrorType=$script:LastError;runnerAlive=$null -ne $script:Process -and !$script:Process.HasExited}|ConvertTo-Json -Compress|Write-Output;throw}finally{Close-App}
+  '{"actualPackagedSourcesUi":true,"accessibilityApi":"MSAA","nativeKeyboardShortcutsAccepted":true,"syntheticLinkReview":true,"actualClipboardPasteExact":true,"encryptedBookmarkSavedAndReopened":true,"providerNetworkTransfer":"not-tested"}'
+}catch{[ordered]@{stage=$script:Stage;observation=$script:Observation;keyboardDelivery=$script:Keyboard;lastErrorType=$script:LastError;runnerAlive=$null -ne $script:Process -and !$script:Process.HasExited}|ConvertTo-Json -Compress|Write-Output;throw}finally{Close-App}
