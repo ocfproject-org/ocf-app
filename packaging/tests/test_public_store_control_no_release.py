@@ -70,7 +70,7 @@ class PublicStoreControl(unittest.TestCase):
             return v+b'\n' if a[0]=='show' and a[1]==new+':.github/workflows/apple-store-delivery-queue.yml' else v
         self.assertFalse(m.is_exact_public_store_standing_delivery(tamper,old,new))
     def test_exact_queue_origin_control_no_product_release(self):
-        old='3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c';new='f'*40
+        old='96ad3c52daab0d46a57e0e66709d0f7b0248b51b';new='f'*40
         note='release-notes/fragments/fix-apple-queue-publication-parity.txt'
         history=subprocess.check_output(['git','-C',str(ROOT),'log','--ancestry-path','--reverse','--format=%H',old+'..HEAD'],text=True).splitlines()
         introduction=next((ref for ref in history if subprocess.run(['git','-C',str(ROOT),'cat-file','-e',ref+':'+note],stderr=subprocess.DEVNULL).returncode==0),None)

@@ -18,6 +18,9 @@ include_armv7=false
 renderer_stage=
 locale_payload=
 locale_revision=
+sources_sdk=
+sources_args=()
+sources_qualification=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --offline)
@@ -49,6 +52,11 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 && -z $locale_payload ]]
       locale_payload=$(realpath -e -- "$2")
       shift 2
+      ;;
+    --sources-qualification) [[ "$sources_qualification" == false ]]; sources_qualification=true; shift ;;
+    --audio-sources-sdk)
+      [[ $# -ge 2 && -z $sources_sdk ]]
+      sources_sdk=$(realpath -e -- "$2"); shift 2
       ;;
     --source-revision)
       [[ $# -ge 2 && -z $locale_revision && $2 =~ ^[0-9a-f]{40}$ ]]
@@ -133,6 +141,19 @@ if [[ -n $locale_payload ]]; then
     "-Pocf-regular-locale-app-revision=$locale_revision")
   defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
 fi
+if [[ -n $sources_sdk ]]; then
+  if [[ $sources_qualification == true ]]; then
+    [[ "$version_name" == 0.1.0-alpha.999999 && "$version_code" == 1 && ${#guided[@]} -ne 0 && ${#guided_release[@]} == 0 && ${#offline[@]} -ne 0 ]]
+  else
+    [[ ${#guided_release[@]} -ne 0 ]]
+  fi
+  python3 "$packaging/audio-sources/verify-mega-android.py" "$sources_sdk" --abis "${abis[@]}"
+  export OCF_PUBLIC_AUDIO_SOURCES_NATIVE_DIR="$sources_sdk/libs"
+  defines+=",$(encode OCF_PUBLIC_AUDIO_SOURCES=true)"
+  sources_args=(-Pocf-public-audio-sources=true)
+  if [[ $sources_qualification == true ]]; then sources_args+=(-Pocf-audio-sources-qualification=true); fi
+fi
+[[ $sources_qualification == false || -n $sources_sdk ]]
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --enforce-lockfile "${offline[@]}"
 [[ "$(sha256sum pubspec.lock)" == "$lock" ]]
@@ -144,16 +165,34 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
     "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       "-Ptarget-platform=$platforms" "${armv7_gradle[@]}" \
-      "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${renderer[@]}" "${locale_args[@]}" "${sources_args[@]}" :app:bundleRelease
   else
     bash "$packaging/retry-gradle-maven-429.sh" \
       "$GRADLE_BIN" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       "-Ptarget-platform=$platforms" "${armv7_gradle[@]}" \
-      "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${guided[@]}" "${guided_release[@]}" "${renderer[@]}" "${locale_args[@]}" "${sources_args[@]}" :app:bundleRelease
   fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
+python3 - "$bundle" "$sources_sdk" "$PWD/android/audio-sources/notice-assets" "$sources_qualification" <<'PYSDK'
+from pathlib import Path
+from zipfile import ZipFile
+import sys
+bundle,stage,notice,qualification=sys.argv[1:]
+with ZipFile(bundle) as z:
+    assert ("base/assets/ocf-sources-local-qualification.txt" in z.namelist()) == (qualification=="true")
+    names=sorted(n for n in z.namelist() if n.endswith('/libmega.so'))
+    if stage:
+        root=Path(stage)/'libs'
+        files=sorted(root.rglob('libmega.so'))
+        assert names==['base/lib/'+str(p.relative_to(root)) for p in files]
+        for n,p in zip(names,files): assert z.read(n)==p.read_bytes()
+        for p in Path(notice).rglob('*'):
+            if p.is_file(): assert z.read('base/assets/'+str(p.relative_to(notice)))==p.read_bytes()
+    else:
+        assert not names,"Unexpected SDK in unsupported Play build"
+PYSDK
 verify=$(mktemp -d)
 trap 'rm -rf -- "$verify"' EXIT
 python3 - "$bundle" "$renderer_stage" "$verify" "${abis[@]}" <<'PY'
@@ -201,6 +240,13 @@ if [[ -n $renderer_stage ]]; then
       if [[ $abi == armeabi-v7a && ${library##*/} == libc++_shared.so ]]; then
         cmp -s "$renderer_stage/libs/$abi/libc++_shared.so" "$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi/libc++_shared.so"
         # AGP may strip the packaged runtime. The staged input must be the exact NDK prebuilt.
+        armv7_runtime=1
+      fi
+      if [[ $abi == armeabi-v7a && ${library##*/} == libmega.so && -n $sources_sdk ]]; then
+        # 16 KiB Android page size applies to 64-bit ABIs; this exact
+        # SDK's 32-bit ELF is independently verified against its receipt.
+        # No other native library is exempted.
+        cmp -s "$sources_sdk/libs/$abi/libmega.so" "$library"
         armv7_runtime=1
       fi
       "$readelf" -lW "$library" |

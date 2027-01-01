@@ -6,21 +6,34 @@ import 'package:flutter_test/flutter_test.dart';
 // Structural regressions only, not proof of native compilation, secrecy,
 // provider interoperability or installed behavior.
 void main() {
-  test('SDK source is admitted only to explicit supported ARM64 routes', () {
+  test('SDK source is admitted only to exact supported ABI and channel routes', () {
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-    expect(gradle, contains('if (audioSourcesEnabled) {\n            getByName("main").java.srcDirs("../audio-sources/bridge"'));
+    expect(gradle, contains('getByName("main").java.srcDirs("../audio-sources/bridge"'));
     expect(gradle, contains('check(privateAudioSources == audioSourcesDartDefines.contains("OCF_PRIVATE_AUDIO_SOURCES=true"))'));
     expect(gradle, contains('check(publicAudioSources || publicSourcesNativeDir == null)'));
-    expect(gradle, contains('githubPreviewInstaller && previewUnsigned && !storeUnsigned && !privateLabs && !fdroidGuidedUnsigned'));
+    expect(gradle, contains('githubPreviewInstaller && previewUnsigned && !storeUnsigned'));
     expect(gradle, contains('f7d19443145cde0e9de2d70ae66543451b76f5d0e17bd4d542ab95466a4e2aad'));
     expect(gradle, isNot(contains('sdk-reference')));
     expect(gradle, contains('check(!(privateAudioSources && publicAudioSources))'));
+    expect(gradle, contains('val playSources = storeUnsigned && !githubPreviewInstaller && !previewUnsigned'));
+    expect(gradle, contains('check(nativeDir.list()?.toSet() == expectedAbis)'));
+    expect(gradle, contains('receipt["abi"] == abi'));
+    expect(gradle, contains('if (audioSourcesEnabled) {\n            getByName("main").java.srcDirs("src/audioSources/kotlin", "src/audioSources/java")'));
+    expect(gradle, isNot(contains('src/githubPreview/java')));
     expect(gradle, contains('check(publicAudioSources == audioSourcesDartDefines.contains("OCF_PUBLIC_AUDIO_SOURCES=true"))'));
     expect(gradle, contains('if (audioSourcesEnabled) packaging.jniLibs.keepDebugSymbols.add("**/libmega.so")'));
     expect(File("android/audio-sources/sdk-artifacts/wrapper/nz/mega/sdk/MegaApiSwing.java").existsSync(), isFalse);
     expect(File("android/audio-sources/sdk-artifacts/desktop-reference/nz/mega/sdk/MegaApiSwing.java").existsSync(), isFalse);
     expect(gradle, isNot(contains('java.exclude(')));
     expect(gradle, contains('minSdk = 24'));
+  });
+
+  test('dedicated SDK minimizes supported logging without modifying guest account settings', () {
+    final dedicated = File('android/audio-sources/bridge/nz/mega/sdk/OcfDedicatedPublicFolderApi.java').readAsStringSync();
+    expect(dedicated,contains('MegaApi.setLogJSON(MegaApi.JSON_LOG_NONE)'));
+    expect(dedicated,contains('MegaApi.getLogJSON() != MegaApi.JSON_LOG_NONE'));
+    expect(dedicated,contains('megaApi.setLogExtraForModules(false, false)'));
+    expect(dedicated,isNot(contains('setCookie')));
   });
 
   test('held bridge uses SDK folder and selected transfer entry points', () {
@@ -51,7 +64,7 @@ void main() {
   });
 
   test('private channel admission remains closed and carries no SDK defaults', () {
-    final channel = File('android/app/src/githubPreview/kotlin/org/ocfproject/'
+    final channel = File('android/app/src/audioSources/kotlin/org/ocfproject/'
         'ocf/preview/sources/SourceChannel.java').readAsStringSync();
     expect(channel, contains('return new SourceChannel(engine, null);'));
     expect(channel, contains('BuildConfig.OCF_PRIVATE_AUDIO_SOURCES'));
@@ -61,7 +74,7 @@ void main() {
     expect(channel, isNot(contains('nz.mega.sdk')));
     final activity = File('android/app/src/main/kotlin/org/ocfproject/ocf/'
         'preview/MainActivity.kt').readAsStringSync();
-    expect(activity, contains('if (BuildConfig.OCF_DIRECT_GITHUB_PREVIEW)'));
+    expect(activity, contains('if (BuildConfig.OCF_PRIVATE_AUDIO_SOURCES)'));
     expect(activity, contains('privateSourceChannel?.close()'));
   });
 

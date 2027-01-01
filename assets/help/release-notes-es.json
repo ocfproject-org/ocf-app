@@ -2,6 +2,31 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.379": {
+      "title": "0.1.0-alpha.379 — prelanzamiento público",
+      "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+      "blocks": [
+        "Versión de prueba.",
+        "Correcciones",
+        "• Usar una sola validación y carga de compilación firmada para Apple Store por plataforma, manteniendo las comprobaciones nativas pendientes antes del envío a App Review.",
+        "• Conservar la versión exacta 1.0 de Apple Store en los metadatos de iOS y Mac antes de archivar y firmar, sin cambiar el número de compilación ni el contenido congelado.",
+        "• Usar el comando de preparación compatible del producto publicado en los flujos de paquetes y distribución firmada de iOS y Mac, conservando la versión nativa 1.0 y el contenido congelado.",
+        "• Poner cada versión normal verificada en una cola independiente para la entrega a las tiendas de iOS, macOS y tvOS, con propiedad de carga inmutable y comprobantes reales de elegibilidad de Apple.",
+        "• Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "• Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
+        "Instalación y actualizaciones",
+        "• El mantenimiento de las fichas de Apple añade una corrección exclusiva del aviso de derechos de autor en los borradores de revisión existentes de iOS, macOS y tvOS, sin cambiar las compilaciones vinculadas ni enviar la app a revisión.",
+        "• Prepara la identidad de compilación 1.0 de Apple Store y vincula el código fuente exacto de Preview existente, sin cambiar las versiones dentro de la app ni admitir cargas antes de la revisión.",
+        "• Preparación de Apple TV: incorporar un proceso aislado y protegido para verificar el paquete firmado. Aún no hay instalador de Apple TV ni envío a la tienda.",
+        "• Restaurar la autenticación de solo lectura de las pruebas de GitHub en la comprobación previa a la carga de Apple TV, sin cambiar los permisos de la tienda, la identidad de la compilación ni las versiones de otras plataformas.",
+        "• Inspeccionar el uso de la herramienta de carga de Apple TV sin bloquear la prueba firmada privada ni publicar otra versión de Android o escritorio.",
+        "• Verificar la opción de plataforma real de la herramienta de carga de Apple TV antes de firmar una nueva compilación privada; conservar la reserva de la compilación anterior.",
+        "• Preparar una nueva compilación privada firmada de Apple TV con diagnósticos precisos, conservando las asignaciones 362 y 363 ya utilizadas y sin modificar la distribución pública.",
+        "• Preparar las compilaciones verificadas de Apple TV para su entrega a App Store Connect, una vez por número de compilación, sin publicar otra versión de Android o escritorio.",
+        "• Preparar la compilación verificada 363 de Apple TV para una única carga en App Store Connect, conservando la compilación 362 ya consumida y sin modificar las versiones de Android y escritorio.",
+        "• Preparar la compilación verificada 364 de Apple TV para una única carga en App Store Connect, conservando las compilaciones 362 y 363 ya consumidas y sin modificar las versiones de Android y escritorio."
+      ]
+    },
     "0.1.0-alpha.362": {
       "title": "0.1.0-alpha.362 — prelanzamiento público",
       "source_sha256": "83cb5a1d7a5cd35eab152e9ebff8b2b566bab5d17dccb3c924cd8e9edef26b4d",
