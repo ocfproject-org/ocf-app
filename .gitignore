@@ -13,3 +13,5 @@ key.properties
 
 /packaging/conventional-notes/node_modules/
 /packaging/**/__pycache__/
+/native/audio_sources/staged-mega-sdk/
+/native/audio_sources/.sdk-stage.*/

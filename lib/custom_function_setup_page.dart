@@ -9,6 +9,7 @@ import 'engine.dart';
 import 'media.dart';
 import 'personal_takes.dart';
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'official_focus_beds.dart';
 import 'l10n/strings.dart';
 import 'template_preparation.dart';
@@ -343,11 +344,11 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
             selected,
             '${legacy ? '${ocfStrings(context).fjLegacySelected}: ' : ''}${prior?.title ?? ocfStrings(context).segMissing}',
             verified ? AudioSourceKind.preset : AudioSourceKind.library,
-            subtitle: legacy ? ocfStrings(context).fjLegacySourceHelp : null,
+            subtitle: legacy ? ocfStrings(context).fjLegacySourceHelp : null,localAudio:prior,
           ),
     libraryChoices: [
       for (final bed in choices)
-        AudioSourceChoice(bed.key, bed.title, AudioSourceKind.library),
+        AudioSourceChoice(bed.key, bed.title, AudioSourceKind.library,localAudio:bed),
     ],
     auditionSettings: widget.focusDownloads?.bedAudition,
     canAudition: (choice) => choices.any((item) => item.key == choice.value &&
@@ -377,9 +378,13 @@ class _CustomFunctionSetupPageState extends State<CustomFunctionSetupPage> {
               _verifiedFocusSelections[level] = actual.key;
             });
             return AudioSourceChoice(
-              actual.key, actual.title, AudioSourceKind.preset,
+              actual.key, actual.title, AudioSourceKind.preset,localAudio:actual,
             );
           },
+    chooseSources:widget.nativeEngine!=null&&privateSourcePickerEnabled?(ctx)async{
+      final item=await pickManagedPrivateSource(ctx,_practice.library,const {MediaRole.signalBed},audition:widget.focusDownloads?.bedAudition,accepts:_bedEligible);
+      if(item==null||!mounted)return null;final beds=await _practice.availableBeds();if(!mounted)return null;final actual=beds.where((bed)=>bed.key==item.key).firstOrNull;if(actual==null)throw const FormatException('Selected bed is unavailable.');setState(()=>_beds=beds);return AudioSourceChoice(actual.key,actual.title,AudioSourceKind.library,localAudio:actual);
+    }:null,
     chooseFile: widget.nativeEngine == null ? null : () => _importBed(level),
     enabled: !_busy || _activeAudioPicker == level,
     allowNone: true,

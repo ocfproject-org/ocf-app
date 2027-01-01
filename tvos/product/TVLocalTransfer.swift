@@ -11,15 +11,10 @@ private enum TVLocalTransferError:Error,Equatable {case unavailable,invalid,expi
 private struct TVTransferRequest {
     let method:String;let length:Int64?;let contentType:String?
     static func parse(_ data:Data,token:String)->Self?{
-        guard data.count<=8192,let text=String(data:data,encoding:.ascii) else{return nil}
-        let lines=text.components(separatedBy:"\r\n"),request=lines.first?.split(separator:" ") ?? []
-        guard request.count==3,request[1]=="/"+token,["HTTP/1.0","HTTP/1.1"].contains(String(request[2])),["GET","POST"].contains(String(request[0])) else{return nil}
-        var headers=[String:String]()
-        for line in lines.dropFirst() where !line.isEmpty{guard let i=line.firstIndex(of:":") else{return nil};let key=line[..<i].lowercased(),value=line[line.index(after:i)...].trimmingCharacters(in:.whitespaces);guard headers[key]==nil else{return nil};headers[key]=value}
-        guard headers["transfer-encoding"]==nil else{return nil}
-        let length=headers["content-length"].flatMap{Int64($0)}
-        if headers["content-length"] != nil && length == nil{return nil}
-        return Self(method:String(request[0]),length:length,contentType:headers["content-type"])
+        var length:UInt64=0
+        let method=data.withUnsafeBytes{bytes in token.withCString{credential in ocf_tv_transfer_review(bytes.baseAddress?.assumingMemoryBound(to:UInt8.self),data.count,credential,&length)}}
+        guard length<=UInt64(Int64.max),method==1 || method==2 else{return nil}
+        return Self(method:method==1 ? "GET":"POST",length:Int64(length),contentType:method==2 ? "application/octet-stream":nil)
     }
 }
 private final class TVTransferListener:@unchecked Sendable {
@@ -28,6 +23,8 @@ private final class TVTransferListener:@unchecked Sendable {
     private let token=UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased()+UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased()
     private let ready:@Sendable(String)->Void,progress:@Sendable(Int64,Int64)->Void,terminal:@Sendable(Result<URL?,Error>)->Void
     private var listener:NWListener?,claimed=false,closed=false,invalid=0,connection:NWConnection?
+    private let deadline=DispatchTime.now().uptimeNanoseconds+300_000_000_000
+    private var canClaim:Bool{ocf_tv_transfer_claim(DispatchTime.now().uptimeNanoseconds,deadline,claimed ? 1:0,closed ? 1:0) != 0}
     private var pending=[ObjectIdentifier:NWConnection]()
     init(mode:Mode,ready:@escaping @Sendable(String)->Void,progress:@escaping @Sendable(Int64,Int64)->Void,terminal:@escaping @Sendable(Result<URL?,Error>)->Void){self.mode=mode;self.ready=ready;self.progress=progress;self.terminal=terminal}
     private static func privateV4(_ ip:String)->Bool{let parts=ip.split(separator:".").compactMap(Int.init);guard parts.count==4,parts.allSatisfy({(0...255).contains($0)}) else{return false};return parts[0]==10 || parts[0]==172 && (16...31).contains(parts[1]) || parts[0]==192 && parts[1]==168}
@@ -50,7 +47,7 @@ private final class TVTransferListener:@unchecked Sendable {
     }catch{finish(.failure(error))}}}
     func stop(){queue.async{[weak self] in self?.finish(.failure(TVLocalTransferError.cancelled))}}
     private func accept(_ incoming:NWConnection){
-        guard !closed,!claimed,pending.count<3,case .hostPort(let host,_)=incoming.endpoint,case .ipv4(let ip)=host,Self.privateV4(String(describing:ip)) else{incoming.cancel();return}
+        guard canClaim,pending.count<3,case .hostPort(let host,_)=incoming.endpoint,case .ipv4(let ip)=host,Self.privateV4(String(describing:ip)) else{incoming.cancel();return}
         pending[ObjectIdentifier(incoming)]=incoming;incoming.start(queue:queue);readHeader(incoming,Data())
         queue.asyncAfter(deadline:.now()+15){[weak self,weak incoming] in guard let self,let incoming,self.pending.removeValue(forKey:ObjectIdentifier(incoming)) != nil else{return};incoming.cancel()}
     }
@@ -67,7 +64,7 @@ private final class TVTransferListener:@unchecked Sendable {
     private func route(_ incoming:NWConnection,_ request:TVTransferRequest,_ body:Data){
         switch mode {
         case let .download(file,name):
-            guard request.method=="GET",request.length==nil || request.length==0,body.isEmpty,!claimed,let values=try? tvRecordingFreshResourceValues(file,forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),values.isRegularFile==true,values.isSymbolicLink==false,let bytes=values.fileSize,bytes>0,let handle=try? FileHandle(forReadingFrom:file) else{reject(incoming);return}
+            guard request.method=="GET",request.length==nil || request.length==0,body.isEmpty,canClaim,let values=try? tvRecordingFreshResourceValues(file,forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),values.isRegularFile==true,values.isSymbolicLink==false,let bytes=values.fileSize,bytes>0,let handle=try? FileHandle(forReadingFrom:file) else{reject(incoming);return}
             claimed=true;connection=incoming;progress(0,Int64(bytes));let safe=["OCF-backup.ocfbackup","OCF-session.flac","OCF-recording.flac","OCF-recording.wav","OCF-recording.mp3"].contains(name) ? name:"OCF-transfer.bin"
             let header=Data("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"\(safe)\"\r\nContent-Length: \(bytes)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".utf8)
             send(incoming,header){[weak self] in self?.sendFile(incoming,handle,total:Int64(bytes),sent:0)}
@@ -79,7 +76,7 @@ private final class TVTransferListener:@unchecked Sendable {
                 let header=Data("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(content.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".utf8)
                 send(incoming,header+content){incoming.cancel()};return
             }
-            guard request.method=="POST",request.contentType?.lowercased()=="application/octet-stream",let length=request.length,length>52,length<=limit,Int64(body.count)<=length,!claimed else{reject(incoming);return}
+            guard request.method=="POST",request.contentType?.lowercased()=="application/octet-stream",let length=request.length,length>0,ocf_tv_transfer_length(UInt64(length),UInt64(limit)) != 0,Int64(body.count)<=length,canClaim else{reject(incoming);return}
             let available=folder.path.withCString{ocf_audio_storage_available($0)};guard available<0 || available>length else{reject(incoming);return}
             let file=folder.appendingPathComponent("incoming.ocfbackup");guard !FileManager.default.fileExists(atPath:file.path),FileManager.default.createFile(atPath:file.path,contents:nil),let handle=try? FileHandle(forWritingTo:file) else{reject(incoming);return}
             do{try handle.write(contentsOf:body)}catch{try? handle.close();reject(incoming);return}
@@ -94,7 +91,7 @@ private final class TVTransferListener:@unchecked Sendable {
     private func receiveFile(_ incoming:NWConnection,_ handle:FileHandle,_ file:URL,total:Int64,received:Int64){
         guard !closed else{try? handle.close();return};if received==total{do{try handle.synchronize();try handle.close();let body=Data("Received. Return to your TV to validate and restore.".utf8);let header=Data("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n".utf8);send(incoming,header+body){[weak self] in self?.finish(.success(file))}}catch{finish(.failure(error))};return}
         incoming.receive(minimumIncompleteLength:1,maximumLength:Int(min(65536,total-received))){[weak self] bytes,_,complete,error in
-            guard let self,!self.closed else{try? handle.close();return};do{guard error==nil,let bytes,!bytes.isEmpty,Int64(bytes.count)<=total-received else{throw TVLocalTransferError.invalid};try handle.write(contentsOf:bytes);let next=received+Int64(bytes.count);self.progress(next,total);guard !complete || next==total else{throw TVLocalTransferError.invalid};self.receiveFile(incoming,handle,file,total:total,received:next)}catch{try? handle.close();self.finish(.failure(error))}
+            guard let self,!self.closed else{try? handle.close();return};do{var checked:UInt64=0;guard error==nil,let bytes,ocf_tv_transfer_chunk(UInt64(received),UInt64(bytes.count),UInt64(total),complete ? 1:0,&checked) != 0 else{throw TVLocalTransferError.invalid};try handle.write(contentsOf:bytes);let next=Int64(checked);self.progress(next,total);self.receiveFile(incoming,handle,file,total:total,received:next)}catch{try? handle.close();self.finish(.failure(error))}
         }
     }
     private func finish(_ result:Result<URL?,Error>){guard !closed else{return};closed=true;listener?.cancel();listener=nil;connection?.cancel();connection=nil;for item in pending.values{item.cancel()};pending.removeAll();terminal(result)}

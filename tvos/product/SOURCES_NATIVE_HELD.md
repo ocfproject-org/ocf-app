@@ -1,7 +1,11 @@
 # Native Apple TV Sources successor (development only)
 
-This successor is local/unadmitted and independent of the active #574 guided
-native proof. No MEGA folder, externally hosted recording, user backup, or
+This successor is a dependent development draft targeting #574 and is
+independent of its active guided native proof. The exact canonical shared
+Apple Sources #626 ancestor `a94882ac89e9ed1a5540bdf8866c116390cd54d8`
+contains the common #623 Sources feature, portable MEGA core, native Apple
+transport, TV-only secure defaults backend and localized provider privacy
+copy. Their source history is merged verbatim, not duplicated. No MEGA folder, externally hosted recording, user backup, or
 meditation audio has been opened or rendered. `OCF_TV_MEGA_DEV` remains off
 until actual TV-specific SDK/source and device qualification.
 
@@ -58,8 +62,9 @@ Foundation selection omits TV. The exact-preimage patch changes those narrow
 TV platform conditionals only; it does not set USE_IOS, enable thumbnails or
 suppress TLS/SDK hash checks. Dedicated arm64 TV device and simulator triplets,
 separate installed dependencies, no vcpkg binary cache, actual Mach-O platform
-and architecture receipts, linkable common ObjC/C++ transport and TV private
-store typecheck are wired in a credential-free exact-head draft workflow. No
+and architecture receipts, linkable common ObjC/C++ transport, TV private
+store typecheck, real device and simulator Xcode app compile/link plus
+synthetic Simulator storage fixture are wired in a credential-free exact-head draft workflow. No
 remote media lookup, account credentials, installer, signing or publishing.
 
 ## Evidence and remaining qualification
@@ -70,9 +75,11 @@ build, live-vs-offline sample comparison across all eight source permutations,
 and independent decoded 24-bit FLAC fixture test across seven nonempty lane
 combinations, master zero, invalid gain, cancellation cleanup and ordinary
 v8/v9 decoded PCM equality. Tests used only synthetic nonmusical sample data.
-No actual tvOS SDK build or this SwiftUI source/backup/export route has passed a
-native target yet. Shared Apple SDK branch/core must be reconciled, then actual
-TV device+simulator compile/link, synthetic provider/remote controls, durable
-eviction and local transfer tests, privacy/network review and real TV acceptance
-are required before ordinary flag admission. No Store submission or audio
+The actual portable C++ request parser used by the local server passes wrong
+token, path traversal, bare CR/LF, duplicate/chunked headers, numeric overflow,
+expired/reused/closed, oversized and truncated request rejection. No actual
+tvOS SDK build or this SwiftUI source/backup/export route has passed a native
+target yet. Actual TV device+simulator compile/link, synthetic provider/remote
+controls, durable eviction and real local transfer tests, privacy/network review
+and real TV acceptance are required before ordinary flag admission. No Store submission or audio
 release is authorized by this local source work.

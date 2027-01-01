@@ -11,6 +11,7 @@ import 'focus_journey_shared_preparation.dart';
 import 'l10n/focus_journey_copy.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
+import 'audio_sources/private_picker.dart';
 import 'official_focus_beds.dart';
 import 'personal_draft_catalog.dart';
 import 'personal_plan.dart';
@@ -247,6 +248,9 @@ Future<CustomFunctionPractice?> openCustomFunctionPreparation(
         supportsShared: neutral.supports,
         onResolveShared: (wanted) => shared(pageContext, wanted),
         onRecordLocal: (wanted) => record(pageContext, wanted),
+        onPickSourceAudio:privateSourcePickerEnabled?(role)async{
+          final audio=await pickManagedPrivateSource(pageContext,library,{role},audition:bedAudition);if(audio==null||!pageContext.mounted)return null;final current=await sources();return (audio:audio,library:current.media,shared:neutral.bindings(current.accepted,current.media));
+        }:null,
         onPickAudio: (role) async {
           final audio = await library.pickAndImport(role);
           if (audio == null || !pageContext.mounted) return null;

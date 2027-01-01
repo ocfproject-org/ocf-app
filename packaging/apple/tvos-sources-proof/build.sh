@@ -23,6 +23,9 @@ printf '%s\n' "$source_sha" > "$evidence/source.txt"
 export GIT_TERMINAL_PROMPT=0 VCPKG_DISABLE_METRICS=1 VCPKG_BINARY_SOURCES=clear
 sdk_sha=c9b4bb1648595a27a566f0854694332bca58dd78
 vcpkg_sha=9e593bb18ea69cc5095e012465dcd675a822ed0d
+stage=local-transfer-policy
+clang++ -std=c++17 -O2 "$root/native/tv_transfer_policy.cpp" "$root/native/tests/tv_transfer_policy_test.cpp" -o "$out/tv-transfer-policy-test"
+"$out/tv-transfer-policy-test" > "$evidence/local-transfer-policy.txt"
 stage=fetch
 failure() {
   rc=$?;printf '%s %s\n' "$stage" "$rc" > "$evidence/terminal.txt"
@@ -80,7 +83,71 @@ PY
   xcrun --sdk "$platform" swiftc -typecheck -swift-version 5 \
     -target "arm64-apple-tvos17.0$suffix" -sdk "$(xcrun --sdk "$platform" --show-sdk-path)" \
     "$root/native/audio_sources/apple/AppleSourceBookmarkStore.swift" > "$evidence/$platform-swift-store.txt" 2>&1
+  # Same-platform verified static dependencies from the actual successful
+  # link command, never an entire arbitrary SDK or an iOS binary archive.
+  stage="$platform-product-link-inputs"
+  python3 "$here/collect-link-inputs.py" "$build/CMakeFiles/ocf_tv_source_link_probe.dir/link.txt" "$build" "$out" "$out/$platform-archives.txt" "$out/$platform-system-flags.txt"
+  archives=();while IFS= read -r file; do archives+=("$file");done < "$out/$platform-archives.txt"
+  aggregate="$out/libocftvsources-$platform.a"
+  xcrun libtool -static -o "$aggregate" "${archives[@]}" > "$evidence/$platform-aggregate.txt" 2>&1
+  test -s "$aggregate" && test "$(xcrun lipo -archs "$aggregate")" = arm64
+  flags="$(cat "$out/$platform-system-flags.txt")"
+  # Build the actual existing native engine and product with the same TV SDK.
+  stage="$platform-engine";engine="$out/engine-$platform"
+  cmake -S "$root/native" -B "$engine" -G 'Unix Makefiles' -DCMAKE_SYSTEM_NAME=tvOS -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$platform" --show-sdk-path)" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON -DOCF_GUIDED_VISUAL_AUDIO=ON -DOCF_LABS_VISUAL_AUDIO=OFF -DOCF_LABS_CONTINUOUS_ANALYSIS=OFF > "$evidence/$platform-engine-configure.txt" 2>&1
+  cmake --build "$engine" --target ocf_engine --parallel 4 > "$evidence/$platform-engine-build.txt" 2>&1
+  stage="$platform-product";project="$root/tvos/product/OCFTVProduct.xcodeproj"
+  product_args=( -project "$project" -scheme OCFTVProduct -configuration Debug -sdk "$platform" "CODE_SIGNING_ALLOWED=NO" "CODE_SIGNING_REQUIRED=NO" "OCF_ENGINE_LIB=$engine/libocf_engine.a" "OCF_FLAC_LIB=$engine/third_party/libflac/libocf_flac.a" "OCF_TV_SOURCE_LDFLAGS=$aggregate $flags -framework Network" "EXCLUDED_SOURCE_FILE_NAMES=" "SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV OCF_TV_MEGA_DEV OCF_TV_GUIDED_TEST OCF_TV_MEGA_TEST" "GCC_PREPROCESSOR_DEFINITIONS=OCF_GUIDED_VISUAL_AUDIO=1 OCF_TV_MEGA_DEV=1" "OTHER_SWIFT_FLAGS=-Xcc -DOCF_GUIDED_VISUAL_AUDIO=1 -Xcc -DOCF_TV_MEGA_DEV=1" )
+  derived="$out/product-$platform"
+  if [[ "$platform" == appletvos ]]; then
+    xcodebuild "${product_args[@]}" -destination 'generic/platform=tvOS' -derivedDataPath "$derived" build > "$evidence/$platform-product-build.txt" 2>&1
+  else
+    xcrun simctl list -j runtimes > "$out/runtimes.json"
+    xcrun simctl list -j devicetypes > "$out/devicetypes.json"
+    read -r runtime type < <(python3 - "$out/runtimes.json" "$out/devicetypes.json" <<'PYCODE'
+import json,pathlib,sys
+r=[x for x in json.loads(pathlib.Path(sys.argv[1]).read_text())["runtimes"] if x["isAvailable"] and x["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.tvOS-")]
+r.sort(key=lambda x:tuple(int(y) for y in x["version"].split(".")),reverse=True)
+t=[x for x in json.loads(pathlib.Path(sys.argv[2]).read_text())["devicetypes"] if "Apple TV" in x["name"]]
+p=[x for x in t if "1080p" in x["name"] and "3rd generation" in x["name"]];assert r and t
+print(r[0]["identifier"],(p or t)[0]["identifier"])
+PYCODE
+    )
+    simulator=$(xcrun simctl create "OCF TV Sources ${GITHUB_RUN_ID:-local}" "$type" "$runtime")
+    trap 'xcrun simctl shutdown "$simulator" >/dev/null 2>&1 || true; xcrun simctl delete "$simulator" >/dev/null 2>&1 || true' EXIT
+    xcrun simctl boot "$simulator";xcrun simctl bootstatus "$simulator" -b
+    xcodebuild "${product_args[@]}" -destination "platform=tvOS Simulator,id=$simulator" -derivedDataPath "$derived" -parallel-testing-enabled NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build-for-testing > "$evidence/$platform-product-build.txt" 2>&1
+  fi
+  app="$derived/Build/Products/Debug-$platform/OCFTVProduct.app";exe="$app/OCFTVProduct"
+  test -s "$exe" && test ! -e "$app/_CodeSignature" && test ! -e "$app/embedded.mobileprovision"
+  xcrun vtool -show-build "$exe" > "$evidence/$platform-product-load-commands.txt"
+  grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$evidence/$platform-product-load-commands.txt"
+  xcrun nm -gU "$exe" > "$evidence/$platform-product-symbols.txt"
+  grep -F 'OBJC_CLASS_$_OCFSourceTransport' "$evidence/$platform-product-symbols.txt"
+  grep -F 'ocf_render_guided_visual_mix_flac_v1' "$evidence/$platform-product-symbols.txt"
+  grep -F 'ocf_tv_transfer_review' "$evidence/$platform-product-symbols.txt"
+  if [[ "$platform" == appletvsimulator ]]; then
+    stage=simulator-storage-proof
+    # Fresh TV Simulator; exact app/test target, synthetic fixture only.
+    run="$(python3 - "$derived/Build/Products" "$app" <<'PYCODE'
+import pathlib,plistlib,sys
+root,app=map(pathlib.Path,sys.argv[1:]);runs=list(root.glob('*.xctestrun'));assert len(runs)==1
+v=plistlib.loads(runs[0].read_bytes());paths=[]
+def walk(obj):
+    if isinstance(obj,dict):
+        for k,x in obj.items():
+            if k in ('UITargetAppPath','TestHostPath') and isinstance(x,str):paths.append(x)
+            else:walk(x)
+    elif isinstance(obj,list):
+        for x in obj:walk(x)
+walk(v);assert any(pathlib.Path(x.replace('__TESTROOT__',str(root))).resolve()==app.resolve() for x in paths),paths
+print(runs[0])
+PYCODE
+)"
+    xcodebuild test-without-building -xctestrun "$run" -destination "platform=tvOS Simulator,id=$simulator" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction > "$evidence/simulator-storage-proof.txt" 2>&1
+    grep -F '** TEST SUCCEEDED **' "$evidence/simulator-storage-proof.txt"
+  fi
   shasum -a 256 "$probe" > "$evidence/$platform-probe.sha256"
   printf 'PASS actual %s arm64 target compiled and linked shared SDK transport; no network folder/media execution\n' "$platform" | tee "$evidence/$platform-terminal.txt"
 done
-printf 'PASS both exact tvOS SDK device and simulator link proofs, TV private store typecheck\n' | tee "$evidence/terminal.txt"
+printf 'PASS both exact tvOS SDK device and simulator link/product proofs, TV private store typecheck, synthetic eviction fixture\n' | tee "$evidence/terminal.txt"

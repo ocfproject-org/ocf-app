@@ -165,7 +165,7 @@ Future<LocalAudio> importWaterfallAmbience(ManagedLibrary library) async {
     final item = await library.importFile(
       file,
       waterfallAmbienceFilename,
-      MediaRole.ambience,
+      MediaRole.ambience,preserveTitle:true,
     );
     if (item.role != MediaRole.ambience || !library.isStandalone(item)) {
       throw const LibraryActionException(

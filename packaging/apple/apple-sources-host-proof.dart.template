@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+// Actual installed native SDK registration and private backup proof; no network
+// share, provider secrets or third-party audio.
+import 'dart:typed_data';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/audio_sources/private_picker.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/audio_sources/provider.dart';
+import 'package:ocf_preview/engine.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('actual host Sources channel and portable private backup', (tester) async {
+    await app.main();
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    expect(privateSourcePickerEnabled, isTrue);
+    expect(privateSourceRolesEligible([MediaRole.completeRecording,MediaRole.signalBed,MediaRole.ambience]), isTrue);
+    expect(privateSourceRolesEligible([MediaRole.narration]), isFalse);
+    const methods = MethodChannel('ocf/private-audio-sources');
+    const bookmarks = MethodChannel('ocf/private-audio-source-bookmarks');
+    final cap = await methods.invokeMapMethod<String,Object?>('capabilities');
+    expect(cap, {'protocol': 1, 'available': true, 'provider': 'mega'});
+    await expectLater(methods.invokeMethod('open', {'link':'not-a-folder','key':null,'password':null}),
+        throwsA(isA<PlatformException>().having((e)=>e.code,'fixed code','INVALID_INPUT')));
+    final bytes=Uint8List.fromList('{"version":1,"rows":[]}'.codeUnits);
+    await bookmarks.invokeMethod<void>('replace',bytes);
+    expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+    final sealed=await bookmarks.invokeMethod<Uint8List>('sealBackup', {'bytes':bytes,'password':'synthetic-password-1'});
+    expect(sealed, isNotNull);
+    expect(sealed!.sublist(0,8), 'OCFSRC01'.codeUnits);
+    final reopened=await bookmarks.invokeMethod<Uint8List>('openBackup', {'bytes':sealed,'password':'synthetic-password-1'});
+    expect(reopened, bytes);
+    await expectLater(bookmarks.invokeMethod('openBackup', {'bytes':sealed,'password':'synthetic-password-2'}), throwsA(isA<PlatformException>()));
+    expect(await bookmarks.invokeMethod<Uint8List>('read'), bytes);
+    // A locally synthesized integer-PCM stereo fixture is not remote audio.
+    // Use the exact selected-receipt -> local lease -> trim/save path, then
+    // compare decoded PCM WAV output of the same source window and saved FLAC.
+    final root=await Directory.systemTemp.createTemp('ocf-apple-source-synthetic-');
+    addTearDown(()=>root.delete(recursive:true));
+    final library=ManagedLibrary(root);
+    const frames=48000;
+    final pcm=ByteData(44+frames*4);
+    void tag(int offset,String label)=>pcm.buffer.asUint8List(offset,4).setAll(0,ascii.encode(label));
+    tag(0,'RIFF');pcm.setUint32(4,pcm.lengthInBytes-8,Endian.little);tag(8,'WAVE');tag(12,'fmt ');
+    pcm.setUint32(16,16,Endian.little);pcm.setUint16(20,1,Endian.little);pcm.setUint16(22,2,Endian.little);
+    pcm.setUint32(24,frames,Endian.little);pcm.setUint32(28,frames*4,Endian.little);
+    pcm.setUint16(32,4,Endian.little);pcm.setUint16(34,16,Endian.little);tag(36,'data');pcm.setUint32(40,frames*4,Endian.little);
+    for(var i=0;i<frames;i++){pcm.setInt16(44+i*4,i%110,Endian.little);pcm.setInt16(46+i*4,-(i%73),Endian.little);}
+    final original=pcm.buffer.asUint8List();
+    final selected=await File('${root.path}/selected.wav').writeAsBytes(original);
+    final lease=await library.quickPlaySourceReceipt(SourceFile(selected.path,original.length,channels:2),'Synthetic.wav',MediaRole.signalBed,displayTitle:'Synthetic Focus 12',personalFocusLevel:12,personalDetailsEdited:true);
+    addTearDown(lease.close);
+    final saved=await library.importPrivateSourceExcerpt(lease:lease,range:const SourceTrimRange(.125,.875),title:'Synthetic Focus 12',role:MediaRole.signalBed,personalFocusLevel:12);
+    expect(saved.extension,'flac');
+    expect(saved.personalFocusLevel,12);
+    expect(saved.role,MediaRole.signalBed);
+    expect(saved.seconds,closeTo(.75,.001));
+    final sourceDecoded=File('${root.path}/source-window.wav'),savedDecoded=File('${root.path}/saved-window.wav');
+    await NativeEngine.extractClipInBackground(selected.path,sourceDecoded.path,.125,.875);
+    await NativeEngine.extractClipInBackground(library.pathOf(saved),savedDecoded.path,0,.75);
+    expect(await savedDecoded.readAsBytes(),await sourceDecoded.readAsBytes());
+    expect(await selected.readAsBytes(),original);
+    await lease.close();
+    expect(await File(lease.path).exists(),isFalse);
+    final vector=base64Decode('T0NGU1JDMDEAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobliAx4iQdWAznzCSTWIpMasnX8KQv+mKaHP5p0PcG93jzozbwg6wM');
+    expect(await bookmarks.invokeMethod<Uint8List>('openBackup', {'bytes':vector,'password':'café 安全 synthetic'}), bytes);
+  });
+}

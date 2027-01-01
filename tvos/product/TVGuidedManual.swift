@@ -693,7 +693,7 @@ struct TVGuidedAudioPanel:View {
             HStack{Text(metadataCopy[0]).font(.system(size:42,weight:.bold));Spacer();control(metadataCopy[4],"managedCancel",action:closeManaged).disabled(busy)}
             Text(metadataCopy[1]).font(.system(size:28))
             TextField(metadataCopy[1],text:$draftTitle).textFieldStyle(.plain).focused($focus,equals:"managedTitle").accessibilityIdentifier("guidedAudio-managedTitle")
-            if editingManaged?.lane==0{HStack{Text(metadataCopy[2]);control("−","managedFocusDown"){if let value=draftFocus{draftFocus=value>1 ? value-1:nil}};Text(draftFocus.map{String($0)} ?? label("off"));control("+","managedFocusUp"){draftFocus=min(99,(draftFocus ?? 0)+1)};control(label("off"),"managedFocusClear"){draftFocus=nil}}}
+            if editingManaged?.lane==0{HStack{Text(metadataCopy[2]);control("−","managedFocusDown"){if let value=draftFocus{draftFocus=value>1 ? value-1:nil}};Text(draftFocus.map{String($0)} ?? label("off"));control("+","managedFocusUp"){draftFocus=min(999,(draftFocus ?? 0)+1)};control(label("off"),"managedFocusClear"){draftFocus=nil}}}
             control(metadataCopy[3],"managedSave",action:saveManaged).disabled(busy || draftTitle.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             if managedError{Text(label("failure")).font(.system(size:25))}
             Spacer()

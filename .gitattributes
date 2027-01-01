@@ -4,3 +4,7 @@
 /android/app/src/stillwater/assets/stillwater-light-box/index.html -text
 /android/app/src/stillwater/assets/stillwater-paths/index.html -text
 /native/guided_desktop/protocol.js -text
+# Preserve byte-identical generated SDK sources and upstream legal notices.
+/android/audio-sources/sdk-artifacts/** -text -whitespace
+/android/audio-sources/notice-assets/** -text -whitespace
+/native/audio_sources/apple/Notices/** -text -whitespace

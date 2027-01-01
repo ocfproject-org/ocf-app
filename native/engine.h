@@ -294,6 +294,10 @@ OCF_API int ocf_clip_view(const char* path, double from, double to,
 // failure and verifies the finalized file before adding it to the library.
 OCF_API int ocf_extract_clip(const char* source, const char* destination,
                              double from, double to);
+// Lossless, native-rate integer source window. 1 indicates float/unsupported precision.
+OCF_API int ocf_extract_source_flac(const char* source,const char* destination,double from,double to);
+// Whole integer PCM WAV recording -> FLAC, then independent decoded equality.
+OCF_API int ocf_encode_recording_flac(const char* source,const char* destination);
 // A compact timeline window must match actual 48 kHz source geometry.
 OCF_API int ocf_extract_timeline_window(const char* source, const char* destination,
                                        uint64_t from, uint64_t to, uint64_t length);

@@ -411,6 +411,46 @@
         "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
       }
     },
+    "feature-android-arm64-audio-sources.txt": {
+      "source_sha256": "38aa8559921274e19e1dbf08b6f3532013edb2bf78d49692a074d8702f6eabad",
+      "text": "Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
+      "locales": {
+        "es": "La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
+        "pt-BR": "A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
+        "fr": "La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
+        "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
+      }
+    },
+    "feature-apple-audio-sources-native-provider.txt": {
+      "source_sha256": "0a889b10db5f7a67205ff9440e89e869d139c405231b76501acfde2ed7f463f2",
+      "text": "Prepare private audio Sources on iPhone, iPad and Mac with the native MEGA folder provider, encrypted local bookmarks and portable backup; actual device qualification is required before release.",
+      "locales": {
+        "es": "Preparación de Fuentes de audio privadas en iPhone, iPad y Mac con el proveedor nativo de carpetas MEGA, marcadores locales cifrados y copia de seguridad portátil; se requiere la validación en dispositivos antes del lanzamiento.",
+        "pt-BR": "Preparação de Fontes de áudio privadas no iPhone, iPad e Mac com o provedor nativo de pastas MEGA, marcadores locais criptografados e backup portátil; é necessária a validação em dispositivos antes do lançamento.",
+        "fr": "Préparation des sources audio privées sur iPhone, iPad et Mac avec le fournisseur natif de dossiers MEGA, des favoris locaux chiffrés et une sauvegarde portable ; une validation sur appareils est requise avant la publication.",
+        "zh-Hans": "为 iPhone、iPad 和 Mac 准备私有音频来源，使用原生 MEGA 文件夹提供程序、本地加密书签和可移植备份；发布前须通过实际设备验证。"
+      }
+    },
+    "install-apple-sources-native-host-qualification.txt": {
+      "source_sha256": "2c55967e341891051ce846057669eb4d416fe5f5b2659b3a6d1edb83286dbe32",
+      "text": "Confine the Apple MEGA SDK package to its dedicated native Sources directory and document the shared picker; Apple native host and selected-transfer qualification remain pending.",
+      "locales": {
+        "es": "Limitar el paquete del SDK de MEGA para Apple a su directorio nativo específico de Fuentes y documentar el selector compartido; quedan pendientes las pruebas nativas de Apple y de transferencia seleccionada.",
+        "pt-BR": "Restringir o pacote do SDK MEGA para Apple ao diretório nativo específico de Fontes e documentar o seletor compartilhado; a qualificação nativa da Apple e da transferência selecionada continua pendente.",
+        "fr": "Limiter le package du SDK MEGA pour Apple à son répertoire natif dédié aux Sources et documenter le sélecteur partagé ; la qualification du système Apple et du transfert sélectionné reste en attente.",
+        "zh-Hans": "将 Apple MEGA SDK 软件包限定在专用原生来源目录中，并记录共用选择器；Apple 原生环境和所选文件传输的验证仍待完成。"
+      }
+    },
+    "install-apple-sources-readonly-sdk-stage.txt": {
+      "source_sha256": "060e12959e8605711ec79f23a9a9b77431aa52687c2c4820a6df6070719c907e",
+      "text": "The Apple Sources candidate stages the pinned MEGA read-only SDK with experimental uploads disabled and explains provider connection metadata before browsing. Native and privacy qualification remain pending.",
+      "locales": {
+        "es": "La versión candidata de Fuentes para Apple prepara el SDK de MEGA de solo lectura fijado, con las subidas experimentales desactivadas, y explica los metadatos de conexión del proveedor antes de explorar. Quedan pendientes las pruebas nativas y de privacidad.",
+        "pt-BR": "A versão candidata de Fontes para Apple prepara o SDK MEGA de somente leitura fixado, com uploads experimentais desativados, e explica os metadados de conexão do provedor antes da navegação. A qualificação nativa e de privacidade continua pendente.",
+        "fr": "La version candidate des Sources pour Apple prépare le SDK MEGA en lecture seule à la révision fixée, désactive les envois expérimentaux et explique les métadonnées de connexion du fournisseur avant la navigation. Les validations native et de confidentialité restent en attente.",
+        "zh-Hans": "Apple 来源候选版本使用固定的 MEGA 只读 SDK，禁用实验性上传，并在浏览前说明提供方连接元数据。原生和隐私验证仍待完成。"
+      }
+    },
     "install-tvos-recording-cache-proof.txt": {
       "source_sha256": "50e1f370a3b3f4e79a8263d10ecdf498210e7f0406528a21658bbfe21da4e2c9",
       "text": "Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target. Native TV proof remains pending; these features are not included in the distributed Apple TV build.",

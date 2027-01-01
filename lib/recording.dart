@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'recording_flac_copy.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
@@ -580,6 +581,7 @@ class _RecordingPageState extends State<RecordingPage>
             ),
           ),
       if (!pinPrimary || _auditionIsPrimary) _saveButton(),
+      if(_finalized)Text(RecordingFlacCopy(context).defaultHint),
       if (widget.guided != null && _finalized)
         ExpansionTile(
           title: Text(_copy.recOptionalAdjustments),

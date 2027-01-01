@@ -269,6 +269,17 @@ List<HelpArticle> _allAppGuides(
           ]),
         ],
       )
+    else if (article.id == AppHelpTopic.library.id && Platform.isAndroid &&
+        (const bool.fromEnvironment('OCF_PUBLIC_AUDIO_SOURCES') || const bool.fromEnvironment('OCF_PRIVATE_AUDIO_SOURCES')))
+      (
+        id: article.id,
+        title: article.title,
+        uri: article.uri,
+        sections: [
+          ...article.sections,
+          _sourceLibraryHelp(copy),
+        ],
+      )
     else if (article.id == AppHelpTopic.player.id)
       (
         id: article.id,
@@ -284,6 +295,29 @@ List<HelpArticle> _allAppGuides(
     else
       article,
 ];
+
+// Visible only on Android builds which actually admit the Sources provider.
+HelpSection _sourceLibraryHelp(AppLocalizations copy) {
+  String choose(String en,String es,String pt,String fr,String zh) =>
+      switch(copy.localeName.split(RegExp('[-_]')).first) {
+        'es'=>es,'pt'=>pt,'fr'=>fr,'zh'=>zh,_=>en,
+      };
+  return _nativeSection('personal-audio-sources',
+    choose('Personal audio Sources','Fuentes de audio personales','Fontes de áudio pessoais','Sources audio personnelles','个人音频来源'), [
+    choose(
+      'In a compatible audio picker, open Sources and add your own folder links. Review the links before saving. Browse by folder and select a file to preview, use or save. Browsing does not download audio.',
+      'En un selector de audio compatible, abre Fuentes y añade tus propios enlaces de carpetas. Revísalos antes de guardar. Navega por las carpetas y elige un archivo para escucharlo, usarlo o guardarlo. Navegar no descarga audio.',
+      'Em um seletor de áudio compatível, abra Fontes e adicione seus próprios links de pastas. Revise-os antes de salvar. Navegue pelas pastas e escolha um arquivo para ouvir, usar ou salvar. Navegar não baixa áudio.',
+      'Dans un sélecteur audio compatible, ouvrez Sources et ajoutez vos propres liens de dossiers. Vérifiez les liens avant de les enregistrer. Parcourez les dossiers et sélectionnez un fichier pour le préécouter, l’utiliser ou l’enregistrer. La navigation ne télécharge pas l’audio.',
+      '在兼容的音频选择器中打开来源，添加自己的文件夹链接。保存前检查链接。浏览文件夹，选择文件进行试听、使用或保存。浏览不会下载音频。'),
+    choose(
+      'Edit the title and Focus level of a signal bed, or choose an optional excerpt when saving. Folder details stay on this device; the original source is not changed.',
+      'Edita el título y nivel Focus de una base de señal, o elige un fragmento opcional al guardar. Los datos de la carpeta permanecen en este dispositivo; el original no cambia.',
+      'Edite o título e o nível Focus de uma base de sinal ou escolha um trecho opcional ao salvar. Os dados da pasta permanecem neste dispositivo; o original não é alterado.',
+      'Modifiez le titre et le niveau Focus d’un fond de signal, ou choisissez un extrait facultatif lors de l’enregistrement. Les détails du dossier restent sur cet appareil ; le fichier source reste inchangé.',
+      '编辑信号底音的标题和 Focus 级别，或在保存时选择片段。文件夹详情保留在此设备上；原始文件不会改变。'),
+  ]);
+}
 
 HelpArticle _startGuide(AppLocalizations copy) {
   final article = _localNativeGuide(copy, _appGuides.first);

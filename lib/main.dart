@@ -65,6 +65,11 @@ import 'custom_presentation.dart';
 import 'engine.dart';
 import 'timeline_native_plan.dart';
 import 'media.dart';
+import 'audio_sources/provider.dart';
+import 'audio_sources/source_copy.dart';
+import 'audio_sources/personal_audio_details.dart';
+import 'audio_sources/private_picker.dart';
+import 'audio_sources/source_actions.dart';
 import 'local_storage.dart';
 import 'storage_page.dart';
 import 'stereo_check.dart';
@@ -90,6 +95,7 @@ import 'playback_intent.dart';
 import 'playback_effects.dart';
 import 'official_focus_beds.dart';
 import 'bed_audition.dart';
+import 'recording_flac_copy.dart';
 import 'audio_source_roles.dart';
 import 'focus_journey_library.dart';
 import 'custom_function_library.dart';
@@ -1270,6 +1276,39 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  Future<void> _editPersonalBed(LocalAudio item)async{
+    final library=_library;if(library==null||_importing||_preparing||item.role!=MediaRole.signalBed)return;
+    final details=await editPersonalAudioDetails(context,title:item.title,signalBed:true,focusLevel:item.personalFocusLevel);
+    if(details==null||!mounted)return;final copy=ocfStrings(context);setState(()=>_importing=true);String message;
+    try{await library.updatePersonalDetails(item,details.title,details.focusLevel);final media=await library.list();if(mounted)setState(()=>_media=media);message=copy.libraryRenamed;}
+    catch(_){message=copy.libraryRenameFailed;}finally{if(mounted)setState(()=>_importing=false);}
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+  }
+
+  Future<void> _copyRecordingFlac(LocalAudio item)async{
+    final library=_library;
+    if(library==null||_importing||_preparing||item.extension!='wav'||!{MediaRole.narration,MediaRole.affirmation}.contains(item.role)||!library.isStandalone(item))return;
+    final copy=RecordingFlacCopy(context);
+    final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(copy.action),content:Text(copy.explanation),actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(copy.cancel)),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(copy.action)),
+      ]));
+    if(accepted!=true||!mounted)return;
+    setState(()=>_importing=true);
+    String message;
+    try{
+      final stem=item.title.replaceFirst(RegExp(r'\.wav$',caseSensitive:false),'');
+      final suffix=' (${copy.suffix}).flac';
+      final name='${stem.length+suffix.length<=256?stem:stem.substring(0,256-suffix.length)}$suffix';
+      await library.saveRecordingFlacCopy(item,name);
+      await _reloadQuickPresetLibrary();
+      message=copy.saved;
+    }catch(_){message=copy.failed;}
+    finally{if(mounted)setState(()=>_importing=false);}
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+  }
+
   Future<void> _deleteRecording(LocalAudio item) async {
     final library = _library;
     if (library == null || _importing || _preparing) return;
@@ -1762,6 +1801,7 @@ class _ListeningPageState extends State<ListeningPage>
         !_preparing && !_importing && !_hasPlayback(_engine?.state),
     volume: () => _volume,
   );
+  late final _libraryAudition=BedAuditionController(_bedAudition,isCurrent:()=>mounted&&_tab==1&&ModalRoute.of(context)?.isCurrent==true);
   late final _quickPresetDownloads = QuickPresetDownloads(
     onCompleted: _showDownloadCompleted,
     bedAudition: _bedAudition,
@@ -1789,8 +1829,34 @@ class _ListeningPageState extends State<ListeningPage>
 
   QuickPlayFileLease? _quickPlaybackFile;
   QuickPlayFileLease? _quickPlaybackBackground;
+  bool _keepingPlayingSource=false;
+  final _keptPlayingSourceLeases=Set<QuickPlayFileLease>.identity();
+  List<QuickPlayFileLease> get _keepablePlayingSources=>!_privateSourcesEnabled||!_hasPlayback(_state)?const []:<QuickPlayFileLease>{
+    if(_quickPlaybackFile case final lease? when lease.rolePinned)lease,
+    if(_quickPlaybackBackground case final lease? when lease.rolePinned)lease,
+  }.where((lease)=>!_keptPlayingSourceLeases.contains(lease)).toList();
+  Future<void> _keepPlayingSource(QuickPlayFileLease lease) async {
+    final library=_library;if(library==null||_keepingPlayingSource||_savingPlayingQuickFavorite||!_keepablePlayingSources.contains(lease))return;
+    final copy=ocfStrings(context);_favoriteHeldFiles.add(lease);_keepingPlayingSource=true;_signalPlayer();
+    try {
+      final saved=await library.importQuickPlayLease(lease,lease.audio.role);
+      if(saved.role!=lease.audio.role)throw const SourceException(SourceFailure.roleConflict);
+      await recordPrivateSourceKeep(lease,saved);
+      if(identical(lease,_quickPlaybackFile)||identical(lease,_quickPlaybackBackground))_keptPlayingSourceLeases.add(lease);
+      await _reloadQuickPresetLibrary();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(sourceKeptMessage(context))));
+    }on SourceException catch(error){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(error.failure==SourceFailure.roleConflict?sourceRoleConflict(context):copy.audioSourceFailed)));}
+    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(copy.audioSourceFailed)));}
+    finally{
+      _favoriteHeldFiles.remove(lease);
+      if(!mounted||(!identical(lease,_quickPlaybackFile)&&!identical(lease,_quickPlaybackBackground)))await lease.close();
+      _keepingPlayingSource=false;if(mounted)_signalPlayer();
+    }
+  }
+
 
   void _retireQuickFile(QuickPlayFileLease? lease) {
+    _keptPlayingSourceLeases.remove(lease);
     if (lease != null && !_favoriteHeldFiles.contains(lease)) {
       unawaited(lease.close());
     }
@@ -1800,7 +1866,7 @@ class _ListeningPageState extends State<ListeningPage>
     final library = _library;
     final active = _playingQuickFavoriteRequest;
     if (library == null || active == null ||
-        _savingPlayingQuickFavorite || !_hasPlayback(_state)) return;
+        _savingPlayingQuickFavorite || _keepingPlayingSource || !_hasPlayback(_state)) return;
     final copy = ocfStrings(context);
     final levels = _quickMixLevels;
     final snapshot = levels == null ? active :
@@ -1820,6 +1886,8 @@ class _ListeningPageState extends State<ListeningPage>
       if (name == null || !mounted) return;
       await _saveQuickFavorite(library, name, snapshot);
       saved = true;
+    } on SourceException catch(error) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(error.failure==SourceFailure.roleConflict?sourceRoleConflict(context):copy.prFavoriteFailed)));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1892,9 +1960,13 @@ class _ListeningPageState extends State<ListeningPage>
     // This callback is invoked only after the listener explicitly saves and
     // confirms that any temporary files will be imported into their Library.
     final source = request.externalFile == null ? request.source :
-        await library.importQuickPlayLease(request.externalFile!, MediaRole.completeRecording);
+        await library.importQuickPlayLease(request.externalFile!, request.externalFile!.favoriteRole(background:false));
     final background = request.backgroundExternalFile == null ? request.backgroundFile :
-        await library.importQuickPlayLease(request.backgroundExternalFile!, MediaRole.ambience);
+        await library.importQuickPlayLease(request.backgroundExternalFile!, request.backgroundExternalFile!.favoriteRole(background:true));
+    if(request.externalFile?.rolePinned==true&&source.role!=request.externalFile!.audio.role||request.backgroundExternalFile?.rolePinned==true&&background?.role!=request.backgroundExternalFile!.audio.role)throw const SourceException(SourceFailure.roleConflict);
+    if(request.externalFile case final lease? when lease.rolePinned)await recordPrivateSourceKeep(lease,source);
+    if(request.backgroundExternalFile case final lease? when lease.rolePinned&&background!=null)await recordPrivateSourceKeep(lease,background);
+    for(final lease in [request.externalFile,request.backgroundExternalFile]){if(lease!=null&&lease.rolePinned&&(identical(lease,_quickPlaybackFile)||identical(lease,_quickPlaybackBackground)))_keptPlayingSourceLeases.add(lease);}
     final media = await library.list();
     bool exists(LocalAudio item) => media.any((row) =>
         row.key == item.key && !_isTemplateTake(row));
@@ -1986,7 +2058,18 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  Future<void> _openQuickPlay({QuickPlayFavorite? favorite}) async {
+  bool get _privateSourcesEnabled=>privateSourcePickerEnabled;
+  Future<Object?> _pickPrivateSources(BuildContext ctx,{required List<MediaRole> roles,bool managedOnly=false}) async {
+    final library=_library;if(library==null)return null;
+    return openPrivateSourcePicker(ctx,library,roles:roles,audition:_bedAudition,onSaved:_reloadQuickPresetLibrary,managedOnly:managedOnly);
+  }
+  Future<void> _openPrivateSourcesFromLibrary() async {
+    final result=await _pickPrivateSources(context,roles:const [MediaRole.completeRecording,MediaRole.signalBed,MediaRole.ambience]);
+    if(result==null)return;
+    if(!mounted){if(result is QuickPlayFileLease)await result.close();return;}
+    await _openQuickPlay(sourceSelection:result);
+  }
+  Future<void> _openQuickPlay({QuickPlayFavorite? favorite,Object? sourceSelection}) async {
     final library = _library;
     final engine = _engine;
     if (library == null ||
@@ -1994,13 +2077,14 @@ class _ListeningPageState extends State<ListeningPage>
         _preparing ||
         _importing ||
         _hasPlayback(engine.state)) {
+      if(sourceSelection is QuickPlayFileLease)await sourceSelection.close();
       return;
     }
     final l10n = ocfStrings(context);
-    final initialSelection = favorite == null ? null :
-        await _resolveQuickFavorite(library, favorite);
+    final sourceAudio=sourceSelection is QuickPlayFileLease?sourceSelection.audio:sourceSelection is LocalAudio?sourceSelection:null;
+    final initialSelection=sourceAudio!=null?QuickPlayRequest(source:sourceAudio,externalFile:sourceSelection is QuickPlayFileLease?sourceSelection:null,loop:false,background:QuickBackground.none,backgroundGain:.25,durationSeconds:null,endAt:null):favorite==null?null:await _resolveQuickFavorite(library,favorite);
     final setupMedia = favorite == null ? _media : await library.list();
-    if (!mounted) return;
+    if(!mounted){if(sourceSelection is QuickPlayFileLease)await sourceSelection.close();return;}
     final selection = await Navigator.of(context).push<QuickPlayRequest>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'play/quick'),
@@ -2016,6 +2100,7 @@ class _ListeningPageState extends State<ListeningPage>
             showResult: true,
           ),
           chooseFocus: (context) async {
+            if(_privateSourcesEnabled)return pickQuickPlayFocusBed(context,library:library,load:loadQuickPlayFocusBeds,quickDownloads:_quickPresetDownloads);
             final picked = await pickOfficialFocusBed(context,
               library: library, load: loadQuickPlayFocusBeds,
               quickDownloads: _quickPresetDownloads, searchable: true,
@@ -2023,6 +2108,7 @@ class _ListeningPageState extends State<ListeningPage>
             return picked == null ? null : (audio: picked.$2, bed: picked.$1);
           },
           importReminderAudio:()=>library.pickAndImport(MediaRole.ambience),
+          pickSources:_privateSourcesEnabled?(ctx,{required bool background})=>_pickPrivateSources(ctx,roles:background?const [MediaRole.signalBed,MediaRole.ambience]:const [MediaRole.completeRecording,MediaRole.signalBed,MediaRole.ambience]):null,
           pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
               ? library.pickQuickPlayFile
               : null,
@@ -2960,8 +3046,12 @@ class _ListeningPageState extends State<ListeningPage>
     final copy = ocfStrings(context);
     final theme = Theme.of(context);
     final excerpt = item.origin == MediaOrigin.excerpt;
+    final matches=_media.where((other)=>other.title.toLowerCase()==item.title.toLowerCase()).toList()..sort((a,b)=>a.key.compareTo(b.key));
+    final duplicateLabel=matches.length>1?' · #${matches.indexWhere((row)=>row.key==item.key)+1}':'';
+    final seconds=item.seconds.round();
+    final duration='${seconds~/60}:${(seconds%60).toString().padLeft(2,'0')}';
     return ListTile(
-      title: Text(item.title),
+      title: Text('${item.title}$duplicateLabel'),
       subtitle: Wrap(
         spacing: 8,
         runSpacing: 2,
@@ -2983,6 +3073,11 @@ class _ListeningPageState extends State<ListeningPage>
             ),
           ),
           Text(item.extension.toUpperCase()),
+          Text(duration),
+          if(item.role==MediaRole.signalBed&&item.personalFocusLevel!=null)DecoratedBox(
+            decoration:BoxDecoration(color:theme.colorScheme.tertiaryContainer,borderRadius:BorderRadius.circular(8)),
+            child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:2),child:Text(personalFocusLabel(context,item.personalFocusLevel!),style:theme.textTheme.labelSmall?.copyWith(color:theme.colorScheme.onTertiaryContainer)))),
+          if(_library?.isStandalone(item)==true)BedAuditionControl(controller:_libraryAudition,identity:item.key,libraryAudio:true,enabled:ready,verify:()=>_library!.verifyStandaloneForPreview(item.key)),
           if (excerpt) Text(copy.libraryExcerptBadge),
         ],
       ),
@@ -2994,13 +3089,18 @@ class _ListeningPageState extends State<ListeningPage>
           semanticLabel: copy.libraryRecordingOptions(item.title),
         ),
         onSelected: (action) {
+          _libraryAudition.stop();
           if (action == 'excerpt') unawaited(_excerpt(item));
+          if(action=='copy-flac')unawaited(_copyRecordingFlac(item));
           if (action == 'rename') unawaited(_renameRecording(item));
+          if (action == 'personal-details') unawaited(_editPersonalBed(item));
           if (action == 'delete') unawaited(_deleteRecording(item));
         },
         itemBuilder: (_) => [
           if (_library?.isStandalone(item) == true)
             PopupMenuItem(value: 'rename', child: Text(copy.libraryRenameMenu)),
+          if(_privateSourcesEnabled&&_library?.isStandalone(item)==true&&item.role==MediaRole.signalBed&&!_isTemplateTake(item))PopupMenuItem(value:'personal-details',child:Text(personalDetailsLabel(context))),
+          if(_library?.isStandalone(item)==true&&item.extension=='wav'&&{MediaRole.narration,MediaRole.affirmation}.contains(item.role))PopupMenuItem(value:'copy-flac',child:Text(RecordingFlacCopy(context).action)),
           PopupMenuItem(value: 'excerpt', child: Text(copy.libraryTrimMenu)),
           if (_library?.isStandalone(item) == true)
             PopupMenuItem(
@@ -3011,6 +3111,7 @@ class _ListeningPageState extends State<ListeningPage>
       ),
       onTap: ready
           ? () => setState(() {
+              _libraryAudition.stop();
               _releaseLocalPending();
               _localSourceKind = AudioSourceKind.library;
               _selected = item.key;
@@ -3525,6 +3626,7 @@ class _ListeningPageState extends State<ListeningPage>
             child: Text(l10n.addAudio),
           ),
           if(_audioImport case final op?) AudioImportStatus(operation:op),
+          if(_privateSourcesEnabled)OutlinedButton.icon(onPressed:ready?_openPrivateSourcesFromLibrary:null,icon:const Icon(Icons.cloud_download_outlined),label:Text(sourceHubLabel(context))),
           OutlinedButton.icon(
             onPressed: ready ? _openAudioExcerpt : null,
             icon: const Icon(Icons.content_cut),
@@ -4024,6 +4126,7 @@ class _ListeningPageState extends State<ListeningPage>
     _refresh?.cancel();
     widget.downloadCompletion?.dismiss();
     _directUpdates?.dispose();
+    _libraryAudition.dispose();
     _quickPresetDownloads.dispose();
     _officialSaveDownload.dispose();
     _playerChanges.dispose();
@@ -4130,7 +4233,7 @@ class _ListeningPageState extends State<ListeningPage>
               key: const ValueKey('quick-player-save-favorite'),
               tooltip: _savingPlayingQuickFavorite
                   ? l10n.quickFavoriteSaving : l10n.quickSaveFavorite,
-              onPressed: _savingPlayingQuickFavorite ? null : _savePlayingQuickFavorite,
+              onPressed: _savingPlayingQuickFavorite || _keepingPlayingSource ? null : _savePlayingQuickFavorite,
               icon: _savingPlayingQuickFavorite
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.favorite_border),
@@ -4167,9 +4270,11 @@ class _ListeningPageState extends State<ListeningPage>
                     : (v) => _changeQuickLevel(v, primary: false),
               )
             : null,
-        extraControls: !showGuided && !showEyesOpen ? null : Column(
+        extraControls: !showGuided && !showEyesOpen && _keepablePlayingSources.isEmpty ? null : Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            for(final lease in _keepablePlayingSources)
+              OutlinedButton.icon(key:ObjectKey(lease),onPressed:_keepingPlayingSource||_savingPlayingQuickFavorite?null:()=>_keepPlayingSource(lease),icon:const Icon(Icons.library_add_outlined),label:Text('${sourceKeepLabel(context)} · ${lease.audio.title}')),
             if (showGuided)
               OutlinedButton.icon(
                 key: const Key('now-playing-guided-visualization'),
@@ -4304,6 +4409,7 @@ class _ListeningPageState extends State<ListeningPage>
         body: AdaptiveShell(
           selectedIndex: _tab,
           onSelected: (value) => setState(() {
+            if (value != 1) _libraryAudition.stop();
             if (value != 2) _releaseLocalPending();
             _tab = value;
           }),
@@ -4438,7 +4544,7 @@ class _ListeningPageState extends State<ListeningPage>
                               selection: AudioSourceChoice<Object>(
                                 (_localPending as Object?) ?? source ?? _noise,
                                 source?.title ?? localSourceNoiseLabel(l10n, _noise),
-                                source == null ? AudioSourceKind.preset : _localSourceKind,
+                                source == null ? AudioSourceKind.preset : _localSourceKind,localAudio:source,
                               ),
                               libraryChoices: [
                                 for (final item in _media)
@@ -4466,6 +4572,11 @@ class _ListeningPageState extends State<ListeningPage>
                                   choose(AudioSourceChoice<Object>(item, item.title, AudioSourceKind.preset));
                                 },
                               ),
+                              chooseSources:_library!=null&&_privateSourcesEnabled?(ctx)async{
+                                final item=await _pickPrivateSources(ctx,roles:const [MediaRole.completeRecording,MediaRole.signalBed,MediaRole.ambience]);
+                                if(item is QuickPlayFileLease){if(!mounted||_preparing||_importing||_hasPlayback(_state)){await item.close();return null;}return AudioSourceChoice<Object>(item,item.audio.title,AudioSourceKind.file);}
+                                if(item is LocalAudio&&mounted&&!_hasPlayback(_state)){_rememberManagedSource(item);return AudioSourceChoice<Object>(item,item.title,AudioSourceKind.library);}return null;
+                              }:null,
                               chooseFile: _library != null && ManagedLibrary.quickExternalPickerAvailable
                                   ? () async {
                                       final lease = await (widget.pickLocalAudio?.call() ?? _library!.pickQuickPlayFile());

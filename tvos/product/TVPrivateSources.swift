@@ -18,7 +18,7 @@ private struct TVSourceItem: Codable,Identifiable,Sendable {
 private struct TVSourceDownload:Codable,Sendable{let item:String;let revision:String;let audio:String;let role:String}
 private struct TVSourceCache:Codable,Sendable{let parent:String?;let items:[TVSourceItem]}
 private struct TVSourceBookmark:Codable,Identifiable,Sendable {
-    let id:String;let provider:String;let label:String?;let link:String;let key:String?;let password:String?;var downloads:[TVSourceDownload];var cache:[TVSourceCache]
+    var id:String;let provider:String;let label:String?;let link:String;let key:String?;let password:String?;var downloads:[TVSourceDownload];var cache:[TVSourceCache]
     init(_ review:TVSourceReview){id=UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased();provider="mega";label=review.label;link=review.link;key=review.access == .separateKey ? review.key:nil;password=review.access == .password ? review.password:nil;downloads=[];cache=[]}
 }
 private struct TVSourceBookmarkDocument:Codable{let version:Int;var rows:[TVSourceBookmark]}
@@ -48,7 +48,7 @@ private actor TVSourceBookmarks {
     func validateRestore(_ envelope:Data,password:String)throws{var clear=try AppleSourceBookmarkStore.openBackup(envelope,password:password);defer{clear.resetBytes(in:0..<clear.count)};_ = try decode(clear)}
     func export(password:String)throws->Data{var rows=try read();for i in rows.indices{rows[i].cache=[]};var data=try JSONEncoder().encode(TVSourceBookmarkDocument(version:1,rows:rows));defer{data.resetBytes(in:0..<data.count)};return try AppleSourceBookmarkStore.sealBackup(data,password:password)}
     func restore(_ envelope:Data,password:String)throws->Int{var plain=try AppleSourceBookmarkStore.openBackup(envelope,password:password);defer{plain.resetBytes(in:0..<plain.count)};let incoming=try decode(plain);var current=try read(),added=0
-        for row in incoming{if let i=current.firstIndex(where:{$0.link==row.link}){guard current[i].key==row.key,current[i].password==row.password else{continue};for d in row.downloads where !current[i].downloads.contains(where:{$0.item==d.item && $0.revision==d.revision}){current[i].downloads.append(d)}}else{guard !current.contains(where:{$0.id==row.id}) else{continue};var clean=row;clean.cache=[];current.append(clean);added+=1}};try replace(current);return added}
+        for row in incoming{if let i=current.firstIndex(where:{$0.link==row.link}){guard current[i].key==row.key,current[i].password==row.password else{continue};for d in row.downloads where !current[i].downloads.contains(where:{$0.item==d.item && $0.revision==d.revision}){current[i].downloads.append(d)}}else{var clean=row;if current.contains(where:{$0.id==row.id}){clean.id=UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased()};clean.cache=[];current.append(clean);added+=1}};try replace(current);return added}
 
 }
 /// Synchronous shared SDK wrapper is used only on detached utility tasks.
@@ -282,7 +282,7 @@ struct TVPrivateSourcesView:View {
         }
     }
     private var focusRow:some View {
-        HStack {Text(tr("Focus level"));button("−","focusDown"){if let n=model.focusLevel{model.focusLevel=n>1 ? n-1:nil}};Text(model.focusLevel.map{String($0)} ?? tr("Off"));button("+","focusUp"){model.focusLevel=min(99,(model.focusLevel ?? 0)+1)}}.disabled(pending)
+        HStack {Text(tr("Focus level"));button("−","focusDown"){if let n=model.focusLevel{model.focusLevel=n>1 ? n-1:nil}};Text(model.focusLevel.map{String($0)} ?? tr("Off"));button("+","focusUp"){model.focusLevel=min(999,(model.focusLevel ?? 0)+1)}}.disabled(pending)
     }
     private var trimRow:some View {
         HStack {

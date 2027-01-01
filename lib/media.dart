@@ -22,6 +22,8 @@ import 'import_removal_journal.dart';
 import 'audio_swap_journal.dart';
 import 'native_backup_files.dart';
 import 'portable_store_access.dart';
+import 'audio_sources/provider.dart';
+import 'audio_sources/private_assets.dart';
 
 enum MediaRole {
   ambience,
@@ -43,6 +45,7 @@ class LocalAudio {
     this.note,
     this.managedPath,
     this.origin,
+    this.personalFocusLevel,
   ]);
 
   factory LocalAudio.fromJson(Map<String, Object?> json) {
@@ -53,6 +56,7 @@ class LocalAudio {
     final seconds = json['seconds'];
     final note = json['note'];
     final origin = json['origin'];
+    final personalFocus = json['personalFocusLevel'];
     if (hash is! String ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(hash) ||
         extension is! String ||
@@ -64,7 +68,8 @@ class LocalAudio {
         seconds is! num ||
         !seconds.isFinite ||
         seconds <= 0 ||
-        !(note == null || note is String && note.length <= 4096)) {
+        !(note == null || note is String && note.length <= 4096) ||
+        !(personalFocus == null || personalFocus is int && personalFocus >= 1 && personalFocus <= 999 && role == MediaRole.signalBed.name)) {
       throw const FormatException('Invalid local audio metadata.');
     }
     return LocalAudio(
@@ -76,6 +81,7 @@ class LocalAudio {
       note as String?,
       null,
       MediaOrigin.values.where((kind) => kind.name == origin).firstOrNull,
+      personalFocus as int?,
     );
   }
 
@@ -87,8 +93,11 @@ class LocalAudio {
   final String? note;
   final String? managedPath;
   final MediaOrigin? origin;
+  /// Listener-assigned signal-bed tag, never official catalog identity.
+  final int? personalFocusLevel;
+  String get personalFocusLabel=>personalFocusLevel==null?'':'Focus $personalFocusLevel';
   LocalAudio atPath(String p) =>
-      LocalAudio(sha256, extension, title, role, seconds, note, p, origin);
+      LocalAudio(sha256, extension, title, role, seconds, note, p, origin,personalFocusLevel);
   String get key => '$sha256.$extension';
   Map<String, Object?> toJson() => {
     'sha256': sha256,
@@ -98,6 +107,7 @@ class LocalAudio {
     'seconds': seconds,
     if (note != null) 'note': note,
     if (origin != null) 'origin': origin!.name,
+    if (personalFocusLevel != null) 'personalFocusLevel': personalFocusLevel,
   };
 }
 
@@ -155,14 +165,20 @@ String? windowsAppDataDirectory(String? value) {
 /// A single Quick Play selection. A desktop path is read-only and not owned;
 /// Android and Apple keep app-private picker copies until this lease closes.
 class QuickPlayFileLease {
-  QuickPlayFileLease.readOnly(this.audio, this.path) : _owned = null;
-  QuickPlayFileLease._ownedFile(this.audio, File owned)
-    : path = owned.path,
+  QuickPlayFileLease.readOnly(LocalAudio audio, this.path) : _audio=audio,_owned = null, rolePinned=false;
+  QuickPlayFileLease._ownedFile(LocalAudio audio, File owned,{this.rolePinned=false})
+    : _audio=audio,path = owned.path,
       _owned = owned;
 
-  final LocalAudio audio;
+  LocalAudio _audio;
+  LocalAudio get audio=>_audio;
   final String path;
   final File? _owned;
+  final bool rolePinned;
+  bool _privateSource = false;
+  bool _personalDetailsEdited=false;
+  MediaRole favoriteRole({required bool background})=>rolePinned?audio.role:
+      (background?MediaRole.ambience:MediaRole.completeRecording);
   Future<void>? _cleanup;
 
   Future<void> close() => _cleanup ??= _discard();
@@ -182,9 +198,10 @@ class QuickPlayFileLease {
 }
 
 class ManagedLibrary {
-  const ManagedLibrary(this.root,{this.availableDecodedBytesForTest});
+  const ManagedLibrary(this.root,{this.availableDecodedBytesForTest,this.availableRecordingFlacBytesForTest});
   // Deterministic capacity seam for synthetic regression; never populated by user routes.
   final int? availableDecodedBytesForTest;
+  final int? availableRecordingFlacBytesForTest;
 
   static const formats = {'wav', 'flac', 'mp3'};
   static final pickerFormats = {...formats, ...SelectedAudioDecode.formats};
@@ -266,9 +283,11 @@ class ManagedLibrary {
   /// and template takes stay unchanged. Imported packs are immutable.
   Future<LocalAudio> rename(LocalAudio audio, String name) =>
       PortableStoreAccess.write(root, () => _rename(audio, name));
+  Future<LocalAudio> updatePersonalDetails(LocalAudio audio,String name,int? focusLevel)=>
+      PortableStoreAccess.write(root,()=>_rename(audio,name,focusLevel:focusLevel,editFocus:true));
 
-  Future<LocalAudio> _rename(LocalAudio audio, String name) async {
-    final title = name.trim();
+  Future<LocalAudio> _rename(LocalAudio audio, String name,{int? focusLevel,bool editFocus=false}) async {
+    var title = name.trim();
     if (title.isEmpty ||
         title.length > 120 ||
         RegExp(r'[\x00-\x1f\x7f]').hasMatch(title)) {
@@ -295,6 +314,9 @@ class ManagedLibrary {
     if (current.key != audio.key) {
       throw const LibraryActionException(LibraryActionIssue.metadataMismatch, 'The selected recording metadata does not match.');
     }
+    if(editFocus&&focusLevel!=null&&(current.role!=MediaRole.signalBed||focusLevel<1||focusLevel>999))throw const FormatException('Invalid personal Focus level.');
+    if(title!=current.title)title=await _uniqueLocalTitle(title,current.key,limit:120);
+    final focus=editFocus?focusLevel:current.personalFocusLevel;
     final renamed = LocalAudio(
       current.sha256,
       current.extension,
@@ -304,8 +326,9 @@ class ManagedLibrary {
       current.note,
       path,
       current.origin,
+      focus,
     );
-    if (current.title == title) return renamed;
+    if (current.title == title && current.personalFocusLevel==focus) return renamed;
     final temp = directory.createTempSync('.rename-');
     try {
       File('${temp.path}/metadata.json')
@@ -359,6 +382,34 @@ class ManagedLibrary {
         }
         return item.atPath(path);
       });
+
+  /// Audition any genuinely standalone managed audio role, without importing,
+  /// changing metadata, or treating narration/affirmations as Focus beds.
+  Future<String> verifyStandaloneForPreview(String key) =>
+      PortableStoreAccess.read(root, () async {
+        final audio=await readStandaloneByKey(key);
+        if(audio==null||!isStandalone(audio))throw const FormatException('Recording unavailable.');
+        final path=pathOf(audio);
+        if(await _hashAudioInBackground(path)!=audio.sha256)throw const FormatException('Recording changed.');
+        final current=await readStandaloneByKey(key);
+        if(current==null||current.sha256!=audio.sha256||current.role!=audio.role)throw const FormatException('Recording changed.');
+        return path;
+      });
+
+  Future<String> _uniqueLocalTitle(String title,String key,{int limit=256}) async {
+    final rows=await _list(recoverInterruptedDeletes:false);
+    final used=rows.where((row)=>row.key!=key&&isStandalone(row)).map((row)=>row.title.toLowerCase()).toSet();
+    if(!used.contains(title.toLowerCase()))return title;
+    final dot=title.lastIndexOf('.');
+    final ext=dot>0&&formats.contains(title.substring(dot+1).toLowerCase())?title.substring(dot):'';
+    final stem=ext.isEmpty?title:title.substring(0,dot);
+    for(var n=2;;n++){
+      final suffix=' ($n)$ext';
+      final base=stem.length+suffix.length<=limit?stem:stem.substring(0,limit-suffix.length);
+      final candidate='$base$suffix';
+      if(!used.contains(candidate.toLowerCase()))return candidate;
+    }
+  }
 
   // Listing repairs interrupted deletes, so it is not an exclusive-owner read.
   Future<List<LocalAudio>> list() => PortableStoreAccess.write(root, _list);
@@ -441,9 +492,11 @@ class ManagedLibrary {
       }
     }
     final audio = found.values.toList();
-    audio.sort(
-      (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-    );
+    audio.sort((a,b){
+      final x=a.personalFocusLevel;final y=b.personalFocusLevel;
+      if(x!=null||y!=null){if(x==null)return 1;if(y==null)return -1;final order=x.compareTo(y);if(order!=0)return order;}
+      return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    });
     return audio;
   }
 
@@ -819,19 +872,60 @@ class ManagedLibrary {
   // macOS's picker security scope must outlive the bounded copy, not the
   // session. The managed Library is never changed by a Quick Play selection.
   Future<QuickPlayFileLease> quickPlayMacOSScopedFile(
+    File source, String title, {Future<double> Function(String)? inspect}) =>
+      _quickPlayOwnedCopy(source,title,inspect:inspect);
+
+  /// Snapshot a selected provider receipt into the existing transient playback
+  /// lifecycle before the remote connection closes. No second network transfer,
+  /// provider identifier, URL, access key or password enters the Library.
+  Future<QuickPlayFileLease> quickPlaySourceReceipt(SourceFile receipt,
+      String title, MediaRole role, {Future<double> Function(String)? inspect,String? displayTitle,int? personalFocusLevel,bool personalDetailsEdited=false,void Function(SourcePreparationPhase)? onStage}) async {
+    onStage?.call(SourcePreparationPhase.checking);
+    if(!{MediaRole.signalBed,MediaRole.completeRecording,MediaRole.ambience}.contains(role)||
+        receipt.bytes<=0||receipt.bytes>maxBytes||title.isEmpty||title.length>256||
+        RegExp(r'[/\\:#\x00-\x1f]').hasMatch(title)) {
+      throw const FormatException('Invalid selected audio receipt.');
+    }
+    final source=File(receipt.privatePath);
+    if(await FileSystemEntity.type(source.path,followLinks:false)!=FileSystemEntityType.file||
+        await source.length()!=receipt.bytes)throw const FormatException('The source transfer changed.');
+    // Listener-requested local display title only. The provider path, access
+    // link/key/password, item ID and revision never enter managed metadata.
+    final chosen=(displayTitle??title).trim();
+    if(chosen.isEmpty||chosen.length>256||RegExp(r'[/\\:#\x00-\x1f\x7f]').hasMatch(chosen)||
+       (personalFocusLevel!=null&&(role!=MediaRole.signalBed||personalFocusLevel<1||personalFocusLevel>999)))throw const FormatException('Invalid personal audio details.');
+    final extension=_sourceExtension(title);
+    final codecName=chosen.toLowerCase().endsWith('.$extension')?chosen:'$chosen.$extension';
+    final lease=await _quickPlayOwnedCopy(source,codecName,inspect:inspect,role:role,expectedBytes:receipt.bytes,rolePinned:true,sourceStage:onStage);
+    final local=lease.audio;lease._audio=LocalAudio(local.sha256,local.extension,chosen,local.role,local.seconds,local.note,local.managedPath,local.origin,personalFocusLevel);
+    lease._privateSource=true;
+    lease._personalDetailsEdited=personalDetailsEdited||personalFocusLevel!=null;
+    try {
+      if(await source.length()!=receipt.bytes)throw const FormatException('The source transfer changed.');
+      return lease;
+    }catch(_){await lease.close();rethrow;}
+  }
+
+  Future<QuickPlayFileLease> _quickPlayOwnedCopy(
     File source, String title, {
     Future<double> Function(String)? inspect,
+    MediaRole role = MediaRole.completeRecording,
+    int? expectedBytes,
+    bool rolePinned=false,
+    void Function(SourcePreparationPhase)? sourceStage,
   }) async {
     final extension = _sourceExtension(title);
     if (SelectedAudioDecode.formats.contains(extension)) {
-      return _quickPlayDecoded(source, title, extension, inspect);
+      return _quickPlayDecoded(source, title, extension, inspect, role:role,rolePinned:rolePinned,sourceStage:sourceStage);
     }
+    sourceStage?.call(SourcePreparationPhase.copying);
     final target = await _newQuickPlayFile(extension);
     try {
       var bytes = 0;
       final writer = target.openWrite();
       try {
         await writer.addStream(source.openRead().map((chunk) {
+          AudioImportOperation.current?.check();
           bytes += chunk.length;
           if (bytes > maxBytes) {
             throw const FileSystemException('Audio files must be at most 4 GiB.');
@@ -842,8 +936,10 @@ class ManagedLibrary {
       } finally {
         await writer.close();
       }
-      final audio = await _quickPlayInspect(target, title, inspect);
-      return QuickPlayFileLease._ownedFile(audio, target);
+      if(expectedBytes!=null&&bytes!=expectedBytes)throw const FormatException('The source transfer changed.');
+      sourceStage?.call(SourcePreparationPhase.checking);
+      final audio = await _quickPlayInspect(target, title, inspect, role:role);
+      return QuickPlayFileLease._ownedFile(audio, target,rolePinned:rolePinned);
     } catch (_) {
       await _discardQuickPlayFile(target);
       rethrow;
@@ -891,7 +987,7 @@ class ManagedLibrary {
   }
 
   Future<({File file,NormalizedAudioReceipt receipt})> _decodeSelected(File original, String extension,
-      {bool privateSource = false,bool hashOutput=false}) async {
+      {bool privateSource = false,bool hashOutput=false,void Function(SourcePreparationPhase)? sourceStage}) async {
     final operation=AudioImportOperation.current;
     operation?.check();
     final target = await _newQuickPlayFile('wav');
@@ -902,6 +998,7 @@ class ManagedLibrary {
       // inspect the same file, even if the original changes after selection.
       // Android/iOS already supplied an app-private bounded provider copy.
       if (!privateSource) {
+        sourceStage?.call(SourcePreparationPhase.copying);
         stagedSource = await _newQuickPlayFile(extension);
         final writer = stagedSource.openWrite();
         var size = 0;
@@ -919,6 +1016,7 @@ class ManagedLibrary {
           await writer.close();
         }
       }
+      sourceStage?.call(SourcePreparationPhase.decoding);
       final receipt=await SelectedAudioDecode.toWav(stagedSource ?? original,target,extension,
         maxInputBytes:maxBytes,hashOutput:hashOutput,availableBytesOverride:availableDecodedBytesForTest);
       return (file:target,receipt:receipt);
@@ -932,15 +1030,16 @@ class ManagedLibrary {
 
   Future<QuickPlayFileLease> _quickPlayDecoded(File original, String name,
       String extension, Future<double> Function(String)? inspect,
-      {bool privateSource = false}) async {
-    final target = await _decodeSelected(original, extension, privateSource: privateSource);
+      {bool privateSource = false,MediaRole role=MediaRole.completeRecording,bool rolePinned=false,void Function(SourcePreparationPhase)? sourceStage}) async {
+    final target = await _decodeSelected(original, extension, privateSource: privateSource,sourceStage:sourceStage);
     try {
+      sourceStage?.call(SourcePreparationPhase.checking);
       await target.receipt.verify(target.file);
       final duration=inspect==null?target.receipt.duration:await inspect(target.file.path);
       if(!duration.isFinite||duration<=0)throw const FormatException('Invalid normalized audio.');
       AudioImportOperation.current?.check();
-      final audio=LocalAudio('', 'wav', name, MediaRole.completeRecording,duration);
-      return QuickPlayFileLease._ownedFile(audio,target.file);
+      final audio=LocalAudio('', 'wav', name, role,duration);
+      return QuickPlayFileLease._ownedFile(audio,target.file,rolePinned:rolePinned);
     } catch (_) {
       await _discardQuickPlayFile(target.file);
       rethrow;
@@ -952,6 +1051,7 @@ class ManagedLibrary {
     String name,
     Future<double> Function(String)? inspect, {
     String? storedFormat,
+    MediaRole role=MediaRole.completeRecording,
   }) async {
     final extension = storedFormat ?? _extension(name);
     final bytes = await file.length();
@@ -969,7 +1069,7 @@ class ManagedLibrary {
       throw const FormatException('This audio uses an unsupported encoding.');
     }
     // Empty digest is deliberate: this transient item is never a Library key.
-    return LocalAudio('', extension, name, MediaRole.completeRecording, duration);
+    return LocalAudio('', extension, name, role, duration);
   }
 
   Future<LocalAudio?> pickAndImport(MediaRole role) => _withPickedSource(
@@ -991,7 +1091,7 @@ class ManagedLibrary {
   // authoritative, so cache loss, deletion, or restore never loses audio.
   static const _normalizedCacheVersion = 1;
   Future<LocalAudio> _importDecoded(File source,String name,String extension,
-      MediaRole role,{MediaOrigin? origin, bool privateSource=false}) async {
+      MediaRole role,{MediaOrigin? origin, bool privateSource=false,bool preserveTitle=false}) async {
     final operation=AudioImportOperation.current;
     File? snapshot;
     try {
@@ -1022,7 +1122,7 @@ class ManagedLibrary {
       if(reused!=null)return reused;
       final decoded=await _decodeSelected(selected,extension,privateSource:true,hashOutput:true);
       try {
-        final item=await _commit(decoded.file,name,role,origin:origin,storedFormat:'wav',receipt:decoded.receipt);
+        final item=await _commit(decoded.file,name,role,origin:origin,storedFormat:'wav',receipt:decoded.receipt,preserveTitle:preserveTitle);
         if(item.role!=role || item.origin!=origin) {
           throw const LibraryActionException(LibraryActionIssue.audioRoleMismatch,'An existing Library copy has a different audio role.');
         }
@@ -1089,29 +1189,83 @@ class ManagedLibrary {
     File original,
     String name,
     MediaRole role, {
-    MediaOrigin? origin,
+    MediaOrigin? origin, bool preserveTitle=false,
   }) async {
     final extension = _sourceExtension(name);
     if (SelectedAudioDecode.formats.contains(extension)) {
-      return _importDecoded(original, name, extension, role, origin: origin);
+      return _importDecoded(original, name, extension, role, origin: origin,preserveTitle:preserveTitle);
     }
-    return _importPreparedFile(original,name,extension,role,origin:origin);
+    return _importPreparedFile(original,name,extension,role,origin:origin,preserveTitle:preserveTitle);
   }
 
   /// Explicitly persist an already decoded temporary Quick Play lease. Its
   /// display title can still end in .m4a/.ogg while its validated bytes are
   /// PCM WAV. Never decode these bytes a second time based on the title.
-  Future<LocalAudio> importQuickPlayLease(QuickPlayFileLease lease,MediaRole role) {
+  Future<LocalAudio> importQuickPlayLease(QuickPlayFileLease lease,MediaRole role) async {
     final extension = lease.audio.extension;
     if (lease._cleanup != null || !formats.contains(extension)) {
       throw const LibraryActionException(LibraryActionIssue.unsupportedEncoding,
         'The selected audio lease is no longer available.');
     }
-    return _importPreparedFile(File(lease.path),lease.audio.title,extension,role);
+    var saved=await _importPreparedFile(File(lease.path),lease.audio.title,extension,role,
+      restrictedSource:lease._privateSource,personalFocusLevel:lease.audio.personalFocusLevel);
+    if(lease._privateSource&&lease._personalDetailsEdited&&saved.role==role&&
+        (saved.personalFocusLevel!=lease.audio.personalFocusLevel||saved.title!=lease.audio.title)){
+      // Duplicate bytes retain their key/role. An explicit local edit made
+      // during Sources selection must survive Keep and Save Favorite too.
+      saved=await updatePersonalDetails(saved,lease.audio.title,lease.audio.personalFocusLevel);
+    }
+    return saved;
+  }
+
+  /// Extract only from an owned, verified standalone local file. The caller
+  /// never associates this newly derived byte identity with a full remote revision.
+  Future<LocalAudio> importPrivateSourceExcerpt({
+    QuickPlayFileLease? lease, LocalAudio? source, required SourceTrimRange range,
+    required String title, required MediaRole role, int? personalFocusLevel,
+    void Function(SourcePreparationPhase)? onStage,
+  }) async {
+    if ((lease == null) == (source == null) ||
+        (lease != null && (!lease._privateSource || lease._cleanup != null || lease.audio.role != role)) ||
+        (source != null && (!isStandalone(source) || source.role != role))) {
+      throw const SourceException(SourceFailure.closed);
+    }
+    final input = File(lease?.path ?? pathOf(source!));
+    final seconds = lease?.audio.seconds ?? source!.seconds;
+    if (!range.fits(seconds)) throw const SourceException(SourceFailure.invalidTrimRange);
+    if (await FileSystemEntity.type(input.path, followLinks:false) != FileSystemEntityType.file) {
+      throw const SourceException(SourceFailure.changed);
+    }
+    var format=range.preferFlac?'flac':'wav';
+    var target=await _newQuickPlayFile(format);
+    try {
+      if(range.preferFlac){
+        onStage?.call(SourcePreparationPhase.trimming);
+        if(!await NativeEngine.extractSourceFlac(input.path,target.path,range.start,range.end)){
+          await _discardQuickPlayFile(target);
+          format='wav';target=await _newQuickPlayFile(format);
+        }
+      }
+      if(format=='wav'){
+        onStage?.call(SourcePreparationPhase.trimmingWav);
+        await NativeEngine.extractClipInBackground(input.path,target.path,range.start,range.end);
+      }
+      final measured = await _inspectAudioInBackground(target.path);
+      if ((measured - (range.end-range.start)).abs() > 0.002 || !measured.isFinite) {
+        throw const SourceException(SourceFailure.trimFailed);
+      }
+      onStage?.call(SourcePreparationPhase.saving);
+      return await _commit(target,title,role,storedFormat:format,origin:MediaOrigin.excerpt,
+        restrictedSource:true,personalFocusLevel:personalFocusLevel);
+    } on SourceException { rethrow; } catch (_) {
+      throw const SourceException(SourceFailure.trimFailed);
+    } finally {
+      await _discardQuickPlayFile(target);
+    }
   }
 
   Future<LocalAudio> _importPreparedFile(File original,String name,
-      String extension,MediaRole role,{MediaOrigin? origin}) async {
+      String extension,MediaRole role,{MediaOrigin? origin,bool restrictedSource=false,int? personalFocusLevel,bool preserveTitle=false}) async {
     final intake = await Directory('${root.path}/intake')
         .create(recursive: true);
     final temp = await intake.createTemp('ocf-');
@@ -1134,7 +1288,8 @@ class ManagedLibrary {
       } finally {
         await sink.close();
       }
-      return await _commit(stage, name, role, origin: origin, storedFormat: extension);
+      return await _commit(stage, name, role, origin: origin, storedFormat: extension,
+        restrictedSource:restrictedSource,personalFocusLevel:personalFocusLevel,preserveTitle:preserveTitle);
     } finally {
       await temp.delete(recursive: true);
     }
@@ -1164,6 +1319,7 @@ class ManagedLibrary {
     String? note, {
     bool preserveDraft = false,
     MediaOrigin? origin,
+    bool preferFlac=true,
   }) {
     final draftRoot = '${root.path}/recording-drafts/';
     if (!staged.absolute.uri.toString().startsWith(
@@ -1172,15 +1328,63 @@ class ManagedLibrary {
         !staged.path.endsWith('.wav')) {
       throw const FileSystemException('The recording is not in app storage.');
     }
-    return _commit(
-      staged,
-      '$title.wav',
-      role,
-      note: note,
-      preserveSource: preserveDraft,
-      origin: origin,
-    );
+    return PortableStoreAccess.write(root,()async{
+      if(await FileSystemEntity.type(staged.path,followLinks:false)!=FileSystemEntityType.file)
+        throw const FileSystemException('The recording is unavailable.');
+      File? encoded;
+      if(preferFlac&&{MediaRole.narration,MediaRole.affirmation}.contains(role)){
+        // Encoding failure or unavailable precision must leave the original
+        // draft intact. A verified, smaller FLAC is optional until commit.
+        try{encoded=await _verifiedRecordingFlac(staged);}catch(_){/* Preserve WAV fallback. */}
+      }
+      if(encoded!=null){
+        try{return await _commitOwned(encoded,'$title.flac',role,note:note,origin:origin,storedFormat:'flac');}
+        finally{await _discardQuickPlayFile(encoded);}
+      }
+      return _commitOwned(staged,'$title.wav',role,note:note,preserveSource:preserveDraft,origin:origin);
+    });
   }
+
+  /// Own temporary FLAC until the caller commits it. Never overwrites the WAV.
+  /// Native encoder checks the complete decoded waveform and original geometry.
+  /// A larger (or unsupported) FLAC is not a space-saving replacement.
+  Future<File?> _verifiedRecordingFlac(File original)async{
+    final available=availableRecordingFlacBytesForTest;
+    if(available!=null&&available<await original.length()+1024*1024)return null;
+    final target=await _newQuickPlayFile('flac');
+    bool retained=false;
+    try{
+      if(!await NativeEngine.encodeRecordingFlac(original.path,target.path))return null;
+      final bytes=await target.length();
+      if(bytes<=0||bytes>=await original.length())return null;
+      retained=true;return target;
+    }finally{if(!retained)await _discardQuickPlayFile(target);}
+  }
+
+  /// Explicit non-destructive conversion of an existing personal voice WAV.
+  /// Existing accepted-take, mix, favorite, session, backup and export keys are
+  /// deliberately never rewritten. The copy is a new independent local asset.
+  Future<LocalAudio> saveRecordingFlacCopy(LocalAudio audio,String name)=>
+    PortableStoreAccess.write(root,()async{
+      if(!isStandalone(audio)||audio.extension!='wav'||!{MediaRole.narration,MediaRole.affirmation}.contains(audio.role))
+        throw const FormatException('Choose a standalone WAV voice recording.');
+      final current=await readStandaloneByKey(audio.key);
+      if(current==null||current.role!=audio.role)throw const FormatException('The recording changed.');
+      final original=File(pathOf(current));
+      if(await _hashAudioInBackground(original.path)!=current.sha256)
+        throw const FormatException('The recording changed.');
+      final encoded=await _verifiedRecordingFlac(original);
+      if(encoded==null)throw const FormatException('A smaller lossless FLAC copy is not available.');
+      try{
+        if(await _hashAudioInBackground(original.path)!=current.sha256)
+          throw const FormatException('The recording changed.');
+        final restricted=(await PrivateSourceAssets.read(root)).contains(current.key);
+        final saved=await _commitOwned(encoded,name,current.role,note:current.note,
+          origin:current.origin,storedFormat:'flac',restrictedSource:restricted);
+        if(saved.role!=current.role||saved.origin!=current.origin||saved.note!=current.note)throw const FormatException('An existing copy has different metadata.');
+        return saved;
+      }finally{await _discardQuickPlayFile(encoded);}
+    });
 
   Future<LocalAudio> _commit(
     File staged,
@@ -1191,6 +1395,8 @@ class ManagedLibrary {
     MediaOrigin? origin,
     String? storedFormat,
     NormalizedAudioReceipt? receipt,
+    bool restrictedSource = false,
+    int? personalFocusLevel, bool preserveTitle=false,
   }) => PortableStoreAccess.write(
     root,
     () => _commitOwned(
@@ -1202,6 +1408,8 @@ class ManagedLibrary {
       origin: origin,
       storedFormat: storedFormat,
       receipt: receipt,
+      restrictedSource: restrictedSource,
+      personalFocusLevel:personalFocusLevel,preserveTitle:preserveTitle,
     ),
   );
 
@@ -1214,6 +1422,8 @@ class ManagedLibrary {
     MediaOrigin? origin,
     String? storedFormat,
     NormalizedAudioReceipt? receipt,
+    bool restrictedSource = false,
+    int? personalFocusLevel,bool preserveTitle=false,
   }) async {
     final operation=AudioImportOperation.current;
     operation?.check();
@@ -1233,7 +1443,8 @@ class ManagedLibrary {
     operation?.check();
     operation?.update(AudioImportStage.saving);
     final title = name.length <= 256 ? name : name.substring(0, 256);
-    final audio = LocalAudio(
+    if(personalFocusLevel!=null&&(role!=MediaRole.signalBed||personalFocusLevel<1||personalFocusLevel>999))throw const FormatException('Invalid personal Focus level.');
+    var audio = LocalAudio(
       hash,
       extension,
       title,
@@ -1242,10 +1453,14 @@ class ManagedLibrary {
       note,
       null,
       origin,
+      personalFocusLevel,
     );
     final media = await Directory('${root.path}/media').create(recursive: true);
     final file = File(pathOf(audio));
     final record = File('${file.path}.json');
+    // A listener's expressly saved local audio has the same portability
+    // regardless of how it arrived. Existing byte and role checks remain;
+    // sensitive provider details never enter the managed LocalAudio.
     if (await file.exists()) {
       if (await file.length() != bytes ||
           await _withAudioCancelMarker(operation,(marker)=>_hashAudioInBackground(file.path,marker)) != hash) {
@@ -1258,7 +1473,12 @@ class ManagedLibrary {
         jsonDecode(await record.readAsString()) as Map<String, Object?>,
       );
     }
+    if(!preserveTitle&&origin!=MediaOrigin.templateTake){
+      final unique=await _uniqueLocalTitle(title,audio.key);
+      if(unique!=title)audio=LocalAudio(hash,extension,unique,role,duration,note,null,origin,personalFocusLevel);
+    }
     operation?.check();
+    if (restrictedSource) await PrivateSourceAssets.mark(root, audio.key);
     final staging = await media.createTemp('.record-');
     try {
       final meta = await File('${staging.path}/metadata.json')

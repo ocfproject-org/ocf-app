@@ -20,7 +20,7 @@ jobs:
       github.repository == 'ocfproject-org/ocf-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/tvos-sources-native-successor-20270101' &&
-      github.base_ref == 'main' &&
+      github.base_ref == 'supervisor/tvos-recording-cache-proof' &&
       github.event.pull_request.draft == true &&
       contains(github.event.pull_request.body, format('<!-- ocf-tvos-sources-proof: queue {0} -->', github.event.pull_request.head.sha))
     runs-on: macos-26
