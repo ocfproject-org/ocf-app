@@ -6,11 +6,11 @@
   "claims": [
     {
       "compact": {
-        "en-US": "• Android TV guided meditation: improved remote navigation, visible fullscreen controls, focus outline outside text.",
-        "es": "• Meditación guiada en Android TV: mejor navegación con mando, controles visibles en pantalla completa y contorno de enfoque fuera del texto.",
-        "fr": "• Méditation guidée Android TV : meilleure navigation à la télécommande, commandes visibles en plein écran, contour hors du texte.",
-        "pt-BR": "• Meditação guiada no Android TV: melhor navegação por controle remoto, controles visíveis em tela cheia e foco fora do texto.",
-        "zh-Hans": "• 改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+        "en-US": "• Android TV guides: better remote nav, visible fullscreen controls, focus outline clears text.",
+        "es": "• Guías Android TV: mejor manejo del mando, controles visibles a pantalla completa, foco sin tapar texto.",
+        "fr": "• Guides Android TV : nav. télécommande améliorée, commandes visibles plein écran, contour hors texte.",
+        "pt-BR": "• Guias Android TV: melhor navegação remota, controles visíveis em tela cheia, foco fora do texto.",
+        "zh-Hans": "• Android TV 引导冥想：改进遥控导航，全屏控件可见，焦点框不遮文字。"
       },
       "id": "reviewed-android-claim-7",
       "source": {

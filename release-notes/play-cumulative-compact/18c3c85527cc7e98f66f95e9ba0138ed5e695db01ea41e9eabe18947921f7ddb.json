@@ -6,11 +6,11 @@
   "claims": [
     {
       "compact": {
-        "en-US": "• Verified Android Preview and closed-testing updates resume normal checks without blocking tested TV navigation fixes.",
-        "es": "• Las actualizaciones verificadas de Android Preview y pruebas cerradas vuelven a los controles normales, sin bloquear las mejoras TV probadas.",
-        "fr": "• Les mises à jour vérifiées Android Preview et test fermé reprennent les contrôles habituels sans bloquer les corrections TV testées.",
-        "pt-BR": "• Atualizações verificadas de Android Preview e testes fechados retomam as verificações normais, sem bloquear correções TV já testadas.",
-        "zh-Hans": "• 经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+        "en-US": "• Verified Preview/closed-test updates resume normal checks; tested TV fixes unblocked.",
+        "es": "• Actualiz. Preview/pruebas cerradas verificadas: controles normales; mejoras TV probadas desbloqueadas.",
+        "fr": "• Mises à jour Preview/test fermé vérifiées : contrôles normaux, correctifs TV testés débloqués.",
+        "pt-BR": "• Atualiz. Preview/testes fechados verificadas: checagens normais; correções TV testadas desbloqueadas.",
+        "zh-Hans": "• 经验证的 Preview/封测更新恢复常规检查，已测试的电视修复不再受阻。"
       },
       "id": "reviewed-android-claim-6",
       "source": {
