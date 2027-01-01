@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import '../tv_text_input.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -41,6 +42,15 @@ class _SourceBrowsePageState<T> extends State<SourceBrowsePage<T>> {
   String? get _currentFolder=>_path.lastOrNull?.id;
   String get _sourceName=>widget.sourceName?.trim().isNotEmpty==true?widget.sourceName!.trim():c[0];
   final _query=TextEditingController();
+  final _cancelFocus=FocusNode(debugLabel:'Sources cancel transfer');
+  final _actionFocus={for(final action in SourcePickAction.values)action:FocusNode(debugLabel:'Sources ${action.name}')};
+  void _tvFocus(FocusNode node){
+    if(!mounted||MediaQuery.navigationModeOf(context)!=NavigationMode.directional)return;
+    WidgetsBinding.instance.addPostFrameCallback((_){
+      if(mounted&&!_closed&&ModalRoute.of(context)?.isCurrent==true&&node.context!=null&&node.canRequestFocus)node.requestFocus();
+    });
+  }
+
   late MediaRole _role;
   SourceItem? _selected;
   SourceProgress? _progress;
@@ -225,6 +235,7 @@ class _SourceBrowsePageState<T> extends State<SourceBrowsePage<T>> {
       if(!mounted||_closed)return;
       widget.session.select(item);
       setState((){_checkingExisting=false;_transferring=!widget.session.hasDownloaded(item);});
+      if(_transferring)_tvFocus(_cancelFocus);
       final file=await widget.session.downloadSelected(onStarted:(transfer){
         if(mounted&&_transferring)setState(()=>_transferStarted=true);
         _progressSub=transfer.progress.listen((v){if(mounted&&_transferring&&!_cancelling)setState(()=>_progress=v);});
@@ -247,10 +258,11 @@ class _SourceBrowsePageState<T> extends State<SourceBrowsePage<T>> {
       if(result!=null){if(mounted&&!_closed){setState(()=>_busy=false);Navigator.of(context).pop<T>(result);}else{await widget.onDiscardResult(result);}}
     } on SourceException catch(e){if(mounted)setState((){if(e.failure==SourceFailure.cancelled){_cancelledNotice=true;_error=null;}else{_error=e.failure;}});}
       catch(_){if(mounted)setState(()=>_error=SourceFailure.transfer);}
-    finally{final progress=_progressSub;_progressSub=null;if(mounted)setState((){_busy=false;_transferring=false;_transferStarted=false;_checkingExisting=false;_cancelling=false;_progress=null;});if(progress!=null)unawaited(progress.cancel().catchError((Object _){}));}
+    finally{final progress=_progressSub;_progressSub=null;if(mounted)setState((){_busy=false;_transferring=false;_transferStarted=false;_checkingExisting=false;_cancelling=false;_progress=null;});if(progress!=null)unawaited(progress.cancel().catchError((Object _){}));
+      if(mounted)_tvFocus(_actionFocus[action]!);}
   }
   Future<void> _close()async{if(_closed)return;_closed=true;final progress=_progressSub;_progressSub=null;if(progress!=null)unawaited(progress.cancel().catchError((Object _){}));try{await widget.onClose?.call();}catch(_){/* cleanup continues */}try{await widget.session.close();}catch(_){/* closed private error only */}}
-  @override void dispose(){widget.previewChanges?.removeListener(_previewChanged);widget.preparationChanges?.removeListener(_previewChanged);_query.dispose();unawaited(_close());super.dispose();}
+  @override void dispose(){widget.previewChanges?.removeListener(_previewChanged);widget.preparationChanges?.removeListener(_previewChanged);_query.dispose();_cancelFocus.dispose();for(final node in _actionFocus.values)node.dispose();unawaited(_close());super.dispose();}
   @override Widget build(BuildContext context){
     final query=_query.text.trim();final rows=query.isEmpty?widget.session.cached(_currentFolder):widget.session.searchCached(query);
     final audition=_selected==null?BedAuditionState.idle:widget.previewState?.call(_selected!,_role)??BedAuditionState.idle;
@@ -258,21 +270,23 @@ class _SourceBrowsePageState<T> extends State<SourceBrowsePage<T>> {
     final previewStatus=switch(audition){BedAuditionState.playing=>_previewWords[3],BedAuditionState.paused=>_previewWords[4],BedAuditionState.checking=>_previewWords[5],BedAuditionState.failed=>_previewWords[6],BedAuditionState.blocked=>_previewWords[7],_=>null};
     return PopScope(canPop:!_busy,child:Scaffold(appBar:AppBar(title:Text(_sourceName,overflow:TextOverflow.ellipsis)),body:SafeArea(child:Column(children:[
       if(_path.isNotEmpty)_breadcrumbs(),
-      Padding(padding:const EdgeInsets.all(12),child:TextField(controller:_query,enabled:!_busy,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:c[1]),onChanged:(_)=>setState((){}))),
+      Padding(padding:const EdgeInsets.all(12),child:televisionTextField(controller:_query,enabled:!_busy,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:c[1]),onChanged:(_)=>setState((){}))),
       Wrap(children:[if(_path.isNotEmpty)TextButton(onPressed:_busy?null:_parent,child:Text(c[3])),TextButton(onPressed:_busy?null:()=>_load(_currentFolder,refresh:true),child:Text(c[2]))]),
       if(_error!=null)Semantics(liveRegion:true,child:Text(_error==SourceFailure.roleConflict?_roleConflict:_error==SourceFailure.invalidTrimRange?sourceTrimWords(context)[10]:_error==SourceFailure.trimFailed?sourceTrimWords(context)[11]:'${c[16]} (${_error!.name})')),
       if(_busy&&!_confirming)_operationProgress(),
       if(!_busy&&_cancelledNotice)Semantics(liveRegion:true,child:Text(_progressWords[11])),
       if(!_busy&&_selected==null&&rows.isEmpty)Padding(padding:const EdgeInsets.all(16),child:Semantics(liveRegion:true,child:Text(_error!=null?listingCopy[3]:query.isNotEmpty?listingCopy[2]:_loaded?listingCopy[1]:listingCopy[0]))),
-      if(_transferring)TextButton(onPressed:_cancelling?null:_cancelTransfer,child:Text(c[15])),
-      Expanded(child:ListView(children:[for(final row in rows)ListTile(
+      if(_transferring)TextButton(focusNode:_cancelFocus,onPressed:_cancelling?null:_cancelTransfer,child:Text(c[15])),
+      Expanded(child:LayoutBuilder(builder:(context,constraints){
+        final tv=MediaQuery.navigationModeOf(context)==NavigationMode.directional;
+        final rowsWidget=ListView(children:[for(final row in rows)ListTile(
         enabled:!_busy&&row.state!=SourceItemState.unavailable,
         selected:_selected?.id==row.item.id&&_selected?.revision==row.item.revision,
         leading:Icon(row.item.folder?Icons.folder_outlined:Icons.audiotrack),title:Text(row.item.name),
         subtitle:_state(row.state).isEmpty?null:Text(_state(row.state)),
         onTap:row.state==SourceItemState.unavailable||_busy?null:(){if(row.item.folder)unawaited(_load(row.item.id,enter:row.item));else {unawaited(_selectAudio(row.item));}},
-      )])),
-      if(_selected!=null)Padding(padding:const EdgeInsets.all(8),child:Column(children:[
+      )]);
+        final details=_selected==null?null:Padding(padding:const EdgeInsets.all(8),child:Column(children:[
         Text(_selected!.personalTitle??_selected!.name),
         if(_role==MediaRole.signalBed&&_selected!.personalFocusLevel!=null)Text(personalFocusLabel(context,_selected!.personalFocusLevel!)),
         Wrap(children:[TextButton(onPressed:_busy?null:_editDetails,child:Text(personalDetailsLabel(context))),
@@ -281,9 +295,18 @@ class _SourceBrowsePageState<T> extends State<SourceBrowsePage<T>> {
         ]), Text(c[18]),
         Wrap(children:[for(final role in widget.allowedRoles)ChoiceChip(label:Text(_roleLabel(role)),selected:_role==role,onSelected:_busy?null:(v){if(v&&_role!=role){widget.onStopPreview?.call();setState((){_role=role;if(role!=MediaRole.signalBed&&_selected?.personalFocusLevel!=null)_selected=_selected!.withPersonalDetails(_selected!.personalTitle??_selected!.name,null);});}})]),
         if(previewStatus!=null)Semantics(liveRegion:true,child:Text(previewStatus)),
-        Wrap(spacing:6,children:[for(final a in widget.allowedActions)OutlinedButton(onPressed:_busy?null:()=>_action(a),child:Text(a==SourcePickAction.preview?previewLabel:_selected!.personalTrim!=null&&a==SourcePickAction.save?sourceTrimWords(context)[1]:_selected!.personalTrim!=null&&a==SourcePickAction.saveAndUse?sourceTrimWords(context)[2]:c[11+a.index])),
+        Wrap(spacing:6,children:[for(final a in widget.allowedActions)OutlinedButton(focusNode:_actionFocus[a],onPressed:_busy?null:()=>_action(a),child:Text(a==SourcePickAction.preview?previewLabel:_selected!.personalTrim!=null&&a==SourcePickAction.save?sourceTrimWords(context)[1]:_selected!.personalTrim!=null&&a==SourcePickAction.saveAndUse?sourceTrimWords(context)[2]:c[11+a.index])),
           if(audition==BedAuditionState.playing||audition==BedAuditionState.paused)OutlinedButton(onPressed:_busy?null:widget.onStopPreview,child:Text(_previewWords[2])),]),
-      ])),
+      ]));
+        if(tv && constraints.maxWidth>=560){
+          return Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Expanded(flex:3,child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:rowsWidget)),
+            if(details!=null)const VerticalDivider(width:16),
+            if(details!=null)Expanded(flex:2,child:SingleChildScrollView(padding:const EdgeInsets.symmetric(horizontal:6,vertical:4),child:details)),
+          ]);
+        }
+        return Column(children:[Expanded(child:rowsWidget),if(details!=null)details]);
+      })),
     ]))));
   }
 }

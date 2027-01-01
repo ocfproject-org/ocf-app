@@ -21,8 +21,8 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();final admitted=Platfor
  final root=await Directory.systemTemp.createTemp('ocf-source-actions-');addTearDown(()=>root.delete(recursive:true));final library=ManagedLibrary(root);final raw=await File('${root.path}/selected.wav').writeAsBytes(stereoFixture());final file=SourceFile(raw.path,await raw.length(),channels:2);final item=SourceItem(id:'opaque',revision:'rev',name:'Synthetic.wav',folder:false,bytes:file.bytes);final preview=Preview();var saved=0;final a=SourceActions(library,BedAuditionSettings(canPlay:()=>true,volume:()=>.5,createPlayer:()=>preview),onSaved:()async{saved++;});addTearDown(a.dispose);
  expect(await a.handle(item,file,MediaRole.signalBed,SourcePickAction.preview),isNull);expect(preview.state,PlaybackState.playing);final leasePath=preview.path!;expect(leasePath,isNot(raw.path));await raw.delete();expect(await File(leasePath).exists(),isTrue);expect(await library.list(),isEmpty);
  final result=await a.handle(item,file,MediaRole.signalBed,SourcePickAction.saveAndUse) as LocalAudio;expect(result.role,MediaRole.signalBed);expect(saved,1);expect(await File(leasePath).exists(),isFalse);expect(await File(library.pathOf(result)).readAsBytes(),stereoFixture());final offline=await a.handleExisting(result,MediaRole.signalBed,SourcePickAction.useSession) as LocalAudio;expect(offline.key,result.key);expect(offline.role,MediaRole.signalBed);
-  expect(result.title, 'Private audio.wav');
-  expect(await File('${library.pathOf(result)}.json').readAsString(), isNot(contains(item.name)));
+  expect(result.title, 'Synthetic.wav');
+  expect(await File('${library.pathOf(result)}.json').readAsString(), isNot(contains(raw.path)));
   expect(await PrivateSourceAssets.read(root), {result.key});
   final work=await Directory('${root.path}/backup-work').create();
   final snapshot=await NativeBackupSnapshot.capture(source:root,workParent:work);
@@ -40,7 +40,7 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();final admitted=Platfor
   expect(SessionZip.extract(zip,extracted),{'session.json','media/${result.key}'});
   expect(await File('${extracted.path}/media/${result.key}').readAsBytes(),stereoFixture());
   final manifest=await File('${extracted.path}/session.json').readAsString();
-  for(final secret in [item.name,item.id,item.revision,'private-source-assets','sensitiveLink','password']){
+  for(final secret in [item.id,item.revision,'private-source-assets','sensitiveLink','password']){
     expect(manifest,isNot(contains('"$secret"')));
   }
   await raw.writeAsBytes(stereoFixture());await expectLater(a.handle(item,file,MediaRole.ambience,SourcePickAction.save),throwsA(isA<SourceException>().having((e)=>e.failure,'role',SourceFailure.roleConflict)));expect((await library.list()).single.role,MediaRole.signalBed);await a.closeBrowse();
@@ -56,7 +56,7 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();final admitted=Platfor
     addTearDown(lease.close);
     await raw.delete();
     final saved=await library.importQuickPlayLease(lease,MediaRole.signalBed);
-    expect(saved.title,'Private audio.wav');
+    expect(saved.title,'Synthetic secret title.wav');
     expect(await File(lease.path).exists(),isTrue);
     expect(await library.importQuickPlayLease(lease,MediaRole.signalBed),isA<LocalAudio>().having((a)=>a.key,'same local identity',saved.key));
     final work=await Directory('${root.path}/backup-work').create();
@@ -84,4 +84,18 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();final admitted=Platfor
     expect(snapshot.inventory.entries.keys,contains('media/${local.key}'));
     await snapshot.inventory.verifyStage(snapshot.stage);
   },skip:!admitted);
+  test('trimmed Sources filenames reflect the actual FLAC format and retain Focus metadata',()async{
+    final root=await Directory.systemTemp.createTemp('ocf-source-excerpt-');
+    addTearDown(()=>root.delete(recursive:true));
+    final library=ManagedLibrary(root);
+    final raw=await File('${root.path}/selected.wav').writeAsBytes(stereoFixture());
+    final lease=await library.quickPlaySourceReceipt(SourceFile(raw.path,await raw.length(),channels:2),'Synthetic.wav',MediaRole.signalBed);
+    addTearDown(lease.close);
+    final excerpt=await library.importPrivateSourceExcerpt(lease:lease,range:const SourceTrimRange(0,.5),title:'Synthetic.wav',role:MediaRole.signalBed,personalFocusLevel:23);
+    expect(excerpt.extension,'flac');expect(excerpt.title,'Synthetic.flac');expect(excerpt.seconds,.5);expect(excerpt.personalFocusLevel,23);
+    expect(await raw.readAsBytes(),stereoFixture());
+    final same=await library.importPrivateSourceExcerpt(lease:lease,range:const SourceTrimRange(0,.5),title:'Synthetic.wav',role:MediaRole.signalBed,personalFocusLevel:23);
+    expect(same.key,excerpt.key);expect((await library.list()).single.title,'Synthetic.flac');
+  },skip:!admitted);
+
 }

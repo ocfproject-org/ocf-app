@@ -6,6 +6,7 @@ import 'package:ocf_preview/audio_sources/link_review.dart';
 import 'package:ocf_preview/audio_sources/source_bookmarks.dart';
 import 'package:ocf_preview/audio_sources/source_review_page.dart';
 import 'package:ocf_preview/audio_sources/sources_page.dart';
+import 'package:ocf_preview/audio_sources/source_privacy_copy.dart';
 import 'package:ocf_preview/media.dart';
 import 'source_bookmarks_test.dart' show MemoryTransport,FixtureProvider;
 import 'source_browse_page_test.dart' show Fixture;
@@ -26,7 +27,7 @@ void main(){
   testWidgets('offline cached nested folders and explicit removal remain local', (t)async{
     final p=OpenFixture();final reg=SourceProviderRegistry([p]);final store=SourceBookmarkStore(MemoryTransport(),reg);final row=(await store.saveSelected([ReviewedSourceAccess(reg.review('Synthetic label\nhttps://fixture.invalid/one#synthetic').single,const SourceAccessInput())])).single;
     await store.saveCache(row.id,null,[const SourceItem(id:'d',revision:'d1',name:'Nested',folder:true)]);await store.saveCache(row.id,'d',[const SourceItem(id:'f',revision:'r',name:'Cached.wav',folder:false)]);p.available=false;
-    await t.pumpWidget(MaterialApp(home:SourcesPage<String>(registry:reg,store:store,onDiscardResult:(_)async{},onAction:(item,file,role,action)async=>null,allowedRoles:const [MediaRole.completeRecording])));await t.pumpAndSettle();expect(p.opens,0);await t.tap(find.text('Browse'));await t.pumpAndSettle();expect(find.text('Nested'),findsOneWidget);await t.tap(find.text('Nested'));await t.pumpAndSettle();expect(find.text('Cached.wav'),findsOneWidget);expect(p.opens,0);
+    await t.pumpWidget(MaterialApp(home:SourcesPage<String>(registry:reg,store:store,onDiscardResult:(_)async{},onAction:(item,file,role,action)async=>null,allowedRoles:const [MediaRole.completeRecording])));await t.pumpAndSettle();expect(p.opens,0);expect(find.text(sourcePrivacyNotice('en')),findsOneWidget);await t.tap(find.text('Browse'));await t.pumpAndSettle();expect(find.text('Nested'),findsOneWidget);await t.tap(find.text('Nested'));await t.pumpAndSettle();expect(find.text('Cached.wav'),findsOneWidget);expect(p.opens,0);
     await t.pageBack();await t.pumpAndSettle();await t.tap(find.text('Remove'));await t.pumpAndSettle();expect(find.textContaining('Imported audio is retained'),findsOneWidget);await t.tap(find.widgetWithText(FilledButton,'Remove'));await t.pumpAndSettle();expect((await store.list()),isEmpty);expect(p.opens,0);
   });
   testWidgets('a downloaded cached revision is usable offline with its saved role; no remote request',(t)async{

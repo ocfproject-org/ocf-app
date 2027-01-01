@@ -490,6 +490,26 @@
         "fr": "La validation de compilation des sources Apple TV sans identifiants a été préparée à partir de la dépendance Apple partagée existante, sans répéter les tests natifs sans rapport. Les validations du SDK TV et de la distribution restent en attente.",
         "zh-Hans": "已基于现有 Apple 共享音源依赖准备无需凭据的 Apple TV 音源编译验证，不重复无关的原生主机测试。实际电视 SDK 和分发验证仍未完成。"
       }
+    },
+    "fix-sources-tv-remote-and-excerpt-labels.txt": {
+      "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
+      "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+      "locales": {
+        "es": "La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+        "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+        "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+        "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+      }
+    },
+    "install-apple-sources-public-icu-sdk.txt": {
+      "source_sha256": "0852edea25293ea9714defc9d72c014ce2433292a118590e86edd89bd2fd76b8",
+      "text": "Prepare the Apple Sources provider with the official pinned SDK and public ICU dependencies, linking only the actual Apple platform slices. Native host, selected-transfer and privacy qualification remain pending.",
+      "locales": {
+        "es": "Preparar el proveedor de Fuentes para Apple con el SDK oficial fijado y las dependencias públicas de ICU, enlazando solo las arquitecturas reales de cada plataforma Apple. Quedan pendientes las pruebas nativas, de transferencia seleccionada y de privacidad.",
+        "pt-BR": "Preparar o provedor de Fontes para Apple com o SDK oficial fixado e as dependências públicas do ICU, vinculando apenas as arquiteturas reais de cada plataforma Apple. A qualificação nativa, de transferência selecionada e de privacidade permanece pendente.",
+        "fr": "Préparer le fournisseur Sources pour Apple avec le SDK officiel à la révision fixée et les dépendances ICU publiques, en liant uniquement les architectures réelles de chaque plateforme Apple. Les validations native, du transfert sélectionné et de confidentialité restent en attente.",
+        "zh-Hans": "使用固定版本的官方 SDK 和公共 ICU 依赖准备 Apple 来源提供程序，仅链接相应 Apple 平台的实际架构。原生环境、所选文件传输和隐私验证仍待完成。"
+      }
     }
   }
 }

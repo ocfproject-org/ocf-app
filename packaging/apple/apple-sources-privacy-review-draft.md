@@ -18,9 +18,18 @@ refresh and selected download are explicit user actions.
 - SDK src/megaclient.cpp MegaClient::sendevent can still queue internal
   error/diagnostic CommandSendEvent (src/commands.cpp, command "log").
   No supported global server-event disable was found in pinned public API.
+  The SDK also has server-controlled JourneyID behavior: MegaClient::readmiscflags
+  can set JourneyID, and trackJourneyId() can append a pseudonymous j parameter
+  to API requests (src/megaclient.cpp). A new private SDK index is allocated per
+  folder connection and removed after close; actual guest network traffic and
+  provider-side retention/linkage of this identifier are not yet verified.
   setCookieSettings writes a logged-in account attribute, not an appropriate
   guest diagnostics switch. Read-only Apple build excludes optional incompatible
-  WebSocket upload mode; all other source and six binary checksums retained.
+  WebSocket upload mode. The prior upstream SPM route was tested and failed
+  on ICU C++ public headers; the reviewed replacement uses the same official
+  SDK revision and pinned vcpkg public dependencies (including ICU static),
+  with only an exact public Apple framework build adaptation. SDK and
+  generated linked dependency notices are hashed per actual package target.
 - MEGA's privacy policy (https://mega.io/privacy; official alternate
   https://megalink.nz/zh-hant/privacy) says its service may retain IP/port,
   API/link activity timing, device/OS information and inferred country.
@@ -32,7 +41,7 @@ refresh and selected download are explicit user actions.
   MEGA guest-route data use/retention and whether it sends persistent device
   IDs/diagnostic events. Potential Apple categories: coarse location (IP
   inference), usage/product interaction (API/link activity), other diagnostics
-  (error events), device ID if guest route retains such identifier. Confirm
+  (error events), device ID or other usage identifier if the actual guest route retains such identifier (including server JourneyID). Confirm
   linkage and purposes; don't copy full account-based MEGA app declarations.
   Technical data for service operation/security is not necessarily Apple's
   advertising tracking, but verify provider practice before asserting it.

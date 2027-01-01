@@ -1,50 +1,185 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Official source-pinned read-only Sources build configuration. No upload,
-# signing identity, user credentials or remote share access.
+# Real, source-pinned read-only SDK build using official public Apple triplets.
+# No account, folder access, signer, private Apple headers or iOS binary reuse.
 set -euo pipefail
 root=$(cd "${1:?Supply product root}" && pwd)
-sdk_revision=c9b4bb1648595a27a566f0854694332bca58dd78
+request=${2:-all}
+test "$(uname -s)" = Darwin
+host=$(uname -m);case "$host" in arm64) host_triplet=arm64-osx;; x86_64) host_triplet=x64-osx;; *) exit 2;; esac
+here="$root/packaging/apple/apple-sources-proof"
 stage="$root/native/audio_sources/staged-mega-sdk"
-test -f "$root/native/audio_sources/Package.swift"
-test ! -L "$stage"
-if [[ ! -d "$stage" ]]; then
-  temp=$(mktemp -d "$root/native/audio_sources/.sdk-stage.XXXXXXXX")
-  trap 'rm -rf -- "$temp"' EXIT
-  git init -q "$temp"
-  # Optional exact local checkout supports isolated offline verification only.
-  origin=${OCF_PINNED_MEGA_SDK_CHECKOUT:-https://github.com/meganz/sdk.git}
-  git -C "$temp" fetch --depth=1 "$origin" "$sdk_revision"
-  git -C "$temp" checkout --detach FETCH_HEAD
-  test "$(git -C "$temp" rev-parse HEAD)" = "$sdk_revision"
-  python3 -I - "$temp/Package.swift" <<'PY'
-import hashlib,pathlib,sys
-p=pathlib.Path(sys.argv[1]);raw=p.read_bytes()
-assert hashlib.sha256(raw).hexdigest()=="e70ceab209a705476ea7a443379b83f07ec9a2518eb382d4a65f04bd3433d602"
-line=b'                .define("MEGA_USE_WSUPLOAD"),\n'
-assert raw.count(line)==1
-# SDK supported CMake MEGA_USE_WSUPLOAD=OFF; this SPM compile define is the
-# equivalent. Keep the official download and all other manifest bytes intact.
-patched=raw.replace(line,b'')
-assert hashlib.sha256(patched).hexdigest()=="eed66e74ceeaa4ffac1203d597c2dfe1f8ff3a216ef8c17c64d311e0ca6cb40d"
-p.write_bytes(patched)
+notices="$root/native/audio_sources/apple/GeneratedSDKNotices"
+sdk_sha=c9b4bb1648595a27a566f0854694332bca58dd78
+vcpkg_sha=9e593bb18ea69cc5095e012465dcd675a822ed0d
+targets=()
+case "$request" in
+  ios-device) targets=(iphoneos:arm64);;
+  ios-simulator) targets=("iphonesimulator:$host");;
+  macos-host) targets=("macosx:$host");;
+  macos-universal) targets=(macosx:arm64 macosx:x86_64);;
+  all) targets=(iphoneos:arm64 "iphonesimulator:$host" macosx:arm64 macosx:x86_64);;
+  *) echo 'Unknown Apple source build target' >&2;exit 2;;
+esac
+test ! -L "$stage" && test ! -L "$notices"
+if [[ -d "$stage" ]]; then
+  python3 -I - "$stage" "$notices" "$sdk_sha" "$vcpkg_sha" "${targets[@]}" <<'PY'
+import json,hashlib,sys,pathlib
+stage,notices=map(pathlib.Path,sys.argv[1:3]);r=json.loads((stage/'receipt.json').read_bytes())
+assert r['sdk_revision']==sys.argv[3] and r['vcpkg_revision']==sys.argv[4] and set(sys.argv[5:])<=set(r['slices'])
+xc=stage/'OCFAppleSourceTransport.xcframework'
+assert {str(p.relative_to(xc)) for p in xc.rglob('*') if p.is_file()}==set(r['xcframework_files'])
+assert {str(p.relative_to(notices)) for p in notices.rglob('*') if p.is_file()}==set(r['notice_files'])
+assert not any(p.is_symlink() for p in xc.rglob('*')) and not any(p.is_symlink() for p in notices.rglob('*'))
+for n,h in r['xcframework_files'].items():assert hashlib.sha256((stage/'OCFAppleSourceTransport.xcframework'/n).read_bytes()).hexdigest()==h
+for n,h in r['notice_files'].items():assert hashlib.sha256((notices/n).read_bytes()).hexdigest()==h
+print(json.dumps(r))
 PY
-  mv "$temp" "$stage"
-  trap - EXIT
+  exit 0
 fi
-test "$(git -C "$stage" rev-parse HEAD)" = "$sdk_revision"
-test "$(git -C "$stage" diff --name-only HEAD)" = Package.swift
-test -z "$(git -C "$stage" ls-files --others --exclude-standard)"
-python3 -I - "$stage" "$sdk_revision" <<'PY'
-import pathlib,hashlib,subprocess,sys,re,json
-stage=pathlib.Path(sys.argv[1]);revision=sys.argv[2]
-original=subprocess.check_output(['git','-C',str(stage),'show','HEAD:Package.swift'])
-patched=(stage/'Package.swift').read_bytes()
-line=b'                .define("MEGA_USE_WSUPLOAD"),\n'
-sha=lambda b:hashlib.sha256(b).hexdigest()
-assert sha(original)=="e70ceab209a705476ea7a443379b83f07ec9a2518eb382d4a65f04bd3433d602"
-assert original.count(line)==1 and patched==original.replace(line,b'') and sha(patched)=="eed66e74ceeaa4ffac1203d597c2dfe1f8ff3a216ef8c17c64d311e0ca6cb40d"
-checks=lambda b:re.findall(rb'checksum: "([0-9a-f]{64})"',b)
-assert len(checks(original))==6 and checks(original)==checks(patched)
-print(json.dumps({'sdk_revision':revision,'original_manifest_sha256':sha(original),'apple_readonly_manifest_sha256':sha(patched),'websocket_upload':False,'official_binary_checksums':[x.decode() for x in checks(patched)],'changed_tracked_source_fields':['Package.swift:optional_compile_define_only']}))
+test ! -e "$notices"
+work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ocf-apple-sources-sdk.XXXXXXXX")
+phase=checkout
+failure() { rc=$?; echo "Apple Sources stage failure: $phase ($rc)" >&2; for f in "$work"/*.log; do if [[ -f "$f" ]]; then tail -60 "$f" >&2;fi;done;rm -rf -- "$work";exit "$rc"; }
+trap failure ERR
+trap 'rm -rf -- "$work"' EXIT
+export GIT_TERMINAL_PROMPT=0 VCPKG_DISABLE_METRICS=1 VCPKG_BINARY_SOURCES=clear LC_ALL=C TZ=UTC
+checkout() {
+  local dir=$1 url=$2 revision=$3
+  git init -q "$dir"
+  git -C "$dir" fetch --depth=1 "$url" "$revision"
+  git -C "$dir" checkout --detach FETCH_HEAD
+  test "$(git -C "$dir" rev-parse HEAD)" = "$revision"
+}
+checkout "$work/sdk" https://github.com/meganz/sdk.git "$sdk_sha"
+checkout "$work/vcpkg" https://github.com/microsoft/vcpkg.git "$vcpkg_sha"
+python3 -I "$here/patch-mega-apple.py" "$work/sdk" > "$work/sdk-platform-patch.log"
+phase=bootstrap
+"$work/vcpkg/bootstrap-vcpkg.sh" -disableMetrics > "$work/bootstrap.log" 2>&1
+mkdir "$work/aggregates" "$work/notices" "$work/headers"
+cp "$root/native/audio_sources/apple/include/SourceTransport.h" "$work/headers/"
+cat > "$work/headers/module.modulemap" <<'MODULE'
+module OCFAppleSourceTransport {
+  header "SourceTransport.h"
+  export *
+}
+MODULE
+for spec in "${targets[@]}"; do
+  platform=${spec%:*}; arch=${spec#*:}; key="$platform-$arch"
+  case "$spec" in
+    iphoneos:arm64) triplet=arm64-ios-mega; system=iOS; min=15.0; expected=IOS;;
+    iphonesimulator:arm64) triplet=arm64-ios-simulator-mega;system=iOS;min=15.0;expected=IOSSIMULATOR;;
+    iphonesimulator:x86_64) triplet=x64-ios-simulator-ocf;system=iOS;min=15.0;expected=IOSSIMULATOR;;
+    macosx:arm64) triplet=arm64-osx-mega;system=Darwin;min=12.0;expected=MACOS;;
+    macosx:x86_64) triplet=x64-osx-mega;system=Darwin;min=12.0;expected=MACOS;;
+    *) exit 2;;
+  esac
+  phase="$key-swift-store-typecheck"
+  case "$platform" in
+    iphoneos) swift_target="$arch-apple-ios$min";;
+    iphonesimulator) swift_target="$arch-apple-ios$min-simulator";;
+    macosx) swift_target="$arch-apple-macosx$min";;
+  esac
+  xcrun --sdk "$platform" swiftc -typecheck -swift-version 5 -target "$swift_target" -sdk "$(xcrun --sdk "$platform" --show-sdk-path)" "$root/native/audio_sources/apple/AppleSourceBookmarkStore.swift" > "$work/$key-swift-store.log" 2>&1
+  build="$work/build-$key";installed="$work/installed-$key"; phase="$key-configure"
+  cmake -S "$here" -B "$build" -G 'Unix Makefiles' \
+    -DOCF_ROOT="$root" -DSDK_ROOT="$work/sdk" -DVCPKG_ROOT="$work/vcpkg" \
+    -DCMAKE_TOOLCHAIN_FILE="$work/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+    -DVCPKG_TARGET_TRIPLET="$triplet" -DVCPKG_HOST_TRIPLET="$host_triplet" \
+    -DVCPKG_INSTALLED_DIR="$installed" -DVCPKG_OSX_SYSROOT="$platform" \
+    -DCMAKE_SYSTEM_NAME="$system" -DCMAKE_OSX_SYSROOT="$platform" \
+    -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET="$min" \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+    > "$work/$key-configure.log" 2>&1
+  # Reject host/system ICU selection before compiling. Only target-installed
+  # public vcpkg headers and static ICU libraries may satisfy the SDK.
+  python3 -I - "$build/compile_commands.json" "$installed/$triplet" "$work/sdk/src/utils.cpp" <<'PYICU'
+from pathlib import Path
+import json,shlex,sys
+commands=json.loads(Path(sys.argv[1]).read_text());owned=Path(sys.argv[2]).resolve();source=Path(sys.argv[3]).resolve()
+rows=[r for r in commands if Path(r['file']).resolve()==source]
+assert len(rows)==1,'Expected exact SDK ICU consumer compilation'
+args=shlex.split(rows[0]['command']);paths=[]
+for i,a in enumerate(args):
+    if a in ('-I','-isystem') and i+1<len(args):paths.append(Path(args[i+1]).resolve())
+    elif a.startswith('-I') and len(a)>2:paths.append(Path(a[2:]).resolve())
+    elif a.startswith('-isystem') and len(a)>len('-isystem'):paths.append(Path(a[len('-isystem'):]).resolve())
+assert any(p.is_relative_to(owned) and (p/'unicode/coll.h').is_file() for p in paths),'ICU public target headers absent from actual compiler input'
+for name in ('libicui18n.a','libicuuc.a','libicudata.a'):
+    library=(owned/'lib'/name).resolve()
+    assert library.is_relative_to(owned) and library.is_file(),'ICU target static archive missing or foreign'
+PYICU
+  phase="$key-compile"
+  cmake --build "$build" --target ocf_apple_source_link_probe --parallel 4 > "$work/$key-build.log" 2>&1
+  phase="$key-link"
+  probe="$build/ocf_apple_source_link_probe";test -s "$probe"
+  test "$(xcrun lipo -archs "$probe")" = "$arch"
+  xcrun vtool -show-build "$probe" > "$work/$key-load.log"
+  grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$work/$key-load.log"
+  ! grep -Ei 'building for.+but linking|building for.+object file built for|ignoring file.+building for' "$work/$key-build.log"
+  xcrun nm -gU "$probe" > "$work/$key-symbols.log"
+  grep -F 'OBJC_CLASS_$_OCFSourceTransport' "$work/$key-symbols.log"
+  xcrun otool -L "$probe" > "$work/$key-libraries.log"
+  python3 -I - "$work/$key-libraries.log" <<'PY'
+from pathlib import Path
+import sys
+for line in Path(sys.argv[1]).read_text().splitlines()[1:]:
+    lib=line.strip().split(' (compatibility version')[0]
+    assert lib.startswith(('/usr/lib/','/System/Library/Frameworks/')), 'Unexpected dynamic/non-public SDK dependency'
 PY
+  python3 -I "$here/collect-link-inputs.py" "$build/CMakeFiles/ocf_apple_source_link_probe.dir/link.txt" "$build" "$work" "$work/$key-archives.txt" "$work/$key-system-flags.txt"
+  archives=();while IFS= read -r file; do archives+=("$file");done < "$work/$key-archives.txt"
+  # Static aggregate from actual linked dependencies, not arbitrary LIB_DIR.
+  aggregate="$work/aggregates/libocf-$key.a"
+  xcrun libtool -static -o "$aggregate" "${archives[@]}" > "$work/$key-aggregate.log" 2>&1
+  test -s "$aggregate" && test "$(xcrun lipo -archs "$aggregate")" = "$arch"
+  phase="$key-notices"
+  python3 -I - "$installed/$triplet" "$work/notices/$key" "$root" "$work/$key-archives.txt" "$work/$key-system-flags.txt" "$aggregate" "$work/$key-receipt.json" "$spec" <<'PY'
+import pathlib,sys,json,hashlib,shlex,re
+installed,notes,root,archive_list,flags,aggregate,receipt=map(pathlib.Path,sys.argv[1:8])
+spec=sys.argv[8]
+notes.mkdir()
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+archives=[pathlib.Path(p) for p in archive_list.read_text().splitlines()]
+assert {'libicui18n.a','libicuuc.a','libicudata.a'}<={p.name for p in archives},'Public ICU target libs missing from actual probe link'
+system=shlex.split(flags.read_text())
+frameworks={'Foundation','CoreFoundation','Security','SystemConfiguration','AudioToolbox','UIKit','CoreGraphics','CoreImage','ImageIO','AVFoundation','QuickLookThumbnailing','UniformTypeIdentifiers','Cocoa','CoreServices','DiskArbitration'}
+for i,v in enumerate(system):
+    if v=='-framework':assert system[i+1] in frameworks
+    elif v.startswith('-l'):assert v[2:] in {'c++','System','m','z','iconv','resolv','bz2','xml2','compression','sqlite3'}
+    else:assert i>0 and system[i-1]=='-framework' and v in frameworks
+# All target-installed dependency notices are exact vcpkg output, including
+# public ICU. Internal SDK source dependencies have the pinned Android copies.
+for p in sorted((installed/'share').glob('*/copyright')):
+    (notes/(p.parent.name+'.txt')).write_bytes(p.read_bytes())
+assert any(p.name.startswith('icu') for p in notes.iterdir()),'Actual public ICU dependency notice absent'
+internal=root/'android/audio-sources/notice-assets/third-party/mega-dependencies'
+for name in ('ccronexpr','csv','http_parser','utf8proc','zxcvbn-c'):
+    p=internal/(name+'.txt');assert p.is_file();(notes/('sdk-'+name+'.txt')).write_bytes(p.read_bytes())
+receipt.write_text(json.dumps({'slice':spec,'static_aggregate_sha256':sha(aggregate),'archives':[{'name':p.name,'sha256':sha(p)} for p in archives],'system_link_flags':system,'public_icu_notice':True,'notice_files':{p.name:sha(p) for p in notes.iterdir()}},indent=2,sort_keys=True)+'\n')
+PY
+done
+phase=xcframework
+args=()
+for platform in iphoneos iphonesimulator macosx; do
+  slices=()
+  for spec in "${targets[@]}"; do if [[ "${spec%:*}" == "$platform" ]]; then slices+=("$work/aggregates/libocf-$platform-${spec#*:}.a");fi;done
+  [[ ${#slices[@]} -gt 0 ]] || continue
+  path="$work/aggregates/libOCFAppleSourceTransport-$platform.a"
+  if [[ ${#slices[@]} == 1 ]]; then cp "${slices[0]}" "$path"; else xcrun lipo -create "${slices[@]}" -output "$path";fi
+  args+=(-library "$path" -headers "$work/headers")
+done
+mkdir "$work/stage"
+xcodebuild -create-xcframework "${args[@]}" -output "$work/stage/OCFAppleSourceTransport.xcframework" > "$work/xcframework.log" 2>&1
+phase=receipt
+python3 -I - "$work" "$sdk_sha" "$vcpkg_sha" <<'PY'
+import hashlib,json,pathlib,sys
+w=pathlib.Path(sys.argv[1]);sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+receipts=[json.loads(p.read_bytes()) for p in sorted(w.glob('*-receipt.json'))]
+root=w/'stage/OCFAppleSourceTransport.xcframework';notes=w/'notices'
+result={'sdk_revision':sys.argv[2],'vcpkg_revision':sys.argv[3],'websocket_upload':False,'public_static_icu':True,'slices':{r['slice']:r for r in receipts},'xcframework_files':{str(p.relative_to(root)):sha(p) for p in root.rglob('*') if p.is_file()},'notice_files':{str(p.relative_to(notes)):sha(p) for p in notes.rglob('*') if p.is_file()}}
+(w/'stage/receipt.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+print(json.dumps(result))
+PY
+mv "$work/notices" "$notices"
+mv "$work/stage" "$stage"

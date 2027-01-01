@@ -15,3 +15,4 @@ key.properties
 /packaging/**/__pycache__/
 /native/audio_sources/staged-mega-sdk/
 /native/audio_sources/.sdk-stage.*/
+/native/audio_sources/apple/GeneratedSDKNotices/

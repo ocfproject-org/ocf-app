@@ -45,5 +45,6 @@ if __name__ == "__main__":
     prepare(args.archive, args.stage / "payload", args.channel, args.revision, args.build)
     sdk_stage = args.archive / "packaging/audio-sources/prepare-mega-apple-package.sh"
     if sys.platform == "darwin" and sdk_stage.is_file():
-        subprocess.run(["bash",str(sdk_stage),str(args.archive)],check=True)
+        target = "ios-device" if args.channel == "apple-ios-production" else "macos-universal"
+        subprocess.run(["bash",str(sdk_stage),str(args.archive),target],check=True)
     shutil.copyfile(args.stage / "notes/bundled-changelog.md", args.archive / "CHANGELOG.md")
