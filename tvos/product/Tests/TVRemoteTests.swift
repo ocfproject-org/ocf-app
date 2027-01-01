@@ -507,7 +507,15 @@ final class TVRemoteTests: XCTestCase {
         XCTAssertTrue(download.waitForExistence(timeout:8));XCTAssertTrue(bed.label.contains("Farfield"));XCTAssertTrue(download.isEnabled)
         XCTAssertFalse(audioPlay.isEnabled,"Absent official bed must not start or trigger network automatically")
         screenshot("guided-native-official-bed-selection")
-        focusViaRemote(app.buttons["guidedAudio-close"],preferVertical:true);remote.press(.select)
+        // The actual simulator reached the first row but could not reach Done
+        // in the distant header. Assert both real D-pad directions after a
+        // longer selected title changes that row's width, then return.
+        let done=app.buttons["guidedAudio-close"]
+        waitFocus(bed)
+        remote.press(.up);waitFocus(done)
+        screenshot("guided-native-audio-done-focus")
+        remote.press(.down);waitFocus(bed)
+        remote.press(.up);waitFocus(done);remote.press(.select)
         waitFocus(mode)
         let transport=app.buttons["manualDetailedTransport"]
         let identifiers=["manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualPathsAuroraSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsSeaSurface","manualPathsSeaSurface","manualPathsWoodsSurface","manualPathsWoodsSurface"]

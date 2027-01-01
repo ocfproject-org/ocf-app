@@ -690,7 +690,10 @@ private struct TVGuidedAudioPanel:View {
     }
     var body:some View {
         VStack(alignment:.leading,spacing:25){
-            HStack{Text(label("audioSettings")).font(.system(size:42,weight:.bold));Spacer();control(label("done"),"close",action:close).disabled(bedDownload != nil || busy)}
+            // Keep Done above the source and gain controls, not at the far
+            // right of the screen: the native focus engine cannot cross an
+            // otherwise empty header from the first audio row.
+            HStack{Text(label("audioSettings")).font(.system(size:42,weight:.bold));control(label("done"),"close",action:close).disabled(bedDownload != nil || busy);Spacer()}.focusSection()
             Text(label("chooseAudioNote")).font(.system(size:28)).lineLimit(3)
             if invalid{Text(label("failure"));control(label("restart"),"reset"){prefs=TVVisualAudioPreferences();invalid=false;persist()}}
             else{
@@ -715,7 +718,14 @@ private struct TVGuidedAudioPanel:View {
                 HStack{control(label(owned ? (player.transport == .playing ? "pauseAudio":"resumeAudio"):"startAudio"),"play",action:toggle).disabled(busy || bedDownload != nil || !owned && (player.active || !prefs.hasAudio || !allAvailable));control(label("stopAudio"),"stop"){if owned{player.stop()}}.disabled(!owned);if busy{ProgressView()};if failed{Text(label("audioFailed"))};if owned{Text("\(Int(player.elapsed))/\(Int(player.guidedMixDuration)) s").font(.system(size:27)).accessibilityIdentifier("guidedAudioClock")}}
             }
             Spacer()
-        }.padding(.horizontal,86).padding(.vertical,40).onAppear{sources=TVVisualAudioLibrary.catalog(payload);if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}};focus="source-0"}.onExitCommand{if !busy && bedDownload==nil{close()}}.onDisappear{bedDownload?.cancel()}.onPlayPauseCommand{toggle()}
+        }.padding(.horizontal,86).padding(.vertical,40).onAppear{
+            sources=TVVisualAudioLibrary.catalog(payload)
+            if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}}
+            // Never request a disabled source as the initial native focus.
+            if invalid{focus="reset"}
+            else if canSelect && (!selection(0).isEmpty || prefs.key(0) != nil){focus="source-0"}
+            else{focus="close"}
+        }.onExitCommand{if !busy && bedDownload==nil{close()}}.onDisappear{bedDownload?.cancel()}.onPlayPauseCommand{toggle()}
     }
 }
 #endif

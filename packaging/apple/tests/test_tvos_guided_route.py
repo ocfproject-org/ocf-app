@@ -55,6 +55,24 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('XCTAssertFalse(audioPlay.isEnabled',test)
         self.assertIn('XCTAssertNotEqual(before,after',test)
 
+    def test_audio_panel_done_stays_above_first_source_row(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        panel=ui.split('private struct TVGuidedAudioPanel:View',1)[1]
+        header=next(line for line in panel.splitlines() if 'control(label("done"),"close",action:close)' in line)
+        # The actual failing accessibility tree placed Done at x1626 while
+        # source and gain buttons occupied x376–1011: require a leading,
+        # sectioned header rather than an isolated trailing action.
+        self.assertLess(header.index('control(label("done")'),header.index('Spacer()'))
+        self.assertIn('}.focusSection()',header)
+        self.assertIn('.disabled(bedDownload != nil || busy)',header)
+        self.assertIn('else if canSelect && (!selection(0).isEmpty || prefs.key(0) != nil){focus="source-0"}',panel)
+        self.assertIn('if invalid{focus="reset"}',panel)
+        self.assertIn('else{focus="close"}',panel)
+        test=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text().split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
+        self.assertIn('waitFocus(bed)\n        remote.press(.up);waitFocus(done)',test)
+        self.assertIn('remote.press(.down);waitFocus(bed)',test)
+        self.assertIn('remote.press(.up);waitFocus(done);remote.press(.select)\n        waitFocus(mode)',test)
+
     def test_no_unspaced_enum_comparison_operators_in_native_tv(self):
         # Real device Swift compilation failed on `==.` despite grammar-only
         # preflight. Reject this exact lexical ambiguity across product/tests.
