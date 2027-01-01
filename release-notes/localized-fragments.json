@@ -450,6 +450,16 @@
         "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
         "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
       }
+    },
+    "install-sources-reviewed-multi-abi-package-path.txt": {
+      "source_sha256": "930a62cc942143343aa619aecc49f8f20a0ecb36de625b4f03f660d0a2f5346c",
+      "text": "Prepare reviewed Android Sources ABI and Play package paths with same-run SDK verification and technical metadata privacy controls. Additional distribution channels remain unactivated until their exact reviewed source is admitted through the normal release process.",
+      "locales": {
+        "es": "Preparar las rutas revisadas de ABI y paquetes Play de Fuentes en Android, con verificación del SDK en la misma ejecución y controles de privacidad de datos técnicos. Los canales adicionales siguen sin activarse hasta admitir su fuente exacta revisada mediante el proceso normal.",
+        "pt-BR": "Preparar os caminhos revisados de ABI e pacotes do Play para Fontes no Android, com verificação do SDK na mesma execução e controles de privacidade de metadados técnicos. Os canais adicionais permanecem desativados até a admissão da fonte exata revisada pelo processo normal.",
+        "fr": "Préparer les parcours ABI et Play revus pour Sources Android, avec vérification du SDK dans la même exécution et contrôles de confidentialité des métadonnées techniques. Les canaux supplémentaires restent inactifs jusqu’à l’admission du code exact revu par le processus normal.",
+        "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
+      }
     }
   }
 }

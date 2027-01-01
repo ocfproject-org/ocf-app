@@ -28,6 +28,14 @@ void main() {
     expect(gradle, contains('minSdk = 24'));
   });
 
+  test('dedicated SDK minimizes supported logging without modifying guest account settings', () {
+    final dedicated = File('android/audio-sources/bridge/nz/mega/sdk/OcfDedicatedPublicFolderApi.java').readAsStringSync();
+    expect(dedicated,contains('MegaApi.setLogJSON(MegaApi.JSON_LOG_NONE)'));
+    expect(dedicated,contains('MegaApi.getLogJSON() != MegaApi.JSON_LOG_NONE'));
+    expect(dedicated,contains('megaApi.setLogExtraForModules(false, false)'));
+    expect(dedicated,isNot(contains('setCookie')));
+  });
+
   test('held bridge uses SDK folder and selected transfer entry points', () {
     final bridge = File('android/audio-sources/bridge/org/ocfproject/ocf/'
         'preview/sources/MegaFolderBridge.java').readAsStringSync();
