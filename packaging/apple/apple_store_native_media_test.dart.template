@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: Apache-2.0
+// Credential-free, disposable hosted Apple test. No user media or microphone.
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/media.dart';
+
+Uint8List probeWav() {
+  const rate = 16000, frames = 32000, channels = 2;
+  final data = ByteData(44 + frames * channels * 2);
+  void label(int offset, String value) {
+    for (var i = 0; i < value.length; i++) {
+      data.setUint8(offset+i, value.codeUnitAt(i));
+    }
+  }
+  label(0,'RIFF'); data.setUint32(4,data.lengthInBytes-8,Endian.little);
+  label(8,'WAVE'); label(12,'fmt '); data.setUint32(16,16,Endian.little);
+  data.setUint16(20,1,Endian.little); data.setUint16(22,channels,Endian.little);
+  data.setUint32(24,rate,Endian.little); data.setUint32(28,rate*channels*2,Endian.little);
+  data.setUint16(32,channels*2,Endian.little); data.setUint16(34,16,Endian.little);
+  label(36,'data'); data.setUint32(40,frames*channels*2,Endian.little);
+  for(var i=0;i<frames;i++) {
+    data.setInt16(44+i*4,(8000*math.sin(2*math.pi*440*i/rate)).round(),Endian.little);
+    data.setInt16(46+i*4,(6000*math.sin(2*math.pi*660*i/rate)).round(),Endian.little);
+  }
+  return data.buffer.asUint8List();
+}
+
+void main() {
+  final binding=IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('actual Apple managed import, retained local audio and native playback clock', (tester) async {
+    expect(Platform.isIOS || Platform.isMacOS,isTrue);
+    expect(const bool.fromEnvironment('OCF_APPLE_STORE_MEDIA_PROOF'),isTrue);
+    await tester.runAsync(() async {
+      // The native data root is resolved via the real platform channel; the
+      // probe has a unique disposable child, never the ordinary media tree.
+      final native=await ManagedLibrary.open();
+      final root=Directory('${native.root.path}/.ocf-store-media-proof-owned');
+      final cold=await root.exists();
+      if (!cold) await root.create();
+      final library=ManagedLibrary(root);
+      final source=File('${root.path}/probe.wav');
+      final engine=NativeEngine()..setVolume(0.1);
+      try {
+        final bytes=probeWav();
+        if (!cold) {
+          await source.writeAsBytes(bytes,flush:true);
+          final imported=await library.importFile(source,'synthetic probe.wav',MediaRole.signalBed);
+          expect(imported.seconds,closeTo(2,0.02));
+          expect(await source.readAsBytes(),orderedEquals(bytes));
+          await source.delete();
+        }
+        expect(await source.exists(),isFalse);
+        final reopened=ManagedLibrary(root);
+        final retained=(await reopened.list()).single;
+        expect(retained.title,'synthetic probe.wav');
+        expect(retained.seconds,closeTo(2,0.02));
+        expect(retained.role,MediaRole.signalBed);
+        final path=reopened.pathOf(retained);
+        expect(await File(path).readAsBytes(),orderedEquals(bytes));
+        engine.playRecording(path,false,0,0);
+        final elapsed=Stopwatch()..start(); var advanced=false;
+        while(elapsed.elapsed<const Duration(seconds:15) && !engine.trackCompleted) {
+          if(engine.trackElapsed>0.2 && engine.trackElapsed<1.95) advanced=true;
+          await Future<void>.delayed(const Duration(milliseconds:35));
+        }
+        expect(advanced,isTrue,reason:'Native audio playback must actually advance');
+        expect(engine.trackCompleted,isTrue);
+        expect(engine.takeWholeTrackReceipt(),isTrue);
+        engine.stop();
+        binding.reportData={'schema':1,'platform':Platform.isIOS?'ios':'macos',
+          'phase':cold?'cold':'initial','nativeDataRoot':true,'managedImport':!cold,'sameBytes':true,
+          'independentLibraryReopen':true,'nativePlaybackClock':true,'completed':true,
+          'systemPicker':false,'coldProcessReopen':cold,'recording':false,'physical':false};
+      } finally {
+        engine.dispose(); if(cold) await root.delete(recursive:true);
+      }
+    });
+  });
+}
