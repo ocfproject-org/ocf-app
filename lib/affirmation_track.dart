@@ -4,6 +4,7 @@ import 'tv_text_input.dart';
 
 import 'l10n/practice_boundary_copy.dart';
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'managed_source_picker.dart';
 import 'official_focus_beds.dart';
 import 'l10n/strings.dart';
@@ -270,6 +271,9 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
               label: copy.atVoiceClip,
               selection: _selection(_voice, _voiceKind),
               libraryChoices: voices.map(managedSourceChoice).toList(),
+              chooseSources:widget.library!=null&&privateSourcePickerEnabled?(ctx)async{
+                final clip=await pickManagedPrivateSource(ctx,widget.library!,const {MediaRole.completeRecording},audition:widget.focusDownloads?.bedAudition,accepts:_canUseAsVoice);if(clip==null||!mounted)return null;await _reload();if(!mounted)return null;final actual=_media.where((row)=>row.key==clip.key&&_canUseAsVoice(row)).firstOrNull;return actual==null?null:managedSourceChoice(actual,AudioSourceKind.library);
+              }:null,
               chooseFile: widget.library != null || widget.importVoice != null
                   ? () => _importSource(true)
                   : null,
@@ -387,6 +391,10 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                         );
                       },
                     ),
+              chooseSources:widget.library!=null&&privateSourcePickerEnabled?(ctx)async{
+                final clip=await pickManagedPrivateSource(ctx,widget.library!,const {MediaRole.signalBed,MediaRole.ambience},audition:widget.focusDownloads?.bedAudition,accepts:_isBed);
+                if(clip==null||!mounted)return null;await _reload();if(!mounted)return null;final actual=_media.where((row)=>row.key==clip.key&&_isBed(row)).firstOrNull;return actual==null?null:managedSourceChoice(actual,AudioSourceKind.library);
+              }:null,
               chooseFile: () => _importSource(false),
               enabled: !_busy,
               allowNone: true,

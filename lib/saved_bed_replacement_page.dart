@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'audio_source_chooser.dart';
+import 'audio_sources/private_picker.dart';
 import 'managed_source_picker.dart';
 import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
@@ -181,6 +182,9 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
                     choose(managedSourceChoice(item, AudioSourceKind.preset));
                   },
                 ),
+                chooseSources:privateSourcePickerEnabled?(ctx)async{
+                  final item=await pickManagedPrivateSource(ctx,widget.library,const {MediaRole.signalBed,MediaRole.ambience},audition:widget.focusDownloads?.bedAudition,accepts:accepts);if(item==null||!mounted)return null;_media[item.key]=item;return managedSourceChoice(item,AudioSourceKind.library);
+                }:null,
                 chooseFile: () async {
                   final item = await chooseManagedAudio(
                     context,

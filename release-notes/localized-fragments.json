@@ -400,6 +400,16 @@
         "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
       }
+    },
+    "feature-android-arm64-audio-sources.txt": {
+      "source_sha256": "38aa8559921274e19e1dbf08b6f3532013edb2bf78d49692a074d8702f6eabad",
+      "text": "Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
+      "locales": {
+        "es": "La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
+        "pt-BR": "A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
+        "fr": "La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
+        "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
+      }
     }
   }
 }

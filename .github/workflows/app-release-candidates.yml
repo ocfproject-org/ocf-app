@@ -483,7 +483,7 @@ jobs:
     needs: [plan, tag, freeze-plan, rehearsal-notes]
     if: ${{ !cancelled() && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -614,6 +614,15 @@ jobs:
             "$RUNNER_TEMP/ocf-regular-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
             echo "$RUNNER_TEMP/ocf-regular-python/bin" >> "$GITHUB_PATH"
           fi
+      - name: Prepare public ARM64 Sources SDK
+        if: matrix.format == 'preview-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.guided-android-mode == 'guided-existing-preview-alpha-candidate'
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_PROTECTED" == true ]]
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends autoconf automake libtool swig pkg-config ninja-build
+          bash packaging/audio-sources/build-mega-android-arm64.sh "$RUNNER_TEMP/ocf-mega-release"
       - name: Verify unsigned package, keep only signing inputs
         shell: bash
         run: |
@@ -742,9 +751,14 @@ jobs:
               fi
               if [[ "$joint" == true ]]; then
                 prepare_joint_payload github-preview "$((2000 + 10#$BUILD))" "$abi"
+                sources_args=()
+                if [[ "$FORMAT" == preview-arm64 && "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GUIDED_ANDROID_MODE" == guided-existing-preview-alpha-candidate ]]; then
+                  [[ "$GITHUB_REF_PROTECTED" == true ]]
+                  sources_args=(--audio-sources-sdk "$RUNNER_TEMP/ocf-mega-release")
+                fi
                 bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" "$abi" \
                   --github-direct-signing-input --experimental-visual-sources \
-                  --regular-locale-payload "$payload" --source-revision "$SOURCE" "${guided_args[@]}"
+                  --regular-locale-payload "$payload" --source-revision "$SOURCE" "${guided_args[@]}" "${sources_args[@]}"
               else
                 # An older exact manual replay keeps its original packaging.
                 [[ "$FORMAT" == preview-apk && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
