@@ -208,15 +208,20 @@ for name in ('libicui18n.a','libicuuc.a','libicudata.a'):
 PYICU
   phase="$key-compile"
   cmake --build "$build" --target ocf_apple_source_link_probe --parallel 4 > "$work/$key-build.log" 2>&1
-  phase="$key-link"
-  probe="$build/ocf_apple_source_link_probe";test -s "$probe"
-  test "$(xcrun lipo -archs "$probe")" = "$arch"
-  xcrun vtool -show-build "$probe" > "$work/$key-load.log"
+  phase="$key-link-path"
+  probe=$(python3 -I "$here/resolve-link-probe.py" "$build" "$platform" 2> "$work/$key-link-path.log")
+  phase="$key-link-architecture"
+  xcrun lipo -archs "$probe" > "$work/$key-architectures.log" 2>&1
+  test "$(cat "$work/$key-architectures.log")" = "$arch"
+  phase="$key-link-platform"
+  xcrun vtool -show-build "$probe" > "$work/$key-load.log" 2>&1
   grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$work/$key-load.log"
   ! grep -Ei 'building for.+but linking|building for.+object file built for|ignoring file.+building for' "$work/$key-build.log"
-  xcrun nm -gU "$probe" > "$work/$key-symbols.log"
+  phase="$key-link-symbols"
+  xcrun nm -gU "$probe" > "$work/$key-symbols.log" 2>&1
   grep -F 'OBJC_CLASS_$_OCFSourceTransport' "$work/$key-symbols.log"
-  xcrun otool -L "$probe" > "$work/$key-libraries.log"
+  phase="$key-link-libraries"
+  xcrun otool -L "$probe" > "$work/$key-libraries.log" 2>&1
   python3 -I - "$work/$key-libraries.log" <<'PY'
 from pathlib import Path
 import sys
@@ -224,7 +229,8 @@ for line in Path(sys.argv[1]).read_text().splitlines()[1:]:
     lib=line.strip().split(' (compatibility version')[0]
     assert lib.startswith(('/usr/lib/','/System/Library/Frameworks/')), 'Unexpected dynamic/non-public SDK dependency'
 PY
-  python3 -I "$here/collect-link-inputs.py" "$build/CMakeFiles/ocf_apple_source_link_probe.dir/link.txt" "$build" "$work" "$work/$key-archives.txt" "$work/$key-system-flags.txt"
+  phase="$key-link-collector"
+  python3 -I "$here/collect-link-inputs.py" "$build/CMakeFiles/ocf_apple_source_link_probe.dir/link.txt" "$build" "$work" "$work/$key-archives.txt" "$work/$key-system-flags.txt" > "$work/$key-link-collector.log" 2>&1
   archives=();while IFS= read -r file; do archives+=("$file");done < "$work/$key-archives.txt"
   # Static aggregate from actual linked dependencies, not arbitrary LIB_DIR.
   aggregate="$work/aggregates/libocf-$key.a"

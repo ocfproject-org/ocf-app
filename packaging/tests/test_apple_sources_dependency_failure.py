@@ -1,4 +1,5 @@
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,83 @@ class AppleSourceDependencyFailureTests(unittest.TestCase):
             file.write_text('warning: benign notice\n')
             result = subprocess.run(['bash', '-e', '-c', 'work="$1"\n' + gate + '\necho reached-bootstrap', 'gate', d], capture_output=True, text=True, check=True)
             self.assertIn('reached-bootstrap', result.stdout)
+
+    def test_exact_cmake_target_layout_resolved_without_skipping_native_checks(self):
+        script = (HELPER.parents[2] / 'audio-sources/prepare-mega-apple-package.sh').read_text()
+        cmake = (HELPER.parent / 'CMakeLists.txt').read_text()
+        self.assertIn('MACOSX_BUNDLE TRUE', cmake)
+        self.assertIn('MACOSX_BUNDLE FALSE', cmake)
+        self.assertIn('$<TARGET_FILE:ocf_apple_source_link_probe>', cmake)
+        self.assertIn('resolve-link-probe.py', script)
+        self.assertIn('xcrun lipo -archs "$probe"', script)
+        self.assertIn('xcrun vtool -show-build "$probe"', script)
+        self.assertIn('xcrun nm -gU "$probe"', script)
+        self.assertIn('xcrun otool -L "$probe"', script)
+        self.assertIn('collect-link-inputs.py', script)
+        self.assertIn('xcrun libtool -static', script)
+        with tempfile.TemporaryDirectory() as d:
+            build = pathlib.Path(d).resolve()
+            name = 'ocf_apple_source_link_probe'
+            bundle = build / (name + '.app')
+            bundle.mkdir()
+            executable = bundle / name
+            executable.write_bytes(b'synthetic fixture only')
+            executable.chmod(0o755)
+            manifest = build / 'ocf-link-probe-path.txt'
+            manifest.write_text(str(executable) + '\n')
+            cmd = [sys.executable, '-I', str(HELPER.parent / 'resolve-link-probe.py'), str(build)]
+            for platform in ('iphoneos', 'iphonesimulator'):
+                good = subprocess.run(cmd + [platform], capture_output=True, text=True, check=True)
+                self.assertEqual(good.stdout.strip(), str(executable))
+            self.assertNotEqual(subprocess.run(cmd + ['macosx'], capture_output=True).returncode, 0)
+            plain = build / name
+            plain.write_bytes(b'wrong layout fixture')
+            plain.chmod(0o755)
+            manifest.write_text(str(plain) + '\n')
+            self.assertNotEqual(subprocess.run(cmd + ['iphonesimulator'], capture_output=True).returncode, 0)
+            good = subprocess.run(cmd + ['macosx'], capture_output=True, text=True, check=True)
+            self.assertEqual(good.stdout.strip(), str(plain))
+            manifest.write_text(str(executable) + '\n')
+            executable.chmod(0o644)
+            self.assertNotEqual(subprocess.run(cmd + ['iphoneos'], capture_output=True).returncode, 0)
+            executable.chmod(0o755)
+            executable.unlink()
+            executable.symlink_to(plain)
+            self.assertNotEqual(subprocess.run(cmd + ['iphoneos'], capture_output=True).returncode, 0)
+            executable.unlink()
+            executable.touch()
+            executable.chmod(0o755)
+            self.assertNotEqual(subprocess.run(cmd + ['iphoneos'], capture_output=True).returncode, 0)
+            manifest.write_text(str(plain) + '\n' + str(executable) + '\n')
+            self.assertNotEqual(subprocess.run(cmd + ['macosx'], capture_output=True).returncode, 0)
+            manifest.write_text('/usr/bin/true\n')
+            self.assertNotEqual(subprocess.run(cmd + ['macosx'], capture_output=True).returncode, 0)
+            manifest.unlink()
+            self.assertNotEqual(subprocess.run(cmd + ['macosx'], capture_output=True).returncode, 0)
+
+    @unittest.skipUnless(shutil.which('cmake') and shutil.which('cc'), 'CMake and C compiler needed')
+    def test_real_cmake_generated_native_target_path(self):
+        # This portable fixture executes the exact generator expression on a
+        # host compiler. Only Apple CI proves the actual Mach-O platform.
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d).resolve()
+            source = root / 'source'
+            source.mkdir()
+            cmake = (HELPER.parent / 'CMakeLists.txt').read_text()
+            start = cmake.index('file(GENERATE OUTPUT')
+            stop = cmake.index('target_compile_options', start)
+            generation = cmake[start:stop]
+            (source / 'CMakeLists.txt').write_text(
+                'cmake_minimum_required(VERSION 3.24)\nproject(probe_fixture C)\n'
+                'add_executable(ocf_apple_source_link_probe probe.c)\n' + generation)
+            (source / 'probe.c').write_text('int main(void) { return 0; }\n')
+            build = root / 'build'
+            subprocess.run(['cmake', '-S', str(source), '-B', str(build)], check=True, capture_output=True)
+            subprocess.run(['cmake', '--build', str(build)], check=True, capture_output=True)
+            result = subprocess.run([sys.executable, '-I', str(HELPER.parent / 'resolve-link-probe.py'),
+                                     str(build), 'macosx'], check=True, capture_output=True, text=True)
+            subprocess.run([result.stdout.strip()], check=True, capture_output=True)
+            self.assertTrue(pathlib.Path(result.stdout.strip()).is_file())
 
     def test_primary_error_survives_large_manifest_and_patch_logs(self):
         with tempfile.TemporaryDirectory() as d:

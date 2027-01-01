@@ -29,5 +29,14 @@ target_compile_options(ocf_apple_source_transport PRIVATE $<$<COMPILE_LANGUAGE:O
 target_include_directories(ocf_apple_source_transport PUBLIC "${OCF_ROOT}/native/audio_sources/apple/include")
 target_link_libraries(ocf_apple_source_transport PUBLIC MEGA::SDKlib "-framework Foundation" "-framework AudioToolbox")
 add_executable(ocf_apple_source_link_probe link-probe.mm)
+# iOS link probes are executable app bundles; Darwin probes are standalone.
+# Resolve the exact target output instead of assuming one filesystem layout.
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  set_target_properties(ocf_apple_source_link_probe PROPERTIES MACOSX_BUNDLE TRUE)
+else()
+  set_target_properties(ocf_apple_source_link_probe PROPERTIES MACOSX_BUNDLE FALSE)
+endif()
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ocf-link-probe-path.txt"
+  CONTENT "$<TARGET_FILE:ocf_apple_source_link_probe>\n")
 target_compile_options(ocf_apple_source_link_probe PRIVATE -fobjc-arc)
 target_link_libraries(ocf_apple_source_link_probe PRIVATE ocf_apple_source_transport)
