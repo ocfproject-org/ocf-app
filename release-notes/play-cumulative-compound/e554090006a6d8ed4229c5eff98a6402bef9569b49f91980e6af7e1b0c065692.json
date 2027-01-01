@@ -1,0 +1,140 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Verified Preview/closed-test updates resume normal checks, unblocking tested Android TV fixes: guide remote nav, visible fullscreen controls and focus outline clear of text.",
+        "es": "• Actualiz. Preview/pruebas cerradas verificadas: controles normales, mejoras Android TV probadas desbloqueadas; guías con mejor mando, controles visibles a pantalla completa y foco sin tapar texto.",
+        "fr": "• Mises à jour Preview/test fermé vérifiées : contrôles normaux, correctifs Android TV testés débloqués ; guides, meilleure navigation télécommande, commandes visibles plein écran, contour hors texte.",
+        "pt-BR": "• Atualiz. Preview/testes fechados verificadas: checagens normais, correções Android TV testadas desbloqueadas; guias com melhor navegação remota, controles visíveis em tela cheia e foco fora do texto.",
+        "zh-Hans": "• 经验证的 Preview/封测更新恢复常规检查，已测试的 Android TV 修复不再受阻：引导冥想遥控导航改进、全屏控件可见、焦点框不遮文字。"
+      },
+      "id": "verified-updates-and-android-tv-guides",
+      "source": [
+        {
+          "member": 0,
+          "text": {
+            "en-US": "• Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+            "es": "• Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+            "fr": "• Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+            "pt-BR": "• As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+            "zh-Hans": "• 经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+          }
+        },
+        {
+          "member": 1,
+          "text": {
+            "en-US": "• Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.",
+            "es": "• Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
+            "fr": "• Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
+            "pt-BR": "• Melhorar a navegação por controle remoto nas meditações guiadas do Android TV, restaurar os controles visíveis em tela cheia e manter o contorno de foco fora do texto dos controles.",
+            "zh-Hans": "• 改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+          }
+        }
+      ]
+    },
+    {
+      "compact": {
+        "en-US": "• ARM64 direct Preview only: own MEGA folders, local bookmarks/paths, previews, Focus tags, lossless FLAC import/optional trim; TV folders/audio side by side, explicit remote text edit/focused transfer cancel, real FLAC suffix, optional MEGA data notice pre-browse.",
+        "es": "• Solo Preview ARM64 directa: carpetas MEGA propias, marcadores locales/rutas, preescucha, Focus, importar FLAC sin pérdida/recorte opc.; TV carpetas/audio en paralelo, edición explícita texto/mando, foco al cancelar transf., extensión FLAC real, aviso técnico MEGA previo.",
+        "fr": "• Préversion ARM64 directe seule : dossiers MEGA perso, favoris locaux/fil d’Ariane, préécoute, Focus, import FLAC sans perte/coupe facult. ; TV dossiers/actions audio côte à côte, saisie explicite télécommande, focus annuler transferts, extension FLAC réelle, avis technique MEGA préalable.",
+        "pt-BR": "• Só Preview ARM64 direta: pastas MEGA próprias, favoritos locais/caminhos, prévia, Focus, import. FLAC sem perdas/corte opc.; TV pastas/ações áudio lado a lado, edição explícita pelo controle, foco cancelar transf., extensão FLAC real, aviso técnico MEGA prévio.",
+        "zh-Hans": "• 仅 ARM64 直装预览：自选 MEGA 文件夹、本地书签/路径导航、试听、Focus 元数据及无损 FLAC 导入/可选裁剪；电视文件夹/音频操作并排、遥控显式编辑、聚焦取消传输、正确 FLAC 扩展名，浏览前说明 MEGA 技术数据。"
+      },
+      "id": "sources-initial-features-and-tv-usability",
+      "source": [
+        {
+          "member": 2,
+          "text": {
+            "en-US": "• Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
+            "es": "• La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
+            "fr": "• La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
+            "pt-BR": "• A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
+            "zh-Hans": "• Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
+          }
+        },
+        {
+          "member": 3,
+          "text": {
+            "en-US": "• Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+            "es": "• La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+            "fr": "• Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+            "pt-BR": "• A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+            "zh-Hans": "• 电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+          }
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "original_sha256": {
+        "en-US": "7f35f1bbf8fa8e11af378cf717a8e80ca6e97ac5e9ce8b45155b4714e69e24a6",
+        "es": "28e432fdbbfb796955758873ea7aeb998de1c7a98cf37a261f04c1aafc2b4244",
+        "fr": "a2ab863f3fd774ccda91090381a19cd60dd66174771c4126519349877a52b8f2",
+        "pt-BR": "20e3d5f8b097acf0da94ea4d3c59ef4bf1ea7425a92c4627f6ede412d7e11efd",
+        "zh-Hans": "d62f47ecd91a1ad7291f91b3f7083b3fe9150371a3c7e6be960eec2dc2fb3452"
+      },
+      "references": [
+        {
+          "index": 6,
+          "source": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+          "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+          "version": "0.1.0-alpha.379"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "69bc9a3c8e9dde2204254483b52d36e13768d9438c32a243911ed7e5eba640c3",
+        "es": "e842ff5731050819212fd549c4dbd3322fe96d1b0114851633ec07f2d4c0679a",
+        "fr": "5adf45d4b5e783faf50476e11dc80a7de7de6fa1a866a92cee1791ba00efcec8",
+        "pt-BR": "b4d6fcb274e443ed9f9ff20e0ce5c26afb32dac1d2ff62b520e80d5bb6a0dc7c",
+        "zh-Hans": "50fbab8a51c1d0ebdec24731666b24028b37848805303dd1bff453e6fb5364ff"
+      },
+      "references": [
+        {
+          "index": 7,
+          "source": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+          "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+          "version": "0.1.0-alpha.379"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "c5073f5ff10c8b09711b351ecec9ffa1a1f36e898f50a4bdfd89f711f007108d",
+        "es": "7c89ce125f4bf0e7e9d2ebbe0735cf38dae1c3907d3486c383f14854941a6016",
+        "fr": "85965f349a542416125367990aa6d6dd5d93b82ebd9624ebedeee8ab9a843902",
+        "pt-BR": "cb97a70bbc359d127279a7db9e705914aaaf887307449749119fbb9f4e795463",
+        "zh-Hans": "394bdb23e8489a4800cce453d9e87369d56c9fc8de2c6167fb5536dea487b008"
+      },
+      "references": [
+        {
+          "index": 2,
+          "source": "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c",
+          "source_sha256": "9cd018564cddd476d6a739c396bdec1a681d8ff8778ccab29dd191bd59f99555",
+          "version": "0.1.0-alpha.380"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "2b2b107b5c3cf26d53cbd1babde45bd743febde26aa57a00043246e1fcf12d54",
+        "es": "4f76bc533247df316002573e2d1b465f56a8ff0fc6da299724568b8447b12933",
+        "fr": "c09b4f003b67e751d89fcfa077115d426acf116a5104f54ae1faa5f5b2b77385",
+        "pt-BR": "3f7635cbd716caa630bc115b8e168c627ceb3812a4870070f07ae02d95fadb46",
+        "zh-Hans": "a5d91101eb3fb578bbd174180cc0c2ba6da80bf2f99f2a278699f8f1d193d1d8"
+      },
+      "references": [
+        {
+          "index": 4,
+          "source": "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c",
+          "source_sha256": "9cd018564cddd476d6a739c396bdec1a681d8ff8778ccab29dd191bd59f99555",
+          "version": "0.1.0-alpha.380"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-compound-only-not-embedded"
+}
