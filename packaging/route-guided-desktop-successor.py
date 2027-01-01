@@ -19,8 +19,16 @@ PLATFORMS = frozenset(('linux', 'linux-app', 'windows', 'windows-sdk', 'windows-
 # This override belongs only to this exact desktop successor's private module.
 R.PATTERN = re.compile(r'^<!-- ocf-guided-native-proof: (linux|linux-app|windows|windows-sdk|windows-app|linux-package|windows-package):([0-9a-f]{40}) -->$', re.M)
 
+# Separate fixed review-only draft, reuses the existing package runner lanes.
+_spec_review=importlib.util.spec_from_file_location('ocf_held_ordinary_review_route',Path(__file__).with_name('route-guided-native-proof.py'))
+Q=importlib.util.module_from_spec(_spec_review);_spec_review.loader.exec_module(Q)
+Q.PR=634;Q.BRANCH='supervisor/guided-desktop-ordinary-admission-20270101'
+Q.URL='https://api.github.com/repos/ocfproject-org/ocf-app/pulls/634'
+Q.PATTERN=re.compile(r'^<!-- ocf-guided-native-proof: (linux-package):([0-9a-f]{40}) -->$',re.M)
+
 def select(event, attempt):
-    result = R.route(event, attempt)
+    router=Q if isinstance(event,dict) and event.get('number')==Q.PR else R
+    result = router.route(event, attempt)
     if not result or result['platform'] not in PLATFORMS:
         return None
     if result['platform'] in ('windows-app','windows-package'):
@@ -28,6 +36,7 @@ def select(event, attempt):
         if not isinstance(digest, str) or re.fullmatch(r'[0-9a-f]{64}', digest) is None:
             return None
         result['webview2_sha256'] = digest
+    if router is Q:result['review_scope']='ordinary-candidate-634'
     return result
 
 def metadata_token(env):
@@ -58,10 +67,11 @@ def main():
     if args.expect_platform and selected['platform'] != args.expect_platform:
         raise SystemExit('Held: requested platform differs from exact desktop marker')
     try:
-        current = R.read_live_bounded(token)
+        router=Q if selected.get('review_scope')=='ordinary-candidate-634' else R
+        current = router.read_live_bounded(token)
     except (urllib.error.URLError, OSError, ValueError, TypeError, KeyError):
         raise SystemExit('Held: live desktop draft metadata verification failed') from None
-    if not R.live_matches(current, selected):
+    if not router.live_matches(current, selected):
         raise SystemExit('Held: current exact desktop marker or identity changed')
     if args.expect_platform:
         print('Current exact held desktop marker verified for native entry')

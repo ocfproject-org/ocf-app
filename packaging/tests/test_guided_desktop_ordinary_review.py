@@ -62,6 +62,18 @@ class Review(unittest.TestCase):
         self.assertTrue(M['protected_build_scope'](root,S,'linux',env))
         for key,value in [('GITHUB_EVENT_NAME','pull_request'),('GITHUB_SHA','c'*40),('GITHUB_JOB','windows'),('GITHUB_WORKFLOW_REF','foreign'),('OCF_DESKTOP_GUIDED_HOST_PROOF','1'),('OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE','fake')]:
             self.assertFalse(M['protected_build_scope'](root,S,'linux',{**env,key:value}))
+    def test_exact_review_only_event_scope_never_production(self):
+        import json
+        root=Path(self.tmp.name);p=root/'packaging/ordinary-release-capabilities.json';p.parent.mkdir();p.write_text('{"schema":1}')
+        e={'action':'edited','number':634,'repository':{'full_name':'ocfproject-org/ocf-app'},'changes':{'body':{'from':'no prior marker'}},'pull_request':{'number':634,'draft':True,'state':'open','body':f'<!-- ocf-guided-native-proof: linux-package:{S} -->','head':{'repo':{'full_name':'ocfproject-org/ocf-app'},'ref':'supervisor/guided-desktop-ordinary-admission-20270101','sha':S},'base':{'repo':{'full_name':'ocfproject-org/ocf-app'},'ref':'main'}}}
+        event_path=root/'event.json';event_path.write_text(json.dumps(e))
+        env={'OCF_ORDINARY_GUIDED_REHEARSAL':'1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'pull_request','GITHUB_REF':'refs/pull/634/merge','GITHUB_HEAD_REF':'supervisor/guided-desktop-ordinary-admission-20270101','REVIEWED_SOURCE':S,'GITHUB_JOB':'linux-package','GITHUB_RUN_ATTEMPT':'1','GITHUB_EVENT_PATH':str(event_path),'GITHUB_WORKFLOW_REF':'ocfproject-org/ocf-app/.github/workflows/guided-desktop-native-proof.yml@refs/pull/634/merge'}
+        self.assertTrue(M['review_only_scope'](root,S,'linux',env));self.assertFalse(M['protected_build_scope'](root,S,'linux',env))
+        for key,val in [('GITHUB_HEAD_REF','foreign'),('GITHUB_REF','refs/heads/main'),('GITHUB_JOB','windows-package'),('GITHUB_RUN_ATTEMPT','2'),('OCF_ORDINARY_GUIDED_REVIEW','1'),('OCF_DESKTOP_GUIDED_ADMISSION_RECORD','fake')]:
+            self.assertFalse(M['review_only_scope'](root,S,'linux',{**env,key:val}))
+        e['pull_request']['head']['sha']='b'*40;event_path.write_text(json.dumps(e));self.assertFalse(M['review_only_scope'](root,S,'linux',env))
+        p.write_text(json.dumps({'schema':1,'desktop_guided':M['CAPABILITY']}));self.assertFalse(M['review_only_scope'](root,S,'linux',env))
+
     def test_exact_guided_archive_members_and_no_unmarked_extra(self):
         b,r,u=self.inputs('linux');r['runtime_files']={'example':G['digest'](b'asset')}
         assets={'example':b'asset','admission-summary.json':G['candidate_summary'](r)}

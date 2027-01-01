@@ -32,6 +32,21 @@ class DesktopSuccessor(unittest.TestCase):
         self.assertIsNone(M.select(e,'1'))
         e=event(); e['pull_request']['head']['ref']='supervisor/guided-visual-main-sanitized'
         self.assertIsNone(M.select(e,'1'))
+    def test_separate_ordinary_review_draft_routes_package_only(self):
+        for platform in ('linux-package',):
+            e=event(platform);e['number']=634;e['pull_request']['number']=634;e['pull_request']['head']['ref']=M.Q.BRANCH
+            selected=M.select(e,'1');self.assertEqual(selected['review_scope'],'ordinary-candidate-634');self.assertTrue(M.Q.live_matches(e['pull_request'],selected))
+            self.assertFalse(M.R.live_matches(e['pull_request'],selected))
+            self.assertIsNone(M.select(e,'2'))
+            for key,value in [('draft',False),('state','closed')]:
+                bad=copy.deepcopy(e);bad['pull_request'][key]=value;self.assertIsNone(M.select(bad,'1'))
+            bad=copy.deepcopy(e);bad['pull_request']['head']['ref']=M.R.BRANCH;self.assertIsNone(M.select(bad,'1'))
+            bad=copy.deepcopy(e);bad['pull_request']['head']['sha']='b'*40;self.assertIsNone(M.select(bad,'1'))
+            bad=copy.deepcopy(e);bad['pull_request']['head']['repo']['full_name']='fork/x';self.assertIsNone(M.select(bad,'1'))
+            bad=copy.deepcopy(e);bad['changes']['body']['from']=bad['pull_request']['body'];self.assertIsNone(M.select(bad,'1'))
+        for p in ('windows-package','windows-sdk','linux-app','android','ios'):
+            e=event(p);e['number']=634;e['pull_request']['number']=634;e['pull_request']['head']['ref']=M.Q.BRANCH;self.assertIsNone(M.select(e,'1'))
+
     def test_marker_revocation_and_duplicate(self):
         e=event(); selected=M.select(e,'1'); live=copy.deepcopy(e['pull_request']);live['body']='revoked'
         self.assertFalse(M.R.live_matches(live,selected))
@@ -41,6 +56,10 @@ class DesktopSuccessor(unittest.TestCase):
         data=(Path(__file__).resolve().parents[2]/'.github/workflows/guided-desktop-native-proof.yml').read_text()
         self.assertIn('github.event.pull_request.number == 601',data)
         self.assertIn(M.R.BRANCH,data)
+        self.assertIn('github.event.pull_request.number == 634',data)
+        self.assertIn(M.Q.BRANCH,data)
+        self.assertIn("needs.route.outputs.review_scope == 'ordinary-candidate-634'",data)
+        self.assertIn('verify-held-ordinary-linux-review.py',data)
         self.assertIn('pull-requests: read',data)
         self.assertEqual(data.count('OCF_HELD_PR_READ_TOKEN: ${{ github.token }}'),8)
         for section in data.split('      - name: ')[1:]:

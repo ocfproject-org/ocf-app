@@ -700,6 +700,16 @@
         "fr": "Maintenir la revue désactivée des visualisations guidées de bureau alignée avec la préparation du paquet Android intégrée séparément, sans activer les fonctionnalités de bureau ni modifier l’admissibilité à la publication.",
         "zh-Hans": "使禁用状态下的桌面引导可视化候选审核与独立合并的 Android 打包准备保持一致，不启用桌面功能或改变任何发布资格。"
       }
+    },
+    "install-prepare-held-linux-ordinary-rollback-proof.txt": {
+      "source_sha256": "c7ae644f541a255f1155f33bdb0c2e08ad948dee9c1b36c6027bec629a51d03e",
+      "text": "Prepare a synthetic Linux-only held ordinary guided installer review using the existing exact draft marker, same-package rollback and independent archive verification. Windows standard-account review remains pending and distribution stays disabled.",
+      "locales": {
+        "es": "Preparar una revisión sintética de Linux del instalador ordinario guiado mediante el marcador de borrador exacto existente, reversión del mismo paquete y verificación independiente del archivo. La revisión de cuenta estándar de Windows sigue pendiente y la distribución permanece desactivada.",
+        "pt-BR": "Preparar a revisão sintética do instalador guiado comum apenas no Linux com o marcador exato de rascunho existente, reversão do mesmo pacote e verificação independente do arquivo. A revisão de conta padrão do Windows continua pendente e a distribuição permanece desativada.",
+        "fr": "Préparer une revue synthétique Linux du programme d’installation guidé ordinaire au moyen du marqueur de brouillon exact existant, du retour arrière du même paquet et d’une vérification indépendante de l’archive. La revue du compte standard Windows reste en attente et la distribution reste désactivée.",
+        "zh-Hans": "使用现有精确草稿标记、同一安装包回退及独立归档验证，准备仅 Linux 的合成普通引导安装包审核。Windows 标准账户审核仍待完成，分发保持禁用。"
+      }
     }
   }
 }

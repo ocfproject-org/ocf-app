@@ -119,11 +119,35 @@ def protected_build_scope(root,source,platform,env):
                 all(env.get(k)==v for k,v in required.items()) and re.fullmatch(r'[1-9][0-9]*',env.get('GITHUB_RUN_ATTEMPT','')) and not any(env.get(k) for k in
                 ('OCF_DESKTOP_GUIDED_HOST_PROOF','OCF_DESKTOP_GUIDED_ADMISSION_RECORD','OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE','OCF_DESKTOP_GUIDED_PRODUCTION')))
 
+def review_only_scope(root,source,platform,env):
+    """Exact separate draft marker: synthetic candidate and receipts only."""
+    import json
+    required={'OCF_ORDINARY_GUIDED_REHEARSAL':'1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
+              'GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'pull_request',
+              'GITHUB_REF':'refs/pull/634/merge','GITHUB_HEAD_REF':'supervisor/guided-desktop-ordinary-admission-20270101',
+              'REVIEWED_SOURCE':source,'GITHUB_JOB':platform+'-package','GITHUB_RUN_ATTEMPT':'1',
+              'GITHUB_WORKFLOW_REF':'ocfproject-org/ocf-app/.github/workflows/guided-desktop-native-proof.yml@refs/pull/634/merge'}
+    if (platform!='linux' or not M['REV'].fullmatch(source) or enabled(root) or
+            not all(env.get(k)==v for k,v in required.items()) or any(env.get(k) for k in
+            ('OCF_ORDINARY_GUIDED_REVIEW','OCF_DESKTOP_GUIDED_HOST_PROOF','OCF_DESKTOP_GUIDED_ADMISSION_RECORD','OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE','OCF_DESKTOP_GUIDED_PRODUCTION'))):
+        return False
+    try:
+        path=Path(env['GITHUB_EVENT_PATH'])
+        if not path.is_file() or path.is_symlink() or path.stat().st_size>2<<20:return False
+        route=runpy.run_path(str(ROOT/'route-guided-desktop-successor.py'))
+        selected=route['select'](json.loads(path.read_bytes()),env.get('GITHUB_RUN_ATTEMPT'))
+        return selected=={'platform':platform+'-package','source':source,'webview2_sha256':M['WEBVIEW2_SHA256'] if platform=='windows' else '', 'review_scope':'ordinary-candidate-634'}
+    except (OSError,ValueError,TypeError,KeyError):return False
+
+
+def candidate_scope(root,source,platform,env):
+    return protected_build_scope(root,source,platform,env) or review_only_scope(root,source,platform,env)
+
 if __name__=='__main__':
     import argparse,os
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['enabled','scope']);p.add_argument('--source');p.add_argument('--platform',choices=['linux','windows']);a=p.parse_args()
     if a.action=='enabled':print('1' if enabled(ROOT.parent) else '0')
-    elif not protected_build_scope(ROOT.parent,a.source,a.platform,os.environ):p.error('ordinary guided build scope is not authorized by current reviewed source')
+    elif not candidate_scope(ROOT.parent,a.source,a.platform,os.environ):p.error('ordinary guided build scope is not authorized by current reviewed source')
 
 
 def validate_source_inputs(root,review,dependency_raw):

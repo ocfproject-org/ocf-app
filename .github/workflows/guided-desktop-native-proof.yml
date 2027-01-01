@@ -16,17 +16,19 @@ jobs:
     # metadata gate. The parser is authoritative and rejects stale markers.
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
-      github.event.pull_request.number == 601 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'supervisor/guided-desktop-ordinary-20261230' &&
       github.event.pull_request.draft == true &&
-      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-sdk:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-package:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-package:'))
+      ((github.event.pull_request.number == 601 &&
+      github.event.pull_request.head.ref == 'supervisor/guided-desktop-ordinary-20261230' &&
+      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-sdk:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-package:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-package:'))) ||
+      (github.event.pull_request.number == 634 && github.event.pull_request.head.ref == 'supervisor/guided-desktop-ordinary-admission-20270101' && contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-package:')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       platform: ${{ steps.select.outputs.platform }}
       source: ${{ steps.select.outputs.source }}
       webview2_sha256: ${{ steps.select.outputs.webview2_sha256 }}
+      review_scope: ${{ steps.select.outputs.review_scope }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -561,6 +563,29 @@ jobs:
         with:
           name: ocf-guided-linux-package-runtime-held-${{ needs.route.outputs.source }}
           path: ${{ runner.temp }}/ocf-held-guided-package-linux/package-runtime-result.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Verify exact synthetic Linux candidate rollback and independent ordinary members
+        if: needs.route.outputs.review_scope == 'ordinary-candidate-634'
+        id: ordinary_linux_review
+        env:
+          OCF_ORDINARY_GUIDED_REHEARSAL: '1'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ocf-held-guided-package-linux"
+          python3 packaging/guided-desktop-ordinary-review.py scope --source "$REVIEWED_SOURCE" --platform linux
+          package="$out/ocf-held-guided_0.1.0-alpha.9000_linux_amd64.deb"
+          bash packaging/test/linux-guided-ordinary-rollback.sh "$REVIEWED_SOURCE" 0.1.0-alpha.9000 "$package" "$out/rollback-result.json"
+          python3 packaging/verify-held-ordinary-linux-review.py "$REVIEWED_SOURCE" "$RUNNER_TEMP/held-guided-notes.md"
+      - name: Retain bounded review-only Linux rollback and package inspection receipts
+        if: always() && (steps.ordinary_linux_review.outcome == 'success' || steps.ordinary_linux_review.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-ordinary-linux-review-${{ needs.route.outputs.source }}
+          path: |
+            ${{ runner.temp }}/ocf-held-guided-package-linux/rollback-result.json
+            ${{ runner.temp }}/ocf-held-guided-package-linux/ordinary-linux-review-result.json
           if-no-files-found: warn
           retention-days: 7
 
