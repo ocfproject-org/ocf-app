@@ -81,6 +81,13 @@ class PolicyTests(unittest.TestCase):
         current=P.parse_marker(P.blob(ROOT,source,P.MARKER))
         if current is None:
             self.assertEqual(P.selected(ROOT,source),(P.ORDINARY,None,{}))
+        elif P.blob(ROOT,source,P.SOURCES_PENDING) is not None:
+            pending=P.decode(P.blob(ROOT,source,P.SOURCES_PENDING))
+            self.assertIs(pending['publication_authorized'],False)
+            previous=pending['previous_reviewed_source']
+            self.assertTrue(P.ancestor(ROOT,previous,source))
+            self.assertRaisesRegex(ValueError,'pending-review draft',P.selected,ROOT,source)
+            self.assertEqual(P.selected(ROOT,previous)[0],P.PENDING)
         else:
             self.assertEqual(P.selected(ROOT,source)[0],P.PENDING if P.is_pending(current) else P.GUIDED)
         with tempfile.TemporaryDirectory() as td:
@@ -174,7 +181,7 @@ class PolicyTests(unittest.TestCase):
         self.assertIn('"${guided_args[@]}"',workflow)
         for helper in ('build-android-eyes-open-preview.sh','rehearse-play-aab.sh'):
             s=(ROOT/'packaging'/helper).read_text();self.assertIn('--guided-release-control',s);self.assertIn('OCF_MAIN_GUIDED_RELEASE_CANDIDATE=true',s);self.assertIn('--prepare-archive',s)
-        gradle=(ROOT/'android/app/build.gradle.kts').read_text();self.assertIn('check(!mainGuidedVisuals || !githubPreviewInstaller || mainGuidedRelease)',gradle);self.assertIn('Guided production native/Dart/policy marks must agree',gradle)
+        gradle=(ROOT/'android/app/build.gradle.kts').read_text();self.assertIn('check(!mainGuidedVisuals || !githubPreviewInstaller || mainGuidedRelease || sourcesQualification)',gradle);self.assertIn('!sourcesQualification || (!mainGuidedRelease && mainGuidedVisuals',gradle);self.assertIn('flutter.versionName == "0.1.0-alpha.999999"',gradle);self.assertIn('Guided production native/Dart/policy marks must agree',gradle)
         preview=(ROOT/'packaging/prepare-local-preview-pair.py').read_text();self.assertIn('guided_mode in (guided.ORDINARY, guided.PENDING)',preview)
         play=(ROOT/'packaging/play/admission.py').read_text();self.assertIn('raise Hold(\'Guided Play production candidate content verified; exact post-candidate delivery admission held\')',play)
 

@@ -660,6 +660,46 @@
         "fr": "Préparer des voies indépendantes pour les paquets de bureau vérifiés : Linux exige ses propres essais d’exécution et de retour arrière, tandis que Windows exige aussi le programme d’installation exact testé avec un compte standard pendant la même exécution. Les contrôles de publication immuable restent en vigueur et la fonctionnalité reste désactivée.",
         "zh-Hans": "准备独立验证的桌面打包渠道：Linux 需要自身的运行与回退验证，Windows 发布前还需在同一运行中以标准账户验证完全相同的安装包。现有不可变发布检查保持有效，该功能仍处于禁用状态。"
       }
+    },
+    "install-local-sources-package-qualification.txt": {
+      "source_sha256": "acd41c455a179ce650c7e5f6830efa6d1666a8abfb385d37233a627911bda87e",
+      "text": "Prepare separate unsigned Android Sources package qualification builds with a synthetic version and explicit local-only marker. These builds are not eligible for signing or release; ordinary protected release admission is unchanged.",
+      "locales": {
+        "es": "Preparar paquetes Android de calificación de Fuentes sin firma, con versión sintética y marca de uso solo local. No pueden firmarse ni publicarse; la admisión de las versiones protegidas normales no cambia.",
+        "pt-BR": "Preparar pacotes Android de qualificação de Fontes sem assinatura, com versão sintética e marca de uso apenas local. Não podem ser assinados nem publicados; a admissão das versões protegidas normais não muda.",
+        "fr": "Préparer des paquets Android non signés de qualification des Sources, avec une version synthétique et une marque locale explicite. Ils ne sont pas admissibles à la signature ni à la publication ; l’admission protégée ordinaire reste inchangée.",
+        "zh-Hans": "准备单独的未签名 Android 来源功能验证包，使用合成版本号和明确的仅本地标记。这些包不得签名或发布；常规受保护的发布准入机制保持不变。"
+      }
+    },
+    "install-sources-exact-abi-verification.txt": {
+      "source_sha256": "6868929355f328c0c3b5d967dad892f473918ef7e2b34c6a13b878d725381ea7",
+      "text": "Android Sources qualification verifies each SDK ABI and bundled notices from exact pinned bytes. ARMv7 accepts its verified 4 KiB SDK alignment only; 64-bit libraries retain 16 KiB checks. These local checks do not activate new distribution channels.",
+      "locales": {
+        "es": "La calificación de Fuentes en Android verifica cada ABI del SDK y sus avisos con los bytes exactos fijados. Solo se acepta la alineación verificada de 4 KiB del SDK ARMv7; las bibliotecas de 64 bits conservan los controles de 16 KiB. Estas comprobaciones locales no activan nuevos canales.",
+        "pt-BR": "A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
+        "fr": "La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
+        "zh-Hans": "Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
+      }
+    },
+    "install-sources-reviewed-multi-abi-package-path.txt": {
+      "source_sha256": "930a62cc942143343aa619aecc49f8f20a0ecb36de625b4f03f660d0a2f5346c",
+      "text": "Prepare reviewed Android Sources ABI and Play package paths with same-run SDK verification and technical metadata privacy controls. Additional distribution channels remain unactivated until their exact reviewed source is admitted through the normal release process.",
+      "locales": {
+        "es": "Preparar las rutas revisadas de ABI y paquetes Play de Fuentes en Android, con verificación del SDK en la misma ejecución y controles de privacidad de datos técnicos. Los canales adicionales siguen sin activarse hasta admitir su fuente exacta revisada mediante el proceso normal.",
+        "pt-BR": "Preparar os caminhos revisados de ABI e pacotes do Play para Fontes no Android, com verificação do SDK na mesma execução e controles de privacidade de metadados técnicos. Os canais adicionais permanecem desativados até a admissão da fonte exata revisada pelo processo normal.",
+        "fr": "Préparer les parcours ABI et Play revus pour Sources Android, avec vérification du SDK dans la même exécution et contrôles de confidentialité des métadonnées techniques. Les canaux supplémentaires restent inactifs jusqu’à l’admission du code exact revu par le processus normal.",
+        "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
+      }
+    },
+    "install-prepare-desktop-guided-current-android-app-source.txt": {
+      "source_sha256": "b6e58b3a7b54b57e8869bc8bcbed0b9399a76167014fe4282887e60d5752df37",
+      "text": "Keep the disabled ordinary desktop guided candidate review aligned with the independently merged Android package preparation, without activating desktop features or changing any release eligibility.",
+      "locales": {
+        "es": "Mantener la revisión desactivada de las visualizaciones guiadas de escritorio alineada con la preparación del paquete Android integrada de forma independiente, sin activar funciones de escritorio ni cambiar la elegibilidad de publicación.",
+        "pt-BR": "Manter a revisão desativada das visualizações guiadas de desktop alinhada à preparação do pacote Android integrada separadamente, sem ativar recursos de desktop nem alterar a elegibilidade de publicação.",
+        "fr": "Maintenir la revue désactivée des visualisations guidées de bureau alignée avec la préparation du paquet Android intégrée séparément, sans activer les fonctionnalités de bureau ni modifier l’admissibilité à la publication.",
+        "zh-Hans": "使禁用状态下的桌面引导可视化候选审核与独立合并的 Android 打包准备保持一致，不启用桌面功能或改变任何发布资格。"
+      }
     }
   }
 }

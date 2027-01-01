@@ -2,6 +2,31 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-alpha.379": {
+      "title": "0.1.0-alpha.379 — préversion publique",
+      "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+      "blocks": [
+        "Version de test.",
+        "Corrections",
+        "• Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
+        "• Conserver la version exacte 1.0 de l’Apple Store dans les métadonnées iOS et Mac avant l’archivage et la signature, sans modifier le numéro de build ni le contenu figé.",
+        "• Utiliser la commande de préparation compatible du produit publié pour les paquets et la distribution signée iOS et Mac, en conservant la version native 1.0 et le contenu figé.",
+        "• Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
+        "• Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "• Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
+        "Installation et mises à jour",
+        "• La maintenance des fiches Apple ajoute une correction limitée au copyright des brouillons de validation existants pour iOS, macOS et tvOS, sans modifier les builds associés ni soumettre l’application.",
+        "• Prépare l’identité de compilation 1.0 de l’Apple Store et la liaison au code source Preview existant exact, sans modifier les versions dans l’application ni autoriser de téléversement avant la revue.",
+        "• Préparation Apple TV : inclure une procédure isolée et protégée de vérification du paquet signé. Aucun installateur Apple TV ni envoi au Store n’est encore disponible.",
+        "• Rétablir l’authentification en lecture seule des preuves GitHub lors de la vérification préalable à l’envoi Apple TV, sans modifier les autorisations de la boutique, l’identité du build ni les versions des autres plateformes.",
+        "• Examiner l’utilisation de l’outil d’envoi Apple TV sans bloquer la preuve signée privée ni publier de version Android ou de bureau sans rapport.",
+        "• Vérifier l’option de plateforme réelle de l’outil de transfert Apple TV avant de signer une nouvelle version privée ; conserver la réservation du build précédent.",
+        "• Préparer un nouveau build Apple TV privé signé avec des diagnostics précis, conserver les allocations 362 et 363 déjà utilisées et laisser la distribution publique inchangée.",
+        "• Préparer les versions Apple TV vérifiées pour App Store Connect, une fois par numéro de build, sans publier de version Android ou de bureau sans rapport.",
+        "• Préparer le build Apple TV 363 vérifié pour un seul envoi à App Store Connect, en conservant le build 362 déjà utilisé et sans modifier les versions Android et de bureau.",
+        "• Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau."
+      ]
+    },
     "0.1.0-alpha.362": {
       "title": "0.1.0-alpha.362 — préversion publique",
       "source_sha256": "83cb5a1d7a5cd35eab152e9ebff8b2b566bab5d17dccb3c924cd8e9edef26b4d",
