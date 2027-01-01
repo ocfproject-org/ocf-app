@@ -2,7 +2,7 @@
 """Structural regression for the SwiftPM duplicate-root-resources failure.
 Actual native compile and installed channel remain independent host CI.
 """
-import hashlib,json,re,unittest
+import hashlib,json,re,shlex,subprocess,sys,tempfile,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 PACKAGE=ROOT/'native/audio_sources'
@@ -38,6 +38,22 @@ class AppleSourcesScope(unittest.TestCase):
         self.assertEqual(set(p.name for p in root.iterdir()),set(receipt['files'])|{'receipt.json'})
         for name,data in receipt['files'].items():self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),data['sha256'])
         self.assertEqual(receipt['sdk_revision'],'c9b4bb1648595a27a566f0854694332bca58dd78')
+    def test_link_input_collector_only_aggregates_owned_public_sdk_static_archives(self):
+        collector=ROOT/'packaging/apple/apple-sources-proof/collect-link-inputs.py'
+        with tempfile.TemporaryDirectory() as d:
+            owned=Path(d);build=owned/'build';build.mkdir();libs=owned/'installed';libs.mkdir()
+            transport=build/'libocf_apple_source_transport.a';sdk=build/'libSDKlib.a'
+            for p in [transport,sdk,*[libs/n for n in ('libicui18n.a','libicuuc.a','libicudata.a')]]:p.write_bytes(b'fixture')
+            link=build/'link.txt';archive=owned/'list.txt';flags=owned/'flags.txt'
+            line=['clang++','probe.o',str(transport),str(sdk),'-L'+str(libs),'-licui18n','-licuuc','-licudata','-framework','Foundation','-lz']
+            link.write_text(shlex.join(line))
+            cmd=[sys.executable,'-I',str(collector),str(link),str(build),str(owned),str(archive),str(flags)]
+            subprocess.run(cmd,check=True)
+            self.assertEqual(set(Path(p).name for p in archive.read_text().splitlines()),{'libocf_apple_source_transport.a','libSDKlib.a','libicui18n.a','libicuuc.a','libicudata.a'})
+            self.assertIn('-framework Foundation',flags.read_text())
+            link.write_text(shlex.join(line+['/usr/local/lib/libnotowned.a']))
+            self.assertNotEqual(subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE).returncode,0)
+
     def test_host_route_is_credential_free_and_normal_stacked_path(self):
         workflow=(ROOT/'.github/workflows/apple-sources-native-qualification.yml').read_text()
         self.assertIn('branches: [main, supervisor/audio-sources-arm64-public-20270101]',workflow)

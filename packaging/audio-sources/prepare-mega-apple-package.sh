@@ -74,6 +74,13 @@ for spec in "${targets[@]}"; do
     macosx:x86_64) triplet=x64-osx-mega;system=Darwin;min=12.0;expected=MACOS;;
     *) exit 2;;
   esac
+  phase="$key-swift-store-typecheck"
+  case "$platform" in
+    iphoneos) swift_target="$arch-apple-ios$min";;
+    iphonesimulator) swift_target="$arch-apple-ios$min-simulator";;
+    macosx) swift_target="$arch-apple-macosx$min";;
+  esac
+  xcrun --sdk "$platform" swiftc -typecheck -swift-version 5 -target "$swift_target" -sdk "$(xcrun --sdk "$platform" --show-sdk-path)" "$root/native/audio_sources/apple/AppleSourceBookmarkStore.swift" > "$work/$key-swift-store.log" 2>&1
   build="$work/build-$key";installed="$work/installed-$key"; phase="$key-configure"
   cmake -S "$here" -B "$build" -G 'Unix Makefiles' \
     -DOCF_ROOT="$root" -DSDK_ROOT="$work/sdk" -DVCPKG_ROOT="$work/vcpkg" \
