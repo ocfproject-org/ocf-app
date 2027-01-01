@@ -16,18 +16,27 @@ printf '%s  %s\n' "$old_sha" "$old" | sha256sum -c -
 for p in "$old" "$package"; do [[ $(dpkg-deb -f "$p" Package) == ocf-preview && $(dpkg-deb -f "$p" Architecture) == amd64 ]]; done
 [[ $(dpkg-query -W -f='${Version}' ocf-preview) == "${version/-/\~}-1" ]]
 new_sha=$(sha256sum "$package"|cut -d' ' -f1)
-work_profile="$work/profile"; mkdir -p "$work_profile"/{home,data,cache,config}
+work_profile="$work/profile"; mkdir -m700 "$work_profile"; mkdir -m700 "$work_profile"/{home,data,cache,config,runtime}
 printf 'Synthetic user-owned rollback fixture\n' > "$work_profile/data/fixture.txt"
 before=$(sha256sum "$work_profile/data/fixture.txt")
 verify_installed() {
   local p=$1 v=$2
+  printf 'Rollback %s: installed version and executable bytes\n' "$v"
   [[ $(dpkg-query -W -f='${Version}' ocf-preview) == "${v/-/\~}-1" ]]
   dpkg-deb --fsys-tarfile "$p" | tar -xOf - ./usr/lib/ocf-preview/ocf_preview | cmp - /usr/lib/ocf-preview/ocf_preview
   [[ "$before" == "$(sha256sum "$work_profile/data/fixture.txt")" ]]
-  # Use the same isolated existing launch routine, never contact a user's real profile.
-  HOME="$work_profile/home" XDG_CONFIG_HOME="$work_profile/config" XDG_DATA_HOME="$work_profile/data" XDG_CACHE_HOME="$work_profile/cache" GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 \
-    xvfb-run -a bash -euc '/usr/bin/ocf-preview --safe-graphics > "$1/log" 2>&1 & child=$!; trap "kill $child 2>/dev/null || true; wait $child 2>/dev/null || true" EXIT; for i in {1..25}; do kill -0 "$child" && xwininfo -root -tree | grep -qi "OCF Preview" && exit 0; sleep 1; done; exit 1' -- "$work_profile"
+  printf 'Rollback %s: isolated native launch\n' "$v"
+  # Match the successful installed candidate's private X11, D-Bus and offline
+  # network environment; observe only this exact launched process's mapped UI.
+  # Both versions share the same synthetic profile (including its runtime).
+  xvfb-run -a -s '-screen 0 1440x1700x24' sudo -n --preserve-env=DISPLAY,XAUTHORITY \
+    unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- /usr/bin/env \
+    HOME="$work_profile/home" XDG_CONFIG_HOME="$work_profile/config" XDG_DATA_HOME="$work_profile/data" \
+    XDG_CACHE_HOME="$work_profile/cache" XDG_RUNTIME_DIR="$work_profile/runtime" \
+    LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 \
+    timeout 100 dbus-run-session -- /usr/bin/python3 "$PWD/packaging/test/linux-guided-rollback-window.py"
   [[ "$before" == "$(sha256sum "$work_profile/data/fixture.txt")" ]]
+  printf 'Rollback %s: owned window and synthetic profile verified\n' "$v"
 }
 sudo -n apt-get install -y --allow-downgrades -- "$old"
 verify_installed "$old" "$old_version"
