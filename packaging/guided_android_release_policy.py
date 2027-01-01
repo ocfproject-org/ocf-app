@@ -18,6 +18,7 @@ import re
 import stat
 import subprocess
 import tempfile
+import time
 from zipfile import ZipFile
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -28,6 +29,19 @@ ARCHIVE_ROOT='android/app/src/guidedRelease/assets'
 PACKAGE_MARK='ocf-guided-release-policy.json'
 SUCCESSOR='packaging/guided-android-successor-review.json'
 PACKAGE_SUCCESSOR='ocf-guided-release-successor.json'
+ROLLING='packaging/guided-android-rolling-review.json'
+PACKAGE_ROLLING='ocf-guided-release-rolling-review.json'
+SOURCES_BOOTSTRAP='packaging/guided-android-sources-qualification.json'
+PACKAGE_SOURCES='ocf-guided-android-sources-qualification.json'
+ROLLING_TEST='packaging/tests/test_guided_android_successor_review.py'
+ROLLING_POLICY='packaging/guided_android_release_policy.py'
+# A new exact reviewed-product receipt is evidence, not a new release-policy
+# implementation. Subsequent routine notes/docs-only protected pushes need no
+# receipt update; the exact normal main CI is checked every time.
+ROLLING_CONTROL_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST,'.github/workflows/guided-android-runtime-qualification.yml'})
+ROLLING_RUNTIME_PREFIX=EVIDENCE+'successor-tv-'
+ROLLING_WAIT_SECONDS=60*60
+ROLLING_POLL_SECONDS=15
 SUCCESSOR_PRODUCT_PATHS=frozenset({'lib/direct_update_settings.dart','lib/tv_route_focus.dart','test/tv_direct_update_modal_test.dart','release-notes/fragments/fix-tv-update-dialog-focus.txt','release-notes/localized-fragments.json'})
 SUCCESSOR_CONTROL_PATHS=frozenset({'packaging/guided_android_release_policy.py','packaging/tests/test_guided_android_successor_review.py','release-notes/fragments/install-guided-android-successor-review.txt','release-notes/localized-fragments.json'})
 NOTICE_ROOT='ocf-guided-source-notices/'
@@ -239,7 +253,7 @@ def changed_bytes(repo,base,source):
     return out
 
 
-def selected(repo,source):
+def selected_legacy(repo,source):
     # Keep the original activation gate intact. A subsequent release needs a
     # separate, exact reviewed patch, never an unbounded descendant exception.
     r=blob(repo,source,SUCCESSOR)
@@ -263,23 +277,309 @@ def selected(repo,source):
     return mode,marker,records
 
 
-def verify_successor_ci(records,read=None):
-    if 'successor' not in records:return
-    if read is None:read=gh
-    r=records['successor'];source=r['reviewed_product']
-    expected={'ui':('.github/workflows/app-ui-regression.yml',{'Flutter analysis and Linux widget regression','Measured Visualizer regressions'}),'docs':('.github/workflows/app-feature-docs.yml',{'Check feature documentation and screenshot links'})}
-    for kind,(path,names) in expected.items():
-        run=r['ci'][kind];info=read(f'actions/runs/{run}/attempts/1')
+def routine_delta(paths):
+    """Only non-product, non-control editorial paths may inherit reviewed native QA."""
+    return all(
+        path == 'CHANGELOG.md'
+        or re.fullmatch(r'assets/help/release-notes-(?:es|fr|pt-BR|zh-Hans)\.json',path)
+        or path == 'release-notes/localized-fragments.json'
+        or re.fullmatch(r'release-notes/fragments/[a-z0-9-]+\.txt',path)
+        or (path.startswith('docs/') and not path.startswith('docs/third-party/')
+            and not path.startswith('docs/milestones/') and path.endswith('.md'))
+        for path in paths
+    )
+
+
+def auto_native_delta(paths):
+    """Scoped ordinary Dart changes with actual new-source native QA.
+
+    TV remote/immersive controls, held journey/recording content, native
+    renderer/ABI, assets, locale payload, signing and release controls are
+    outside this lane. They need independently reviewed scoped evidence.
+    """
+    denied=('tv_','guided_tv','practice_fullscreen','focus_journey','journey_',
+            'reclaim','recording_','function_guide','experimental_visual_source',
+            'direct_update','android_update','installed_android','installed_desktop',
+            'energy_bar_labs','level_slider','adaptive_shell','guided_native_viewport',
+            'guided_native_practice','practice_immersive')
+    for path in paths:
+        if routine_delta([path]):continue
+        if re.fullmatch(r'test/[a-z0-9_]+_test\.dart',path):continue
+        if re.fullmatch(r'lib/[a-z0-9_]+\.dart',path) and not Path(path).stem.startswith(denied):continue
+        return False
+    return True
+
+
+def latest_native_source(repo,anchor,source,validator=auto_native_delta):
+    delta=changed_bytes(repo,anchor,source)
+    if routine_delta(delta):return None
+    require(validator(delta),'New product or release control needs independently reviewed exact qualification')
+    commits=command(repo,'rev-list','--first-parent','--max-count=257',anchor+'..'+source).decode().splitlines()
+    require(0<len(commits)<=256,'Normal native successor chain exceeds reviewed bound')
+    for c in commits:
+        before=command(repo,'rev-parse',c+'^1').decode().strip()
+        paths=changed_bytes(repo,before,c)
+        require(validator(paths),'Intermediate product or release control needs independent qualification')
+        if not routine_delta(paths):return c
+    raise ValueError('No exact native successor source')
+
+
+
+def rolling_anchor(repo,source):
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',ROLLING).decode().strip()
+    require(SHA.fullmatch(anchor) is not None and (anchor==source or ancestor(repo,anchor,source)),
+            'Exact rolling receipt introduction commit missing')
+    return anchor
+
+
+def selected_rolling(repo,source,_depth=0):
+    raw=blob(repo,source,ROLLING)
+    if raw is None:return selected_legacy(repo,source)
+    require(_depth<32,'Rolling review chain exceeds reviewed bound')
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','base','reviewed_product','product_changes','control_changes','ci','runtime'} and type(r['schema']) is int and r['schema']==2 and r['scope']==sequence.SCOPE,'Invalid rolling review scope')
+    base,product=r['base'],r['reviewed_product'];anchor=rolling_anchor(repo,source)
+    require(all(isinstance(v,str) and SHA.fullmatch(v) for v in (base,product)) and ancestor(repo,base,product) and ancestor(repo,product,anchor),'Rolling successor must contain exact reviewed product and admitted predecessor')
+    require(blob(repo,anchor,ROLLING)==raw,'Exact rolling review changed')
+    mode,marker,records=selected(repo,base,_depth+1)
+    require(mode==PENDING and marker is not None,'Rolling successor is only existing Preview/closed Alpha')
+    product_delta=changed_bytes(repo,base,product)
+    require(bool(product_delta) and product_delta==r['product_changes'],'Unreviewed rolling product bytes')
+    # Original activation, old successor receipt and independent ABI/hosted
+    # qualification stay byte-identical, not merely present.
+    for name in (MARKER,SUCCESSOR,'packaging/android-release-abi-policy.json',
+                 'packaging/android_release_abi.py',*[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,base,name),'Prior qualification changed: '+name)
+    proof=r['runtime']
+    require(isinstance(proof,dict) and set(proof)=={'kind','pr','source','path','sha256'} and proof['kind']=='android-tv-emulator' and type(proof['pr']) is int and proof['pr']>0 and isinstance(proof['source'],str) and SHA.fullmatch(proof['source']) and proof['path']==ROLLING_RUNTIME_PREFIX+str(proof['pr'])+'.json' and digest(proof['sha256']),'Missing exact reviewed runtime witness binding')
+    w=blob(repo,source,proof['path'])
+    require(w is not None and sha(w)==proof['sha256'],'Exact reviewed runtime witness bytes absent')
+    witness=decode(w)
+    require(isinstance(witness,dict) and set(witness)=={'source','apk_sha256','target','observed','screenshot_sha256','at'} and witness['source']==proof['source'] and digest(witness['apk_sha256']) and witness['target']=='disposable isolated x86_64 Android TV emulator, not physical hardware' and isinstance(witness['observed'],list) and len(witness['observed'])>=6 and all(isinstance(x,str) and x for x in witness['observed']) and isinstance(witness['screenshot_sha256'],dict) and len(witness['screenshot_sha256'])>=6 and all(digest(x) for x in witness['screenshot_sha256'].values()),'Incomplete reviewed emulator witness')
+    control_delta=changed_bytes(repo,product,anchor);control_delta.pop(ROLLING,None)
+    require(proof['path'] in control_delta and all(path in (ROLLING_CONTROL_PATHS|{proof['path']}) or routine_delta([path]) for path in control_delta) and control_delta==r['control_changes'],'Unreviewed rolling successor control bytes')
+    native=latest_native_source(repo,anchor,source) if anchor!=source else None
+    if native is not None:records['rolling_native']=native
+    else:records.pop('rolling_native',None)
+    ci=r['ci'];require(isinstance(ci,dict) and set(ci)=={'ui','docs'} and all(type(i) is int and i>0 for i in ci.values()) and len(set(ci.values()))==2,'Exact rolling product CI run IDs required')
+    records['rolling_reviews']=[*records.get('rolling_reviews',[]),r]
+    records['rolling_current']=source
+    return mode,marker,records
+
+
+
+# Sources updates must still pass exact normal UI/docs/native qualification.
+# Automatic successor scope is deliberately narrower than the first reviewed
+# feature integration: SDK pins, native engine, workflows, signing, locale and
+# held journey/recording changes are not ordinary Sources changes.
+def sources_delta(paths):
+    return all(auto_native_delta([p]) or
+               re.fullmatch(r'(?:lib|test)/audio_sources/[a-z0-9_]+\.dart',p) or
+               re.fullmatch(r'android/audio-sources/(?:bridge|test)/[A-Za-z0-9_/]+\.(?:java|kt)',p) or
+               re.fullmatch(r'android/app/src/(?:androidTest/java|githubPreview/(?:java|kotlin))/org/ocfproject/ocf/preview/(?:sources/)?(?:Source[A-Za-z]+|PortableSourceBackupCipher)\.(?:java|kt)',p)
+               for p in paths)
+
+def sources_change_digest(changes):
+    return sha(json.dumps(changes,sort_keys=True,separators=(',',':')).encode())
+
+def selected(repo,source,_depth=0):
+    raw=blob(repo,source,SOURCES_BOOTSTRAP)
+    if raw is None:return selected_rolling(repo,source,_depth)
+    require(_depth<32,'Sources review chain exceeds reviewed bound')
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','base','pr','reviewed_feature','changes_sha256','expected_platforms'} and type(r['schema']) is int and r['schema']==1 and r['scope']=='guided-android-ordinary-sources-candidate' and type(r['pr']) is int and r['pr']>0 and isinstance(r['reviewed_feature'],str) and SHA.fullmatch(r['reviewed_feature']) and digest(r['changes_sha256']) and r['expected_platforms']==['github-preview:arm64'],'Invalid exact Sources qualification receipt')
+    base=r['base'];anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',SOURCES_BOOTSTRAP).decode().strip()
+    require(isinstance(base,str) and SHA.fullmatch(base) and SHA.fullmatch(anchor) and ancestor(repo,base,anchor) and (anchor==source or ancestor(repo,anchor,source)), 'Exact reviewed Sources bootstrap missing')
+    mode,marker,records=selected(repo,base,_depth+1)
+    require(mode==PENDING and 'rolling_reviews' in records,'Sources may extend only existing reviewed Preview/closed Alpha')
+    changes=changed_bytes(repo,base,anchor);changes.pop(SOURCES_BOOTSTRAP,None)
+    require(bool(changes) and len(changes)<=600 and sources_change_digest(changes)==r['changes_sha256'],'Exact reviewed Sources bootstrap bytes differ')
+    # Neither the bootstrap nor future Sources changes may replace prior
+    # activation, ABI or independent historical evidence.
+    for name in (MARKER,SUCCESSOR,ROLLING,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',*[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,base,name),'Prior reviewed activation differs: '+name)
+    require(blob(repo,source,SOURCES_BOOTSTRAP)==blob(repo,anchor,SOURCES_BOOTSTRAP),'Sources qualification receipt changed')
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    # The first integration changes native playback/recording as well; retain
+    # independent actual installed ordinary Android qualification of that
+    # exact protected source, without claiming the ARM64 provider ran there.
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    require(command(repo,'rev-parse',anchor+'^1').decode().strip()==base or ancestor(repo,base,anchor),'Sources bootstrap history does not include the reviewed base')
+    records['sources_review']={**r,'anchor':anchor,'tree':command(repo,'rev-parse',anchor+'^{tree}').decode().strip()}
+    return mode,marker,records
+
+def verify_sources_package(product,package,required,channel,arch):
+    """Verify extracted actual SDK/notice bytes independently before signing.
+
+    The same verifier is called by actual hosted packaging and independent
+    local unsigned signer admission. No provider credentials/content fetched.
+    """
+    with ZipFile(package) as archive:
+        names=archive.namelist();require(len(names)==len(set(names)),'Duplicate Sources APK/AAB members')
+        libs=[n for n in names if n.endswith('/libmega.so')]
+        notice_base='assets/third-party/' if channel=='github-preview' else 'base/assets/third-party/'
+        sdk_notices=[n for n in names if n==notice_base+'mega-license.txt' or n.startswith(notice_base+'mega-dependencies/')]
+        if not required or channel!='github-preview' or arch!='arm64':
+            require(not libs and not sdk_notices,'Unexpected Sources SDK in unsupported package channel/ABI')
+            return None
+        require(libs==['lib/arm64-v8a/libmega.so'],'Exact Sources ARM64 SDK member missing')
+        root=product/'android/audio-sources/notice-assets';expected={}
+        for p in root.rglob('*'):
+            if p.is_file():
+                require(not p.is_symlink(),'Unsafe reviewed Sources notice')
+                name='assets/'+str(p.relative_to(root));expected[name]=p.read_bytes()
+        require(len(expected)>=2 and set(sdk_notices)==set(expected),'Sources notice membership differs')
+        for name,raw in expected.items():
+            item=archive.getinfo(name)
+            require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and item.file_size==len(raw) and archive.read(item)==raw,'Exact Sources notice bytes differ')
+        item=archive.getinfo(libs[0]);require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and 0<item.file_size<=128<<20,'Unsafe Sources SDK member')
+        with tempfile.TemporaryDirectory(prefix='ocf-source-sdk-proof-') as t:
+            stage=Path(t);binary=stage/'libs/arm64-v8a/libmega.so';binary.parent.mkdir(parents=True)
+            binary.write_bytes(archive.read(item))
+            verifier=product/'packaging/audio-sources/verify-mega-android-arm64.py'
+            # This verifier reconstructs pinned SDK/NDK/JNI/ELF evidence from
+            # the selected actual unsigned APK, never from an earlier private build.
+            subprocess.run([os.sys.executable,str(verifier),str(stage),'--write'],check=True,stdout=subprocess.DEVNULL)
+            receipt=decode((stage/'receipt.json').read_bytes())
+            require(receipt['sha256']==sha(binary.read_bytes()),'Sources SDK package digest differs')
+        return receipt
+
+SUCCESSOR_WORKFLOWS={
+    'ui':('.github/workflows/app-ui-regression.yml',{'Flutter analysis and Linux widget regression','Measured Visualizer regressions'}),
+    'docs':('.github/workflows/app-feature-docs.yml',{'Check feature documentation and screenshot links'}),
+}
+
+
+def verify_exact_ci(source,ci,read):
+    for kind,(path,names) in SUCCESSOR_WORKFLOWS.items():
+        run=ci[kind];info=read(f'actions/runs/{run}/attempts/1')
         require((info.get('id'),info.get('run_attempt'),info.get('path'),info.get('event'),info.get('head_branch'),info.get('head_sha'),info.get('status'),info.get('conclusion'))==(run,1,path,'push','main',source,'completed','success') and info.get('repository',{}).get('full_name')==REPO and info.get('head_repository',{}).get('full_name')==REPO,'Exact successor CI not successful: '+kind)
         jobs=read(f'actions/runs/{run}/attempts/1/jobs?per_page=100');rows=jobs['jobs']
         require(jobs['total_count']==len(rows)==len(names) and {j.get('name') for j in rows}==names and all(j.get('run_id')==run and j.get('run_attempt')==1 and j.get('head_sha')==source and j.get('status')=='completed' and j.get('conclusion')=='success' for j in rows),'Exact successor CI job proof incomplete: '+kind)
+
+
+def observe_rolling_ci(source,read):
+    ids={}
+    for kind,(path,_) in SUCCESSOR_WORKFLOWS.items():
+        name=Path(path).name
+        result=read(f'actions/workflows/{name}/runs?branch=main&event=push&head_sha={source}&per_page=100')
+        rows=result['workflow_runs']
+        require(result['total_count']==len(rows)<=100,'Incomplete exact main CI run inventory')
+        require(len(rows)<=1,'Ambiguous exact main CI run')
+        if not rows:return None
+        run=rows[0]
+        require(run.get('head_sha')==source and run.get('head_branch')=='main' and run.get('event')=='push' and run.get('path')==path and run.get('run_attempt')==1 and type(run.get('id')) is int and run['id']>0 and run.get('repository',{}).get('full_name')==REPO and run.get('head_repository',{}).get('full_name')==REPO,'Exact main CI run identity differs')
+        if run.get('status')!='completed':
+            require(run.get('status') in ('queued','in_progress','requested','waiting','pending') and run.get('conclusion') is None,'Unexpected main CI run lifecycle')
+            return None
+        require(run.get('conclusion')=='success','Exact main CI failed: '+kind)
+        ids[kind]=run['id']
+    verify_exact_ci(source,ids,read)
+    return ids
+
+
+def observe_normal_native(source,read):
+    result=read(f'actions/workflows/guided-android-runtime-qualification.yml/runs?branch=main&event=push&head_sha={source}&per_page=100')
+    rows=result['workflow_runs']
+    require(result['total_count']==len(rows)<=100 and len(rows)<=1,'Incomplete or ambiguous normal native QA inventory')
+    if not rows:return None
+    info=rows[0];run=info.get('id')
+    require(type(run) is int and run>0 and info.get('run_attempt')==1 and info.get('path')==HOST_WORKFLOW and info.get('event')=='push' and info.get('head_branch')=='main' and info.get('head_sha')==source and info.get('repository',{}).get('full_name')==REPO and info.get('head_repository',{}).get('full_name')==REPO,'Normal native QA source identity differs')
+    if info.get('status')!='completed':
+        require(info.get('status') in ('queued','in_progress','requested','waiting','pending') and info.get('conclusion') is None,'Unexpected normal native QA lifecycle')
+        return None
+    require(info.get('conclusion')=='success','Exact normal native QA failed')
+    jobs=read(f'actions/runs/{run}/attempts/1/jobs?per_page=100');items=jobs['jobs']
+    require(jobs['total_count']==len(items)<=100,'Incomplete normal native QA jobs')
+    exact=[j for j in items if j.get('name')=='runtime-qa']
+    require(len(exact)==1 and all(exact[0].get(k)==v for k,v in {'run_id':run,'run_attempt':1,'head_sha':source,'status':'completed','conclusion':'success'}.items()),'Exact installed native QA job missing or unsuccessful')
+    artifacts=read(f'actions/runs/{run}/artifacts?per_page=100')
+    require(artifacts['total_count']==len(artifacts['artifacts'])<=100,'Incomplete normal native evidence inventory')
+    matches=[a for a in artifacts['artifacts'] if a.get('name')==HOST_ARTIFACT]
+    require(len(matches)==1,'Exact normal native evidence artifact absent')
+    art=matches[0];aid=art.get('id')
+    require(type(aid) is int and aid>0,'Invalid normal native proof artifact ID')
+    metadata=read(f'actions/artifacts/{aid}')
+    wf=metadata.get('workflow_run',{})
+    require(metadata.get('id')==aid and metadata.get('name')==HOST_ARTIFACT and metadata.get('expired') is False and wf.get('id')==run and wf.get('head_sha')==source and isinstance(metadata.get('digest'),str) and metadata['digest'].startswith('sha256:') and digest(metadata['digest'][7:]) and type(metadata.get('size_in_bytes')) is int and 0<metadata['size_in_bytes']<=MAX_HOSTED_ARCHIVE,'Normal hosted native evidence identity/bytes differ')
+    return metadata
+
+
+def verify_normal_native_archive(source,metadata,read_archive=None):
+    if read_archive is None:
+        argv=['gh','api','--hostname','github.com',f'repos/{REPO}/actions/artifacts/{metadata["id"]}/zip']
+        with subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
+            try:raw=proc.stdout.read(MAX_HOSTED_ARCHIVE+1)
+            finally:proc.stdout.close()
+            require(proc.wait()==0,'Normal native observation archive unavailable')
+    else:raw=read_archive(metadata['id'])
+    require(len(raw)==metadata['size_in_bytes'] and len(raw)<=MAX_HOSTED_ARCHIVE and sha(raw)==metadata['digest'][7:],'Normal native observation archive bytes differ')
+    with ZipFile(io.BytesIO(raw)) as z:
+        rows=z.infolist();require(len(rows)==len({x.filename for x in rows}),'Duplicate normal native evidence member')
+        for name in ('package-receipt.txt','runtime-receipt.txt'):
+            item=z.getinfo(name)
+            require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and not item.is_dir() and 0<item.file_size<=MAX_RECEIPT,'Unsafe normal native QA receipt member')
+            value=z.read(item)
+            if name=='package-receipt.txt':require(value.splitlines()[0]==b'Exact source '+source.encode(),'Normal native proof targets another source')
+            else:require(value.startswith(b'Actual installed disposable API35 x64 Android. Native WebView phase pixel delta ') and b'Self-paced visual phase binding and synthetic three-lane shared audio clock tested;' in value,'Normal installed native runtime witness absent')
+
+
+
+def verify_sources_merge(r,read):
+    pr=read(f'pulls/{r["pr"]}')
+    require(pr.get('merged') is True and pr.get('merge_commit_sha')==r['anchor'] and pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('repo',{}).get('full_name')==REPO,'Exact reviewed Sources integration PR does not match protected main')
+    head=pr.get('head',{}).get('sha')
+    require(isinstance(head,str) and SHA.fullmatch(head),'Missing exact reviewed Sources PR head')
+    head_commit=read(f'git/commits/{head}')
+    merged_commit=read(f'git/commits/{r["anchor"]}')
+    require(head_commit.get('sha')==head and merged_commit.get('sha')==r['anchor'] and head_commit.get('tree',{}).get('sha')==merged_commit.get('tree',{}).get('sha')==r['tree'] and merged_commit.get('parents',[{}])[0].get('sha')==r['base'],'Reviewed Sources PR tree or protected-main parent differs')
+    if head!=r['reviewed_feature']:
+        comparison=read(f'compare/{r["reviewed_feature"]}...{head}')
+        require(comparison.get('status')=='ahead' and comparison.get('merge_base_commit',{}).get('sha')==r['reviewed_feature'],'Approved Sources review ancestry differs')
+
+def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
+    if read is None:read=gh
+    if 'successor' in records:
+        r=records['successor'];verify_exact_ci(r['reviewed_product'],r['ci'],read)
+    for r in records.get('rolling_reviews',[]):
+        if wait:
+            deadline=monotonic()+ROLLING_WAIT_SECONDS
+            while True:
+                ids=observe_rolling_ci(r['reviewed_product'],read)
+                if ids is not None:
+                    require(ids==r['ci'],'Reviewed product CI run identity changed')
+                    break
+                require(monotonic()<deadline,'Reviewed exact product CI incomplete')
+                sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+        else:verify_exact_ci(r['reviewed_product'],r['ci'],read)
+        proof=r['runtime'];pr=read(f'pulls/{proof["pr"]}')
+        require(pr.get('merged') is True and pr.get('merge_commit_sha')==r['reviewed_product'] and pr.get('head',{}).get('sha')==proof['source'] and pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('repo',{}).get('full_name')==REPO,'Runtime witness does not bind exact merged reviewed product')
+    if 'sources_review' in records:verify_sources_merge(records['sources_review'],read)
+    native=records.get('rolling_native')
+    if native is not None:
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            metadata=observe_normal_native(native,read)
+            if metadata is not None:
+                verify_normal_native_archive(native,metadata)
+                break
+            require(wait and monotonic()<deadline,'Normal exact-source installed Android QA incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+    source=records.get('rolling_current')
+    if source is not None:
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            if observe_rolling_ci(source,read) is not None:return
+            require(wait and monotonic()<deadline,'Exact current protected main CI incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
 
 
 def gh(path):
     # Use the existing authenticated read-only GitHub client on fixed public
     # metadata paths. The protected plan has Actions read only; native builds
     # never receive this token. Avoid shared anonymous runner-rate exhaustion.
-    require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*)',path), 'Unexpected hosted metadata path')
+    require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*|runs/[1-9][0-9]*/artifacts\?per_page=100|workflows/(?:app-ui-regression|app-feature-docs|guided-android-runtime-qualification)\.yml/runs\?branch=main&event=push&head_sha=[a-f0-9]{40}&per_page=100)|pulls/[1-9][0-9]*|git/commits/[a-f0-9]{40}|compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}',path), 'Unexpected hosted metadata path')
     raw=subprocess.check_output(['gh','api','--hostname','github.com',f'repos/{REPO}/{path}'],stderr=subprocess.DEVNULL,timeout=30)
     require(0<len(raw)<=2<<20,'Unexpected hosted proof metadata bounds')
     return json.loads(raw,object_pairs_hook=unique)
@@ -403,6 +703,16 @@ def archive_binding(repo,source,product,mode,marker):
     require(not p.is_symlink() and ((not p.exists() and expected is None) or (p.is_file() and p.read_bytes()==expected)),'Product archive guided policy differs')
     successor=blob(repo,source,SUCCESSOR); sp=product/SUCCESSOR
     require(not sp.is_symlink() and ((successor is None and not sp.exists()) or (sp.is_file() and sp.read_bytes()==successor)),'Product archive successor review differs')
+    rolling=blob(repo,source,ROLLING); rp=product/ROLLING
+    require(not rp.is_symlink() and ((rolling is None and not rp.exists()) or (rp.is_file() and rp.read_bytes()==rolling)),'Product archive rolling review differs')
+    sources=blob(repo,source,SOURCES_BOOTSTRAP); sp=product/SOURCES_BOOTSTRAP
+    require(not sp.is_symlink() and ((sources is None and not sp.exists()) or (sp.is_file() and sp.read_bytes()==sources)),'Product archive Sources review differs')
+    if sources is not None:
+        rel='packaging/audio-sources/verify-mega-android-arm64.py'
+        require((repo/rel).read_bytes()==(product/rel).read_bytes(),'Control/product Sources SDK verifier differs')
+    if rolling is not None:
+        proof=decode(rolling)['runtime']['path'];w=product/proof
+        require(w.is_file() and not w.is_symlink() and w.read_bytes()==blob(repo,source,proof),'Product archive rolling runtime proof differs')
     if mode in GUIDED_MODES:
         require(marker==expected,'Exact guided production marker differs')
         for kind in requirement_set(parse_marker(marker)):
@@ -437,6 +747,10 @@ def stage(repo,source,product,channel):
     contents={PACKAGE_MARK:marker,**notice_files(product)}
     successor=blob(repo,source,SUCCESSOR)
     if successor is not None:contents[PACKAGE_SUCCESSOR]=successor
+    rolling=blob(repo,source,ROLLING)
+    if rolling is not None:contents[PACKAGE_ROLLING]=rolling
+    sources=blob(repo,source,SOURCES_BOOTSTRAP)
+    if sources is not None:contents[PACKAGE_SOURCES]=sources
     for name,data in contents.items():
         p=out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
     return sha(marker)
@@ -465,13 +779,18 @@ def verify_package(repo,source,product,package,channel,version,build,frozen,arch
                 item=archive.getinfo(prefix+name)
                 require(stat.S_IFMT(item.external_attr>>16) in (0,stat.S_IFREG) and item.file_size==len(value),'Unsafe guided package asset size or type: '+name)
     guided_assets.verify(product,package,kind,mode in GUIDED_MODES)
+    if 'sources_review' in records:verify_sources_package(product,package,True,channel,arch)
     with ZipFile(package) as archive:
-        members={n for n in archive.namelist() if n.startswith(prefix+NOTICE_ROOT) or n in (prefix+PACKAGE_MARK,prefix+PACKAGE_SUCCESSOR)}
+        members={n for n in archive.namelist() if n.startswith(prefix+NOTICE_ROOT) or n in (prefix+PACKAGE_MARK,prefix+PACKAGE_SUCCESSOR,prefix+PACKAGE_ROLLING,prefix+PACKAGE_SOURCES)}
         if mode==ORDINARY:
             require(not members,'Held package unexpectedly contains guided production policy or notices');return mode
         expected={PACKAGE_MARK:marker,**notice_files(product)}
         successor=blob(repo,source,SUCCESSOR)
         if successor is not None:expected[PACKAGE_SUCCESSOR]=successor
+        rolling=blob(repo,source,ROLLING)
+        if rolling is not None:expected[PACKAGE_ROLLING]=rolling
+        sources=blob(repo,source,SOURCES_BOOTSTRAP)
+        if sources is not None:expected[PACKAGE_SOURCES]=sources
         require(members=={prefix+n for n in expected},'Missing or unexpected guided production source notices')
         for name,value in expected.items():
             item=archive.getinfo(prefix+name)
@@ -495,10 +814,15 @@ def verify_package(repo,source,product,package,channel,version,build,frozen,arch
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',required=True);p.add_argument('--protected-build',action='store_true');p.add_argument('--prepare-archive',type=Path);p.add_argument('--channel',choices=('github-preview','play'));p.add_argument('--verify-package',type=Path);p.add_argument('--product',type=Path);p.add_argument('--version');p.add_argument('--build',type=int);p.add_argument('--frozen',type=Path);p.add_argument('--arch',choices=('arm64','x64','armv7'))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',required=True);p.add_argument('--normal-runtime-route',action='store_true');p.add_argument('--protected-build',action='store_true');p.add_argument('--prepare-archive',type=Path);p.add_argument('--channel',choices=('github-preview','play'));p.add_argument('--verify-package',type=Path);p.add_argument('--product',type=Path);p.add_argument('--version');p.add_argument('--build',type=int);p.add_argument('--frozen',type=Path);p.add_argument('--arch',choices=('arm64','x64','armv7'))
     a=p.parse_args()
     try:
-        if a.prepare_archive:
+        if a.normal_runtime_route:
+            protected_env(a.source)
+            require(command(ROOT,'rev-parse','HEAD').decode().strip()==a.source,'Normal native QA must run on exact protected source')
+            mode,_,records=selected(ROOT,a.source)
+            print('android' if mode in GUIDED_MODES and records.get('rolling_native')==a.source else 'none')
+        elif a.prepare_archive:
             require(a.protected_build and a.channel is not None and a.verify_package is None,'Protected production staging only')
             print(stage(ROOT,a.source,a.prepare_archive,a.channel))
         elif a.verify_package:
@@ -509,7 +833,7 @@ def main():
             mode,_,records=selected(ROOT,a.source)
             if mode in GUIDED_MODES:
                 require(a.protected_build,'Qualified source must use protected original production route')
-                protected_env(a.source);verify_successor_ci(records);hosted=records['hosted_android'];hosted_archive(hosted,hosted_metadata(hosted))
+                protected_env(a.source);verify_successor_ci(records,wait=True);hosted=records['hosted_android'];hosted_archive(hosted,hosted_metadata(hosted))
                 if mode==PENDING:play_pre_delivery_archive(ROOT,a.source,records)
             print(mode)
     except (ValueError,OSError,KeyError,subprocess.CalledProcessError) as exc:p.error(str(exc))
