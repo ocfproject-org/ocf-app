@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "fix-play-cumulative-note-review.txt",
+    "source_sha256": "5a1e16a8033cafc29c3a7916bbdda7bb493a7ae5354c6ede93c4dfbbe29f748a"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Play retains relevant Android notes, omits reviewed Apple-only history and lists missing compact reviews before upload reservation.",
+        "es": "• Play conserva las notas Android aplicables, omite el historial solo de Apple revisado y lista revisiones abreviadas faltantes antes de reservar la carga.",
+        "fr": "• Play garde les notes Android pertinentes, exclut l’historique propre à Apple vérifié et liste les revues abrégées manquantes avant de réserver l’envoi.",
+        "pt-BR": "• Play mantém notas aplicáveis ao Android, omite histórico só da Apple revisado e lista revisões compactas ausentes antes de reservar o envio.",
+        "zh-Hans": "• Play 保留相关 Android 说明，排除已审核的 Apple 专属历史，预留上传前列明缺失的精简说明审核。"
+      },
+      "id": "play-historical-and-preallocation-note-review",
+      "source": {
+        "en-US": "• Google Play update notes retain applicable Android history, omit explicitly reviewed Apple-only entries, and identify every missing compact review before upload reservation.",
+        "es": "• Las notas de actualización de Google Play conservan el historial aplicable a Android, omiten las entradas exclusivas de Apple revisadas expresamente e identifican cada revisión abreviada que falta antes de reservar la carga.",
+        "fr": "• Les notes de mise à jour de Google Play conservent l’historique applicable à Android, excluent les entrées propres à Apple explicitement vérifiées et indiquent chaque version abrégée à vérifier avant de réserver le téléversement.",
+        "pt-BR": "• As notas de atualização do Google Play mantêm o histórico aplicável ao Android, omitem entradas exclusivas da Apple que foram revisadas e identificam cada revisão compacta ausente antes da reserva do envio.",
+        "zh-Hans": "• Google Play 更新说明保留适用于 Android 的历史，排除明确审核的 Apple 专属条目，并在预留上传之前列明所有缺失的精简说明审核。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "5c57898a285a3f5bb771b9ed237073ac9c78f559e9f4cc408c8fa92250d7c774",
+    "es": "81f95000a7377c55c6276fe3e23f1819069affe514024eee827019fc14c6347f",
+    "fr": "27203ac37e4d2315ed99830d7d4b3cb0303dc81dd92b1b1b84d0e3223510ac10",
+    "pt-BR": "a6d7fbc6fba03495e5b572421b2c8d89987ae3718b7b7bfa8995b5c545237227",
+    "zh-Hans": "94c7cd6d2d602bc29b297b5e4b45f93be9adf005ca4ba584a0b251b228b4ec37"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

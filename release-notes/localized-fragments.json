@@ -430,6 +430,16 @@
         "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
         "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
       }
+    },
+    "fix-play-cumulative-note-review.txt": {
+      "source_sha256": "5a1e16a8033cafc29c3a7916bbdda7bb493a7ae5354c6ede93c4dfbbe29f748a",
+      "text": "Google Play update notes retain applicable Android history, omit explicitly reviewed Apple-only entries, and identify every missing compact review before upload reservation.",
+      "locales": {
+        "es": "Las notas de actualización de Google Play conservan el historial aplicable a Android, omiten las entradas exclusivas de Apple revisadas expresamente e identifican cada revisión abreviada que falta antes de reservar la carga.",
+        "pt-BR": "As notas de atualização do Google Play mantêm o histórico aplicável ao Android, omitem entradas exclusivas da Apple que foram revisadas e identificam cada revisão compacta ausente antes da reserva do envio.",
+        "fr": "Les notes de mise à jour de Google Play conservent l’historique applicable à Android, excluent les entrées propres à Apple explicitement vérifiées et indiquent chaque version abrégée à vérifier avant de réserver le téléversement.",
+        "zh-Hans": "Google Play 更新说明保留适用于 Android 的历史，排除明确审核的 Apple 专属条目，并在预留上传之前列明所有缺失的精简说明审核。"
+      }
     }
   }
 }
