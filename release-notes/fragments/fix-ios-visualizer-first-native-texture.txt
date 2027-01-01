@@ -1,0 +1,1 @@
+The held iOS Visualizer now accepts the first native texture and reports startup failures precisely; public availability still requires native verification.
