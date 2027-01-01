@@ -405,7 +405,8 @@ def selected(repo,source,_depth=0):
     # exact protected source, without claiming the ARM64 provider ran there.
     records['rolling_native']=native if native is not None else anchor
     records['rolling_current']=source
-    records['sources_review']={**r,'anchor':anchor}
+    require(command(repo,'rev-parse',anchor+'^1').decode().strip()==base or ancestor(repo,base,anchor),'Sources bootstrap history does not include the reviewed base')
+    records['sources_review']={**r,'anchor':anchor,'tree':command(repo,'rev-parse',anchor+'^{tree}').decode().strip()}
     return mode,marker,records
 
 def verify_sources_package(product,package,required,channel,arch):
@@ -546,6 +547,14 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
     if r is not None:
         pr=read(f'pulls/{r["pr"]}')
         require(pr.get('merged') is True and pr.get('merge_commit_sha')==r['anchor'] and pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('repo',{}).get('full_name')==REPO,'Exact reviewed Sources integration PR does not match protected main')
+        head=pr.get('head',{}).get('sha')
+        require(isinstance(head,str) and SHA.fullmatch(head),'Missing exact reviewed Sources PR head')
+        head_commit=read(f'git/commits/{head}')
+        merged_commit=read(f'git/commits/{r["anchor"]}')
+        require(head_commit.get('sha')==head and merged_commit.get('sha')==r['anchor'] and head_commit.get('tree',{}).get('sha')==merged_commit.get('tree',{}).get('sha')==r['tree'] and merged_commit.get('parents',[{}])[0].get('sha')==r['base'],'Reviewed Sources PR tree or protected-main parent differs')
+        if head!=r['reviewed_feature']:
+            comparison=read(f'compare/{r["reviewed_feature"]}...{head}')
+            require(comparison.get('status')=='ahead' and comparison.get('merge_base_commit',{}).get('sha')==r['reviewed_feature'],'Approved Sources review ancestry differs')
     native=records.get('rolling_native')
     if native is not None:
         deadline=monotonic()+ROLLING_WAIT_SECONDS
@@ -569,7 +578,7 @@ def gh(path):
     # Use the existing authenticated read-only GitHub client on fixed public
     # metadata paths. The protected plan has Actions read only; native builds
     # never receive this token. Avoid shared anonymous runner-rate exhaustion.
-    require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*|runs/[1-9][0-9]*/artifacts\?per_page=100|workflows/(?:app-ui-regression|app-feature-docs|guided-android-runtime-qualification)\.yml/runs\?branch=main&event=push&head_sha=[a-f0-9]{40}&per_page=100)|pulls/[1-9][0-9]*',path), 'Unexpected hosted metadata path')
+    require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*|runs/[1-9][0-9]*/artifacts\?per_page=100|workflows/(?:app-ui-regression|app-feature-docs|guided-android-runtime-qualification)\.yml/runs\?branch=main&event=push&head_sha=[a-f0-9]{40}&per_page=100)|pulls/[1-9][0-9]*|git/commits/[a-f0-9]{40}|compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}',path), 'Unexpected hosted metadata path')
     raw=subprocess.check_output(['gh','api','--hostname','github.com',f'repos/{REPO}/{path}'],stderr=subprocess.DEVNULL,timeout=30)
     require(0<len(raw)<=2<<20,'Unexpected hosted proof metadata bounds')
     return json.loads(raw,object_pairs_hook=unique)
