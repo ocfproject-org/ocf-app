@@ -610,6 +610,16 @@
         "fr": "Mettre à jour le test de régression d’accessibilité de la navigation de bureau pour l’API de sémantique Flutter épinglée et aligner la revue Sources suspendue avec les contrôles de livraison Apple intégrés, sans modifier le comportement du bureau.",
         "zh-Hans": "将桌面导航无障碍回归测试更新为锁定版本的 Flutter 语义 API，并使暂缓发布的来源审核与已合并的 Apple 交付控制保持一致，不改变桌面运行行为。"
       }
+    },
+    "install-held-ordinary-desktop-sources-release-proof.txt": {
+      "source_sha256": "f82122c336bcccdf99e708e439deb4737dd62e47a48c8c07c90d1a9521f1c84f",
+      "text": "Prepare exact ordinary Linux and Windows Sources SDK staging, packaged synthetic UI and encrypted backup checks, and independent same-run installer verification; the feature remains held until reviewed activation.",
+      "locales": {
+        "es": "Preparar la integración exacta del SDK de Fuentes en Linux y Windows, las comprobaciones sintéticas de la interfaz y de las copias de seguridad cifradas, y la verificación independiente de los instaladores de la misma ejecución; la función sigue pendiente hasta su activación revisada.",
+        "pt-BR": "Preparar a integração exata do SDK de Fontes no Linux e Windows, as verificações sintéticas da interface e do backup criptografado e a verificação independente dos instaladores da mesma execução; o recurso permanece suspenso até a ativação revisada.",
+        "fr": "Préparer l’intégration exacte du SDK Sources sous Linux et Windows, les essais synthétiques de l’interface et des sauvegardes chiffrées, ainsi que la vérification indépendante des installateurs de la même exécution ; la fonctionnalité reste suspendue jusqu’à son activation validée.",
+        "zh-Hans": "准备 Linux 和 Windows 正式安装包中精确的来源 SDK 集成、合成界面和加密备份检查，以及同一次运行中安装包的独立验证；功能仍暂缓启用，直至通过审核。"
+      }
     }
   }
 }

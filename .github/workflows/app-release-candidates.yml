@@ -242,8 +242,10 @@ jobs:
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      sources-proof-id: ${{ steps.sources-proof.outputs.artifact-id }}
+      sources-proof-digest: ${{ steps.sources-proof.outputs.artifact-digest }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 150
     env:
       OCF_LINUX_DIAGNOSTIC: ${{ github.event_name == 'workflow_dispatch' && inputs.linux_legacy_no_renderer }}
       SOURCE: ${{ needs.plan.outputs.source }}
@@ -306,6 +308,31 @@ jobs:
           set -euo pipefail
           jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
           python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+      - name: Select reviewed ordinary Linux Sources capability
+        id: sources-mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          sources=0
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && -f packaging/audio-sources/ordinary-desktop-sources.py ]]; then
+            sources=$(python3 packaging/audio-sources/ordinary-desktop-sources.py enabled)
+          fi
+          [[ "$sources" == 0 || "$sources" == 1 ]]
+          echo "enabled=$sources" >> "$GITHUB_OUTPUT"
+      - name: Prepare exact reviewed Linux Sources SDK and synthetic native proof
+        if: steps.sources-mode.outputs.enabled == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y build-essential autoconf automake autoconf-archive libtool linux-libc-dev bison flex gperf libsecret-1-dev gnome-keyring dbus-x11 liblzma-dev at-spi2-core python3-pyatspi xdotool
+          root="$RUNNER_TEMP/ocf-ordinary-desktop-mega"
+          python packaging/audio-sources/ordinary-desktop-sources.py prepare --work "$root" --source "$SOURCE" --platform linux
+          bundle="$root/build-work/bridge"
+          printf 'OCF_DESKTOP_SOURCES_BUNDLE=%s\n' "$bundle" >> "$GITHUB_ENV"
+          scratch="$RUNNER_TEMP/ocf-ordinary-native-sources"
+          mkdir -m700 "$scratch" "$scratch"/{home,data,config,cache,runtime}
+          export OCF_SYNTHETIC_XDG_ROOT="$scratch" HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime"
+          dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; python packaging/audio-sources/desktop-source-native-test.py "$RUNNER_TEMP/ocf-ordinary-desktop-mega/build-work/bridge"' | tee "$root/build-work/native-runtime-proof.json"
       - name: Build and inspect the versioned Debian package
         shell: bash
         run: |
@@ -331,6 +358,10 @@ jobs:
           elif [[ -n "$prefix" ]]; then
             echo 'Renderer-free Linux rehearsal unexpectedly has a projectM prefix.' >&2
             exit 1
+          fi
+          if [[ "${{ steps.sources-mode.outputs.enabled }}" == 1 ]]; then
+            [[ "${OCF_DESKTOP_SOURCES_BUNDLE:-}" == "$RUNNER_TEMP/ocf-ordinary-desktop-mega/build-work/bridge" ]]
+            python packaging/audio-sources/stage-desktop-sources.py --prepared "$OCF_DESKTOP_SOURCES_BUNDLE" --target linux-x64
           fi
           flutter pub get --enforce-lockfile
           mkdir "$RUNNER_TEMP/ocf-linux"
@@ -377,6 +408,22 @@ jobs:
           fi
           bash packaging/smoke-release-deb.sh "$candidate"
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
+          if [[ "${{ steps.sources-mode.outputs.enabled }}" == 1 ]]; then
+            set -euo pipefail
+            package="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+            root="$RUNNER_TEMP/ocf-ordinary-desktop-mega/build-work"
+            if ! dpkg-query -W -f='${db:Status-Status}' ocf-preview 2>/dev/null | grep -qx installed; then
+              sudo -n apt-get install -y -- "$package"
+            fi
+            [[ $(dpkg-query -W -f='${Version}' ocf-preview) == "${VERSION/-/\~}-1" ]]
+            dpkg-deb --fsys-tarfile "$package" | tar -xOf - ./usr/lib/ocf-preview/ocf_preview | cmp - /usr/lib/ocf-preview/ocf_preview
+            cmp /usr/lib/ocf-preview/lib/libocf_desktop_audio_sources.so "$OCF_DESKTOP_SOURCES_BUNDLE/libocf_desktop_audio_sources.so"
+            scratch="$RUNNER_TEMP/ocf-ordinary-installed-sources"
+            mkdir -m700 "$scratch" "$scratch"/{home,data,config,cache,runtime}
+            export OCF_SYNTHETIC_XDG_ROOT="$scratch" HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime" GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always LC_ALL=en_US.UTF-8
+            xvfb-run -a -s '-screen 0 1440x1000x24' dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; /usr/bin/python3 packaging/audio-sources/linux-installed-sources-test.py' | tee "$root/ui-proof.log"
+            python packaging/audio-sources/ordinary-desktop-sources.py record --source "$SOURCE" --platform linux --version "$VERSION" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --package "$package" --bridge "$OCF_DESKTOP_SOURCES_BUNDLE" --native "$root/native-runtime-proof.json" --ui "$root/ui-proof.log" --proof "$root/ordinary-sources-proof.json"
+          fi
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -385,6 +432,14 @@ jobs:
             ${{ runner.temp }}/ocf-linux/*.deb
             ${{ runner.temp }}/ocf-linux/SHA256SUMS.txt
             ${{ runner.temp }}/ocf-linux/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+      - id: sources-proof
+        if: steps.sources-mode.outputs.enabled == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-desktop-sources-linux-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-ordinary-desktop-mega/build-work/ordinary-sources-proof.json
           if-no-files-found: error
           retention-days: 7
       - name: Remove optional renderer build scratch
@@ -403,8 +458,10 @@ jobs:
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      sources-proof-id: ${{ steps.sources-proof.outputs.artifact-id }}
+      sources-proof-digest: ${{ steps.sources-proof.outputs.artifact-digest }}
     runs-on: windows-2025
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       SOURCE: ${{ needs.plan.outputs.source }}
       VERSION: ${{ needs.plan.outputs.version }}
@@ -449,9 +506,42 @@ jobs:
           set -euo pipefail
           jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-fr-zh-Hans-v3"' packaging/ordinary-release-capabilities.json >/dev/null
           python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+      - name: Select reviewed ordinary Windows Sources capability
+        id: sources-mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          sources=0
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && -f packaging/audio-sources/ordinary-desktop-sources.py ]]; then
+            sources=$(python packaging/audio-sources/ordinary-desktop-sources.py enabled)
+          fi
+          [[ "$sources" == 0 || "$sources" == 1 ]]
+          echo "enabled=$sources" >> "$GITHUB_OUTPUT"
+      - name: Prepare exact reviewed Windows Sources SDK and synthetic native proof
+        if: steps.sources-mode.outputs.enabled == '1'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-native-keyboard-preflight.ps1
+          if($LASTEXITCODE -ne 0){throw 'Actual Windows keyboard preflight failed'}
+          git config --local core.autocrlf false; git config --local core.eol lf; git checkout-index --all --force
+          if($LASTEXITCODE -ne 0){throw 'Byte-exact ordinary Windows Sources checkout failed'}
+          $root=Join-Path $env:RUNNER_TEMP 'ocf-ordinary-desktop-mega'
+          python packaging/audio-sources/ordinary-desktop-sources.py prepare --work $root --source $env:SOURCE --platform windows
+          if($LASTEXITCODE -ne 0){throw 'Exact pinned ordinary Sources SDK failed'}
+          $bundle=Join-Path $root 'build-work/bridge'
+          "OCF_DESKTOP_SOURCES_BUNDLE=$bundle" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python packaging/audio-sources/desktop-source-native-test.py $bundle | Tee-Object -FilePath (Join-Path $root 'build-work/native-runtime-proof.json')
+          if($LASTEXITCODE -ne 0){throw 'Actual linked Sources/DPAPI smoke failed'}
       - name: Verify Windows native audio and versioned bundle
         shell: pwsh
         run: |
+          if('${{ steps.sources-mode.outputs.enabled }}' -ceq '1'){
+            $bundle=Join-Path $env:RUNNER_TEMP 'ocf-ordinary-desktop-mega/build-work/bridge'
+            if($env:OCF_DESKTOP_SOURCES_BUNDLE -cne $bundle){throw 'Exact Sources bridge environment missing'}
+            python packaging/audio-sources/stage-desktop-sources.py --prepared $bundle --target windows-x64
+            if($LASTEXITCODE -ne 0){throw 'Exact Sources bridge receipt failed'}
+          }
           $out = Join-Path $env:RUNNER_TEMP 'ocf-windows'
           if ($env:REQUIRE_DESKTOP_LOCALES -ceq 'true') {
             if ($env:OCF_BUNDLED_SHA256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Missing frozen history digest.' }
@@ -468,6 +558,18 @@ jobs:
           "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified checked-in inputs.' }
+          if('${{ steps.sources-mode.outputs.enabled }}' -ceq '1'){
+            $ErrorActionPreference='Stop'
+            $root=Join-Path $env:RUNNER_TEMP 'ocf-ordinary-desktop-mega/build-work'
+            $package=Join-Path $env:RUNNER_TEMP "ocf-windows/ocf-preview_$($env:VERSION)_windows-x64.zip"
+            $extract=Join-Path $root 'ordinary-extracted'
+            Expand-Archive -LiteralPath $package -DestinationPath $extract
+            if((Get-FileHash (Join-Path $extract 'ocf_desktop_audio_sources.dll')).Hash -cne (Get-FileHash (Join-Path $env:OCF_DESKTOP_SOURCES_BUNDLE 'ocf_desktop_audio_sources.dll')).Hash){throw 'Exact packaged Sources DLL differs'}
+            & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-installed-sources-test.ps1 -App (Join-Path $extract 'ocf_preview.exe') | Tee-Object -FilePath (Join-Path $root 'ui-proof.log')
+            if($LASTEXITCODE -ne 0){throw 'Actual packaged Sources UI proof failed'}
+            python packaging/audio-sources/ordinary-desktop-sources.py record --source $env:SOURCE --platform windows --version $env:VERSION --run $env:GITHUB_RUN_ID --attempt $env:GITHUB_RUN_ATTEMPT --package $package --bridge $env:OCF_DESKTOP_SOURCES_BUNDLE --native (Join-Path $root 'native-runtime-proof.json') --ui (Join-Path $root 'ui-proof.log') --proof (Join-Path $root 'ordinary-sources-proof.json')
+            if($LASTEXITCODE -ne 0){throw 'Same-run packaged Sources proof failed'}
+          }
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -475,6 +577,14 @@ jobs:
           path: |
             ${{ runner.temp }}/ocf-windows/*.zip
             ${{ runner.temp }}/ocf-windows/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+      - id: sources-proof
+        if: steps.sources-mode.outputs.enabled == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-desktop-sources-windows-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-ordinary-desktop-mega/build-work/ordinary-sources-proof.json
           if-no-files-found: error
           retention-days: 7
 
@@ -905,6 +1015,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Verify retained artifacts independently without publishing
         shell: bash
@@ -923,6 +1034,10 @@ jobs:
           WINDOWS_RESULT: ${{ needs.windows.result }}
           WINDOWS_ID: ${{ needs.windows.outputs.artifact-id }}
           WINDOWS_DIGEST: ${{ needs.windows.outputs.artifact-digest }}
+          LINUX_SOURCES_ID: ${{ needs.linux.outputs.sources-proof-id }}
+          LINUX_SOURCES_DIGEST: ${{ needs.linux.outputs.sources-proof-digest }}
+          WINDOWS_SOURCES_ID: ${{ needs.windows.outputs.sources-proof-id }}
+          WINDOWS_SOURCES_DIGEST: ${{ needs.windows.outputs.sources-proof-digest }}
         run: |
           set -euo pipefail
           locale_args=()
@@ -932,6 +1047,11 @@ jobs:
             [[ "$OCF_BUNDLED_SHA256" =~ ^[a-f0-9]{64}$ ]]
             locale_args=(--locale-source "$SOURCE" --locale-build "$BUILD")
           fi
+          sources=0
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && -f packaging/audio-sources/ordinary-desktop-sources.py ]]; then
+            sources=$(python3 packaging/audio-sources/ordinary-desktop-sources.py enabled)
+          fi
+          [[ "$sources" == 0 || "$sources" == 1 ]]
           stage="$RUNNER_TEMP/ocf-verified-desktop"
           mkdir -- "$stage"
           work=$(mktemp -d "$RUNNER_TEMP/ocf-verify.XXXXXXXX")
@@ -956,6 +1076,32 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
             python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
               "$VERSION" "$platform" "$work/$platform" --keep-history CHANGELOG.md "${locale_args[@]}" || return 1
+            if [[ "$sources" == 1 ]]; then
+              local proof_id proof_digest attempt proof_metadata package_name
+              attempt=$(jq -r '.name | split("-") | last' <<< "$metadata") || return 1
+              if [[ "$platform" == linux ]]; then
+                proof_id=$LINUX_SOURCES_ID; proof_digest=$LINUX_SOURCES_DIGEST; package_name="ocf-preview_${VERSION}_linux_amd64.deb"
+              else
+                proof_id=$WINDOWS_SOURCES_ID; proof_digest=$WINDOWS_SOURCES_DIGEST; package_name="ocf-preview_${VERSION}_windows-x64.zip"
+              fi
+              [[ "$proof_id" =~ ^[1-9][0-9]*$ && "$proof_digest" =~ ^[a-f0-9]{64}$ && "$attempt" =~ ^[1-9][0-9]*$ ]] || return 1
+              proof_metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$proof_id") || return 1
+              jq -e --arg digest "sha256:$proof_digest" --arg run "$GITHUB_RUN_ID" --arg source "$SOURCE" \
+                --arg name "ocf-desktop-sources-$platform-$SOURCE-$GITHUB_RUN_ID-$attempt" \
+                '.expired == false and .digest == $digest and .name == $name and (.workflow_run.id | tostring) == $run and .workflow_run.head_sha == $source' <<< "$proof_metadata" >/dev/null || return 1
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$proof_id/zip" > "$work/$platform-sources.zip" || return 1
+              python3 - "$work/$platform-sources.zip" "$proof_digest" "$work/$platform-sources.json" <<'PYPROOF' || return 1
+          import hashlib, pathlib, sys, zipfile
+          archive, sha, output = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])
+          assert archive.stat().st_size <= 128 * 1024 and hashlib.sha256(archive.read_bytes()).hexdigest() == sha
+          with zipfile.ZipFile(archive) as z:
+              assert z.namelist() == ['ordinary-sources-proof.json']
+              i = z.infolist()[0]
+              assert 0 < i.file_size <= 64 * 1024
+              output.write_bytes(z.read(i))
+          PYPROOF
+              python3 packaging/audio-sources/ordinary-desktop-sources.py verify --source "$SOURCE" --platform "$platform" --version "$VERSION" --run "$GITHUB_RUN_ID" --attempt "$attempt" --package "$work/$platform/$package_name" --proof "$work/$platform-sources.json" || return 1
+            fi
             if [[ "$platform" == linux && "$REQUIRE_LINUX_NATIVE_ADMISSION" == true ]]; then
               test "$(git rev-parse HEAD)" = "$SOURCE" || return 1
               local package_name="ocf-preview_${VERSION}_linux_amd64.deb" package_sha
