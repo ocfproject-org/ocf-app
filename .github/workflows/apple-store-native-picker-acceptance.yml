@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/apple-store-native-media-proof-20270101' && github.event.pull_request.draft && github.run_attempt == 1
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/apple-store-native-media-proof-20270101' && github.event.pull_request.draft && github.run_attempt == 1 && github.event.pull_request.head.sha == 'd8cb6366b80fa9e3143612b487cf9f672f9e418f'
     strategy:
       fail-fast: false
       matrix:

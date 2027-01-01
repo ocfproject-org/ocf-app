@@ -173,6 +173,18 @@ assert abs(metadata["seconds"] - 24) < .02
 print("OCF_MAC_MANAGED_HASH_ROLE_DURATION_PASS")
 PY
 }
+if [[ ${OCF_MAC_DENIAL_ONLY:-} == true ]]; then
+  # Register only this disposable hosted app and reset only its microphone
+  # permission; never pre-grant or use a physical-user device.
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
+  tccutil reset Microphone "$id"
+  run_phase testDeniedMicrophoneNeverStartsRecording
+  verify_unchanged
+  drafts="$container/Data/Library/Application Support/$id/recording-drafts"
+  test ! -e "$drafts"
+  printf '%s\n' "COMPLETE ${EXPECTED_HEAD} Mac frozen 362 native denied microphone; no recording draft" > "$RUNNER_TEMP/ocf-macos-recorder-denial.proof"
+  exit 0
+fi
 test_status=0
 run_phase testManagedImportUsingKeyboardAndNativeSheet || test_status=$?
 verify_unchanged

@@ -384,4 +384,44 @@ final class ManagedPickerKeyboardProbe: XCTestCase {
         print("OCF_MAC_KEYBOARD_COLD_RETENTION_PASS")
         try playCold(app)
     }
+    // Run only in a separate fresh hosted runner after the exact app's mic
+    // access is reset. Never grant access or record host input.
+    func testDeniedMicrophoneNeverStartsRecording() throws {
+        continueAfterFailure = false
+        try calibrateVision()
+        let app = XCUIApplication(bundleIdentifier: "org.ocfproject.ocfPreview")
+        let monitor = addUIInterruptionMonitor(withDescription: "Microphone access") { alert in
+            for label in ["Don’t Allow", "Don't Allow", "Deny"] {
+                let button = alert.buttons[label]
+                if button.exists && button.isHittable { button.click(); return true }
+            }
+            return false
+        }
+        defer { removeUIInterruptionMonitor(monitor) }
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 25))
+        try library(app)
+        try keyboardActivate(app, "Record a spoken clip", zone: .content)
+        _ = try waitRendered(app, labels: ["Record a spoken clip", "Record"])
+        try keyboardActivate(app, "Record", zone: .content)
+        let deadline = Date().addingTimeInterval(25)
+        while Date() < deadline {
+            for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.UserNotificationCenter"), XCUIApplication(bundleIdentifier: "com.apple.SecurityAgent")] {
+                for label in ["Don’t Allow", "Don't Allow", "Deny"] {
+                    let button=owner.buttons[label]
+                    if button.exists && button.isHittable { button.click() }
+                }
+            }
+            let shot=try render(app)
+            XCTAssertFalse(hasRenderedWords(shot,"Recording microphone"), "Recording must never start in denial proof")
+            if hasRenderedWords(shot,"Microphone permission was not granted. Playback is still available.") {
+                print("OCF_MAC_EXPLICIT_MIC_DENIAL_PASS")
+                return
+            }
+            RunLoop.current.run(until:Date().addingTimeInterval(0.25))
+        }
+        XCTFail("Native macOS microphone-denial state not observed")
+    }
+
 }
