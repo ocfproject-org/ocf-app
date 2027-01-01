@@ -89,8 +89,26 @@ for spec in "${targets[@]}"; do
     -DVCPKG_INSTALLED_DIR="$installed" -DVCPKG_OSX_SYSROOT="$platform" \
     -DCMAKE_SYSTEM_NAME="$system" -DCMAKE_OSX_SYSROOT="$platform" \
     -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET="$min" \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
     > "$work/$key-configure.log" 2>&1
+  # Reject host/system ICU selection before compiling. Only target-installed
+  # public vcpkg headers and static ICU libraries may satisfy the SDK.
+  python3 -I - "$build/compile_commands.json" "$installed/$triplet" "$work/sdk/src/utils.cpp" <<'PYICU'
+from pathlib import Path
+import json,shlex,sys
+commands=json.loads(Path(sys.argv[1]).read_text());owned=Path(sys.argv[2]).resolve();source=Path(sys.argv[3]).resolve()
+rows=[r for r in commands if Path(r['file']).resolve()==source]
+assert len(rows)==1,'Expected exact SDK ICU consumer compilation'
+args=shlex.split(rows[0]['command']);paths=[]
+for i,a in enumerate(args):
+    if a in ('-I','-isystem') and i+1<len(args):paths.append(Path(args[i+1]).resolve())
+    elif a.startswith('-I') and len(a)>2:paths.append(Path(a[2:]).resolve())
+    elif a.startswith('-isystem') and len(a)>len('-isystem'):paths.append(Path(a[len('-isystem'):]).resolve())
+assert any(p.is_relative_to(owned) and (p/'unicode/coll.h').is_file() for p in paths),'ICU public target headers absent from actual compiler input'
+for name in ('libicui18n.a','libicuuc.a','libicudata.a'):
+    library=(owned/'lib'/name).resolve()
+    assert library.is_relative_to(owned) and library.is_file(),'ICU target static archive missing or foreign'
+PYICU
   phase="$key-compile"
   cmake --build "$build" --target ocf_apple_source_link_probe --parallel 4 > "$work/$key-build.log" 2>&1
   phase="$key-link"
@@ -123,6 +141,7 @@ spec=sys.argv[8]
 notes.mkdir()
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 archives=[pathlib.Path(p) for p in archive_list.read_text().splitlines()]
+assert {'libicui18n.a','libicuuc.a','libicudata.a'}<={p.name for p in archives},'Public ICU target libs missing from actual probe link'
 system=shlex.split(flags.read_text())
 frameworks={'Foundation','CoreFoundation','Security','SystemConfiguration','AudioToolbox','UIKit','CoreGraphics','CoreImage','ImageIO','AVFoundation','QuickLookThumbnailing','UniformTypeIdentifiers','Cocoa','CoreServices','DiskArbitration'}
 for i,v in enumerate(system):
