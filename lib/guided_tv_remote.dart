@@ -127,6 +127,8 @@ class GuidedTvRemoteSurface extends StatelessWidget {
           if (!popped) unawaited(controller.leave());
         },
         child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
           onKeyEvent: controller.key,
           child: Column(
             children: [
@@ -158,7 +160,12 @@ class GuidedTvRemoteSurface extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: Focus(descendantsAreTraversable: false, child: child),
+                child: Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  descendantsAreTraversable: false,
+                  child: child,
+                ),
               ),
             ],
           ),

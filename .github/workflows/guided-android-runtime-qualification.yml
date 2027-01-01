@@ -1,5 +1,7 @@
 name: Held ordinary guided Android runtime qualification
 on:
+  push:
+    branches: [main]
   pull_request:
     types: [edited]
     branches: [main]
@@ -19,12 +21,13 @@ jobs:
     # historical #589, forks and unrelated PRs cannot allocate a native job.
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
-      github.event.pull_request.number == 591 &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected) ||
+      (github.event.pull_request.number == 591 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
       github.event.pull_request.draft == true &&
       (contains(github.event.pull_request.body, 'ocf-guided-native-proof: android:') ||
-       contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-tv:'))
+       contains(github.event.pull_request.body, 'ocf-guided-native-proof: android-tv:'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -33,16 +36,22 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Select one newly authorized exact live draft marker
         id: select
         env:
-          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
-          python3 packaging/route-guided-native-proof.py --route-lane android
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            platform=$(python3 packaging/guided_android_release_policy.py --source "$EVENT_HEAD" --normal-runtime-route)
+            printf 'platform=%s\nsource=%s\n' "$platform" "$EVENT_HEAD" >> "$GITHUB_OUTPUT"
+          else
+            python3 packaging/route-guided-native-proof.py --route-lane android
+          fi
   runtime-qa:
     needs: route
     if: needs.route.outputs.platform == 'android'
@@ -63,7 +72,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform android
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$(python3 packaging/guided_android_release_policy.py --source "$SOURCE" --normal-runtime-route)" = android
+          else
+            python3 packaging/route-guided-native-proof.py --expect-platform android
+          fi
       - name: Require disposable hardware-accelerated runner
         run: |
           set -euo pipefail
@@ -114,7 +127,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform android
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$(python3 packaging/guided_android_release_policy.py --source "$SOURCE" --normal-runtime-route)" = android
+          else
+            python3 packaging/route-guided-native-proof.py --expect-platform android
+          fi
           sdk="$ANDROID_HOME"
           "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
           "$sdk/emulator/emulator" -accel-check
@@ -152,7 +169,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform android
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$(python3 packaging/guided_android_release_policy.py --source "$SOURCE" --normal-runtime-route)" = android
+          else
+            python3 packaging/route-guided-native-proof.py --expect-platform android
+          fi
           sdk="$ANDROID_HOME"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/guided-avd"
           export ANDROID_USER_HOME="$RUNNER_TEMP/guided-android-home"
@@ -190,7 +211,7 @@ jobs:
           name: held-guided-android-runtime-observations
           path: ${{ runner.temp }}/guided-evidence
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: ${{ github.event_name == 'push' && 30 || 7 }}
   tv-reconnaissance:
     needs: route
     if: needs.route.outputs.platform == 'android-tv'

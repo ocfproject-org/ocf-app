@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exact scoped successor controls; no provider mutation or signing."""
-import copy,json,tempfile,unittest,sys
+import copy,io,json,tempfile,unittest,sys
+from zipfile import ZipFile
 from pathlib import Path
 from unittest.mock import patch
 from test_guided_android_release_policy import P,raw,write,commit
@@ -47,5 +48,93 @@ class SuccessorReview(unittest.TestCase):
             if change=='incomplete_jobs':jobs['jobs'].pop()
             if change=='failed_job':jobs['jobs'][0]['conclusion']='failure'
             self.assertRaises(ValueError,P.verify_successor_ci,r,lambda k:bad[k])
+
+class RollingReview(unittest.TestCase):
+    def setup_rolling(self,root):
+        _,_,base,abi,_=SuccessorReview().setup_fixture(root)
+        write(root,'lib/guided_tv_remote.dart',b'exact TV product fix')
+        product=commit(root,'normal reviewed TV fix')
+        proof={'kind':'android-tv-emulator','pr':612,'source':'a'*40,'path':P.ROLLING_RUNTIME_PREFIX+'612.json'}
+        witness={'source':proof['source'],'apk_sha256':'b'*64,'target':'disposable isolated x86_64 Android TV emulator, not physical hardware','observed':['actual test '+str(x) for x in range(6)],'screenshot_sha256':{str(x):'c'*64 for x in range(6)},'at':'2027-01-01T19:00:00+00:00'}
+        evidence=raw(witness);proof['sha256']=P.sha(evidence)
+        write(root,proof['path'],evidence)
+        write(root,P.ROLLING_POLICY,b'scoped implementation')
+        write(root,P.ROLLING_TEST,b'scoped tests')
+        control=commit(root,'exact review control')
+        r={'schema':2,'scope':P.sequence.SCOPE,'base':base,'reviewed_product':product,
+           'product_changes':P.changed_bytes(root,base,product),'control_changes':P.changed_bytes(root,product,control),
+           'ci':{'ui':201,'docs':202},'runtime':proof}
+        write(root,P.ROLLING,raw(r));anchor=commit(root,'rolling receipt')
+        return base,product,anchor,abi,r
+
+    def test_rolling_preserves_prior_activation_and_admits_only_scoped_routine_descendant(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);base,product,anchor,abi,r=self.setup_rolling(root)
+            with patch.dict(sys.modules,{'android_release_abi':abi}):
+                mode,marker,records=P.selected(root,anchor)
+                self.assertEqual(mode,P.PENDING);self.assertEqual(marker,P.blob(root,base,P.MARKER))
+                self.assertIn('successor',records);self.assertEqual(records['rolling_reviews'],[r])
+                write(root,'CHANGELOG.md',b'editorial');routine=commit(root,'routine protected editorial')
+                self.assertEqual(P.selected(root,routine)[2]['rolling_current'],routine)
+                write(root,'lib/unreviewed.dart',b'ordinary feature');ordinary=commit(root,'ordinary application change')
+                self.assertEqual(P.selected(root,ordinary)[2]['rolling_native'],ordinary)
+                write(root,'CHANGELOG.md',b'new editorial');docs=commit(root,'editorial after native')
+                self.assertEqual(P.selected(root,docs)[2]['rolling_native'],ordinary)
+                write(root,'lib/focus_journey.dart',b'held change');bad=commit(root,'unreviewed held application change')
+                self.assertRaisesRegex(ValueError,'independently reviewed',P.selected,root,bad)
+
+    def test_rolling_wrong_runtime_digest_and_unreviewed_control_rejected(self):
+        for case in ('runtime','control','product'):
+            with tempfile.TemporaryDirectory() as d:
+                root=Path(d);base,product,anchor,abi,r=self.setup_rolling(root)
+                if case=='runtime':r['runtime']['sha256']='d'*64
+                elif case=='control':r['control_changes'][next(iter(r['control_changes']))]['after']='d'*64
+                else:r['product_changes'][next(iter(r['product_changes']))]['after']='d'*64
+                write(root,P.ROLLING,raw(r));bad=commit(root,'tampered receipt')
+                with patch.dict(sys.modules,{'android_release_abi':abi}):
+                    self.assertRaises(ValueError,P.selected,root,bad)
+
+    def test_rolling_automatic_exact_main_ci_live_inventory(self):
+        source='a'*40;rows={}
+        for i,(kind,(path,names)) in enumerate(P.SUCCESSOR_WORKFLOWS.items(),301):
+            prefix=f'actions/runs/{i}/attempts/1'
+            row={'id':i,'run_attempt':1,'path':path,'event':'push','head_branch':'main','head_sha':source,'status':'completed','conclusion':'success','repository':{'full_name':P.REPO},'head_repository':{'full_name':P.REPO}}
+            rows[prefix]=row
+            rows[prefix+'/jobs?per_page=100']={'total_count':len(names),'jobs':[{'name':n,'run_id':i,'run_attempt':1,'head_sha':source,'status':'completed','conclusion':'success'} for n in names]}
+            rows[f'actions/workflows/{Path(path).name}/runs?branch=main&event=push&head_sha={source}&per_page=100']={'total_count':1,'workflow_runs':[row]}
+        self.assertEqual(P.observe_rolling_ci(source,lambda k:rows[k]),{'ui':301,'docs':302})
+        key=f'actions/workflows/app-ui-regression.yml/runs?branch=main&event=push&head_sha={source}&per_page=100'
+        bad=copy.deepcopy(rows);bad[key]['workflow_runs'][0]['head_sha']='b'*40
+        self.assertRaises(ValueError,P.observe_rolling_ci,source,lambda k:bad[k])
+        bad=copy.deepcopy(rows);bad[key]['workflow_runs'][0].update(status='in_progress',conclusion=None)
+        self.assertIsNone(P.observe_rolling_ci(source,lambda k:bad[k]))
+        bad=copy.deepcopy(rows);bad[key]['total_count']=2
+        self.assertRaises(ValueError,P.observe_rolling_ci,source,lambda k:bad[k])
+
+    def test_normal_native_actual_archive_and_exact_source(self):
+        source='a'*40
+        stream=io.BytesIO()
+        with ZipFile(stream,'w') as z:
+            z.writestr('package-receipt.txt','Exact source '+source+'\n')
+            z.writestr('runtime-receipt.txt','Actual installed disposable API35 x64 Android. Native WebView phase pixel delta 2.000. Self-paced visual phase binding and synthetic three-lane shared audio clock tested; fixture only.')
+        binary=stream.getvalue()
+        metadata={'id':302,'size_in_bytes':len(binary),'digest':'sha256:'+P.sha(binary)}
+        P.verify_normal_native_archive(source,metadata,lambda _:binary)
+        self.assertRaises(ValueError,P.verify_normal_native_archive,'b'*40,metadata,lambda _:binary)
+        self.assertRaises(ValueError,P.verify_normal_native_archive,source,metadata,lambda _:binary+b'changed')
+
+    def test_ordinary_native_requires_exact_successful_hosted_job(self):
+        source='a'*40
+        route=f'actions/workflows/guided-android-runtime-qualification.yml/runs?branch=main&event=push&head_sha={source}&per_page=100'
+        info={'id':301,'run_attempt':1,'path':P.HOST_WORKFLOW,'event':'push','head_branch':'main','head_sha':source,'status':'completed','conclusion':'success','repository':{'full_name':P.REPO},'head_repository':{'full_name':P.REPO}}
+        job={'name':'runtime-qa','run_id':301,'run_attempt':1,'head_sha':source,'status':'completed','conclusion':'success'}
+        artifact={'id':302,'name':P.HOST_ARTIFACT,'expired':False,'workflow_run':{'id':301,'head_sha':source},'digest':'sha256:'+'b'*64,'size_in_bytes':123}
+        inventory={'total_count':1,'artifacts':[artifact]}
+        rows={route:{'total_count':1,'workflow_runs':[info]},'actions/runs/301/attempts/1/jobs?per_page=100':{'total_count':1,'jobs':[job]},'actions/runs/301/artifacts?per_page=100':inventory,'actions/artifacts/302':artifact}
+        self.assertEqual(P.observe_normal_native(source,lambda k:rows[k]),artifact)
+        for key,value in [('head_sha','c'*40),('conclusion','skipped')]:
+            bad=copy.deepcopy(rows);bad['actions/runs/301/attempts/1/jobs?per_page=100']['jobs'][0][key]=value
+            self.assertRaises(ValueError,P.observe_normal_native,source,lambda k:bad[k])
+        self.assertRaisesRegex(ValueError,'incomplete',P.verify_successor_ci,{'rolling_native':source},lambda k:{'total_count':0,'workflow_runs':[]})
 
 if __name__=='__main__':unittest.main()

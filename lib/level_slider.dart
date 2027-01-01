@@ -21,7 +21,7 @@ class LevelSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final change = onChanged;
-    return MergeSemantics(
+    final control = MergeSemantics(
       child: Semantics(
         label: label,
         child: Slider(
@@ -37,5 +37,13 @@ class LevelSlider extends StatelessWidget {
         ),
       ),
     );
+    // The television focus ring is painted outside the native slider bounds.
+    // Reserve room for its full stroke so adjacent labels stay unobscured.
+    return MediaQuery.navigationModeOf(context) == NavigationMode.directional
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: control,
+          )
+        : control;
   }
 }
