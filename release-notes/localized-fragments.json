@@ -490,6 +490,16 @@
         "fr": "Faire annoncer aux destinations du rail de navigation de bureau des actions d’accessibilité activées, en préservant les commandes visuelles, la navigation au clavier et la navigation télévision existantes.",
         "zh-Hans": "让桌面导航栏目标明确提供已启用的无障碍操作，同时保留现有可视化控件、键盘遍历和电视导航。"
       }
+    },
+    "fix-held-desktop-sources-focus-paste.txt": {
+      "source_sha256": "b5bfa25d130d84bb20ffd9449980f72127ee83faab5b17f7a9a9c000cce4c046",
+      "text": "Verify the real desktop Sources clipboard workflow with focused input, exact text readback, and encrypted bookmark save and reopen in a disposable profile.",
+      "locales": {
+        "es": "Verificar el flujo real del portapapeles de Fuentes en escritorio con el campo enfocado, la lectura exacta del texto y el guardado y reapertura de marcadores cifrados en un perfil desechable.",
+        "pt-BR": "Verificar o fluxo real de área de transferência de Fontes no desktop com foco no campo, leitura exata do texto e salvamento e reabertura de favoritos criptografados em um perfil descartável.",
+        "fr": "Vérifier le véritable flux de presse-papiers des sources sur ordinateur avec champ sélectionné, relecture exacte du texte, enregistrement et réouverture des favoris chiffrés dans un profil jetable.",
+        "zh-Hans": "在一次性配置文件中，通过聚焦输入框、精确读回文本以及保存和重新打开加密书签，验证真实的桌面来源剪贴板工作流程。"
+      }
     }
   }
 }

@@ -5,6 +5,9 @@ $ErrorActionPreference='Stop'
 if($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted'){throw 'Disposable hosted account required.'}
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class OcfSourcesWindow { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
+
 $label='Synthetic desktop source'
 $link='https://mega.nz/folder/ABCDEFGH#abcdefghijklmnopqrstuv'
 function Wait-Observed([scriptblock]$Observe){$deadline=[DateTime]::UtcNow.AddSeconds(45);do{try{$value=& $Observe;if($null -ne $value){return $value}}catch{};Start-Sleep -Milliseconds 200}while([DateTime]::UtcNow -lt $deadline);throw 'Actual ordinary Sources UI observation timed out.'}
@@ -22,7 +25,10 @@ $script:Process=$null
 try{
   Start-App;Open-Sources;Invoke-Control 'Add sources';$field=Show-Control 'Paste folder links';$value=$null
   if(!$field.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$value)){throw 'Actual link input is not editable.'}
-  $value.SetValue("$label`n$link");Invoke-Control 'Review links';$null=Show-Control 'Save selected sources';Invoke-Control 'Save selected sources';$null=Show-Control $label
+  $field.SetFocus();$null=Wait-Observed { $focused=[Windows.Automation.AutomationElement]::FocusedElement;if($focused.Current.ProcessId -eq $script:Process.Id -and (($focused.GetRuntimeId() -join ',') -ceq ($field.GetRuntimeId() -join ',')) -and [OcfSourcesWindow]::GetForegroundWindow() -eq $script:Process.MainWindowHandle){$focused} }
+  $payload="$label`n$link";Set-Clipboard -Value $payload;[Windows.Forms.SendKeys]::SendWait('^a');[Windows.Forms.SendKeys]::SendWait('^v')
+  $null=Wait-Observed { if(($value.Current.Value -replace "`r`n","`n") -ceq $payload){$field} }
+  Invoke-Control 'Review links';$null=Show-Control 'Save selected sources';Invoke-Control 'Save selected sources';$null=Show-Control $label
   Close-App;Start-App;Open-Sources;$null=Show-Control $label
-  '{"actualPackagedSourcesUi":true,"syntheticLinkReview":true,"encryptedBookmarkSavedAndReopened":true,"providerNetworkTransfer":"not-tested"}'
+  '{"actualPackagedSourcesUi":true,"syntheticLinkReview":true,"actualClipboardPasteExact":true,"encryptedBookmarkSavedAndReopened":true,"providerNetworkTransfer":"not-tested"}'
 }finally{Close-App}

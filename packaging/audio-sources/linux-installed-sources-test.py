@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Real installed ordinary Linux Sources review/save/relaunch, no remote folder opens."""
-import argparse,json,os,subprocess,time
+import argparse,json,os,select,subprocess,time
 from pathlib import Path
 import gi
 gi.require_version('Atspi','2.0')
@@ -91,6 +91,37 @@ class App:
     def click(self,name):
         self.stage='action:'+name;node=wait(lambda:self.matches(name,True));require(self.owned() and node.get_process_id()==self.proc.pid)
         offer=self.action_offer(node);require(offer is not None and a.Action.do_action(*offer));require(self.owned())
+    def paste_review_input(self,field,text):
+        # Real ordinary user paste, not an unverified AT-SPI setText return
+        # (the pinned Linux engine accepted it on an unfocused field but the
+        # actual text stayed empty). Verify exact focus and exact text readback.
+        identity=object_identity(field);require(identity is not None)
+        def current():return next((n for n in self.nodes() if object_identity(n)==identity),None)
+        def focused():
+            node=current();return node is not None and node.get_state_set().contains(a.StateType.FOCUSED)
+        def value():
+            node=current();iface=node.get_text_iface() if node else None
+            return a.Text.get_text(iface,0,-1) if iface else None
+        self.stage='focus:Paste folder links'
+        if not focused():
+            offer=self.action_offer(field)
+            if offer:a.Action.do_action(*offer)
+            for _ in range(10):
+                if focused():break
+                self.x('key','Tab');time.sleep(.2)
+        require(self.owned() and focused())
+        self.stage='actual-clipboard-paste'
+        helper='import gi,sys;gi.require_version("Gtk","3.0");from gi.repository import Gtk,Gdk;Gtk.init([]);c=Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD);c.set_text(sys.stdin.read(),-1);print("ready",flush=True);Gtk.main()'
+        clipboard=subprocess.Popen(['/usr/bin/python3','-c',helper],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+        try:
+            clipboard.stdin.write(text);clipboard.stdin.close()
+            ready,_,_=select.select([clipboard.stdout],[],[],8);require(bool(ready) and clipboard.stdout.readline().strip()=='ready')
+            require(self.owned() and focused());self.x('key','ctrl+a');self.x('key','ctrl+v');wait(lambda:focused() and value()==text,12)
+        finally:
+            if clipboard.poll() is None:
+                clipboard.terminate()
+                try:clipboard.wait(timeout=5)
+                except subprocess.TimeoutExpired:clipboard.kill();clipboard.wait()
     def enter_sources(self):self.click('Library');self.click('Sources');self.show('Add sources')
     def close(self):
         if self.proc and self.proc.poll() is None:
@@ -110,9 +141,9 @@ def main():
     app=App(launcher)
     try:
         app.start();app.enter_sources();app.click('Add sources');field=app.show('Paste folder links',editable=True);require(field.get_process_id()==app.proc.pid)
-        text=LABEL+'\n'+LINK;editable=field.get_editable_text_iface();require(editable is not None and a.EditableText.set_text_contents(editable,text));app.click('Review links');app.show('Save selected sources');app.click('Save selected sources');app.show(LABEL)
+        text=LABEL+'\n'+LINK;app.paste_review_input(field,text);app.click('Review links');app.show('Save selected sources');app.click('Save selected sources');app.show(LABEL)
         app.close();app.start();app.enter_sources();app.show(LABEL)
-        print(json.dumps({'actualInstalledSourcesUi':args.package_root is None,'exactExtractedPackageLauncher':args.package_root is not None,'syntheticLinkReview':True,'encryptedBookmarkSavedAndReopened':True,'providerNetworkTransfer':'not-tested'},sort_keys=True))
+        print(json.dumps({'actualInstalledSourcesUi':args.package_root is None,'exactExtractedPackageLauncher':args.package_root is not None,'syntheticLinkReview':True,'actualClipboardPasteExact':True,'encryptedBookmarkSavedAndReopened':True,'providerNetworkTransfer':'not-tested'},sort_keys=True))
     except Exception:
         print(json.dumps({'stage':app.stage,'observation':app.observation,'runnerAlive':app.proc is not None and app.proc.poll() is None},sort_keys=True),flush=True);raise
     finally:app.close()
