@@ -1,0 +1,25 @@
+{
+  "source": "41e41dcc25cc5c0160e57899868a62dbf79a77aa",
+  "apk_sha256": "e58e0d7b83e7d930d17ef1460e2eccca3d5b1b09c0d059b21db525da9f6548b3",
+  "target": "disposable isolated x86_64 Android TV emulator, not physical hardware",
+  "observed": [
+    "D-pad initial practice pacing and Down directly to Audio settings",
+    "Audio settings slider ring clear of label and text",
+    "Fullscreen viewer entry below transport and header",
+    "Play focused and actual timer 0:06 then 0:07",
+    "Viewer controls active; Right selects Rotate scene; Back restores nonactive viewer",
+    "Further Back returns to ordinary lesson at 0:28 still playing"
+  ],
+  "screenshot_sha256": {
+    "audio-settings-focused.png": "5c1f04bccf3eb4db31c2ba4197fc5745fbcd81ec8780a663b32009279f008c23",
+    "fullscreen-entry.png": "6a16f3226302ce5a373f2f83a850436de60c54fcbbf5d505044fefb4dd3ff526",
+    "fullscreen-playing.png": "e536366711cb5513ba304b30596bbd7675e99b9698bd14e3f3ebb92ca848433e",
+    "fullscreen-revealed.png": "923242bc2352bdaacf9ed9d854f285100f9551ea7753babbd0701756bcc3198d",
+    "viewer-focus.png": "48dc65447e42625ce3550362cb637d77815803439c9a5a4bffea6ee49ad70480",
+    "viewer-active.png": "c58e3e92a0fae62e94764bc4e7aaa4a6725aba91c52dbced24abc04fcc74f4dc",
+    "viewer-right.png": "b2d2e6c8ef20fa950ac9fdc7274f359236555eea31aa5583b8f697a62fc1f666",
+    "viewer-back.png": "028e0309ecd49bfce0df5226e3e1fed71390ec8f3351ed5621ed6450dbb27f94",
+    "fullscreen-back.png": "a8a443dadf884737efd41643b82f22c75dfa7f14c4c6352aabeb693d1a57525b"
+  },
+  "at": "2027-01-01T19:15:09.574707+00:00"
+}
