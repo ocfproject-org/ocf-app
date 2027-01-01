@@ -13,6 +13,9 @@ final class TVPlayback: ObservableObject {
         case recording
         #if OCF_TV_GUIDED_DEV
         case guidedMix
+        #if OCF_TV_MEGA_DEV
+        case sourcePreview
+        #endif
         #endif
         #endif
     }
@@ -36,6 +39,7 @@ final class TVPlayback: ObservableObject {
     @Published private(set) var guidedVerifiedOffer: TVRecordingOffer?
     @Published private(set) var guidedMixScene:String?
     @Published private(set) var guidedMixDuration=0.0
+    @Published private(set) var managedRecordingKey:String?
     var guidedMixActive:Bool{source == .guidedMix && active}
     private func optionalCString<R>(_ value:String?,_ body:(UnsafePointer<CChar>?)->R)->R{if let value{return value.withCString{body($0)}};return body(nil)}
     /// Exact #591 shared engine visual mix, one owned native output. Explicit
@@ -53,6 +57,23 @@ final class TVPlayback: ObservableObject {
         }}}
         guard result==0,abs(ocf_timeline_duration(engine)-mix.duration)<0.01 else{fail();return false}
         source = .guidedMix;transport = .playing;elapsed=0;guidedMixScene=scene;guidedMixDuration=mix.duration;refresh();return true
+    }
+    /// Whole private recording, never implicitly classified or split into a mix lane.
+    #if OCF_TV_MEGA_DEV
+    var sourcePreviewActive:Bool{source == .sourcePreview && active}
+    func startSourcePreview(_ receipt:TVPrivatePreviewReceipt,volume:Int)->Bool{
+        guard !active,let engine,receipt.duration.isFinite,receipt.duration>0 else{return false};stop();ocf_master(engine,gain(volume))
+        guard receipt.url.path.withCString({ocf_play_file_excerpt(engine,$0,0,min(30,receipt.duration))})==0 else{fail();return false}
+        source = .sourcePreview;transport = .playing;refresh();return true
+    }
+    #endif
+    func startManagedRecording(_ verified:TVVerifiedPrivateRecording,volume:Int)->Bool{
+        guard !active,let engine else{return false};let item=verified.local
+        let duration=item.url.path.withCString{ocf_file_duration($0)}
+        guard duration.isFinite,duration>0,abs(duration-item.offer.seconds)<=0.01 else{return false}
+        stop();ocf_master(engine,gain(volume))
+        guard item.url.path.withCString({ocf_play_recording(engine,$0,0,0,0)})==0 else{fail();return false}
+        source = .recording;transport = .playing;recordingDuration=duration;managedRecordingKey=item.offer.key;refresh();return true
     }
     func setGuidedMixGain(_ lane:Int,_ value:Double,scene:String)->Bool{guard guidedMixActive,guidedMixScene==scene,let engine,(0...2).contains(lane),value.isFinite,value>=0,value<=1 else{return false};return ocf_guided_visual_mix_gain_v1(engine,UInt32(lane),Float(value))==0}
     #endif
@@ -238,7 +259,7 @@ final class TVPlayback: ObservableObject {
         recordingDuration = 0
         #if OCF_TV_GUIDED_DEV
         guidedVerifiedOffer = nil
-        guidedMixScene=nil;guidedMixDuration=0
+        guidedMixScene=nil;guidedMixDuration=0;managedRecordingKey=nil
         #endif
         #endif
         transport = .stopped

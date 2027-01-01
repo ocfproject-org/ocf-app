@@ -133,6 +133,13 @@ do{_ = try await managed.save(input:importFile,transferRoot:managedRoot,title:"O
 try await managed.edit(key:stored.offer.key,title:"Renamed fixture",focusLevel:15)
 let edited=try String(contentsOf:registry,encoding:.utf8);precondition(edited.contains("Renamed fixture") && edited.contains("focusLevel"))
 print("PASS app-owned managed audio sink, case-insensitive duplicate title, role and Focus metadata, staging boundary")
+// Synthetic strings are syntax fixtures only: no provider or network opened.
+let sampleLinks=TVSourceReview.parse("Description\nSynthetic folder\nhttps://mega.nz/folder/TEST0001#AAAAAAAAAAAAAAAAAAAAAA\nNeeds key https://mega.nz/folder/TEST0002\nhttps://mega.nz/#P!TESTONLY\nhttps://mega.nz/folder/TEST0001#AAAAAAAAAAAAAAAAAAAAAA\nhttps://mega.nz:443/folder/TEST0003#AAAAAAAAAAAAAAAAAAAAAA\nhttps://mega.nz.evil.invalid/folder/TEST0004#AAAAAAAAAAAAAAAAAAAAAA")
+precondition(sampleLinks.count==3 && sampleLinks[0].label=="Synthetic folder" && sampleLinks[0].access == .embeddedKey && sampleLinks[1].access == .separateKey && sampleLinks[2].access == .password)
+precondition(!sampleLinks[1].supplied && !sampleLinks[2].supplied && sampleLinks[0].supplied)
+precondition(TVSourceReview.recognize("https://mega.nz/folder/TEST0001#AAAAAAAAAAAAAAAAAAAAAA?other") == nil)
+print("PASS native reviewed-link syntax, labels and required access fields; no network")
+
 
 
 for r in p.cueRecords{for c in r.cues where c.scene=="settle"{let mid=Double(c.startMs+c.endMs)/2000;let a=TVGuidedSample.at(r,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(r,elapsed:mid,reducedMotion:true);precondition(a.scene == .settle && b.scene == .settle && b.extent==1 && b.motionSeconds==0);precondition(abs(a.extent-TVGuidedBoxState.ease(a.motionSeconds/min(a.cueDuration*0.45,8)))<0.0000001)}}

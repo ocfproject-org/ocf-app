@@ -51,7 +51,7 @@ if (( prior != 0 )); then tail -100 "$evidence/prior-recording.txt"; exit "$prio
 # Compile actual Apple-host data and source-cue model tests before app work.
 xcrun --sdk macosx swiftc -D OCF_TV_RECORDING_DEV -D OCF_TV_GUIDED_DEV \
   "$root/tvos/product/TVRecordingCache.swift" "$root/tvos/product/TVRecordingTransfer.swift" \
-  "$root/tvos/product/TVGuidedNativeData.swift" "$root/tvos/product/Tests/Guided/main.swift" \
+  "$root/tvos/product/TVGuidedNativeData.swift" "$root/tvos/product/TVSourceReview.swift" "$root/tvos/product/Tests/Guided/main.swift" \
   -o "$out/guided-model-test" > "$evidence/guided-model-compile.txt" 2>&1 || { tail -100 "$evidence/guided-model-compile.txt"; exit 1; }
 "$out/guided-model-test" "$payload" > "$evidence/guided-model.txt"
 # Compile the real MSL source programs, not a placeholder shader. The Aurora

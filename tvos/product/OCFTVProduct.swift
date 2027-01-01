@@ -16,6 +16,11 @@ struct TVProductView: View {
     @State private var guidedManualPresented = false
     @State private var guidedManualActivity = false
     @State private var quickPlayPresented = false
+    #if OCF_TV_MEGA_DEV
+    @StateObject private var sourceModel=TVPrivateSourcesModel()
+    @State private var sourcesPresented=false
+    @State private var sessionSource:TVVisualAudioLocal?
+    #endif
     #endif
     #endif
     @AppStorage("ocftv.volume") private var volume = 30
@@ -56,6 +61,9 @@ struct TVProductView: View {
         case recording(String), recordingDownload, recordingCancel, recordingRemove, recordingPlay
         #if OCF_TV_GUIDED_DEV
         case guided, guidedManual, quickPlay
+        #if OCF_TV_MEGA_DEV
+        case sources
+        #endif
         #endif
         #endif
     }
@@ -76,20 +84,13 @@ struct TVProductView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             Group {
                 #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
-                if quickPlayPresented, let payload=TVGuidedPayload.available {
-                    TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)})
-                } else if guidedManualPresented, let payload=TVGuidedPayload.available, let root=TVGuidedPayload.bundleRoot {
-                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled,player:player,volume:$volume,visualActivity:{ active in guidedManualActivity=active;updateDisplayPolicy() }) {
-                        guidedManualActivity=false;guidedManualPresented=false; focus = .guidedManual;updateDisplayPolicy()
-                    }
-                } else if guidedPresented, let payload=TVGuidedPayload.available,
-                   let root=TVGuidedPayload.bundleRoot, let item=selectedRecording,
-                   let record=payload.reviewed(item) {
-                    TVGuidedOverlay(player:player,payload:payload,root:root,record:record,copy:copy,
-                                    reduceMotion:!motionEnabled,volume:$volume) {
-                        guidedPresented=false; focus = .guided;updateDisplayPolicy()
-                    }
-                } else { ordinaryContent }
+                #if OCF_TV_MEGA_DEV
+                if sourcesPresented {
+                    TVPrivateSourcesView(model:sourceModel,player:player,copy:copy,volume:volume,close:{sourcesPresented=false;focus = .sources},use:{local in sessionSource=local;sourcesPresented=false;quickPlayPresented=true})
+                } else { guidedContent }
+                #else
+                guidedContent
+                #endif
                 #else
                 ordinaryContent
                 #endif
@@ -112,6 +113,9 @@ struct TVProductView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
+                #if OCF_TV_MEGA_DEV && OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+                if phase == .background{sourceModel.cancel()}
+                #endif
                 #if OCF_TV_RECORDING_DEV
                 recordings.cancel()
                 recordingRequest = UUID()
@@ -145,9 +149,36 @@ struct TVProductView: View {
         }
     }
 
+    #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+    @ViewBuilder private var guidedContent:some View {
+                if quickPlayPresented, let payload=TVGuidedPayload.available {
+                    #if OCF_TV_MEGA_DEV
+                    TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)},sessionSource:sessionSource)
+                    #else
+                    TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)})
+                    #endif
+                } else if guidedManualPresented, let payload=TVGuidedPayload.available, let root=TVGuidedPayload.bundleRoot {
+                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled,player:player,volume:$volume,visualActivity:{ active in guidedManualActivity=active;updateDisplayPolicy() }) {
+                        guidedManualActivity=false;guidedManualPresented=false; focus = .guidedManual;updateDisplayPolicy()
+                    }
+                } else if guidedPresented, let payload=TVGuidedPayload.available,
+                   let root=TVGuidedPayload.bundleRoot, let item=selectedRecording,
+                   let record=payload.reviewed(item) {
+                    TVGuidedOverlay(player:player,payload:payload,root:root,record:record,copy:copy,
+                                    reduceMotion:!motionEnabled,volume:$volume) {
+                        guidedPresented=false; focus = .guided;updateDisplayPolicy()
+                    }
+                } else { ordinaryContent }
+    }
+    #endif
+
     private var overlayPresented: Bool {
         #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+        #if OCF_TV_MEGA_DEV
+        return visualPresented || guidedPresented || guidedManualPresented || quickPlayPresented || sourcesPresented
+        #else
         return visualPresented || guidedPresented || guidedManualPresented || quickPlayPresented
+        #endif
         #else
         return visualPresented
         #endif
@@ -182,7 +213,7 @@ struct TVProductView: View {
 
     #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
     private var quickPlayButton:some View {
-        let playing = player.guidedMixActive && player.guidedMixScene == "quickPlay"
+        let playing = player.guidedMixActive && player.guidedMixScene == "quickPlay" || player.recordingActive && player.managedRecordingKey != nil
         let titles = playing ? ["en-US":"Now playing","es":"Reproduciendo","pt-BR":"Reproduzindo","fr":"Lecture en cours","zh-Hans":"正在播放"]:["en-US":"Quick Play","es":"Reproducción rápida","pt-BR":"Reprodução rápida","fr":"Lecture rapide","zh-Hans":"快速播放"]
         return button(titles[copy.locale] ?? "Quick Play",.quickPlay,identifier:"openQuickPlay") {quickPlayPresented=true}
     }
@@ -287,6 +318,9 @@ struct TVProductView: View {
                 }
                 #if OCF_TV_GUIDED_DEV
                 if TVGuidedPayload.available != nil { quickPlayButton; guidedManualButton }
+                #if OCF_TV_MEGA_DEV
+                if TVGuidedPayload.available != nil {button(["es":"Fuentes","pt-BR":"Fontes","fr":"Sources","zh-Hans":"音源"][copy.locale] ?? "Sources",.sources,identifier:"openSources"){sourcesPresented=true}}
+                #endif
                 #endif
             }
             #endif

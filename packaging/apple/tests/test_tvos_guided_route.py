@@ -53,6 +53,26 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('try write(rows)',managed)
         self.assertNotIn('folderLink',managed.split('actor TVManagedAudioStore',1)[1])
 
+    def test_native_private_sources_uses_only_shared_transport_and_explicit_actions(self):
+        src=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        review=(ROOT/'tvos/product/TVSourceReview.swift').read_text()
+        self.assertIn('#if OCF_TV_MEGA_DEV && OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV',src)
+        self.assertIn('OCFSourceTransport(privateSessionDirectory:root)',src)
+        self.assertIn('AppleSourceBookmarkStore',src)
+        self.assertIn('handle.download(item:item.id,revision:item.revision,progress:progress)',src)
+        self.assertIn('handle.list(parent:parent)',src)
+        self.assertIn('TVManagedAudioStore.shared',src)
+        self.assertIn('player.startSourcePreview',src)
+        self.assertIn('ocf_extract_source_flac',src)
+        self.assertIn('session.dispose(file)',src)
+        self.assertIn('func restore(_ envelope:Data,password:String)',src)
+        self.assertIn('AppleSourceBookmarkStore.sealBackup',src)
+        self.assertNotIn('URLSession',src)
+        self.assertNotIn('NSLog(',src)
+        self.assertNotIn('print(',src)
+        self.assertNotIn('OCFSourceTransport',review)
+        self.assertNotIn('URLSession',review)
+
     def test_exact_current_head_draft_route(self):
         s=(ROOT/'.github/workflows/apple-tvos-guided-native-rehearsal.yml').read_text()
         self.assertIn("github.event.pull_request.head.ref == 'supervisor/tvos-recording-cache-proof'",s)

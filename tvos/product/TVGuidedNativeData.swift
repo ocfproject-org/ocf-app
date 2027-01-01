@@ -486,7 +486,7 @@ struct TVVisualAudioOffer:Decodable,Equatable,Sendable,Identifiable {
     var displayTitle:String{focusLevel.map{"Focus \($0) · "+title} ?? title}
     var id:String{key}
     var lane:Int?{switch role{case "signalBed":return 0;case "narration":return 1;case "ambience":return 2;default:return nil}}
-    var valid:Bool{key.range(of:"^[a-f0-9]{64}\\.(flac|mp3|wav)$",options:.regularExpression) != nil && key.hasPrefix(sha+".") && sha.count==64 && bytes>0 && seconds.isFinite && seconds>0 && lane != nil && (focusLevel == nil || lane == 0 && (1...99).contains(focusLevel!)) && !title.isEmpty && title.count<=120 && ["official","bundledRain","managed"].contains(origin)}
+    var valid:Bool{key.range(of:"^[a-f0-9]{64}\\.(flac|mp3|wav)$",options:.regularExpression) != nil && key.hasPrefix(sha+".") && sha.count==64 && bytes>0 && seconds.isFinite && seconds>0 && (lane != nil || role=="completeRecording" && origin=="managed") && (focusLevel == nil || lane == 0 && (1...99).contains(focusLevel!)) && !title.isEmpty && title.count<=120 && ["official","bundledRain","managed"].contains(origin)}
 }
 struct TVVisualAudioPreferences:Equatable {
     var bed:String?,narration:String?,ambience:String?,bedGain=0.65,narrationGain=1.0,ambienceGain=0.25,masterGain:Double?,durationSeconds=300
@@ -508,6 +508,7 @@ struct TVVisualAudioPreferences:Equatable {
     }
 }
 struct TVVisualAudioLocal:Sendable {let offer:TVVisualAudioOffer;let url:URL}
+struct TVVerifiedPrivateRecording:Sendable {let local:TVVisualAudioLocal;fileprivate init(_ local:TVVisualAudioLocal){self.local=local}}
 struct TVVisualAudioVerified:Sendable {
     let bed:TVVisualAudioLocal?;let narration:TVVisualAudioLocal?;let ambience:TVVisualAudioLocal?;let duration:Double
 }
@@ -534,6 +535,13 @@ enum TVVisualAudioLibrary {
         }
         // Duplicate role claims fail closed, never reclassify an existing asset.
         let groups=Dictionary(grouping:result,by:{$0.offer.key});return result.filter{groups[$0.offer.key]?.count==1}.sorted{$0.offer.displayTitle<$1.offer.displayTitle}
+    }
+    static func verifyComplete(_ item:TVVisualAudioLocal)->TVVerifiedPrivateRecording?{
+        guard item.offer.valid,item.offer.origin=="managed",item.offer.role=="completeRecording",regular(item.url,bytes:item.offer.bytes),let file=try? FileHandle(forReadingFrom:item.url) else{return nil}
+        defer{try? file.close()};var hash=SHA256();var count:Int64=0
+        do{while let chunk=try file.read(upToCount:1<<20),!chunk.isEmpty{count+=Int64(chunk.count);guard count<=item.offer.bytes else{return nil};hash.update(data:chunk)}}catch{return nil}
+        guard count==item.offer.bytes,hash.finalize().map({String(format:"%02x",$0)}).joined()==item.offer.sha,regular(item.url,bytes:item.offer.bytes) else{return nil}
+        return TVVerifiedPrivateRecording(item)
     }
     static func verify(_ items:[TVVisualAudioLocal],preferences:TVVisualAudioPreferences,minimum:Double=26)->TVVisualAudioVerified?{
         guard preferences.hasAudio else{return nil};var selected=[TVVisualAudioLocal?](repeating:nil,count:3)
@@ -579,7 +587,7 @@ actor TVManagedAudioStore {
     private func cleaned(_ title:String)throws->String{let value=title.trimmingCharacters(in:.whitespacesAndNewlines);guard !value.isEmpty,value.count<=120,value.unicodeScalars.allSatisfy({!CharacterSet.controlCharacters.contains($0)}) else{throw TVRecordingError.identity};return value}
     private func duplicateTitle(_ rows:[[String:Any]],_ title:String,excluding key:String)->Bool{rows.contains{row in row["key"] as? String != key && (row["title"] as? String)?.caseInsensitiveCompare(title) == .orderedSame}}
     func save(input:URL,transferRoot:URL,title:String,role:String,format:String,seconds:Double,focusLevel:Int?=nil) throws ->TVVisualAudioLocal {
-        guard input.isFileURL,transferRoot.isFileURL,input.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(transferRoot.resolvingSymlinksInPath().standardizedFileURL.path+"/"),["signalBed","narration","ambience"].contains(role),["flac","wav","mp3"].contains(format),seconds.isFinite,seconds>0,seconds<=86400,focusLevel==nil || role=="signalBed" && (1...99).contains(focusLevel!) else{throw TVRecordingError.identity}
+        guard input.isFileURL,transferRoot.isFileURL,input.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(transferRoot.resolvingSymlinksInPath().standardizedFileURL.path+"/"),["signalBed","narration","ambience","completeRecording"].contains(role),["flac","wav","mp3"].contains(format),seconds.isFinite,seconds>0,seconds<=86400,focusLevel==nil || role=="signalBed" && (1...99).contains(focusLevel!) else{throw TVRecordingError.identity}
         try prepare();try Task.checkCancellation();let title=try cleaned(title);let inputBytes=try size(input)
         guard inputBytes>0,inputBytes<=Self.budget else{throw TVRecordingError.capacity}
         var used:Int64=0;for file in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:nil){let n=try size(file);guard used<=Self.budget-n else{throw TVRecordingError.capacity};used+=n}
