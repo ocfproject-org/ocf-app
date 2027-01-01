@@ -30,6 +30,9 @@ stage=fetch
 failure() {
   rc=$?;printf '%s %s\n' "$stage" "$rc" > "$evidence/terminal.txt"
   for file in "$evidence"/*-configure.txt "$evidence"/*-build.txt "$evidence"/bootstrap.txt; do if [[ -f "$file" ]]; then printf '\n--- %s ---\n' "$(basename "$file")"; tail -80 "$file"; fi; done
+  # CMake's summary names the failing port but not its primary compiler output.
+  # This credential-free stage retains bounded original vcpkg diagnostics.
+  python3 "$here/capture-dependency-failure.py" "$out" "$evidence" || true
   exit "$rc"
 }
 trap failure ERR
@@ -123,6 +126,7 @@ PYCODE
   if [[ -e "$app/OCFTVProduct.debug.dylib" || -e "$app/__preview.dylib" ]]; then echo "Unexpected split debug/preview app binary" | tee "$evidence/$platform-product-binary-error.txt" >&2; exit 1; fi
   xcrun vtool -show-build "$exe" > "$evidence/$platform-product-load-commands.txt"
   grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$evidence/$platform-product-load-commands.txt"
+  bash "$root/packaging/apple/verify-tvos-guided-executable.sh" "$app" "$evidence/$platform-guided-exports.txt"
   xcrun nm -gU "$exe" > "$evidence/$platform-product-symbols.txt"
   grep -F 'OBJC_CLASS_$_OCFSourceTransport' "$evidence/$platform-product-symbols.txt"
   grep -F 'ocf_render_guided_visual_mix_flac_v1' "$evidence/$platform-product-symbols.txt"

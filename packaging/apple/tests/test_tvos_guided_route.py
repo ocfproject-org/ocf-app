@@ -94,6 +94,28 @@ class GuidedRoute(unittest.TestCase):
         self.assertNotIn('workflow_dispatch:',workflow)
         self.assertNotIn('open(link:',(folder/'link-probe.mm').read_text())
 
+    def test_tv_source_sdk_capture_preserves_primary_failure_and_rejects_foreign_logs(self):
+        folder=ROOT/'packaging/apple/tvos-sources-proof'
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); work=root/'stage'; evidence=work/'evidence'
+            evidence.mkdir(parents=True)
+            port=work/'vcpkg/buildtrees/icu';port.mkdir(parents=True)
+            (port/'build-err.log').write_text(f'{work}/sdk/source.cpp: error: missing fixture header\n'+'x\n'*90)
+            foreign=root/'foreign-error.log';foreign.write_text('must not copy')
+            (port/'foreign-error.log').symlink_to(foreign)
+            run=subprocess.run(['python3',str(folder/'capture-dependency-failure.py'),str(work),str(evidence)],
+                               capture_output=True,text=True,check=True)
+            logs=list(evidence.glob('dependency-*.txt'));self.assertEqual(len(logs),1)
+            self.assertIn('missing fixture header',logs[0].read_text())
+            self.assertIn('<owned-sdk-stage>',logs[0].read_text())
+            self.assertNotIn(str(work),logs[0].read_text())
+            self.assertNotIn('must not copy',run.stderr)
+        build=(folder/'build.sh').read_text()
+        self.assertIn('verify-tvos-guided-executable.sh',build)
+        self.assertIn('capture-dependency-failure.py',build)
+        self.assertIn('ENABLE_DEBUG_DYLIB=NO',build)
+        self.assertIn("r['passedTests']==1 and r['failedTests']==0 and r['skippedTests']==0",build)
+
     def test_tv_backup_and_export_transfer_stays_explicit_and_local(self):
         transfer=(ROOT/'tvos/product/TVLocalTransfer.swift').read_text()
         backup=(ROOT/'tvos/product/TVNativeBackup.swift').read_text()
