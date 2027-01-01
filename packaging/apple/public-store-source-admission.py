@@ -21,7 +21,10 @@ WORKFLOWS={'.github/workflows/apple-testflight.yml','.github/workflows/apple-mac
 # Only this explicit Store control patch and the already-reviewed copyright-only
 # maintenance can differ. No app, audio, libraries, locale packs, assets, or
 # dependency source may change between the target published product and control.
-CONTROL_PATHS=frozenset(WORKFLOWS | {
+GUIDED_CONTROL_RECEIPTS={f'packaging/apple/guided-delivery-evidence/{route}/{name}.json'
+                         for route in ('ios-testflight','macos-store')
+                         for name in ('host','content','physical','archive','signing','upgrade','review','existing-admission')}
+CONTROL_PATHS=frozenset(WORKFLOWS | GUIDED_CONTROL_RECEIPTS | {
     '.github/workflows/apple-store-required-metadata.yml','.github/workflows/app-release-candidates.yml',
     'docs/milestones/APPLE_PRODUCTION_PREPARATION.md',
     'packaging/apple/mac-app-store-native-rehearsal-v2.sh','packaging/apple/mac-app-store-release.py',
@@ -43,6 +46,7 @@ CONTROL_PATHS=frozenset(WORKFLOWS | {
     'release-notes/fragments/fix-apple-frozen-production-prepare.txt',
     'release-notes/fragments/fix-apple-exact-native-marketing-version.txt',
     'packaging/apple/public-store-native-marketing.py',
+    'packaging/apple/guided-delivery-policy.json',
     'packaging/apple/public-store-delivery-admission.py',
     'packaging/apple/tests/test_public_store_delivery_admission.py',
     'release-notes/fragments/fix-apple-direct-store-delivery.txt',

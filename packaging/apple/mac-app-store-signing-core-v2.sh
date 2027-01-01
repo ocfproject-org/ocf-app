@@ -26,6 +26,12 @@ mac_store_build() {
     fi
     notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
     python3 "$work/packaging/stage-localized-release-notes.py" stage "$work" "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" "$notes_sha"
+    guided_args=()
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 && "$OCF_APPLE_VERSION" == 1.0 ]]; then
+      guided_defines=$(python3 "$control/packaging/apple/public-store-guided.py" stage macos-store "$work") ||
+        die 'Exact guided Store stage refused.'
+      while IFS= read -r arg; do [[ -z "$arg" ]] || guided_args+=("$arg"); done <<< "$guided_defines"
+    fi
     python3 "$helper" project "$work" "$OCF_APPLE_TEAM_ID" "$app_sha" "$uuid"
     python3 "$control/packaging/apple/mac-store-payload-permissions.py" normalize-source "$work" "$root"
     cd "$work"
@@ -36,7 +42,7 @@ mac_store_build() {
       --build-name "$OCF_APPLE_VERSION" --build-number "$OCF_APPLE_BUILD_NUMBER" \
       --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true \
       --dart-define="OCF_APP_VERSION=0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
-      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" > "$root/flutter.log" 2>&1 ||
+      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" ${guided_args[@]+"${guided_args[@]}"} > "$root/flutter.log" 2>&1 ||
       die 'Flutter release configuration failed.'
     python3 "$control/packaging/apple/mac-store-payload-permissions.py" normalize-source "$work" "$root"
     xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
@@ -86,6 +92,10 @@ mac_store_build() {
     python3 "$control/packaging/apple/mac-store-payload-permissions.py" verify-bom "$packaged" "$root/expanded"
     codesign --verify --deep --strict "$packaged" > "$root/packaged-signature.log" 2>&1 ||
       die 'Packaged app signature verification failed.'
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 && "$OCF_APPLE_VERSION" == 1.0 ]]; then
+      python3 "$control/packaging/apple/public-store-guided.py" verify macos-store "$work" --app "$packaged" --package "$root/verified.pkg" > "$root/guided-delivery.json" ||
+        die 'Exact packaged guided Store content or compiled binding differs.'
+    fi
     shasum -a 256 "$root/verified.pkg" | cut -d ' ' -f1 > "$root/verified.sha256"
     printf 'Verified Mac App Store package SHA-256: %s (private runner only; no upload/distribution yet)\n' \
       "$(cat "$root/verified.sha256")" >> "${GITHUB_STEP_SUMMARY:?}"
