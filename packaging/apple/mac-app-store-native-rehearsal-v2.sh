@@ -24,6 +24,7 @@ git -C "$control" archive "$source" | tar -xf - -C "$work"
 cd "$work"
 if [[ "$marketing" == 1.0 ]]; then
   python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number"
+  python3 "$control/packaging/apple/public-store-native-marketing.py" "$work" macos
 else
   python3 packaging/apple/prepare-production.py "$work" "$stage" apple-macos-production "$source" "$number"
 fi

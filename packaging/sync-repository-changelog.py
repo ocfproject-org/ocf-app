@@ -836,8 +836,39 @@ def is_exact_public_store_frozen_prepare_fix(git,before,after):
         return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
+
+PUBLIC_STORE_EXACT_MARKETING_PATHS=frozenset({
+    '.github/workflows/apple-autonomous-unsigned-rehearsal.yml',
+    '.github/workflows/apple-testflight.yml',
+    'packaging/apple/mac-app-store-native-rehearsal-v2.sh',
+    'packaging/apple/mac-app-store-signing-core-v2.sh',
+    'packaging/apple/public-store-native-marketing.py',
+    'packaging/apple/public-store-source-admission.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_public_store_control_no_release.py',
+    'release-notes/fragments/fix-apple-exact-native-marketing-version.txt',
+    'release-notes/localized-fragments.json',
+})
+
+def is_exact_public_store_marketing_fix(git,before,after):
+    if before!='f5b74a47d9136634ce37573781a494f11aa7258d' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_STORE_EXACT_MARKETING_PATHS:return False
+        for path in PUBLIC_STORE_EXACT_MARKETING_PATHS:
+            if path.endswith(('.yml','.sh')):
+                old=git('show',before+':'+path);new=git('show',after+':'+path)
+                lines=[line for line in new.splitlines(keepends=True) if b'public-store-native-marketing.py' in line]
+                if len(lines)!=1 or new.replace(lines[0],b'',1)!=old:return False
+        old=json.loads(git('show',before+':release-notes/localized-fragments.json'));new=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(old)!=set(new) or old['schema']!=new['schema']:return False
+        a,b=old['fragments'],new['fragments'];key='fix-apple-exact-native-marketing-version.txt'
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after)
 
 
 def main():

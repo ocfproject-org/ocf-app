@@ -360,6 +360,16 @@
         "fr": "Utiliser la commande de préparation compatible du produit publié pour les paquets et la distribution signée iOS et Mac, en conservant la version native 1.0 et le contenu figé.",
         "zh-Hans": "在 iOS 和 Mac 打包及签名分发流程中使用已发布产品支持的准备命令，同时保留原生商店版本 1.0 和冻结的应用内容。"
       }
+    },
+    "fix-apple-exact-native-marketing-version.txt": {
+      "text": "Keep the exact existing Apple Store version 1.0 in the iOS and Mac app metadata before archive and signing, without changing the app build number or frozen content.",
+      "source_sha256": "bed2acd96637e72aa9d659cef4cc1a4d75bce6f732838505740e7bfdbd640ae7",
+      "locales": {
+        "es": "Conservar la versión exacta 1.0 de Apple Store en los metadatos de iOS y Mac antes de archivar y firmar, sin cambiar el número de compilación ni el contenido congelado.",
+        "pt-BR": "Manter a versão exata 1.0 da Apple Store nos metadados do iOS e Mac antes do arquivamento e da assinatura, sem alterar o número da compilação nem o conteúdo congelado.",
+        "fr": "Conserver la version exacte 1.0 de l’Apple Store dans les métadonnées iOS et Mac avant l’archivage et la signature, sans modifier le numéro de build ni le contenu figé.",
+        "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
+      }
     }
   }
 }
