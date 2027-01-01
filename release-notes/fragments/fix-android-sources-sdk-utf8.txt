@@ -1,0 +1,1 @@
+Fix Android Sources SDK builds for all supported architectures by compiling generated Java bindings as UTF-8 regardless of the build machine locale.
