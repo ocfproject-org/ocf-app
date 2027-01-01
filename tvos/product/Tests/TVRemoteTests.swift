@@ -538,5 +538,13 @@ final class TVRemoteTests: XCTestCase {
         focusViaRemote(app.buttons["pathsStudio-finishEdit"],preferVertical:true);remote.press(.select)
         XCTAssertTrue(studioSurface.waitForExistence(timeout:8));screenshot("guided-native-paths-map-return")
     }
+    #if OCF_TV_MEGA_TEST
+    func testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction(){
+        app.launchArguments=["-ocf-tv-source-storage-fixture"]
+        app.launch()
+        let outcome=app.staticTexts["tvSourceStorageFixtureStatus"]
+        waitLabel(outcome,"PASS")
+    }
+    #endif
     #endif
 }

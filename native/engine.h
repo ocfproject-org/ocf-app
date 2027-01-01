@@ -245,6 +245,15 @@ OCF_API int ocf_render_timeline_flac_v9(
     uint64_t bed_transition_frames, uint32_t mix_flags, const char* ambience,
     uint64_t final_fade_frames, const ocf_timeline_join* joins, uint32_t join_count,
     const ocf_interval_cue* intervals, uint32_t interval_count);
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+// Export one ordinary guided visual mix with the selected fixed source and
+// master gains. Same lane producer, consumption mixer and 48 kHz FLAC path
+// as live playback; no interactive gain history or hidden normalization.
+OCF_API int ocf_render_guided_visual_mix_flac_v1(
+    const ocf_timeline_block* block, const char* ambience, float ambience_gain,
+    float master_gain, const char* destination, const char* title,
+    const uint8_t* png, uint32_t png_size, ocf_export_progress progress, void* context);
+#endif
 // The caller owns this token until the render worker exits. Cancellation may
 // be requested from a separate thread, including an app's UI isolate.
 typedef struct ocf_export_cancel ocf_export_cancel;

@@ -30,4 +30,10 @@ struct TVSourceReview: Identifiable,Sendable {
         };return result
     }
 }
+enum TVSourceRevisionState:Equatable {case newItem,cached,evicted,changed
+    static func classify(item:String,revision:String,saved:[(item:String,revision:String,key:String)],available:(String)->Bool)->Self{
+        if let exact=saved.first(where:{$0.item==item && $0.revision==revision}){return available(exact.key) ? .cached:.evicted}
+        return saved.contains(where:{$0.item==item}) ? .changed:.newItem
+    }
+}
 #endif

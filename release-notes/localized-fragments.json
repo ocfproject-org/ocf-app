@@ -430,6 +430,16 @@
         "fr": "La syntaxe de compilation des scènes guidées et de l’état de téléchargement natifs d’Apple TV a été corrigée. Les validations natives guidée et de distribution restent en attente.",
         "zh-Hans": "已修正 Apple TV 原生引导场景及下载状态的编译语法。实际原生引导和分发验证仍未完成。"
       }
+    },
+    "install-tvos-sources-native-preparation.txt": {
+      "source_sha256": "89e466811f4053fabed91dd798dd5cc0537c74aa79a5727f6a5a1f0eac059c15",
+      "text": "Prepared native Apple TV Quick Play, private Sources, managed audio, encrypted backups and full mixed-session export in the development target. Apple TV SDK, device and distribution verification remain pending.",
+      "locales": {
+        "es": "Se prepararon la reproducción rápida, las fuentes privadas, el audio gestionado, las copias cifradas y la exportación de sesiones mezcladas completas nativas de Apple TV en el destino de desarrollo. La validación del SDK, dispositivo y distribución sigue pendiente.",
+        "pt-BR": "Foram preparados o Quick Play, fontes privadas, áudio gerenciado, backups criptografados e exportação de sessões mixadas completas nativos da Apple TV no alvo de desenvolvimento. A validação do SDK, dispositivo e distribuição continua pendente.",
+        "fr": "La lecture rapide, les sources privées, l’audio géré, les sauvegardes chiffrées et l’exportation de sessions mixées complètes natifs d’Apple TV ont été préparés dans la cible de développement. Les validations du SDK, de l’appareil et de la distribution restent en attente.",
+        "zh-Hans": "已在开发目标中准备 Apple TV 原生快速播放、私有音源、托管音频、加密备份及完整混音会话导出。Apple TV SDK、设备和分发验证仍未完成。"
+      }
     }
   }
 }

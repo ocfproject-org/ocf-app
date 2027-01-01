@@ -52,6 +52,18 @@ int main(int argc,char** argv) {
     // Voice ended at 1.75 sec; bed and ambient continue over wraps.
     expect(samples[3*r+r/4], ((mask&1?.25f:0)+(mask&4?.125f:0))/n,(mask&4?.125f:0)/n);
     assert(source->drained());
+    // The export producer is offline, but uses the same three-lane queue
+    // and exact frame mixer. Compare every sample, not merely duration.
+    auto offline=ocf::open_timeline_mix(&b,1,status,nullptr,0,0,nullptr,true,nullptr,0,std::nullopt,mix);
+    assert(offline && offline->length()==total && offline->is_visual_mix());
+    std::array<Stereo,512> offline_pcm{};
+    for (std::size_t at=0;at<samples.size();) {
+      auto got=offline->read_offline(offline_pcm.data(),std::min<std::size_t>(offline_pcm.size(),samples.size()-at));
+      assert(got && offline->error()==MA_SUCCESS);
+      for (std::size_t j=0;j<got;++j) expect(offline_pcm[j],samples[at+j].left,samples[at+j].right);
+      at+=got;
+    }
+    assert(offline->drained());
     auto seek=Stream::reopen(source->plan(),3*r+r/4+7,status);assert(seek);
     const auto sought=read(*seek,1024);
     for(std::size_t i=0;i<sought.size();++i) expect(sought[i],samples[3*r+r/4+7+i].left,samples[3*r+r/4+7+i].right);

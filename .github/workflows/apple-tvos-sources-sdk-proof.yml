@@ -1,0 +1,45 @@
+name: Apple TV Sources SDK native qualification (credential-free)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - 'tvos/product/**'
+      - 'native/audio_sources/**'
+      - 'packaging/apple/tvos-sources-proof/**'
+      - '.github/workflows/apple-tvos-sources-sdk-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: apple-tvos-sources-sdk-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  sdk-link-proof:
+    # Same reviewed TV successor draft only, exact head marker. No store or
+    # credentials. Serial coordination remains outside this source workflow.
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'supervisor/tvos-sources-native-successor-20270101' &&
+      github.base_ref == 'main' &&
+      github.event.pull_request.draft == true &&
+      contains(github.event.pull_request.body, format('<!-- ocf-tvos-sources-proof: queue {0} -->', github.event.pull_request.head.sha))
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Build exact tvOS arm64 device and simulator SDK targets
+        run: bash packaging/apple/tvos-sources-proof/build.sh "$REVIEWED_HEAD" "$RUNNER_TEMP/ocf-tvos-source-sdk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tvos-sources-sdk-native-evidence
+          path: ${{ runner.temp }}/ocf-tvos-source-sdk/evidence
+          if-no-files-found: warn
+          retention-days: 7

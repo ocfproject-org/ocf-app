@@ -20,6 +20,9 @@ struct TVProductView: View {
     @StateObject private var sourceModel=TVPrivateSourcesModel()
     @State private var sourcesPresented=false
     @State private var sessionSource:TVVisualAudioLocal?
+    #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST
+    @State private var sourceStorageFixtureStatus=""
+    #endif
     #endif
     #endif
     #endif
@@ -99,6 +102,10 @@ struct TVProductView: View {
             .padding(.vertical, overlayPresented ? 0 : 42)
         }
         .preferredColorScheme(.dark)
+        #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST && OCF_TV_MEGA_DEV && OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV
+        .overlay(alignment:.bottom){if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture"){Text(sourceStorageFixtureStatus).accessibilityIdentifier("tvSourceStorageFixtureStatus")}}
+        .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture"){do{try await TVPrivateSourcesStorageProof.run();sourceStorageFixtureStatus="PASS"}catch{sourceStorageFixtureStatus="FAILED"}}}
+        #endif
         #if OCF_TV_RECORDING_DEV
         .task { await recordings.refresh() }
         #endif
@@ -153,7 +160,7 @@ struct TVProductView: View {
     @ViewBuilder private var guidedContent:some View {
                 if quickPlayPresented, let payload=TVGuidedPayload.available {
                     #if OCF_TV_MEGA_DEV
-                    TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)},sessionSource:sessionSource)
+                    TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)},sessionSource:sessionSource,browseSources:{quickPlayPresented=false;sourcesPresented=true})
                     #else
                     TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)})
                     #endif

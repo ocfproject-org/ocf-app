@@ -624,15 +624,20 @@ private struct TVGuidedPathsStudio:View {
 /// TVPlayback engine. Native composite playback is never split/reclassified.
 @MainActor
 struct TVGuidedAudioPanel:View {
-    let payload:TVGuidedPayload;let copy:TVContent;@ObservedObject var player:TVPlayback;@Binding var volume:Int;let scene:String;let close:()->Void;let browseRecordings:(()->Void)?;let sessionSource:TVVisualAudioLocal?
+    let payload:TVGuidedPayload;let copy:TVContent;@ObservedObject var player:TVPlayback;@Binding var volume:Int;let scene:String;let close:()->Void;let browseRecordings:(()->Void)?;let sessionSource:TVVisualAudioLocal?;let browseSources:(()->Void)?
     @AppStorage private var saved:String
     @State private var prefs=TVVisualAudioPreferences();@State private var sources=[TVVisualAudioLocal]();@State private var busy=false;@State private var failed=false;@State private var invalid=false
     @State private var bedDownload:Task<Void,Never>?;@State private var bedProgress:Int64=0;@State private var bedStatus:String?;@State private var bedActive:TVOfficialBedDescriptor?
     @AppStorage("ocftv.quickPlay.completeRecording") private var savedComplete=""
     @State private var completeKey="";@State private var transientKey:String?
+    #if OCF_TV_MEGA_DEV
+    @StateObject private var sessionTransfer=TVLocalTransfer()
+    @State private var exporting=false;@State private var exportDone:UInt64=0;@State private var exportTotal:UInt64=0;@State private var exportJob:TVGuidedExportJob?;@State private var exportFailed=false
+    @Environment(\.scenePhase) private var exportPhase
+    #endif
     @State private var editingManaged:TVVisualAudioOffer?;@State private var draftTitle="";@State private var draftFocus:Int?;@State private var managedError=false
     @FocusState private var focus:String?
-    init(payload:TVGuidedPayload,copy:TVContent,player:TVPlayback,volume:Binding<Int>,scene:String,close:@escaping()->Void,browseRecordings:(()->Void)?=nil,sessionSource:TVVisualAudioLocal?=nil){self.payload=payload;self.copy=copy;self.player=player;self._volume=volume;self.scene=scene;self.close=close;self.browseRecordings=browseRecordings;self.sessionSource=sessionSource;_saved=AppStorage(wrappedValue:"","ocftv.guided.visualAudio."+scene)}
+    init(payload:TVGuidedPayload,copy:TVContent,player:TVPlayback,volume:Binding<Int>,scene:String,close:@escaping()->Void,browseRecordings:(()->Void)?=nil,sessionSource:TVVisualAudioLocal?=nil,browseSources:(()->Void)?=nil){self.payload=payload;self.copy=copy;self.player=player;self._volume=volume;self.scene=scene;self.close=close;self.browseRecordings=browseRecordings;self.sessionSource=sessionSource;self.browseSources=browseSources;_saved=AppStorage(wrappedValue:"","ocftv.guided.visualAudio."+scene)}
     private func label(_ key:String)->String{payload.paths.label(key,locale:copy.locale)}
     private var ownedMix:Bool{player.guidedMixActive && player.guidedMixScene==scene}
     private var ownedRecording:Bool{scene=="quickPlay" && player.recordingActive && player.managedRecordingKey != nil}
@@ -657,7 +662,9 @@ struct TVGuidedAudioPanel:View {
     private var selectedBed:TVOfficialBedDescriptor?{guard let key=prefs.bed,let offer=selection(0).first(where:{$0.key==key}) else{return nil};return TVOfficialBedCatalog.resolve(offer)}
     private var bedAvailable:Bool{guard let key=prefs.bed else{return true};return sources.contains{$0.offer.key==key && $0.offer.lane==0}}
     private var allAvailable:Bool{(0..<3).allSatisfy{lane in guard let key=prefs.key(lane) else{return true};return sources.contains{$0.offer.key==key && $0.offer.lane==lane}}}
-    private func title(_ lane:Int)->String{guard let key=prefs.key(lane) else{return label("off")};return selection(lane).first{$0.key==key}?.displayTitle ?? label("failure")}
+    private func title(_ lane:Int)->String{guard let key=prefs.key(lane) else{return label("off")};return selection(lane).first{$0.key==key}?.displayTitle ?? TVVisualAudioLibrary.managedMetadata().first{$0.key==key}.map{$0.displayTitle+" · "+label("failure")} ?? label("failure")}
+    private var unavailableSelection:Bool{completeMode ? selectedComplete==nil:!allAvailable}
+    private var restoreLabel:String{["es":"Restaurar el audio exacto en Fuentes","pt-BR":"Restaurar o áudio exato em Fontes","fr":"Restaurer l’audio exact dans Sources","zh-Hans":"在音源中恢复确切音频"][copy.locale] ?? "Restore exact audio in Sources"}
     private func downloadBed(_ item:TVOfficialBedDescriptor){
         guard canSelect,let cache=TVOfficialBedCache.shared else{return}
         bedActive=item;bedProgress=0;bedStatus="recordingDownloading";focus="bedCancel"
@@ -699,6 +706,26 @@ struct TVGuidedAudioPanel:View {
     private func cycle(_ lane:Int){let choices:[String?]=[nil]+selection(lane).map{Optional($0.key)};let index=choices.firstIndex(of:prefs.key(lane)) ?? 0;prefs.setKey(lane,choices[(index+1)%choices.count]);if lane==0{bedStatus=nil};persist()}
     private func gain(_ lane:Int,_ delta:Double){let next=min(1,max(0,prefs.gain(lane)+delta));if ownedMix,!player.setGuidedMixGain(lane,next,scene:scene){failed=true;return};prefs.setGain(lane,next);persist()}
     private func master(_ delta:Int){let old=Int((prefs.masterGain ?? Double(volume)/100)*100),next=min(100,max(0,old+delta));prefs.masterGain=Double(next)/100;if owned{volume=next;player.setVolume(next)};persist()}
+    #if OCF_TV_MEGA_DEV
+    private var exportLabel:String{["es":"Exportar sesión completa","pt-BR":"Exportar sessão completa","fr":"Exporter la session complète","zh-Hans":"导出完整会话"][copy.locale] ?? "Export full session"}
+    private var shareRecordingLabel:String{["es":"Compartir grabación original","pt-BR":"Compartilhar gravação original","fr":"Partager l’enregistrement original","zh-Hans":"分享原始录音"][copy.locale] ?? "Share original recording"}
+    private var cancelExportLabel:String{["es":"Cancelar exportación","pt-BR":"Cancelar exportação","fr":"Annuler l’exportation","zh-Hans":"取消导出"][copy.locale] ?? "Cancel export"}
+    private var exportReadyLabel:String{["es":"Abre la dirección en otro dispositivo de tu red local durante cinco minutos.","pt-BR":"Abra o endereço em outro dispositivo da rede local em cinco minutos.","fr":"Ouvrez l’adresse sur un autre appareil de votre réseau local dans les cinq minutes.","zh-Hans":"请在五分钟内使用本地网络中的另一台设备打开地址。"][copy.locale] ?? "Open the address on another device on your local network within five minutes."}
+    private func exportSession(){
+        guard !player.active,!busy,!exporting,!sessionTransfer.busy else{return};exportFailed=false
+        if completeMode,let item=selectedComplete{exporting=true;Task{let verified=await Task.detached(priority:.utility){TVVisualAudioLibrary.verifyComplete(item)}.value;exporting=false;guard verified != nil else{exportFailed=true;return};sessionTransfer.download(file:item.url,filename:"OCF-recording."+item.url.pathExtension){} };return}
+        guard prefs.hasAudio,allAvailable,let base=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first,let coverURL=Bundle.main.url(forResource:"ocf-app-icon-full-1024",withExtension:"png") else{return}
+        exporting=true;exportDone=0;exportTotal=0;let job=TVGuidedExportJob{done,total in Task{@MainActor in exportDone=done;exportTotal=total}};exportJob=job
+        let local=sources,snapshot=prefs,master=snapshot.masterGain ?? Double(volume)/100,folder=base.appendingPathComponent("OCFSessionExport-"+UUID().uuidString,isDirectory:true)
+        Task{do{try AppleSourceBookmarkStore.privateDirectory(folder);let result=try await Task.detached(priority:.utility){guard let verified=TVVisualAudioLibrary.verify(local,preferences:snapshot) else{throw TVRecordingError.checksum};return try job.render(mix:verified,prefs:snapshot,master:master,cover:Data(contentsOf:coverURL),output:folder)}.value;exporting=false;exportJob=nil;sessionTransfer.download(file:result.file,filename:"OCF-session.flac"){try? FileManager.default.removeItem(at:folder)}}catch{try? FileManager.default.removeItem(at:folder);exporting=false;exportJob=nil;exportFailed=true}}
+    }
+    private var exportControls:some View{VStack(alignment:.leading,spacing:10){
+        if exporting{ProgressView(value:Double(exportDone),total:Double(max(1,exportTotal)));control(cancelExportLabel,"cancelExport"){exportJob?.cancel()}}
+        else if sessionTransfer.busy{Text(exportReadyLabel).font(.system(size:22));Text(sessionTransfer.address).font(.system(size:22));if sessionTransfer.total>0{ProgressView(value:Double(sessionTransfer.done),total:Double(sessionTransfer.total))};control(cancelExportLabel,"stopExportTransfer"){sessionTransfer.stop()}}
+        else{control(completeMode ? shareRecordingLabel:exportLabel,"export",action:exportSession).disabled(player.active || busy || (!completeMode && (!prefs.hasAudio || !allAvailable)) || (completeMode && selectedComplete==nil))}
+        if exportFailed || sessionTransfer.failed{Text(label("failure")).font(.system(size:22))}
+    }}
+    #endif
     private func toggle(){
         if owned{if player.transport == .playing{player.pause()}else if player.transport == .paused{player.resume()};return}
         guard !player.active,!busy,bedDownload==nil,editingManaged==nil else{return}
@@ -721,7 +748,7 @@ struct TVGuidedAudioPanel:View {
             Text(label("chooseAudioNote")).font(.system(size:28)).lineLimit(3)
             if invalid{Text(label("failure"));control(label("restart"),"reset"){prefs=TVVisualAudioPreferences();invalid=false;persist()}}
             else{
-                if scene=="quickPlay" && (!completeChoices.isEmpty || completeMode){HStack{Text(completeLabel);control(selectedComplete?.offer.displayTitle ?? label("off"),"completeChoice",action:cycleComplete).disabled(!canSelect);if let item=selectedComplete,item.offer.key != transientKey{control(metadataCopy[0],"completeEdit"){editManaged(item.offer)}.disabled(!canSelect)}}}
+                if scene=="quickPlay" && (!completeChoices.isEmpty || completeMode){HStack{Text(completeLabel);control(selectedComplete?.offer.displayTitle ?? TVVisualAudioLibrary.managedMetadata().first{$0.key==completeKey}.map{$0.displayTitle+" · "+label("failure")} ?? label("off"),"completeChoice",action:cycleComplete).disabled(!canSelect);if let item=selectedComplete,item.offer.key != transientKey{control(metadataCopy[0],"completeEdit"){editManaged(item.offer)}.disabled(!canSelect)}}}
                 if !completeMode {ForEach(0..<3,id:\.self){lane in
                     HStack{Text(laneLabels[lane]).font(.system(size:32,weight:.semibold));control(title(lane),"source-\(lane)"){cycle(lane)}.disabled(!canSelect || selection(lane).isEmpty && prefs.key(lane)==nil);Text("\(Int((prefs.gain(lane)*100).rounded()))%").font(.system(size:27));control("−","gainDown-\(lane)"){gain(lane,-0.05)}.disabled(busy);control("+","gainUp-\(lane)"){gain(lane,0.05)}.disabled(busy);if selection(lane).isEmpty{Text(sourceUnavailable).font(.system(size:23)).lineLimit(2)};if let item=selectedManaged(lane){control(metadataCopy[0],"managedEdit-\(lane)"){editManaged(item)}.disabled(!canSelect)}}
                 }
@@ -739,12 +766,19 @@ struct TVGuidedAudioPanel:View {
                     }.focusSection()
                 }
                 }
+                if unavailableSelection,let browseSources{control(restoreLabel,"restoreSource",action:browseSources).disabled(owned || busy || bedDownload != nil)}
                 HStack{Text(laneLabels[3]);Text("\(Int(((prefs.masterGain ?? Double(volume)/100)*100).rounded()))%");control("−","masterDown"){master(-5)};control("+","masterUp"){master(5)};control(label("resetSlot"),"masterReset"){prefs.masterGain=nil;persist()}.disabled(owned)}
                 if !completeMode{HStack{Text(label("duration")+": \(prefs.durationSeconds/60) "+label("minutes"));control("−","durationDown"){prefs.durationSeconds=max(60,prefs.durationSeconds-60);persist()}.disabled(!canSelect);control("+","durationUp"){prefs.durationSeconds=min(3600,prefs.durationSeconds+60);persist()}.disabled(!canSelect)}}
                 HStack{control(label(owned ? (player.transport == .playing ? "pauseAudio":"resumeAudio"):"startAudio"),"play",action:toggle).disabled(busy || bedDownload != nil || !owned && (player.active || (completeMode ? selectedComplete==nil:!prefs.hasAudio || !allAvailable)));control(label("stopAudio"),"stop"){if owned{player.stop()}}.disabled(!owned);if busy{ProgressView()};if failed{Text(label("audioFailed"))};if owned{Text("\(Int(player.elapsed))/\(Int(ownedRecording ? player.recordingDuration:player.guidedMixDuration)) s").font(.system(size:27)).accessibilityIdentifier("guidedAudioClock")}}
             }
+            #if OCF_TV_MEGA_DEV
+            if scene=="quickPlay"{exportControls}
+            #endif
             Spacer()
         }.padding(.horizontal,86).padding(.vertical,40)}}.onAppear{refreshSources();if !saved.isEmpty{if let p=TVVisualAudioPreferences.decode(saved){prefs=p}else{invalid=true}};completeKey=savedComplete;if let selected=sessionSource,sources.contains(where:{$0.offer.key==selected.offer.key}){if selected.offer.role=="completeRecording"{completeKey=selected.offer.key}else if let lane=selected.offer.lane{completeKey="";prefs.setKey(lane,selected.offer.key)}};focus=completeMode ? "completeChoice":"source-0"}.onExitCommand{if !busy && bedDownload==nil{if editingManaged != nil{closeManaged()}else{close()}}}.onDisappear{bedDownload?.cancel()}.onPlayPauseCommand{toggle()}
+        #if OCF_TV_MEGA_DEV
+        .onChange(of:exportPhase){_,phase in if phase == .background{exportJob?.cancel();sessionTransfer.stop()}}.onDisappear{exportJob?.cancel();sessionTransfer.stop()}
+        #endif
     }
 }
 #endif

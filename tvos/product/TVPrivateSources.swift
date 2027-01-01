@@ -6,8 +6,10 @@ import Foundation
 import CryptoKit
 import Combine
 import SwiftUI
+import UIKit
+import CoreImage
 
-private enum TVSourceError: Error { case invalidInput, unavailable, transfer, lowSpace, cancelled }
+private enum TVSourceError: Error,Equatable { case invalidInput, unavailable, transfer, lowSpace, cancelled }
 private struct TVSourceItem: Codable,Identifiable,Sendable {
     let id:String;let revision:String;let name:String;let folder:Bool;let bytes:Int64
     var supported:Bool{folder || ["flac","wav","mp3","m4a","ogg"].contains((name as NSString).pathExtension.lowercased())}
@@ -20,9 +22,10 @@ private struct TVSourceBookmark:Codable,Identifiable,Sendable {
     init(_ review:TVSourceReview){id=UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased();provider="mega";label=review.label;link=review.link;key=review.access == .separateKey ? review.key:nil;password=review.access == .password ? review.password:nil;downloads=[];cache=[]}
 }
 private struct TVSourceBookmarkDocument:Codable{let version:Int;var rows:[TVSourceBookmark]}
+private struct TVSourceCacheRecord:Codable{let id:String;let cache:[TVSourceCache]}
 private actor TVSourceBookmarks {
-    let store:AppleSourceBookmarkStore
-    init(directory:URL)throws{store=try AppleSourceBookmarkStore(directory:directory)}
+    let store:AppleSourceBookmarkStore;let cacheStore:AppleSourceBookmarkStore?
+    init(directory:URL)throws{store=try AppleSourceBookmarkStore(tvDefaults:.standard,domainName:Bundle.main.bundleIdentifier ?? "org.ocfproject.ocf.tvos");cacheStore=try? AppleSourceBookmarkStore(directory:directory.appendingPathComponent("listing-cache",isDirectory:true))}
     private func decode(_ data:Data)throws->[TVSourceBookmark]{
         guard data.count<=4_194_304 else{throw TVSourceError.invalidInput};let document=try JSONDecoder().decode(TVSourceBookmarkDocument.self,from:data)
         guard document.version==1,document.rows.count<=100,Set(document.rows.map(\.id)).count==document.rows.count else{throw TVSourceError.invalidInput}
@@ -32,15 +35,17 @@ private actor TVSourceBookmarks {
             var parents=Set<String?>();for bucket in bookmark.cache{guard parents.insert(bucket.parent).inserted,Set(bucket.items.map(\.id)).count==bucket.items.count,bucket.items.allSatisfy({!$0.id.isEmpty && !$0.revision.isEmpty && $0.bytes>=0}) else{throw TVSourceError.invalidInput}}
         };return document.rows
     }
-    func read()throws->[TVSourceBookmark]{guard let data=try store.read() else{return []};return try decode(data)}
-    func replace(_ rows:[TVSourceBookmark])throws{guard rows.count<=100 else{throw TVSourceError.lowSpace};let data=try JSONEncoder().encode(TVSourceBookmarkDocument(version:1,rows:rows));guard data.count<=4_194_304 else{throw TVSourceError.lowSpace};_ = try decode(data);try store.replace(data)}
+    func read()throws->[TVSourceBookmark]{guard let data=try store.read() else{return []};var rows=try decode(data);if let raw=try? cacheStore?.read(),let cached=try? JSONDecoder().decode([TVSourceCacheRecord].self,from:raw){for i in rows.indices{if let found=cached.first(where:{$0.id==rows[i].id}),found.cache.reduce(0,{$0+$1.items.count})<=10000{rows[i].cache=found.cache}}};return rows}
+    private func writeCache(_ rows:[TVSourceBookmark]){guard let data=try? JSONEncoder().encode(rows.map{TVSourceCacheRecord(id:$0.id,cache:$0.cache)}),data.count<=4_194_304 else{return};try? cacheStore?.replace(data)}
+    func replace(_ rows:[TVSourceBookmark])throws{guard rows.count<=100 else{throw TVSourceError.lowSpace};var critical=rows;for i in critical.indices{critical[i].cache=[]};let data=try JSONEncoder().encode(TVSourceBookmarkDocument(version:1,rows:critical));guard data.count<=262144 else{throw TVSourceError.lowSpace};_ = try decode(data);try store.replace(data);writeCache(rows)}
     func save(_ reviews:[TVSourceReview])throws->[TVSourceBookmark]{var rows=try read();for review in reviews where review.selected && review.supplied{if !rows.contains(where:{$0.link==review.link}){rows.append(TVSourceBookmark(review))}};try replace(rows);return rows}
     func remove(_ id:String)throws->[TVSourceBookmark]{var rows=try read();rows.removeAll{$0.id==id};try replace(rows);return rows}
     func remember(_ bookmarkID:String,item:TVSourceItem,local:TVVisualAudioLocal)throws{var rows=try read();guard let index=rows.firstIndex(where:{$0.id==bookmarkID}) else{return};if let old=rows[index].downloads.first(where:{$0.item==item.id && $0.revision==item.revision}){guard old.audio==local.offer.key,old.role==local.offer.role else{throw TVSourceError.invalidInput};return};rows[index].downloads.append(TVSourceDownload(item:item.id,revision:item.revision,audio:local.offer.key,role:local.offer.role));try replace(rows)}
-    func cache(_ id:String,parent:String?,items:[TVSourceItem])throws{var rows=try read();guard let index=rows.firstIndex(where:{$0.id==id}) else{return};rows[index].cache.removeAll{$0.parent==parent};rows[index].cache.append(TVSourceCache(parent:parent,items:items));try replace(rows)}
+    func cache(_ id:String,parent:String?,items:[TVSourceItem])throws{var rows=try read();guard let index=rows.firstIndex(where:{$0.id==id}) else{return};rows[index].cache.removeAll{$0.parent==parent};rows[index].cache.append(TVSourceCache(parent:parent,items:items));writeCache(rows)}
     /// Portable encrypted aggregate is Android-compatible and omits cached
     /// private remote listings. Only an explicit transfer destination may
     /// deliver this sealed envelope; no plaintext backup path exists.
+    func validateRestore(_ envelope:Data,password:String)throws{var clear=try AppleSourceBookmarkStore.openBackup(envelope,password:password);defer{clear.resetBytes(in:0..<clear.count)};_ = try decode(clear)}
     func export(password:String)throws->Data{var rows=try read();for i in rows.indices{rows[i].cache=[]};var data=try JSONEncoder().encode(TVSourceBookmarkDocument(version:1,rows:rows));defer{data.resetBytes(in:0..<data.count)};return try AppleSourceBookmarkStore.sealBackup(data,password:password)}
     func restore(_ envelope:Data,password:String)throws->Int{var plain=try AppleSourceBookmarkStore.openBackup(envelope,password:password);defer{plain.resetBytes(in:0..<plain.count)};let incoming=try decode(plain);var current=try read(),added=0
         for row in incoming{if let i=current.firstIndex(where:{$0.link==row.link}){guard current[i].key==row.key,current[i].password==row.password else{continue};for d in row.downloads where !current[i].downloads.contains(where:{$0.item==d.item && $0.revision==d.revision}){current[i].downloads.append(d)}}else{guard !current.contains(where:{$0.id==row.id}) else{continue};var clean=row;clean.cache=[];current.append(clean);added+=1}};try replace(current);return added}
@@ -49,8 +54,8 @@ private actor TVSourceBookmarks {
 /// Synchronous shared SDK wrapper is used only on detached utility tasks.
 /// No Flutter bridge or alternate downloader is instantiated on tvOS.
 private final class TVSourceSession:@unchecked Sendable {
-    let handle:OCFSourceTransport;let root:URL
-    init(root:URL)throws{self.root=root;guard !FileManager.default.fileExists(atPath:root.path) else{throw TVSourceError.invalidInput};try AppleSourceBookmarkStore.privateDirectory(root);guard let handle=OCFSourceTransport(privateSessionDirectory:root) else{try? FileManager.default.removeItem(at:root);throw TVSourceError.unavailable};self.handle=handle}
+    let handle:OCFSourceTransport;let root:URL;let owner:AppleSourceSessionRoot
+    init(root:URL)throws{let owner=try AppleSourceSessionRoot(directory:root);let directory=try owner.makeSessionDirectory();guard let handle=OCFSourceTransport(privateSessionDirectory:directory) else{try? FileManager.default.removeItem(at:directory);throw TVSourceError.unavailable};self.owner=owner;self.root=directory;self.handle=handle}
     func value(_ envelope:[String:Any])throws->Any?{if let error=envelope["error"] as? String{switch error{case "CANCELLED":throw TVSourceError.cancelled;case "LOW_SPACE":throw TVSourceError.lowSpace;case "INVALID_INPUT":throw TVSourceError.invalidInput;default:throw TVSourceError.unavailable}};return envelope["value"]}
     func open(_ row:TVSourceBookmark)throws{_ = try value(handle.open(link:row.link,key:row.key,password:row.password))}
     func list(_ parent:String?)throws->[TVSourceItem]{guard let rows=try value(handle.list(parent:parent)) as? [[String:Any]],rows.count<=10000 else{throw TVSourceError.unavailable};let items=try rows.map(TVSourceItem.init);guard Set(items.map(\.id)).count==items.count else{throw TVSourceError.invalidInput};return items}
@@ -94,6 +99,9 @@ final class TVPrivateSourcesModel:ObservableObject {
     @Published var trimStart=0
     @Published var trimEnd=20
     @Published var preferFlac=true
+    @Published var backupOmitted=0
+    @Published var restoredAudio=0
+    @Published var skippedAudio=0
     private var session:TVSourceSession?;private var current:TVSourceBookmark?;private var staged:TVSourceStagedFile?;private var stagedIdentity:String?;private var preparedExtra:URL?;private var task:Task<Void,Never>?
     private let store:TVSourceBookmarks?
     init(){let base=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first?.appendingPathComponent("OCFPrivateSources",isDirectory:true);store=base.flatMap{try? TVSourceBookmarks(directory:$0)}}
@@ -103,25 +111,42 @@ final class TVPrivateSourcesModel:ObservableObject {
     fileprivate func browse(_ review:TVSourceReview){guard review.supplied else{return};open(TVSourceBookmark(review),saved:false)}
     fileprivate func browse(_ bookmark:TVSourceBookmark){open(bookmark,saved:true)}
     fileprivate func remove(_ bookmark:TVSourceBookmark){guard !busy,let store else{return};busy=true;Task{do{bookmarks=try await store.remove(bookmark.id)}catch{status="unavailable"};busy=false}}
-    private func open(_ bookmark:TVSourceBookmark,saved:Bool,parent:String?=nil,next:[TVSourceItem]=[]){guard !busy,session==nil,let base=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first else{return};busy=true;offline=false;status="";sourceName=bookmark.label ?? "MEGA";current=saved ? bookmark:nil;let root=base.appendingPathComponent("OCFSourceTransfer-"+UUID().uuidString,isDirectory:true)
+    private func open(_ bookmark:TVSourceBookmark,saved:Bool,parent:String?=nil,next:[TVSourceItem]=[]){guard !busy,session==nil,let base=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first else{return};busy=true;offline=false;status="";sourceName=bookmark.label ?? "MEGA";current=saved ? bookmark:nil;let root=base.appendingPathComponent("OCFSourceTransfers-v1",isDirectory:true)
         task=Task{do{let opened=try await Task.detached(priority:.utility){let value=try TVSourceSession(root:root);do{try value.open(bookmark);return (value,try value.list(parent))}catch{value.close();throw error}}.value;session=opened.0;items=opened.1;path=next;selected=nil;reviews=[];if saved,let store{try? await store.cache(bookmark.id,parent:parent,items:opened.1)}}catch{if saved,let cached=bookmark.cache.first(where:{$0.parent==parent}){offline=true;items=cached.items;path=next;selected=nil;reviews=[];status="offline"}else{status="unavailable";sourceName=""}};busy=false;task=nil}}
     fileprivate func enter(_ item:TVSourceItem){guard item.folder else{select(item);return};list(parent:item.id,next:path+[item])}
     func parent(){if !path.isEmpty{jump(to:path.count-1)}}
     func jump(to depth:Int){guard depth>=0,depth<path.count else{return};let next=Array(path.prefix(depth));list(parent:next.last?.id,next:next)}
     func refresh(){if offline,let bookmark=current{open(bookmark,saved:true,parent:path.last?.id,next:path)}else{list(parent:path.last?.id,next:path,refresh:true)}}
     private func list(parent:String?,next:[TVSourceItem],refresh:Bool=false){guard !busy,!transferring else{return};if offline{if let cached=current?.cache.first(where:{$0.parent==parent}){items=cached.items;path=next;selected=nil;query="";status="offline"}else{status="unavailable"};return};guard let session else{return};busy=true;status="";task=Task{do{let result=try await Task.detached(priority:.utility){if refresh{try session.refresh()};return try session.list(parent)}.value;items=result;path=next;selected=nil;query="";if let bookmark=current,let store{try? await store.cache(bookmark.id,parent:parent,items:result)}}catch{status="unavailable"};busy=false;task=nil}}
-    fileprivate func select(_ item:TVSourceItem){guard !busy,!transferring,!item.folder,item.supported else{return};selected=item;title=String(item.name.prefix(120));focusLevel=nil;role="completeRecording";trim=false;status=""}
+    fileprivate func select(_ item:TVSourceItem){guard !busy,!transferring,!item.folder,item.supported else{return};selected=item;title=String(item.name.prefix(120));focusLevel=nil;role="completeRecording";trim=false;status="";if let exact=current?.downloads.first(where:{$0.item==item.id && $0.revision==item.revision}),let offer=TVVisualAudioLibrary.managedMetadata().first(where:{$0.key==exact.audio}){title=offer.title;role=offer.role;focusLevel=offer.focusLevel};switch revisionState(item){case .evicted:status="evicted";case .changed:status="changed";default:break}}
     var browsing:Bool{session != nil || offline}
     fileprivate var visible:[TVSourceItem]{items.filter{$0.supported && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))}.sorted{if $0.folder != $1.folder{return $0.folder};return $0.name.localizedStandardCompare($1.name) == .orderedAscending}}
-    fileprivate func downloaded(_ item:TVSourceItem)->Bool{if stagedIdentity==item.id+"\n"+item.revision{return staged != nil};guard let row=current?.downloads.first(where:{$0.item==item.id && $0.revision==item.revision}),let root=TVVisualAudioLibrary.root else{return false};return FileManager.default.fileExists(atPath:root.appendingPathComponent(row.audio).path)}
+    fileprivate func revisionState(_ item:TVSourceItem)->TVSourceRevisionState{TVSourceRevisionState.classify(item:item.id,revision:item.revision,saved:(current?.downloads ?? []).map{($0.item,$0.revision,$0.audio)}){key in guard let root=TVVisualAudioLibrary.root,let offer=TVVisualAudioLibrary.managedMetadata().first(where:{$0.key==key}) else{return false};return TVVisualAudioLibrary.regular(root.appendingPathComponent(key),bytes:offer.bytes)}}
+    fileprivate func downloaded(_ item:TVSourceItem)->Bool{if stagedIdentity==item.id+"\n"+item.revision{return staged != nil};return revisionState(item) == .cached}
+    private func cachedLocal(_ item:TVSourceItem)->TVVisualAudioLocal?{guard let exact=current?.downloads.first(where:{$0.item==item.id && $0.revision==item.revision}),let root=TVVisualAudioLibrary.root,let offer=TVVisualAudioLibrary.managedMetadata().first(where:{$0.key==exact.audio}),TVVisualAudioLibrary.regular(root.appendingPathComponent(exact.audio),bytes:offer.bytes) else{return nil};return TVVisualAudioLocal(offer:offer,url:root.appendingPathComponent(exact.audio))}
+    var selectedCached:Bool{selected.flatMap(cachedLocal) != nil}
+    private func backupFolder()throws->URL{guard let root=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first else{throw TVSourceError.unavailable};let folder=root.appendingPathComponent("OCFTVBackup-"+UUID().uuidString,isDirectory:true);try AppleSourceBookmarkStore.privateDirectory(folder);return folder}
+    func exportBackup(password:String,transfer:TVLocalTransfer){guard !busy,!transferring,!transfer.busy,let store else{return};busy=true;backupOmitted=0;status="preparing"
+        Task{var folder:URL?;do{let created=try backupFolder();folder=created;let envelope=try await store.export(password:password);let archive=try await Task.detached(priority:.utility){try TVNativeBackup.make(envelope:envelope,output:created)}.value;backupOmitted=archive.missing;status="backupReady";busy=false;transfer.download(file:archive.file,filename:"OCF-backup.ocfbackup"){[weak self] in try? FileManager.default.removeItem(at:created);self?.status=transfer.failed ? "transfer":"backupSent"}}catch{if let folder{try? FileManager.default.removeItem(at:folder)};status=(error as? TVBackupError) == .lowSpace ? "lowSpace":"transfer";busy=false}}
+    }
+    func restoreBackup(password:String,transfer:TVLocalTransfer){guard !busy,!transferring,!transfer.busy,let store else{return};restoredAudio=0;skippedAudio=0;status="backupReady"
+        do{let folder=try backupFolder();transfer.upload(directory:folder,maxBytes:TVNativeBackup.limit+2_097_164){[weak self] file in guard let self else{try? FileManager.default.removeItem(at:folder);return};guard let file else{try? FileManager.default.removeItem(at:folder);self.status="transfer";return};self.busy=true;self.status="preparing"
+            Task{defer{try? FileManager.default.removeItem(at:folder);self.busy=false};do{let stage=folder.appendingPathComponent("reviewed",isDirectory:true);try AppleSourceBookmarkStore.privateDirectory(stage);let review=try await Task.detached(priority:.utility){try TVNativeBackup.inspect(archive:file,stage:stage)}.value;if let envelope=review.envelope{try await store.validateRestore(envelope,password:password)};guard let managed=TVManagedAudioStore.shared else{throw TVSourceError.unavailable};self.skippedAudio=review.skipped
+                for item in review.media{do{_ = try await managed.save(input:item.file,transferRoot:stage,title:item.title,role:item.role,format:item.format,seconds:item.seconds,focusLevel:item.level,expectedKey:item.key);self.restoredAudio+=1}catch{self.skippedAudio+=1}}
+                if let envelope=review.envelope{_ = try await store.restore(envelope,password:password)};self.bookmarks=try await store.read();self.status="backupRestored"
+            }catch{self.status="backupInvalid"}}}
+        }catch{status="transfer"}
+    }
     func cancel(){session?.cancel();task?.cancel()}
     func close(player:TVPlayback){guard !transferring,!busy else{return};if player.sourcePreviewActive{player.stop()};if player.active && staged != nil{return};let old=session,file=staged;session=nil;staged=nil;stagedIdentity=nil;preparedExtra=nil;items=[];path=[];query="";selected=nil;sourceName="";current=nil;offline=false;Task.detached(priority:.utility){if let file{old?.dispose(file)};old?.close()}}
     func action(save:Bool,preview:Bool,player:TVPlayback,volume:Int,onUse:@escaping (TVVisualAudioLocal)->Void,use:Bool){
-        guard !busy,!transferring,let session,let item=selected,title.count<=120,!title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return};if player.sourcePreviewActive{player.stop()};guard !player.active else{status="busy";return};let identity=item.id+"\n"+item.revision;let cached=stagedIdentity==identity ? staged:nil
+        guard !busy,!transferring,let item=selected,title.count<=120,!title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return};if player.sourcePreviewActive{player.stop()};guard !player.active else{status="busy";return}
+        if !trim,let local=cachedLocal(item),local.offer.role==role {busy=true;Task{let valid=await Task.detached(priority:.utility){TVVisualAudioLibrary.verifyAsset(local)}.value;if valid{if preview{status=player.startSourcePreview(TVPrivatePreviewReceipt(url:local.url,duration:local.offer.seconds),volume:volume) ? "preview":"transfer"}else{status="saved";if use{onUse(local)}}}else{status="evicted"};busy=false};return}
+        guard let session,!offline else{status="offline";return};let identity=item.id+"\n"+item.revision;let cached=stagedIdentity==identity ? staged:nil
         if cached==nil,let staged{session.dispose(staged);self.staged=nil;stagedIdentity=nil}
         if let extra=preparedExtra{try? FileManager.default.removeItem(at:extra);preparedExtra=nil}
         if cached==nil{do{try session.prepareDownload()}catch{status="transfer";return}}
-        transferring=cached==nil;busy=cached != nil;received=cached?.bytes ?? 0;total=item.bytes;status="";let selectedRole=role,selectedTitle=title,selectedLevel=focusLevel,range=trim ? (Double(trimStart*60),Double(trimEnd*60)):nil,flac=preferFlac,bookmark=current
+        transferring=cached==nil;busy=cached != nil;received=cached?.bytes ?? 0;total=item.bytes;status="";let selectedRole=role,selectedTitle=title,selectedLevel=focusLevel,range=trim ? (Double(trimStart*60),Double(trimEnd*60)):nil,flac=preferFlac,bookmark=current;let expectedKey=range==nil ? current?.downloads.first(where:{$0.item==item.id && $0.revision==item.revision})?.audio:nil
         task=Task{do{
             // A prepared native transfer must execute even after cancellation,
             // so the shared transport can publish its terminal cleanup receipt.
@@ -131,7 +156,7 @@ final class TVPrivateSourcesModel:ObservableObject {
             let prepared=try await Task.detached(priority:.utility){try Self.prepare(file,root:session.root,originalName:item.name,trim:(save ? range:nil),preferFlac:flac)}.value
             if prepared.url != file.url {preparedExtra=prepared.url}
             if preview{guard !player.active,player.startSourcePreview(TVPrivatePreviewReceipt(url:prepared.url,duration:prepared.seconds),volume:volume) else{throw TVSourceError.transfer};status="preview"}
-            else if save{guard let store=TVManagedAudioStore.shared else{throw TVSourceError.unavailable};let local=try await store.save(input:prepared.url,transferRoot:session.root,title:selectedTitle,role:selectedRole,format:prepared.format,seconds:prepared.seconds,focusLevel:selectedLevel);if let bookmark,range==nil,let store=self.store{try await store.remember(bookmark.id,item:item,local:local);bookmarks=try await store.read();current=bookmarks.first{$0.id==bookmark.id}};status="saved";if use{onUse(local)};session.dispose(file);staged=nil;stagedIdentity=nil;if let extra=preparedExtra{try? FileManager.default.removeItem(at:extra);preparedExtra=nil}}
+            else if save{guard let store=TVManagedAudioStore.shared else{throw TVSourceError.unavailable};let local=try await store.save(input:prepared.url,transferRoot:session.root,title:selectedTitle,role:selectedRole,format:prepared.format,seconds:prepared.seconds,focusLevel:selectedLevel,expectedKey:expectedKey);if let bookmark,range==nil,let store=self.store{try await store.remember(bookmark.id,item:item,local:local);bookmarks=try await store.read();current=bookmarks.first{$0.id==bookmark.id}};status="saved";if use{onUse(local)};session.dispose(file);staged=nil;stagedIdentity=nil;if let extra=preparedExtra{try? FileManager.default.removeItem(at:extra);preparedExtra=nil}}
             else{let local=try await Self.ephemeral(prepared,role:selectedRole,title:selectedTitle,level:selectedLevel);status="ready";onUse(local)}
         }catch{if let file=staged{session.dispose(file);staged=nil;stagedIdentity=nil;if let extra=preparedExtra{try? FileManager.default.removeItem(at:extra);preparedExtra=nil}};status=Task.isCancelled ? "cancelled":"transfer"};transferring=false;busy=false;task=nil}
     }
@@ -152,6 +177,15 @@ final class TVPrivateSourcesModel:ObservableObject {
 struct TVPrivateSourcesView:View {
     @ObservedObject var model:TVPrivateSourcesModel;@ObservedObject var player:TVPlayback;let copy:TVContent;let volume:Int;let close:()->Void;let use:(TVVisualAudioLocal)->Void
     @FocusState private var focus:String?
+    @Environment(\.scenePhase) private var phase
+    @StateObject private var localTransfer=TVLocalTransfer()
+    @State private var backupMode=0;@State private var backupPassword="";@State private var backupConfirm=""
+    private var privacyNotice:String{[
+        "es":"Al explorar o descargar, la app se conecta directamente con MEGA. MEGA puede conservar información técnica de conexión y uso conforme a su política de privacidad (mega.io/privacy).",
+        "pt-BR":"Ao navegar ou baixar, o aplicativo se conecta diretamente ao MEGA. O MEGA pode conservar informações técnicas de conexão e uso conforme sua política de privacidade (mega.io/privacy).",
+        "fr":"Parcourir ou télécharger entraîne une connexion directe à MEGA. MEGA peut conserver des informations techniques de connexion et d’utilisation conformément à sa politique de confidentialité (mega.io/privacy).",
+        "zh-Hans":"浏览或下载会直接连接 MEGA。根据其隐私政策（mega.io/privacy），MEGA 可能保留技术连接和使用信息。"
+    ][copy.locale] ?? "Browsing or downloading connects directly to MEGA. MEGA may retain technical connection and usage information under its privacy policy (mega.io/privacy)."}
     private func tr(_ english:String)->String{
         let values:[String:[String]]=[
             "Sources":["Fuentes", "Fontes", "Sources", "音源"],
@@ -184,6 +218,10 @@ struct TVPrivateSourcesView:View {
             "Cancel transfer":["Cancelar transferencia", "Cancelar transferência", "Annuler le transfert", "取消传输"],
             "Stop preview":["Detener preescucha", "Parar prévia", "Arrêter l’aperçu", "停止预览"],
             "invalidInput":["No se encontró un enlace compatible.", "Nenhum link compatível foi encontrado.", "Aucun lien compatible trouvé.", "未找到受支持的链接。"],
+            "lowSpace":["No hay suficiente espacio de almacenamiento.","Não há espaço de armazenamento suficiente.","Espace de stockage insuffisant.","存储空间不足。"],
+            "restoreMismatch":["La revisión exacta no coincide. No se sustituyó el audio guardado.","A revisão exata não corresponde. O áudio salvo não foi substituído.","La révision exacte ne correspond pas. L’audio enregistré n’a pas été remplacé.","确切版本不匹配，已保存的音频未被替换。"],
+            "evicted":["El audio ya no está en la TV. Restaura la revisión exacta.","O áudio não está mais na TV. Restaure a revisão exata.","L’audio n’est plus sur la TV. Restaurez la révision exacte.","音频已不在电视上，请恢复确切版本。"],
+            "changed":["Nueva revisión. Elige guardarla por separado; no reemplaza la anterior.","Nova revisão. Salve separadamente; não substitui a anterior.","Nouvelle révision. Enregistrez-la séparément ; elle ne remplace pas l’ancienne.","新版本，请另存，不会替换原版本。"],
             "offline":["Sin conexión: mostrando carpetas guardadas.","Off-line: mostrando pastas salvas.","Hors ligne : affichage des dossiers enregistrés.","离线：正在显示已保存的文件夹。"],
             "unavailable":["La fuente no está disponible.", "A fonte não está disponível.", "La source est indisponible.", "音源不可用。"],
             "transfer":["No se pudo preparar el audio.", "Não foi possível preparar o áudio.", "Impossible de préparer l’audio.", "无法准备音频。"],
@@ -193,11 +231,25 @@ struct TVPrivateSourcesView:View {
             "saved":["Audio guardado.", "Áudio salvo.", "Audio enregistré.", "音频已保存。"],
             "ready":["Audio preparado.", "Áudio preparado.", "Audio prêt.", "音频已准备。"],
             "preparing":["Preparando audio…", "Preparando áudio…", "Préparation de l’audio…", "正在准备音频…"],
+            "Export backup":["Exportar copia de seguridad","Exportar backup","Exporter la sauvegarde","导出备份"],
+            "Restore backup":["Restaurar copia de seguridad","Restaurar backup","Restaurer la sauvegarde","恢复备份"],
+            "Backup password":["Contraseña de la copia","Senha do backup","Mot de passe de sauvegarde","备份密码"],
+            "Repeat password":["Repite la contraseña","Repita a senha","Répéter le mot de passe","再次输入密码"],
+            "Start transfer":["Iniciar transferencia","Iniciar transferência","Démarrer le transfert","开始传输"],
+            "Stop transfer":["Detener transferencia","Parar transferência","Arrêter le transfert","停止传输"],
+            "Open on another device on your local network within five minutes.":["Abre en otro dispositivo de tu red local en cinco minutos.","Abra em outro dispositivo da sua rede local em até cinco minutos.","Ouvrez sur un autre appareil de votre réseau local dans les cinq minutes.","请在五分钟内使用本地网络中的另一台设备打开。"],
+            "Audio missing from TV cache":["Audio que falta en la caché de TV","Áudio ausente no cache da TV","Audio absent du cache TV","电视缓存中缺少的音频"],
+            "Restored audio":["Audio restaurado","Áudio restaurado","Audio restauré","已恢复音频"],
+            "Skipped items":["Elementos omitidos","Itens ignorados","Éléments ignorés","跳过的项目"],
+            "backupReady":["Transferencia de copia preparada.","Transferência de backup preparada.","Transfert de sauvegarde prêt.","备份传输已准备。"],
+            "backupSent":["Copia enviada.","Backup enviado.","Sauvegarde envoyée.","备份已发送。"],
+            "backupRestored":["Se restauraron las fuentes sin reemplazar las existentes.","Fontes restauradas sem substituir as existentes.","Sources restaurées sans remplacer celles existantes.","已恢复音源，未替换现有音源。"],
+            "backupInvalid":["Copia no válida o contraseña incorrecta.","Backup inválido ou senha incorreta.","Sauvegarde invalide ou mot de passe incorrect.","备份无效或密码错误。"],
         ]
-        guard let index=["es","pt-BR","fr","zh-Hans"].firstIndex(of:copy.locale) else{return ["invalidInput":"No supported link found.","unavailable":"Source unavailable.","offline":"Offline: showing cached folders.","transfer":"Audio could not be prepared.","cancelled":"Transfer cancelled.","busy":"Stop playback before continuing.","preview":"Previewing audio.","saved":"Audio saved.","ready":"Audio ready.","preparing":"Preparing audio…"][english] ?? english};return values[english]?[index] ?? english
+        guard let index=["es","pt-BR","fr","zh-Hans"].firstIndex(of:copy.locale) else{return ["invalidInput":"No supported link found.","unavailable":"Source unavailable.","offline":"Offline: showing cached folders.","evicted":"Audio is no longer on this TV. Restore the exact revision.","restoreMismatch":"Exact revision does not match. Saved audio was not replaced.","lowSpace":"Insufficient storage space.","changed":"New revision. Save separately; it does not replace the earlier revision.","transfer":"Audio could not be prepared.","cancelled":"Transfer cancelled.","busy":"Stop playback before continuing.","preview":"Previewing audio.","saved":"Audio saved.","ready":"Audio ready.","preparing":"Preparing audio…","backupReady":"Backup transfer ready.","backupSent":"Backup sent.","backupRestored":"Sources restored without replacing existing sources.","backupInvalid":"Invalid backup or incorrect password."][english] ?? english};return values[english]?[index] ?? english
     }
     private func button(_ title:String,_ id:String,localized:Bool=true,action:@escaping()->Void)->some View{Button(localized ? tr(title):title,action:action).buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier("sources-"+id)}
-    private var pending:Bool{model.busy || model.transferring}
+    private var pending:Bool{model.busy || model.transferring || localTransfer.busy}
     private var breadcrumbs:some View {
         HStack {
             ScrollView(.horizontal) {
@@ -252,11 +304,12 @@ struct TVPrivateSourcesView:View {
             button("Use this session","use"){model.action(save:false,preview:false,player:player,volume:volume,onUse:use,use:true)}
             button("Save to Library","save"){model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:false)}
             button("Save and use","saveUse"){model.action(save:true,preview:false,player:player,volume:volume,onUse:use,use:true)}
-        }.disabled(pending || model.offline)
+        }.disabled(pending || (model.offline && !model.selectedCached))
     }
     private var browsingPane:some View {
         VStack(alignment:.leading,spacing:12) {
             breadcrumbs
+            Text(privacyNotice).font(.system(size:19)).lineLimit(3)
             TextField(tr("Search loaded folders"),text:$model.query).focused($focus,equals:"search").disabled(pending)
             fileRows
             if model.selected != nil {
@@ -283,11 +336,32 @@ struct TVPrivateSourcesView:View {
             }
         }.frame(maxHeight:300)
     }
+    private var backupPane:some View {
+        VStack(alignment:.leading,spacing:12) {
+            HStack{button("Export backup","backupExport"){backupMode=1}.disabled(pending);button("Restore backup","backupRestore"){backupMode=2}.disabled(pending)}
+            if backupMode != 0 && !localTransfer.busy {
+                SecureField(tr("Backup password"),text:$backupPassword).focused($focus,equals:"backupPassword")
+                if backupMode==1{SecureField(tr("Repeat password"),text:$backupConfirm).focused($focus,equals:"backupConfirm")}
+                button("Start transfer","backupStart"){let password=backupPassword;backupPassword="";backupConfirm="";if backupMode==1{model.exportBackup(password:password,transfer:localTransfer)}else{model.restoreBackup(password:password,transfer:localTransfer)}}.disabled(pending || !(12...256).contains(backupPassword.utf16.count) || backupMode==1 && backupPassword != backupConfirm)
+            }
+            if localTransfer.busy {
+                Text(tr("Open on another device on your local network within five minutes.")).font(.system(size:22))
+                Text(localTransfer.address).font(.system(size:21)).lineLimit(2)
+                if !localTransfer.address.isEmpty,let qr=CIFilter(name:"CIQRCodeGenerator",parameters:["inputMessage":Data(localTransfer.address.utf8)])?.outputImage{Image(uiImage:UIImage(ciImage:qr.transformed(by:CGAffineTransform(scaleX:6,y:6)))).interpolation(.none).resizable().frame(width:160,height:160)}
+                if localTransfer.total>0{ProgressView(value:Double(localTransfer.done),total:Double(localTransfer.total))}
+                button("Stop transfer","backupStop"){localTransfer.stop()}
+            }
+            if model.backupOmitted>0{Text(tr("Audio missing from TV cache")+": \(model.backupOmitted)")}
+            if model.restoredAudio>0 || model.skippedAudio>0{Text(tr("Restored audio")+": \(model.restoredAudio) · "+tr("Skipped items")+": \(model.skippedAudio)")}
+        }
+    }
     private var savedPane:some View {
         VStack(alignment:.leading,spacing:15) {
+            Text(privacyNotice).font(.system(size:22)).fixedSize(horizontal:false,vertical:true)
             TextField(tr("Paste folder links"),text:$model.raw).focused($focus,equals:"links").disabled(pending)
             button("Review links","review",action:model.review).disabled(pending)
             if !model.reviews.isEmpty{reviewPane;button("Save selected sources","saveSources",action:model.saveSelected).disabled(pending)}
+            backupPane
             ScrollView{ForEach(model.bookmarks){bookmark in
                 HStack {
                     button(bookmark.label ?? "MEGA","saved-"+bookmark.id,localized:false){model.browse(bookmark)}
@@ -311,7 +385,46 @@ struct TVPrivateSourcesView:View {
             if player.sourcePreviewActive{button("Stop preview","stopPreview"){player.stop()}}
             if !model.status.isEmpty{Text(tr(model.status)).font(.system(size:24))}
             Spacer(minLength:0)
-        }.padding(.horizontal,80).padding(.vertical,40).task{await model.load();focus="links"}.onExitCommand{if !pending{if model.browsing{model.close(player:player)}else{close()}}}
+        }.padding(.horizontal,80).padding(.vertical,40).task{await model.load();focus="links"}.onChange(of:phase){_,value in if value == .background{localTransfer.stop()}}.onDisappear{localTransfer.stop()}.onExitCommand{if !pending{if model.browsing{model.close(player:player)}else{close()}}}
     }
 }
+#if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST
+/// Actual TV-only durable storage test. Never opens a provider or user store.
+@MainActor enum TVPrivateSourcesStorageProof {
+    static func run()async throws {
+        let suiteName="ocf.tv.sources.synthetic."+UUID().uuidString,key="synthetic.encrypted.bookmarks"
+        guard let defaults=UserDefaults(suiteName:suiteName) else{throw TVSourceError.unavailable}
+        defer{defaults.removePersistentDomain(forName:suiteName)}
+        let work=FileManager.default.temporaryDirectory.appendingPathComponent("ocf-tv-eviction-"+UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:work,withIntermediateDirectories:false);defer{try? FileManager.default.removeItem(at:work)}
+        let cache=work.appendingPathComponent("media-cache",isDirectory:true),transfer=work.appendingPathComponent("synthetic-transfer",isDirectory:true)
+        try FileManager.default.createDirectory(at:transfer,withIntermediateDirectories:false)
+        // One second of synthetic PCM silence in a valid WAV, no music or
+        // external media; actual engine decode and offline playback can run.
+        func fixture(_ sample:Int16)->Data{var data=Data();func text(_ s:String){data.append(contentsOf:s.utf8)};func u16(_ n:UInt16){var v=n.littleEndian;withUnsafeBytes(of:&v){data.append(contentsOf:$0)}};func u32(_ n:UInt32){var v=n.littleEndian;withUnsafeBytes(of:&v){data.append(contentsOf:$0)}};text("RIFF");u32(36+48_000*4);text("WAVEfmt ");u32(16);u16(1);u16(2);u32(48_000);u32(192_000);u16(4);u16(16);text("data");u32(48_000*4);for _ in 0..<(48_000*2){u16(UInt16(bitPattern:sample))};return data}
+        let input=transfer.appendingPathComponent("synthetic.wav"),payload=fixture(0);try payload.write(to:input)
+        let registry=TVManagedAudioStore(root:cache,durable:true,defaults:defaults,domainName:suiteName)
+        let saved=try await registry.save(input:input,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12)
+        var prefs=TVVisualAudioPreferences();prefs.bed=saved.offer.key;let recipe=prefs.encode()!;defaults.set(recipe,forKey:"synthetic.recipe")
+        let store=try AppleSourceBookmarkStore(tvDefaults:defaults,domainName:suiteName,storageKey:key)
+        let clear=Data("{\"item\":\"synthetic\",\"revision\":\"one\",\"audio\":\"\(saved.offer.key)\"}".utf8)
+        try store.replace(clear);guard let before=defaults.data(forKey:key),before.range(of:clear)==nil else{throw TVSourceError.invalidInput}
+        guard let verified=TVVisualAudioLibrary.verify([saved],preferences:prefs) else{throw TVSourceError.transfer}
+        let player=TVPlayback();guard player.startGuidedMix(verified,prefs:prefs,scene:"synthetic-offline",volume:0) else{throw TVSourceError.transfer};player.stop()
+        // Simulate OS media cache eviction and reconstruct app consumers.
+        try FileManager.default.removeItem(at:cache)
+        let reopened=try AppleSourceBookmarkStore(tvDefaults:defaults,domainName:suiteName,storageKey:key)
+        guard try reopened.read()==clear,defaults.string(forKey:"synthetic.recipe")==recipe,TVVisualAudioLibrary.managedMetadata(defaults:defaults).first?.key==saved.offer.key,TVVisualAudioLibrary.verify([saved],preferences:prefs)==nil else{throw TVSourceError.transfer}
+        do{try reopened.replace(Data(repeating:1,count:262145));throw TVSourceError.invalidInput}catch AppleSourceStorageError.lowSpace{}
+        guard defaults.data(forKey:key)==before else{throw TVSourceError.transfer}
+        let binding=[(item:"item",revision:"r1",key:saved.offer.key)]
+        guard TVSourceRevisionState.classify(item:"item",revision:"r1",saved:binding,available:{_ in false}) == .evicted,TVSourceRevisionState.classify(item:"item",revision:"r2",saved:binding,available:{_ in false}) == .changed else{throw TVSourceError.transfer}
+        let recreated=TVManagedAudioStore(root:cache,durable:true,defaults:defaults,domainName:suiteName)
+        let changed=transfer.appendingPathComponent("different.wav");try fixture(1).write(to:changed)
+        do{_ = try await recreated.save(input:changed,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12,expectedKey:saved.offer.key);throw TVSourceError.invalidInput}catch TVRecordingError.identity{}
+        let restored=try await recreated.save(input:input,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12,expectedKey:saved.offer.key)
+        guard restored.offer.key==prefs.bed,let reverified=TVVisualAudioLibrary.verify([restored],preferences:prefs) else{throw TVSourceError.transfer};guard player.startGuidedMix(reverified,prefs:prefs,scene:"synthetic-offline",volume:0) else{throw TVSourceError.transfer};player.stop()
+    }
+}
+#endif
 #endif
