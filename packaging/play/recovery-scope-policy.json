@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "admitted": false,
+  "package": "org.ocfproject.ocf",
+  "track": "alpha",
+  "scope": "ordinary-catchup-v1",
+  "exclusive_release_operator": false,
+  "authority_receipt_sha256": null,
+  "migration_receipt_sha256": null,
+  "historical_workflow_blobs": [],
+  "active_workflow_blob": null
+}

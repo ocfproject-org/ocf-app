@@ -4,11 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       reviewed_sha:
-        description: Exact approved main commit (40-character SHA)
+        description: Exact published Preview product tag commit (40-character SHA)
+        required: true
+        type: string
+      reviewed_control_sha:
+        description: Exact approved current protected-main Apple workflow commit
         required: true
         type: string
       version:
-        description: Marketing version (0.1.0, exact admitted series)
+        description: App Store Connect marketing version (1.0, existing editable draft; separate from the in-app alpha)
         required: true
         type: string
       build_number:
@@ -29,6 +33,14 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  OCF_APPROVED_WORKFLOW_SHA: ${{ inputs.reviewed_control_sha }}
+  OCF_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+  OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+  OCF_APPLE_VERSION: ${{ inputs.version }}
+  OCF_APPLE_PUBLIC_STORE_VERSION: '1.0'
+  OCF_PUBLIC_UPLOAD_REQUESTED: ${{ inputs.upload_to_testflight }}
+  OCF_PUBLIC_UPLOAD_ENABLED: ${{ vars.APPLE_UPLOAD_ENABLED }}
+  OCF_PUBLIC_COMPETING_UPLOAD_ENABLED: ${{ (vars.APPLE_IOS_INTERNAL_QA_UPLOAD_ENABLED == 'true' || vars.APPLE_AUTONOMOUS_QA_UPLOAD_ENABLED == 'true') && 'true' || 'false' }}
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   FLUTTER_VERSION: '3.50.1'
@@ -43,7 +55,7 @@ jobs:
     steps:
       - name: Record release preparation state without credentials
         env:
-          RELEASE_ALLOWED: ${{ github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && vars.APPLE_SIGNING_ENABLED == 'true' && inputs.reviewed_sha == github.sha }}
+          RELEASE_ALLOWED: ${{ github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && vars.APPLE_SIGNING_ENABLED == 'true' && github.run_attempt == 1 && inputs.reviewed_control_sha == github.sha }}
         run: |
           if [[ "$RELEASE_ALLOWED" == true ]]; then
             echo 'Release preflight matched. Signing still requires the protected environment.' >> "$GITHUB_STEP_SUMMARY"
@@ -58,7 +70,7 @@ jobs:
       github.repository == 'ocfproject-org/ocf-app' &&
       github.ref == 'refs/heads/main' && github.ref_protected &&
       vars.APPLE_SIGNING_ENABLED == 'true' &&
-      inputs.reviewed_sha == github.sha
+      github.run_attempt == 1 && inputs.reviewed_control_sha == github.sha
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -75,8 +87,13 @@ jobs:
           BUILD: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
-          test "$VERSION" = 0.1.0
-          bash packaging/apple/stage-production.sh "$SOURCE" "$BUILD" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
+          test "$VERSION" = 1.0
+          # Existing internal QA and Mac v2 use these exact locale dependencies.
+          python3 -m venv "$RUNNER_TEMP/ocf-ios-store-public-python"
+          "$RUNNER_TEMP/ocf-ios-store-public-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/ocf-ios-store-public-python/bin:$PATH"
+          export OCF_LOCALE_PYTHON="$RUNNER_TEMP/ocf-ios-store-public-python/bin/python"
+          bash packaging/apple/public-store-stage.sh "$SOURCE" "$BUILD" apple-ios-production "$RUNNER_TEMP/ocf-apple-public-stage"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: apple-ios-public-stage
@@ -86,17 +103,46 @@ jobs:
       - name: Hold production signing until required Apple runtime and privacy review is complete
         run: python3 packaging/apple/production-readiness.py ios
 
-  candidate:
-    needs: [authorization, production-payload]
-    # This must be the canonical repository's protected main. Configure
-    # environment rules before enabling or adding any credentials.
+  reserve-once:
+    needs: production-payload
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'ocfproject-org/ocf-app' &&
       github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.run_attempt == 1 && inputs.reviewed_control_sha == github.sha &&
+      inputs.upload_to_testflight && vars.APPLE_UPLOAD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Atomically consume the exact one-use public Store allocation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/apple/public-store-upload-reservation.py reserve IOS
+
+  candidate:
+    needs: [authorization, production-payload, reserve-once]
+    # This must be the canonical repository's protected main. Configure
+    # environment rules before enabling or adding any credentials.
+    if: >-
+      always() && needs.production-payload.result == 'success' &&
+      ((!inputs.upload_to_testflight) || needs.reserve-once.result == 'success') &&
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
       vars.APPLE_SIGNING_ENABLED == 'true' &&
-      inputs.reviewed_sha == github.sha
+      github.run_attempt == 1 && inputs.reviewed_control_sha == github.sha
     runs-on: macos-26
+    permissions:
+      contents: read
+      actions: read
     environment: apple-testflight
     timeout-minutes: 40
     defaults:
@@ -105,18 +151,16 @@ jobs:
     env:
       OCF_APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
       OCF_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      OCF_APPLE_VERSION: ${{ inputs.version }}
-      OCF_APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
-      OCF_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Verify source, inputs and pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$OCF_REVIEWED_SHA"
+          python3 packaging/apple/public-store-source-admission.py
           python3 packaging/apple/release.py config
           command -v cmake >/dev/null
           cmake --version | head -1
@@ -148,7 +192,9 @@ jobs:
           work="$RUNNER_TEMP/ocf-apple-production-source"
           mkdir "$work"
           git archive "$OCF_REVIEWED_SHA" | tar -xf - -C "$work"
-          python3 packaging/apple/prepare-production.py "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+          python3 "$work/packaging/apple/prepare-production.py" "$work" "$RUNNER_TEMP/ocf-apple-public-stage" apple-ios-production "$OCF_REVIEWED_SHA" "$OCF_APPLE_BUILD_NUMBER"
+          notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
+          python3 "$work/packaging/stage-localized-release-notes.py" stage "$work" "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" "$notes_sha"
           cd "$work"
           before=$(shasum -a 256 pubspec.lock)
           flutter pub get --enforce-lockfile
@@ -166,6 +212,7 @@ jobs:
         env:
           OCF_APPLE_UPLOAD_REQUESTED: ${{ inputs.upload_to_testflight }}
           OCF_APPLE_UPLOAD_ENABLED: ${{ vars.APPLE_UPLOAD_ENABLED }}
+          GH_TOKEN: ${{ github.token }}
           OCF_APPLE_API_KEY_ID: ${{ secrets.APPLE_UPLOAD_KEY_ID }}
           OCF_APPLE_API_ISSUER: ${{ secrets.APPLE_UPLOAD_ISSUER_ID }}
           OCF_APPLE_API_P8: ${{ secrets.APPLE_UPLOAD_P8 }}

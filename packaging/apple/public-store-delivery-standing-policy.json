@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "purpose": "automatic verified ordinary Apple Store build delivery; never review submission",
+  "platforms": {
+    "IOS": {"admitted": false, "exclusive_uploader": false, "marketing": "1.0", "first_eligible_build_verified": false, "minimum_build": null, "authority_receipt_sha256": null},
+    "MAC_OS": {"admitted": false, "exclusive_uploader": false, "marketing": "1.0", "first_eligible_build_verified": false, "minimum_build": null, "authority_receipt_sha256": null}
+  }
+}

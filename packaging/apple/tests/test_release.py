@@ -12,7 +12,7 @@ import unittest
 APPLE = Path(__file__).resolve().parents[1]
 REPO = APPLE.parents[1]
 sys.path.insert(0, str(APPLE))
-from release import config, prepare_project, profile_uuid, validate_signed  # noqa: E402
+from release import config, export_options, prepare_project, profile_uuid, validate_signed  # noqa: E402
 
 BUNDLE = "org.ocfproject.ocf"
 TEAM = "OCFTEAM001"
@@ -72,6 +72,45 @@ class ReleaseTest(unittest.TestCase):
 
     def test_valid_config(self):
         self.assertEqual(config(ENV), (BUNDLE, TEAM, "0.1.0", "86"))
+
+    def test_public_store_version_is_explicitly_separate_from_legacy_alpha(self):
+        public = dict(ENV, OCF_APPLE_VERSION="1.0", OCF_APPLE_PUBLIC_STORE_VERSION="1.0",
+                      OCF_APPLE_BUILD_NUMBER="362")
+        fields = config(public)
+        self.assertEqual(fields, (BUNDLE, TEAM, "1.0", "362"))
+        self.assertIs(export_options(fields, GOOD_PROFILE["UUID"])["testFlightInternalTestingOnly"], False)
+        self.assertNotIn("testFlightInternalTestingOnly", export_options(config(ENV), GOOD_PROFILE["UUID"]))
+        for version, marker in (("1.0", ""), ("0.1.0", "1.0"), ("1.0.0", "1.0"), ("1.0", "1.0.0")):
+            with self.subTest(version=version, marker=marker), self.assertRaises(ValueError):
+                config(dict(public, OCF_APPLE_VERSION=version, OCF_APPLE_PUBLIC_STORE_VERSION=marker))
+        info = dict(GOOD_INFO, CFBundleShortVersionString="1.0", CFBundleVersion="362")
+        validate_signed(info, GOOD_PROFILE, GOOD_PROFILE, GOOD_ENTITLEMENTS,
+                        GOOD_PROFILE["DeveloperCertificates"][0], fields, NOW)
+        for bad in (dict(info, TFInternalTestingOnly=True), dict(info, CFBundleShortVersionString="0.1.0"),
+                    dict(info, CFBundleVersion="361")):
+            with self.assertRaises(ValueError):
+                validate_signed(bad, GOOD_PROFILE, GOOD_PROFILE, GOOD_ENTITLEMENTS,
+                                GOOD_PROFILE["DeveloperCertificates"][0], fields, NOW)
+        for script in ("signing.sh", "mac-app-store-signing-core.sh"):
+            body = (APPLE / script).read_text()
+            self.assertIn('--dart-define="OCF_APP_VERSION=0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER"', body)
+            self.assertIn('--build-name "$OCF_APPLE_VERSION"', body)
+
+    def test_standard_ios_signer_reuses_current_native_and_frozen_content_checks(self):
+        workflow = (REPO / '.github/workflows/apple-testflight.yml').read_text()
+        signer = (APPLE / 'signing.sh').read_text()
+        self.assertIn('stage-localized-release-notes.py', workflow)
+        self.assertIn('OCF_LOCALE_PYTHON',workflow)
+        for pinned in ('PyYAML==6.0.3','jsonschema==4.26.0'):
+            self.assertIn(pinned,workflow)
+            self.assertLess(workflow.index(pinned),workflow.index('public-store-stage.sh'))
+        self.assertLess(workflow.index('stage-localized-release-notes.py'), workflow.index('secrets.APPLE_DISTRIBUTION'))
+        self.assertIn('verify-runtime-native-exports.py', signer)
+        self.assertIn('xcrun dyld_info -exports', signer)
+        self.assertNotIn('labs_visual_enable labs_visual_read', signer)
+        self.assertIn('verify-native-localized-permissions.py', signer)
+        self.assertIn('Packaged privacy manifest differs', signer)
+        self.assertIn('release-notes-$locale.json', signer)
 
     def test_default_or_unsafe_config_is_rejected(self):
         self.assertRaises(ValueError, config, {})

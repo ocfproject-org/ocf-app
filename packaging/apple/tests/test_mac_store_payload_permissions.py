@@ -85,5 +85,11 @@ class Modes(unittest.TestCase):
         self.assertLess(new.index('verify-app'),new.index('productbuild --component'))
         self.assertLess(new.index('verify-bom'),new.index('codesign --verify --deep --strict "$packaged"'))
         self.assertIn('stage-localized-release-notes.py',new)
+        rehearsal=(P/'mac-app-store-native-rehearsal-v2.sh').read_text()
+        workflow=(P.parents[1]/'.github/workflows/apple-mac-app-store-native-rehearsal-v2.yml').read_text()
+        self.assertIn('--build-name "$marketing"', rehearsal)
+        self.assertIn('OCF_APP_VERSION=0.1.0-alpha.$number', rehearsal)
+        self.assertIn("options: ['0.1.0', '1.0']", workflow)
+        self.assertIn('MAC_STORE_NATIVE_UNSIGNED_PACKAGE_V2_PASS $SOURCE $BUILD $RUNNER_LABEL 1.0', workflow)
 
 if __name__=='__main__':unittest.main()
