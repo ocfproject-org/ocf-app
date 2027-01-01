@@ -1,0 +1,118 @@
+name: Native visualizer candidate (not App admission)
+on:
+  pull_request:
+    paths:
+      - 'native/labs_projectm_portable.*'
+      - 'native/labs_projectm_wgl.*'
+      - 'native/labs_projectm_wgl_worker.*'
+      - 'native/visualizer_candidate/**'
+      - 'native/tests/labs_projectm_portable_test.cpp'
+      - 'native/tests/labs_projectm_wgl_probe.cpp'
+      - '.github/workflows/visualizer-native-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-candidate:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.3'
+      - name: Stage exact reviewed ProjectM and official pinned GLEW source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $work = Join-Path $env:RUNNER_TEMP "ocf-native-visualizer-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          New-Item -ItemType Directory -Path $work | Out-Null
+          $pm = Join-Path $work 'projectm'
+          git clone --depth 1 --branch v4.1.8 --no-checkout https://github.com/projectM-visualizer/projectm.git $pm
+          if ((git -C $pm rev-parse HEAD).Trim() -ne '4967dc003e5206d7df3ff447287f7609c47d2343') { throw 'Renderer pin' }
+          git -C $pm checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          if ((git -C $pm rev-parse 'HEAD:vendor/projectm-eval').Trim() -ne 'e8c311e86f4d8c082e96e02b6a33525034eee6d4') { throw 'Evaluator gitlink' }
+          git -C $pm submodule update --init --depth 1 -- vendor/projectm-eval
+          if ((git -C (Join-Path $pm 'vendor/projectm-eval') rev-parse HEAD).Trim() -ne 'e8c311e86f4d8c082e96e02b6a33525034eee6d4') { throw 'Evaluator pin' }
+          if (git -C $pm status --porcelain --untracked-files=all --ignore-submodules=none) { throw 'Dirty renderer sources' }
+          $archive = Join-Path $work 'glew-2.2.0.tgz'
+          Invoke-WebRequest -Uri 'https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.tgz' -OutFile $archive
+          # SHA-512 from reviewed Microsoft vcpkg port revision 81e24190 (GLEW2.2.0).
+          if ((Get-FileHash -Algorithm SHA512 $archive).Hash.ToLowerInvariant() -ne '57453646635609d54f62fb32a080b82b601fd471fcfd26e109f479b3fef6dfbc24b83f4ba62916d07d62cd06d1409ad7aa19bc1cd7cf3639c103c815b8be31d1') { throw 'GLEW release checksum' }
+          tar -xf $archive -C $work
+          "OCF_CANDIDATE_WORK=$work" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Compile real ProjectM ABI and WGL pbuffer source
+        id: native_build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $work=$env:OCF_CANDIDATE_WORK
+          $pm=Join-Path $work 'projectm'
+          $glew=Join-Path $work 'glew-2.2.0'
+          $build=Join-Path $work 'build'
+          cmake -S native/visualizer_candidate -B $build -G 'Visual Studio 17 2022' -A x64 "-DOCF_PROJECTM_SOURCE=$pm" "-DOCF_GLEW_SOURCE=$glew"
+          cmake --build $build --config Release --parallel 2
+          if (git -C $pm status --porcelain --untracked-files=all --ignore-submodules=none) { throw 'Renderer/evaluator source changed during build' }
+          & (Join-Path $build 'Release/ocf_portable_test.exe') (Join-Path $work 'portable-fixture')
+      - name: Actual native passive PCM and measured-analysis paced-null gate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $work = $env:OCF_CANDIDATE_WORK
+          $build = Join-Path $work 'build'
+          foreach ($case in @('labs_pcm_tap','labs_analysis_feed','labs_analysis_spectrum','labs_analysis_worker_lifecycle','labs_milkdrop_original_compat')) {
+            & (Join-Path $build "Release/${case}_candidate.exe")
+          }
+          $engine=(Get-Content (Join-Path $build 'test-engine-Release.txt') -Raw).Trim()
+          python native/visualizer_candidate/engine_probe.py $engine (Join-Path $work 'synthetic-measurement.wav')
+      - name: Native pbuffer proof or verified fail-closed context absence
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # A disposable Windows runner may expose only OpenGL 1.1. Do not
+          # pretend it rendered, substitute fake pixels, or enable App UI.
+          $PSNativeCommandUseErrorActionPreference = $false
+          & (Join-Path $env:OCF_CANDIDATE_WORK 'build/Release/ocf_wgl_probe.exe')
+          $status=$LASTEXITCODE
+          if ($status -eq 77) {
+            '::warning::Native WGL context unavailable; source compiled and runtime failed closed. Windows ProjectM playback NOT admitted.'
+            'Windows runtime: unavailable; no actual ProjectM render. App admission disabled.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            exit 0
+          }
+          if ($status -ne 0) { throw "Native ProjectM proof failed: $status" }
+          'Actual native WGL ProjectM pbuffer proof passed; separate App texture/pack/audio/lifecycle/packaging and physical device gates remain.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          exit 0
+  macos-abi-candidate:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.3'
+      - name: Compile actual pinned desktop GL portable ABI, no graphics context
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-projectm-candidate.XXXXXX")
+          git clone --depth 1 --branch v4.1.8 --no-checkout https://github.com/projectM-visualizer/projectm.git "$work/src"
+          test "$(git -C "$work/src" rev-parse HEAD)" = 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C "$work/src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          test "$(git -C "$work/src" rev-parse HEAD:vendor/projectm-eval)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
+          git -C "$work/src" submodule update --init --depth 1 -- vendor/projectm-eval
+          test "$(git -C "$work/src/vendor/projectm-eval" rev-parse HEAD)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
+          test -z "$(git -C "$work/src" status --porcelain --untracked-files=all --ignore-submodules=none)"
+          cmake -S native/visualizer_candidate -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DOCF_PROJECTM_SOURCE="$work/src"
+          cmake --build "$work/build" --parallel 2
+          test -z "$(git -C "$work/src" status --porcelain --untracked-files=all --ignore-submodules=none)"
+          "$work/build/ocf_portable_test" "$work/portable-fixture"
+          for case in labs_pcm_tap labs_analysis_feed labs_analysis_spectrum labs_analysis_worker_lifecycle labs_milkdrop_original_compat; do
+            "$work/build/${case}_candidate"
+          done
+          engine=$(cat "$work/build/test-engine-Release.txt")
+          python3 native/visualizer_candidate/engine_probe.py "$engine" "$work/synthetic-measurement.wav"
+          echo 'Mac pinned desktop GL ABI compile only; no native context/texture, Metal port, playback or App admission.' >> "$GITHUB_STEP_SUMMARY"
