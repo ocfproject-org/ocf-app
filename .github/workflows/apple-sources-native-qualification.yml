@@ -101,3 +101,11 @@ jobs:
             ${{ runner.temp }}/apple-source-privacy-receipt.json
           if-no-files-found: error
           retention-days: 7
+      - name: Retain bounded actual SDK dependency failure evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-source-sdk-failure-${{ matrix.platform }}-${{ env.SOURCE }}
+          path: ${{ runner.temp }}/apple-source-sdk-failure
+          if-no-files-found: ignore
+          retention-days: 7
