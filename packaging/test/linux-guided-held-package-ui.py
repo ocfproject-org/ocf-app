@@ -95,6 +95,11 @@ def overlaps(a,b):
 
 
 class Candidate(P['Driver']):
+    # Strict held successor schema, separate from the independent historical
+    # ordinary-app proof receipt validated before packaging.
+    control_names=P['CONTROL_NAMES']|{'Fullscreen / controls','Full screen','Exit full screen'}
+    screen_markers=(*P['SCREEN_MARKERS'],'Fullscreen / controls','Full screen','Exit full screen',
+                    'Play visuals','Pause visuals','Restart visuals','Reset camera')
     geometryMethod='not-queried'
 
     def record_geometry(self,method):
@@ -301,7 +306,7 @@ def main():
     diagnostic=None
     if not r['passed'] and r['controlDiagnostic'] is not None:
         try:
-            P['validate_diagnostic'](r['controlDiagnostic'],r['lastControl'])
+            P['validate_diagnostic'](r['controlDiagnostic'],r['lastControl'],Candidate.control_names,Candidate.screen_markers)
             diagnostic=r['controlDiagnostic']
         except Exception:
             pass

@@ -53,6 +53,13 @@ class Geometry(unittest.TestCase):
         self.assertEqual(seen,['component-interface','component-extents','component-position','component-size'])
         self.assertNotIn('native-position-size',seen)
 
+    def test_immutable_native_proof_validates_under_successor_schema(self):
+        root=Path(__file__).resolve().parents[2]
+        review=runpy.run_path(str(root/'packaging/prepare-held-guided-desktop-review.py'))
+        self.assertEqual(review['proof'](root,'linux'),review['PINS']['linux'][1])
+        self.assertNotIn('Exit full screen', M['P']['SCREEN_MARKERS'])
+        self.assertIn('Exit full screen',M['Candidate'].screen_markers)
+
     def test_root_cover_and_mapped_geometry_fail_closed(self):
         self.assertEqual(M['root_children']('  2 children:\n    0xabc title\n    0xdef other\n'),[0xabc,0xdef])
         self.assertTrue(M['window_viewable']('  Map State: IsViewable\n  Class: InputOutput\n'))
@@ -76,7 +83,7 @@ class Geometry(unittest.TestCase):
 
     def test_fullscreen_requires_live_native_image_and_no_visible_chrome(self):
         d=object.__new__(M['Candidate']);d.mark_control=mock.Mock();d.r={'controlDiagnostic':{}}
-        screen={name:False for name in M['P']['SCREEN_MARKERS']}
+        screen={name:False for name in M['Candidate'].screen_markers}
         scan={'visibleExact':1,'visited':8,'screen':screen}
         d.r['controlDiagnostic']=scan;d.control_target=mock.Mock(return_value=(object(),None))
         self.assertTrue(d.full_chrome_hidden())

@@ -570,6 +570,16 @@
         "fr": "Vérifier le paquet de visualisation guidée Linux dont la publication reste suspendue, avec le canevas réel en plein écran, la vue native visible, la géométrie protégée de la fenêtre et les commandes ordinaires rétablies.",
         "zh-Hans": "使用真实的全屏画布、可见的原生视图、受保护的窗口几何信息以及恢复后的常规控件，验证暂缓发布的 Linux 引导可视化软件包。"
       }
+    },
+    "fix-held-desktop-receipt-schema.txt": {
+      "source_sha256": "a132a9d9feb3a428f30d5edbe0f1d167af8fd0c3ea4a1993e51ab9cdc5d9cf68",
+      "text": "Preserve the verified historical desktop renderer receipt while separately validating the newer held fullscreen installation observations.",
+      "locales": {
+        "es": "Conservar el comprobante histórico verificado del renderizador de escritorio y validar por separado las nuevas observaciones de la instalación a pantalla completa pendiente de publicación.",
+        "pt-BR": "Preservar o comprovante histórico verificado do renderizador de desktop e validar separadamente as novas observações da instalação em tela cheia ainda não publicada.",
+        "fr": "Préserver le justificatif historique vérifié du moteur de rendu de bureau tout en validant séparément les observations récentes de l’installation en plein écran dont la publication reste suspendue.",
+        "zh-Hans": "保留已验证的历史桌面渲染器凭证，并单独验证暂缓发布的新版全屏安装观察结果。"
+      }
     }
   }
 }

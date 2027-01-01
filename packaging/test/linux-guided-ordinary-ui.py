@@ -124,8 +124,7 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool �
                  'Focus 15 → 21','Energy Conversion Box','Detailed 3D style','Paths · Guided backgrounds',
                  'Save appearance','Hide imagery','Show imagery','Back','Pause','Next','Restart',
                  'Next step','Reset','Settings','5 Minutes','Done','Play visuals','Pause visuals',
-                 'Restart visuals','Reset camera','Fullscreen / controls','Full screen','Exit full screen',
-                 'pixel-sample','seek-slider',DETAIL}
+                 'Restart visuals','Reset camera','pixel-sample','seek-slider',DETAIL}
 
 CONTROL_STAGES = {'locate','action-lookup','accessible-action','accessible-complete','geometry-locate',
                   'pointer-action','pointer-complete','box-pointer-action','box-pointer-complete','await-visible','visible','selected-home',
@@ -138,8 +137,7 @@ SCREEN_MARKERS = ('OCF Preview','Listen','Play','Library','Create','Settings','V
                   'Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21',
                   'Energy Conversion Box','Paths · Guided backgrounds',DETAIL,'Save appearance',
                   'Hide imagery','Show imagery','Lightweight views','Appearance saved',
-                  'Appearance was not saved','Fullscreen / controls','Full screen','Exit full screen',
-                  'Play visuals','Pause visuals','Restart visuals','Reset camera',*NATIVE_FALLBACK_MARKERS)
+                  'Appearance was not saved',*NATIVE_FALLBACK_MARKERS)
 ROOT_COUNTS = ('desktopRoots','appRoots','pidErrors','pidUnknown')
 SCAN_COUNTS = (*ROOT_COUNTS,'visited','showing','exact','partial','shownExact','visibleExact',
                'sensitiveExact','enabledExact','actionableExact','selectedExact','boundedExact','extentErrors','zeroExtent',
@@ -336,14 +334,14 @@ def unique_action(scan,caption):
                  or (scan['stage']=='pointer-complete' and scan['actionOffer']=='unavailable'
                      and scan['uniqueBounds']==1)))
 
-def validate_diagnostic(diagnostic,caption):
+def validate_diagnostic(diagnostic,caption,control_names=CONTROL_NAMES,screen_markers=SCREEN_MARKERS):
     require(isinstance(diagnostic,dict)
             and set(diagnostic)=={'stage','caption','screen','rootOverflow','targetPidMatched','targetRole',
                               'roleProbe','preExtentRole','preExtentRoleProbe','semanticOnly','layoutWitness',
                               'actionOffer','actionMatches','actionName','actionRechecked',*SCAN_COUNTS}
             and diagnostic['stage'] in CONTROL_STAGES
             and diagnostic['caption']==caption
-            and diagnostic['caption'] in CONTROL_NAMES
+            and diagnostic['caption'] in control_names
             and diagnostic['caption'] not in ('pixel-sample','seek-slider')
             and diagnostic['caption'] is not None
             and type(diagnostic['rootOverflow']) is bool
@@ -359,7 +357,7 @@ def validate_diagnostic(diagnostic,caption):
             and type(diagnostic['actionMatches']) is int and 0<=diagnostic['actionMatches']<=64
             and (diagnostic['actionName'] is None or diagnostic['actionName'] in SUPPORTED_ACTIONS)
             and isinstance(diagnostic['screen'],dict)
-            and set(diagnostic['screen'])==set(SCREEN_MARKERS)
+            and set(diagnostic['screen'])==set(screen_markers)
             and all(type(x) is bool for x in diagnostic['screen'].values())
             and all(type(diagnostic[k]) is int and 0<=diagnostic[k]<=
                     (MAX_ATSPI_ROOTS if k in ROOT_COUNTS else MAX_ATSPI_NODES)
@@ -544,6 +542,10 @@ def checked_result(checkpoint, source, raw_code):
         return default
 
 class Driver:
+    # The original receipt schema is frozen; successors may add separate closed
+    # marker/control sets without invalidating immutable historical proof bytes.
+    control_names=CONTROL_NAMES
+    screen_markers=SCREEN_MARKERS
     def __init__(self, work, app, out, report):
         import pyatspi
         from gi.repository import GLib
@@ -645,7 +647,7 @@ class Driver:
     def x(self,*args):
         return subprocess.run(['xdotool',*map(str,args)],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
     def mark_control(self,caption):
-        require(caption in CONTROL_NAMES)
+        require(caption in self.control_names)
         self.r.update(lastControl=caption,controlDiagnostic=None);self.checkpoint()
     def probe_role(self,node):
         # The pinned Flutter engine returns a concrete ATK role for every
@@ -675,14 +677,14 @@ class Driver:
                     targetRole='unknown',roleProbe='not-queried',preExtentRole='unknown',semanticOnly=semantic_only,
                     preExtentRoleProbe='not-queried',targetPidMatched=False,layoutWitness=None,actionOffer=action_offer,
                     actionMatches=0,actionName=None,actionRechecked=False,
-                    screen={k:False for k in SCREEN_MARKERS})
+                    screen={k:False for k in self.screen_markers})
         found,preferred={},{};semantic=[];shown=[];pre_roles={}
         for node,names,state in self.app_walk(roots):
             scan['visited']+=1
             showing=state.contains(self.a.STATE_SHOWING)
             if showing:
                 scan['showing']+=1
-                for marker in SCREEN_MARKERS:
+                for marker in self.screen_markers:
                     if marker in names:scan['screen'][marker]=True
             if 'Play' in names:
                 scan['playExact']+=1
