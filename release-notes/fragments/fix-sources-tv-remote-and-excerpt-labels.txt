@@ -1,0 +1,1 @@
+Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.

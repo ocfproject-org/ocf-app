@@ -421,16 +421,6 @@
         "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
       }
     },
-    "fix-sources-tv-navigation.txt": {
-      "source_sha256": "24d3905a015cbf5c22d12787146339db13b61c3fd3e9076d9b19dc8777d84470",
-      "text": "Sources TV browsing keeps the folder list and selected audio controls visible side by side, with explicit text editing, remote-focused transfer cancellation and accurate FLAC excerpt names. Additional Android ABI and Play admission remains preparation only.",
-      "locales": {
-        "es": "La navegación de Fuentes en TV mantiene la lista de carpetas y los controles del audio seleccionado uno al lado del otro, con edición de texto explícita, cancelación de transferencias con el mando y nombres de fragmentos FLAC correctos. La admisión de otras ABI de Android y Play sigue en preparación.",
-        "pt-BR": "A navegação em Fontes na TV mantém a lista de pastas e os controles de áudio selecionado lado a lado, com edição explícita, cancelamento de transferências pelo controle remoto e nomes corretos para trechos FLAC. A admissão de outras ABIs do Android e do Play ainda está em preparação.",
-        "fr": "Dans Sources sur TV, la liste des dossiers reste à côté des commandes audio, avec saisie explicite, annulation des transferts au moyen de la télécommande et noms d’extraits FLAC corrects. L’admission d’autres ABI Android et de Play reste en préparation.",
-        "zh-Hans": "电视端的来源浏览并排保留文件夹列表和选中音频的控件，支持显式文本编辑、遥控器聚焦取消传输及准确的 FLAC 片段文件名。其他 Android ABI 和 Play 版本的支持仍处于准备阶段。"
-      }
-    },
     "install-local-sources-package-qualification.txt": {
       "source_sha256": "acd41c455a179ce650c7e5f6830efa6d1666a8abfb385d37233a627911bda87e",
       "text": "Prepare separate unsigned Android Sources package qualification builds with a synthetic version and explicit local-only marker. These builds are not eligible for signing or release; ordinary protected release admission is unchanged.",
@@ -449,6 +439,16 @@
         "pt-BR": "A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
         "fr": "La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
         "zh-Hans": "Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
+      }
+    },
+    "fix-sources-tv-remote-and-excerpt-labels.txt": {
+      "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
+      "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+      "locales": {
+        "es": "La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+        "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+        "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+        "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
       }
     }
   }

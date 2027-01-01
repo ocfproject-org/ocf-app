@@ -3,6 +3,7 @@ import '../tv_text_input.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/audio_sources/link_review.dart';
 import 'package:ocf_preview/audio_sources/provider.dart';
+import 'package:ocf_preview/audio_sources/source_privacy_copy.dart';
 
 /// Ephemeral handoff only. No serialization, logs, restoration or provider IO.
 class ReviewedSourceAccess {
@@ -94,6 +95,7 @@ class _SourceReviewPageState extends State<SourceReviewPage> {
     final c=copy;
     return Scaffold(appBar:AppBar(title:Text(c[0])),body:ListView(padding:const EdgeInsets.all(16),children:[
       Text(c[12]),
+      Text(sourcePrivacyNotice(Localizations.localeOf(context).languageCode)),
       televisionTextField(controller:_paste, enabled:!_busy,maxLines:4,
         enableSuggestions:false,autocorrect:false,enableIMEPersonalizedLearning:false,decoration:InputDecoration(labelText:c[1])),
       FilledButton(onPressed:_busy?null:_review,child:Text(c[2])),
