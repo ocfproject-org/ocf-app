@@ -79,6 +79,13 @@ jobs:
           flutter pub get --enforce-lockfile
           OCF_FARFIELD_PACED_NULL=1 LD_LIBRARY_PATH="$PWD/build/native-live" \
             flutter test --no-pub --concurrency=1 test/quick_play_realtime_test.dart test/farfield_sources_test.dart
+          fixture=$(mktemp -d /tmp/ocf-fj-native.XXXXXXXX)
+          trap 'rm -rf -- "$fixture"' EXIT
+          mkdir "$fixture/data" "$fixture/config"
+          OCF_FJ_NATIVE_FIXTURE="$fixture" OCF_FJ_PACED_NULL=1 OCF_FARFIELD_PACED_NULL=1 \
+            XDG_DATA_HOME="$fixture/data" XDG_CONFIG_HOME="$fixture/config" \
+            LD_LIBRARY_PATH="$PWD/build/native-live" \
+            flutter test --no-pub --concurrency=1 test/custom_function_routes_test.dart
       - name: Verify Apple device and simulator static integrations
         if: runner.os == 'macOS'
         run: |
