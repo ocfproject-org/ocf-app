@@ -1,11 +1,10 @@
 {
   "admitted": true,
-  "altool_capability_review_sha256": "a4cb2d67cb27d06dea9c5e70fae005d448bd2a917e7ddb9c5b85c3304ed9a5e8",
   "app_record": "6852250373",
   "audience": "APP_STORE_ELIGIBLE",
   "bundle": "org.ocfproject.ocf",
   "candidate": {
-    "build": "363",
+    "build": "364",
     "native_product_artifact": 18348475187,
     "native_product_artifact_sha256": "8e92611c9700921cc48426348e4b64030de85ced8ca6e143b632ca725aef2744",
     "native_product_head": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
@@ -28,11 +27,12 @@
   "environment": "apple-tvos-store-autonomous",
   "environment_branch_policy_id": 72894309,
   "environment_id": 32319331211,
-  "final_privacy_review_sha256": "84fb58481c7cc722a39444be771097216d0b79dba57bd4555d0c53918e9793e8",
+  "final_privacy_review_sha256": null,
   "immutable_rule": 30564774,
   "pending_upload_history_policy": "OPTIONAL_EXACT_SCOPE_MISMATCH",
   "platform": "TV_OS",
   "prior_362_no_send_receipt_sha256": "5e8c1ee8b000de3c99ac86a2d4acf451dae6b479df6bfbedd6d7d1415a029ce6",
+  "prior_363_no_send_receipt_sha256": "78d7b63588549db6fa2ae498f312cf69902e86045b1a493628f4df03b6ebdaf6",
   "profile_admission": {
     "certificate_sha256": "d141594ce452b68571cff5a9baf96bfe3424750d2eb93fbc149af2157e2a1b94",
     "cms_sha256": "2e33333ce2074c8d71c111226334bca2668907e16acabcb15d198cfdc37ca2e3",
@@ -42,23 +42,14 @@
     "type": "TVOS_APP_STORE",
     "uuid": "c5fc4342-1daa-4642-ba5b-4911dd50ee5c"
   },
-  "proof_activation_review_sha256": "b35b9c9bc43f3d0af3c624438db066fcfc41bfa7f9cdbcff37ee70ab9a09a1c2",
-  "proof_build_review_sha256": "9cb01a9d1c10cf68664c559e13c64eb410653aa9054a56e9b174fdd24ed729cd",
-  "proof_only": false,
+  "proof_activation_review_sha256": null,
+  "proof_build_review_sha256": "288585bb5bf1041b771fe87bc8b34580613b5100394e91f19853999b98ec4857",
+  "proof_only": true,
   "proof_privacy_review_sha256": "6d9c6ff4ac53ae0bb130d84bcd7dd1b6ec8f4f9d96485fc48abbf3841827b88f",
   "schema": 1,
-  "signed_proof": {
-    "artifact": 18356949453,
-    "artifact_sha256": "928526f462858eb757409375e49898d8544149f327dd10719be6d2b002c7eae6",
-    "build": "363",
-    "job": 164216966716,
-    "receipt_sha256": "ad57c3a4760e81240710a2c3a00adf5c2b00e2118e66827c7b518999d982c9b8",
-    "run": 53033919503,
-    "source": "d48b388f43f65d0bcf286a24e212dadcf21bb061",
-    "workflow": "9fe950f38b6678f9e2485a61020bd9cbfc919a3f"
-  },
+  "signed_proof": null,
   "team": "B4N594FPL6",
-  "upload_admitted": true,
+  "upload_admitted": false,
   "version": "1.0",
   "version_record_id": "742ab417-19ce-463b-8fd1-069cda6a2c50"
 }

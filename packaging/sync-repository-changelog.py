@@ -616,6 +616,46 @@ def is_exact_tvos_363_preflight_auth_control(git,before,after):
 
 
 
+TVOS_364_RECOVERY_FRAGMENT='install-tvos-store-recovery-364.txt'
+TVOS_364_RECOVERY_PATHS=frozenset({
+    '.github/workflows/apple-tvos-store-autonomous.yml',
+    'packaging/apple/tests/test_tvos_363_upload_activation.py',
+    'packaging/apple/tvos-release-draft/admission.py',
+    'packaging/apple/tvos-release-draft/policy.json',
+    'packaging/apple/tvos-release-draft/proof-build-review.json',
+    'packaging/apple/tvos-release-draft/provider.py',
+    'packaging/apple/tvos-release-draft/signing.sh',
+    'packaging/apple/tvos-release-draft/prior-363-no-send.json',
+    'packaging/apple/tvos-release-draft/prior-363-no-send.py',
+    'packaging/sync-repository-changelog.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
+    'release-notes/fragments/'+TVOS_364_RECOVERY_FRAGMENT,
+    'release-notes/localized-fragments.json',
+})
+
+def is_exact_tvos_364_private_recovery(git,before,after):
+    """One exact control-only recovery of the consumed TV 363 attempt."""
+    if not all(re.fullmatch(r'[0-9a-f]{40}',v) for v in (before,after)):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=TVOS_364_RECOVERY_PATHS:return False
+        d='packaging/apple/tvos-release-draft/'; old=json.loads(git('show',before+':'+d+'policy.json')); new=json.loads(git('show',after+':'+d+'policy.json'))
+        if old.get('candidate',{}).get('build')!='363' or old.get('upload_admitted') is not True:return False
+        receipt=git('show',after+':'+d+'prior-363-no-send.json'); build=git('show',after+':'+d+'proof-build-review.json')
+        expected={**old,'candidate':{**old['candidate'],'build':'364'},'proof_only':True,'upload_admitted':False,'signed_proof':None,'final_privacy_review_sha256':None,'proof_activation_review_sha256':None,'proof_build_review_sha256':hashlib.sha256(build).hexdigest(),'prior_363_no_send_receipt_sha256':hashlib.sha256(receipt).hexdigest()}
+        expected.pop('altool_capability_review_sha256',None)
+        if new!=expected or expected['prior_363_no_send_receipt_sha256']!='78d7b63588549db6fa2ae498f312cf69902e86045b1a493628f4df03b6ebdaf6':return False
+        review=json.loads(build)
+        if review.get('build')!='364' or review.get('ledger_burns')!=['362','363'] or review.get('provider_history_observation')!='DEFERRED_TO_EXACT_UPLOAD_PREFLIGHT' or review.get('processed_builds') is not None or review.get('pending_uploads') is not None or review.get('reservation_created') is not False or review.get('provider_upload_allowed') is not False:return False
+        workflow=git('show',after+':.github/workflows/apple-tvos-store-autonomous.yml')
+        if workflow!=git('show','9fe950f38b6678f9e2485a61020bd9cbfc919a3f:.github/workflows/apple-tvos-store-autonomous.yml'):return False
+        a=json.loads(git('show',before+':release-notes/localized-fragments.json'));b=json.loads(git('show',after+':release-notes/localized-fragments.json'))
+        if set(a)!=set(b) or a['schema']!=b['schema']:return False
+        a,b=a['fragments'],b['fragments'];key=TVOS_364_RECOVERY_FRAGMENT
+        if key in a or set(b)!=set(a)|{key} or any(b[k]!=v for k,v in a.items()):return False
+        note=git('show',after+':release-notes/fragments/'+key);row=b[key]
+        return row['source_sha256']==hashlib.sha256(note).hexdigest() and row['text']==note.decode().strip() and set(row['locales'])=={'es','pt-BR','fr','zh-Hans'} and all(isinstance(x,str) and x.strip() for x in row['locales'].values())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
 PUBLIC_STORE_CONTROL_PATHS=frozenset({
     '.github/workflows/apple-autonomous-unsigned-rehearsal.yml',
     '.github/workflows/apple-mac-app-store-native-rehearsal-v2.yml',
@@ -659,6 +699,7 @@ PUBLIC_STORE_CONTROL_PATHS=frozenset({
     'packaging/sync-repository-changelog.py',
     'packaging/tests/test_ordinary_store_delivery_seams.py',
     'packaging/tests/test_public_store_control_no_release.py',
+    'packaging/tests/test_tvos_proof_no_release.py',
     'release-notes/fragments/install-apple-public-store-source-control.txt',
     'release-notes/localized-fragments.json',
 })
@@ -680,7 +721,7 @@ def is_exact_public_store_source_control(git,before,after):
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_public_store_source_control(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_public_store_source_control(git,before,after)
 
 
 def main():
