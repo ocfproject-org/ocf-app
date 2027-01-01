@@ -40,7 +40,41 @@ fi
 test ! -e "$notices"
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ocf-apple-sources-sdk.XXXXXXXX")
 phase=checkout
-failure() { rc=$?; echo "Apple Sources stage failure: $phase ($rc)" >&2; for f in "$work"/*.log; do if [[ -f "$f" ]]; then tail -60 "$f" >&2;fi;done;rm -rf -- "$work";exit "$rc"; }
+failure() {
+  rc=$?
+  echo "Apple Sources stage failure: $phase ($rc)" >&2
+  diagnostics="${RUNNER_TEMP:-/tmp}/apple-source-sdk-failure"
+  mkdir -p "$diagnostics"
+  python3 -I - "$work" "$diagnostics" "$phase" <<'PYLOG'
+from pathlib import Path
+import sys,re
+work,out=map(Path,sys.argv[1:3]);phase=sys.argv[3]
+candidates=list(work.glob('*.log'))+list(work.glob('build-*/vcpkg-manifest-install.log'))
+buildtrees=work/'vcpkg/buildtrees'
+if buildtrees.is_dir():
+    errors=[p for p in buildtrees.rglob('*.log') if p.is_file() and (p.name.endswith('-err.log') or 'error' in p.name.lower())]
+    errors.sort(key=lambda p:p.stat().st_mtime,reverse=True)
+    candidates+=errors[:8]
+total=0
+for index,file in enumerate(candidates[-18:]):
+    if not file.is_file():continue
+    lines=file.read_text(errors='replace').splitlines()
+    selected=set(range(max(0,len(lines)-90),len(lines)))
+    for i,line in enumerate(lines):
+        if re.search(r'error:|failed|fatal|could not|not found|assertion',line,re.I):selected.update(range(max(0,i-2),min(len(lines),i+3)))
+    data='\n'.join(lines[i] for i in sorted(selected)[-220:]).replace(str(work),'<owned-sdk-stage>')
+    encoded=data.encode()[:150000]
+    if total+len(encoded)>2*1024*1024:break
+    total+=len(encoded)
+    name=f'{index:02d}-{file.name}'
+    (out/name).write_bytes(encoded)
+    print('---',name,'---',file=sys.stderr);print(data[-18000:],file=sys.stderr)
+(out/'terminal.txt').write_text(phase+' failed\n')
+PYLOG
+  rm -rf -- "$work"
+  exit "$rc"
+}
+
 trap failure ERR
 trap 'rm -rf -- "$work"' EXIT
 export GIT_TERMINAL_PROMPT=0 VCPKG_DISABLE_METRICS=1 VCPKG_BINARY_SOURCES=clear LC_ALL=C TZ=UTC
@@ -81,7 +115,12 @@ for spec in "${targets[@]}"; do
     macosx) swift_target="$arch-apple-macosx$min";;
   esac
   xcrun --sdk "$platform" swiftc -typecheck -swift-version 5 -target "$swift_target" -sdk "$(xcrun --sdk "$platform" --show-sdk-path)" "$root/native/audio_sources/apple/AppleSourceBookmarkStore.swift" > "$work/$key-swift-store.log" 2>&1
-  build="$work/build-$key";installed="$work/installed-$key"; phase="$key-configure"
+  build="$work/build-$key";installed="$work/installed-$key"; phase="$key-dependency-plan"
+  export VCPKG_ROOT="$work/vcpkg"
+  overlay=(--overlay-ports="$work/sdk/cmake/vcpkg_overlay_ports")
+  if [[ "$system" == iOS ]]; then overlay=(--overlay-ports="$work/sdk/cmake/vcpkg_overlay_ports/ios_overlays" "${overlay[@]}");fi
+  "$work/vcpkg/vcpkg" install --dry-run --x-manifest-root="$work/sdk" --x-install-root="$installed" --triplet="$triplet" --host-triplet="$host_triplet" "${overlay[@]}" --overlay-triplets="$here/triplets" --overlay-triplets="$work/sdk/cmake/vcpkg_overlay_triplets" --x-feature=use-openssl > "$work/$key-dryrun.log" 2>&1
+  phase="$key-configure"
   cmake -S "$here" -B "$build" -G 'Unix Makefiles' \
     -DOCF_ROOT="$root" -DSDK_ROOT="$work/sdk" -DVCPKG_ROOT="$work/vcpkg" \
     -DCMAKE_TOOLCHAIN_FILE="$work/vcpkg/scripts/buildsystems/vcpkg.cmake" \
@@ -89,7 +128,7 @@ for spec in "${targets[@]}"; do
     -DVCPKG_INSTALLED_DIR="$installed" -DVCPKG_OSX_SYSROOT="$platform" \
     -DCMAKE_SYSTEM_NAME="$system" -DCMAKE_OSX_SYSROOT="$platform" \
     -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET="$min" \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_MAKE_PROGRAM=/usr/bin/make \
     > "$work/$key-configure.log" 2>&1
   # Reject host/system ICU selection before compiling. Only target-installed
   # public vcpkg headers and static ICU libraries may satisfy the SDK.
