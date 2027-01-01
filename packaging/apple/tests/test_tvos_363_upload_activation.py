@@ -64,8 +64,9 @@ class Activation363(unittest.TestCase):
     def test_exact_control_only_fixture_rejects_product_or_receipt_drift(self):
         p,w,raw,signed,data=self.fixture();proof=self.actual(p,w,raw,signed,data)
         before={k:historical(k) for k in a.SIGNED_CONTROL_FILES}
-        after={k:(ROOT/k).read_bytes() for k in a.SIGNED_CONTROL_FILES}
-        after[a.WORKFLOW]=(D/'apple-tvos-store-autonomous.yml.in').read_bytes()
+        # Historical activation fixture must use actual reviewed 363 upload bytes, not the next build's diagnostic changes.
+        after={k:subprocess.check_output(['git','-C',str(ROOT),'show','18e9dd627c30f0e6c0e131b0e1b85336c3da83d0:'+k]) for k in a.SIGNED_CONTROL_FILES}
+        after[a.WORKFLOW]=subprocess.check_output(['git','-C',str(ROOT),'show','18e9dd627c30f0e6c0e131b0e1b85336c3da83d0:packaging/apple/tvos-release-draft/apple-tvos-store-autonomous.yml.in'])
         # An additional reviewed control-comment change is allowed in this
         # synthetic fixture; native/payload construction remains exact.
         after[a.SIGNED_CONTROL_FILES[-1]]+=b'\n# fixture exact new control\n'

@@ -11,6 +11,20 @@ source="${RUNNER_TEMP:?}/ocf-tvos-product"
 keychain="$state/tv.keychain-db"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 fail() { echo 'TV distribution operation failed closed. Private tool logs withheld.' >&2; exit 1; }
+# Fixed stage/class identifiers only. Never print Xcode lines, paths, identities, profiles or raw logs.
+build_fail() {
+  local stage="$1" logfile="${2:-}" category=OTHER
+  if [[ -n "$logfile" && -f "$logfile" ]]; then
+    if grep -Eqi 'No profiles for|provisioning profile.*(doesn.t include|does not include|expired)|requires a provisioning profile|No signing certificate|errSecInternalComponent|code signing is required|CodeSign.*failed' "$logfile"; then category=SIGNING_OR_PROFILE
+    elif grep -Eqi 'error: (failed to emit|compile|cannot find|no such module|type .* has no member)|SwiftCompile.*failed|CompileC.*failed' "$logfile"; then category=COMPILER
+    elif grep -Eqi 'Undefined symbols|linker command failed|library not found|ld:.*error' "$logfile"; then category=LINKER
+    elif grep -Eqi 'No space left on device|disk full' "$logfile"; then category=DISK_SPACE
+    elif grep -Eqi 'network connection was lost|timed out|could not connect|TLS handshake' "$logfile"; then category=NETWORK
+    fi
+  fi
+  printf 'TVOS_BUILD_FAILURE stage=%s category=%s\n' "$stage" "$category" >&2
+  fail
+}
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == macOS && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${GITHUB_REPOSITORY:-}" == ocfproject-org/ocf-app && "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_REF_PROTECTED:-}" == true && "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] || fail
 [[ ! -L "$state" && ! -L "$profiles" && ! -L "$source" ]] || fail
 admit() { python3 "$helper/admission.py" admit; }
@@ -74,27 +88,29 @@ case "${1:-}" in
     ;;
   build)
     admit
-    [[ -s "$state/installed-profile-uuid" && -f "$keychain" ]] || fail
+    [[ -s "$state/installed-profile-uuid" && -f "$keychain" ]] || build_fail prerequisites
     export OCF_TVOS_CONTROL_ROOT="$control" OCF_TVOS_SIGNED_CONTEXT=YES OCF_TVOS_PROFILE_UUID="$(cat "$state/installed-profile-uuid")" OCF_TVOS_KEYCHAIN="$keychain"
     export OCF_ENGINE_LIB="$state/native/libocf_engine.a" OCF_FLAC_LIB="$state/native/third_party/libflac/libocf_flac.a"
-    [[ -f "$OCF_ENGINE_LIB" && -f "$OCF_FLAC_LIB" ]] || fail
+    [[ -f "$OCF_ENGINE_LIB" && -f "$OCF_FLAC_LIB" ]] || build_fail native_libraries
     xcodebuild -project "$source/tvos/distribution/OCFTVSigned.xcodeproj" -scheme OCFTVSigned -configuration Release -sdk appletvos -destination 'generic/platform=tvOS' \
       -derivedDataPath "$state/derived" -archivePath "$state/TV.xcarchive" \
       "OCF_TVOS_CONTROL_ROOT=$control" OCF_TVOS_SIGNED_CONTEXT=YES "OCF_TVOS_PROFILE_UUID=$OCF_TVOS_PROFILE_UUID" "OCF_TVOS_KEYCHAIN=$keychain" \
       "OCF_TVOS_VERSION=$OCF_TVOS_VERSION" "OCF_TVOS_BUILD=$OCF_TVOS_BUILD" "OCF_TVOS_SOURCE_SHA=$OCF_TVOS_SOURCE_SHA" \
-      "OCF_ENGINE_LIB=$OCF_ENGINE_LIB" "OCF_FLAC_LIB=$OCF_FLAC_LIB" archive > "$state/archive.log" 2>&1 || fail
+      "OCF_ENGINE_LIB=$OCF_ENGINE_LIB" "OCF_FLAC_LIB=$OCF_FLAC_LIB" archive > "$state/archive.log" 2>&1 || build_fail archive "$state/archive.log"
     mkdir "$state/archive-evidence"
     app="$state/TV.xcarchive/Products/Applications/OCFTVDistribution.app"
+    printf 'TVOS_BUILD_STAGE archive_inspection\n'
     inspect_app "$app" "$state/archive-evidence"
     python3 "$helper/payload.py" archive "$state/archive-evidence" "$source" "$app"
     python3 "$helper/payload.py" export-options "$state"
-    xcodebuild -exportArchive -archivePath "$state/TV.xcarchive" -exportPath "$state/export" -exportOptionsPlist "$state/ExportOptions.plist" > "$state/export.log" 2>&1 || fail
-    shopt -s nullglob; ipas=("$state"/export/*.ipa); [[ ${#ipas[@]} == 1 && -s "${ipas[0]}" ]] || fail
+    xcodebuild -exportArchive -archivePath "$state/TV.xcarchive" -exportPath "$state/export" -exportOptionsPlist "$state/ExportOptions.plist" > "$state/export.log" 2>&1 || build_fail export "$state/export.log"
+    shopt -s nullglob; ipas=("$state"/export/*.ipa); [[ ${#ipas[@]} == 1 && -s "${ipas[0]}" ]] || build_fail exported_ipa
     cp "${ipas[0]}" "$state/verified.ipa"
-    unzip -tq "$state/verified.ipa" > "$state/unzip.log" 2>&1 || fail
-    mkdir "$state/unpacked"; ditto -x -k "$state/verified.ipa" "$state/unpacked" > "$state/ditto.log" 2>&1 || fail
-    apps=("$state"/unpacked/Payload/*.app); [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || fail
+    unzip -tq "$state/verified.ipa" > "$state/unzip.log" 2>&1 || build_fail zip_integrity
+    mkdir "$state/unpacked"; ditto -x -k "$state/verified.ipa" "$state/unpacked" > "$state/ditto.log" 2>&1 || build_fail unpack_ipa
+    apps=("$state"/unpacked/Payload/*.app); [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || build_fail unpacked_app
     app="${apps[0]}"
+    printf 'TVOS_BUILD_STAGE payload_inspection\n'
     inspect_app "$app" "$state"
     python3 "$helper/payload.py" payload "$state" "$source" "$app"
     ;;
