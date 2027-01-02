@@ -1,0 +1,1 @@
+Wait for stable Android emulator storage before the release test writes its readiness marker; keep exact readback and cleanup checks.

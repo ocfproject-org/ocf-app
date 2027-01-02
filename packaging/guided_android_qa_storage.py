@@ -120,7 +120,7 @@ def ready_volume(raw):
 
 def wait_external_storage(shell, adb, own, evidence, *, seconds=35, clock=time.monotonic, sleep=time.sleep):
     """Poll only observable boot/user/mount readiness; no transfer retry."""
-    start=clock(); end=start+seconds; attempts=0; mkdir_attempted=False
+    start=clock(); end=start+seconds; attempts=0; mkdir_attempted=False; stable_since=None
     state={'boot_completed':False,'current_user_zero':False,'user_unlocked':False,
            'primary_emulated_mounted':False,'primary_alias_verified':False,
            'primary_writable':False,'download_path_verified':False,'download_writable':False,'probe_readback':False,'probe_removed':False}
@@ -181,6 +181,16 @@ def wait_external_storage(shell, adb, own, evidence, *, seconds=35, clock=time.m
                     state['primary_alias_verified']=True
                     state['primary_writable']=test('-w','/sdcard')
                 if state['primary_writable']:
+                    # The API35 hosted guest may report mounted/unlocked and
+                    # test -w before MediaProvider's FUSE database is ready
+                    # (observed checking → mounted and missing LevelDB setup
+                    # immediately before the first probe on 35ada). Require
+                    # three continuous seconds of coherent read-only readiness
+                    # before the single mkdir/write. Never retry a failed write.
+                    if stable_since is None: stable_since=clock()
+                else:
+                    stable_since=None
+                if state['primary_writable'] and clock()-stable_since>=3:
                     # A single mkdir only after verified primary mount and
                     # ownership; any actual mkdir/transfer failure is terminal.
                     call(own)
@@ -221,6 +231,7 @@ def wait_external_storage(shell, adb, own, evidence, *, seconds=35, clock=time.m
                         if all(state.values()):
                             print('Verified disposable user 0 primary Download writable/readback',flush=True)
                             return
+            if not state['primary_writable']:stable_since=None
             observe()
             remaining=end-clock()
             if remaining>0: sleep(min(.5,remaining))
