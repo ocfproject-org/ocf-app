@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "scope": "exact-reviewed-apple-projection-refresh-candidate",
+  "base": "a2717347be39e84ebc54de4d9435904458bce960",
+  "reviewed_product": "1df5a83ee78e9eeb15656529bae1f806143b6c85",
+  "product_delta_sha256": "fad92834b6c529423da25f943245b38eedbff03e76826feddf4609806967a1ea",
+  "reviewed_control": "e7783c3606dda2c2fc2e801a33a87258c086eb09",
+  "control_delta_sha256": "53149b1f6fb39579765de7c71f69fc37c2c00d717efe6074ce9c45bdd540961e",
+  "pr": 641,
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ]
+}
