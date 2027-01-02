@@ -620,6 +620,16 @@
         "fr": "Corrige le test des périphériques audio des visualisations guidées sous Windows et conserve les installateurs de test exacts pour le diagnostic en cas d’échec à l’exécution. Les vérifications de l’application installée et du silence restent obligatoires.",
         "zh-Hans": "修正 Windows 引导式可视化的音频端点测试；运行检查失败时保留精确的测试安装包供诊断。仍须验证实际安装的应用和静音。"
       }
+    },
+    "fix-play-ledger-continuity.txt": {
+      "source_sha256": "f9523c2eae3570c242dadd5d948cd4d47379fb836a01d47e23b9e029ad82671b",
+      "text": "Keep automatic Google Play delivery working after the reviewed release workflow change by preserving and validating the verified upload history.",
+      "locales": {
+        "es": "Mantiene el envío automático a Google Play tras el cambio revisado del flujo de publicación, conservando y validando el historial de cargas verificado.",
+        "pt-BR": "Mantém o envio automático ao Google Play após a alteração revisada no fluxo de lançamento, preservando e validando o histórico de envios verificado.",
+        "fr": "Maintient l’envoi automatique vers Google Play après la modification revue du processus de publication, en conservant et validant l’historique de téléversement vérifié.",
+        "zh-Hans": "在经过审核的发布流程变更后保持 Google Play 自动提交，保留并验证已核实的上传历史。"
+      }
     }
   }
 }
