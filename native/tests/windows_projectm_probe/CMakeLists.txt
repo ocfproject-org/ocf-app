@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+cmake_minimum_required(VERSION 3.21)
+project(ocf_windows_projectm_probe LANGUAGES C CXX)
+if(NOT WIN32 OR NOT IS_DIRECTORY "${PROJECTM_SOURCE}")
+  message(FATAL_ERROR "Windows and exact verified upstream projectM only")
+endif()
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(ENABLE_GLES OFF CACHE BOOL "" FORCE)
+set(ENABLE_SYSTEM_PROJECTM_EVAL OFF CACHE BOOL "" FORCE)
+set(ENABLE_PLAYLIST OFF CACHE BOOL "" FORCE)
+set(ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_subdirectory("${PROJECTM_SOURCE}" projectm EXCLUDE_FROM_ALL)
+find_package(GLEW REQUIRED)
+add_executable(ocf_windows_projectm_probe probe.cpp)
+target_compile_features(ocf_windows_projectm_probe PRIVATE cxx_std_17)
+target_compile_definitions(ocf_windows_projectm_probe PRIVATE
+  PROJECTM_STATIC_DEFINE NOMINMAX WIN32_LEAN_AND_MEAN GLEW_STATIC)
+target_link_libraries(ocf_windows_projectm_probe PRIVATE libprojectM::projectM
+  GLEW::GLEW opengl32 user32 gdi32)
