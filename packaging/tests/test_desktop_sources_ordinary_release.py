@@ -181,7 +181,7 @@ class OrdinarySourcesTests(unittest.TestCase):
         self.assertIn("windows-sources-sdk]", windows)
         self.assertIn("needs.windows-sources-sdk.outputs.artifact-digest", windows)
         self.assertIn("windows-sources-sdk-artifact.py", windows)
-        self.assertLess(windows.index("windows-sources-sdk-artifact.py"), windows.index("desktop-source-native-test.py"))
+        self.assertLess(windows.index("windows-sources-sdk-artifact.py"), windows.index("isolated-windows-native-sources-proof.py"))
         self.assertIn("windows-guided-held-package-ui.ps1", windows)
         for part in (linux, windows):
             self.assertIn("stage-desktop-sources.py --prepared", part)

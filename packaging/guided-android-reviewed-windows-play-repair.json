@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "scope": "exact-reviewed-windows-package-and-independent-play-repair",
+  "base": "b441c97740304afa0c90da708c0c942971468761",
+  "reviewed_product": "d399ac2015c76fc12a3f7195c44d327999491df1",
+  "product_delta_sha256": "fd0736b5a7c0ff7f07131f9eb7d681c4bbb3b721687b87b643110d5950bb1ace",
+  "reviewed_control": "eaa395f15edc50dd62d0fc62dc0a680ecfbbd2d8",
+  "control_delta_sha256": "b491463bcbeb8e70bf09d2bef6ccafd79045de98f91975f2e4a3c0f23f51c0b1",
+  "pr": 644,
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ]
+}

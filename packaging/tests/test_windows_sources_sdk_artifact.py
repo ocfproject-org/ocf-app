@@ -106,10 +106,18 @@ class WindowsSourcesArtifact(unittest.TestCase):
         self.assertIn('needs.windows-sources-sdk.outputs.artifact-id', package)
         self.assertIn('needs.windows-sources-sdk.outputs.artifact-digest', package)
         proof = package.index('windows-sources-sdk-artifact.py')
-        for check in ('windows-native-keyboard-preflight.ps1', 'desktop-source-native-test.py',
+        for check in ('isolated-windows-native-sources-proof.py',
                       'stage-desktop-sources.py --prepared', 'windows-guided-held-package-ui.ps1',
                       'windows-installed-sources-test.ps1', 'ordinary-desktop-sources.py record'):
             self.assertGreater(package.index(check), proof)
+        helper = (ROOT / 'packaging/isolated-windows-native-sources-proof.py').read_text()
+        self.assertIn('keyboard_preflight_scope', helper)
+        self.assertIn('windows-native-keyboard-preflight.ps1', helper)
+        self.assertIn('desktop-source-native-test.py', helper)
+        self.assertIn('subprocess.run(keyboard, cwd=work, check=True)', helper)
+        self.assertIn('subprocess.run(native, cwd=work,', helper)
+        self.assertIn('require_clean(repo, source, "before native qualification")', helper)
+        self.assertIn('require_clean(repo, source, "after native qualification")', helper)
         setup = workflow.split('  windows-setup:\n', 1)[1]
         self.assertIn('runs-on: windows-2025', setup)
 

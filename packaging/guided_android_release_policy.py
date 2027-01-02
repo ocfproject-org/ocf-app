@@ -1056,8 +1056,81 @@ def selected_apple_projection(repo,source,raw,_depth):
     return mode,marker,records
 
 
+# Bind the exact next reviewed product and its source-only control, using
+# the existing normal merge, CI and installed runtime evidence requirements.
+WINDOWS_PLAY_RECEIPT='packaging/guided-android-reviewed-windows-play-repair.json'
+WINDOWS_PLAY_SCOPE='exact-reviewed-windows-package-and-independent-play-repair'
+WINDOWS_PLAY_BASE='b441c97740304afa0c90da708c0c942971468761'
+WINDOWS_PLAY_BASE_TREE='075a09aea251ef6f50b6b21b49afc017787af466'
+WINDOWS_PLAY_PRODUCT='d399ac2015c76fc12a3f7195c44d327999491df1'
+WINDOWS_PLAY_PRODUCT_TREE='a8010ab118c98fcb4b496c2fe00ea7a888666829'
+WINDOWS_PLAY_PRODUCT_DELTA='fd0736b5a7c0ff7f07131f9eb7d681c4bbb3b721687b87b643110d5950bb1ace'
+WINDOWS_PLAY_PRIOR_NATIVE='38c19c15390b97b52b27412696a0c6d36ebc7969'
+WINDOWS_PLAY_PRODUCT_PATHS=frozenset(['.github/workflows/app-release-candidates.yml', '.github/workflows/google-play-closed-alpha.yml', '.github/workflows/repository-changelog-sync.yml', 'packaging/isolated-windows-native-sources-proof.py', 'packaging/partial_release_origin.py', 'packaging/play/admission.py', 'packaging/play/test_partial_release_origin.py', 'packaging/tests/test_android_desktop_source_adapter.py', 'packaging/tests/test_desktop_sources_ordinary_release.py', 'packaging/tests/test_windows_sources_sdk_artifact.py', 'packaging/with-ordinary-desktop-source.py', 'release-notes/fragments/fix-windows-mega-native-proof-isolation.txt', 'release-notes/localized-fragments.json'])
+WINDOWS_PLAY_CONTROL_PATHS=frozenset({ROLLING_POLICY,'packaging/tests/test_apple389_queue_recovery_control.py','packaging/tests/test_windows_play_repair_control.py'})
+
+
+def windows_play_graph(repo,anchor,raw):
+    r=decode(raw)
+    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256','reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+        type(r['schema']) is int and r['schema']==1 and r['scope']==WINDOWS_PLAY_SCOPE and r['base']==WINDOWS_PLAY_BASE and
+        r['reviewed_product']==WINDOWS_PLAY_PRODUCT and r['product_delta_sha256']==WINDOWS_PLAY_PRODUCT_DELTA and
+        type(r['pr']) is int and r['pr']>643 and r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        'Invalid exact reviewed Windows/Play repair candidate')
+    require(repair_tree(repo,WINDOWS_PLAY_BASE)==WINDOWS_PLAY_BASE_TREE and
+        repair_tree(repo,WINDOWS_PLAY_PRODUCT)==WINDOWS_PLAY_PRODUCT_TREE and repair_parents(repo,WINDOWS_PLAY_PRODUCT)==[WINDOWS_PLAY_BASE],
+        'Windows/Play exact reviewed product ancestry or tree differs')
+    delta=changed_bytes(repo,WINDOWS_PLAY_BASE,WINDOWS_PLAY_PRODUCT)
+    require(set(delta)==WINDOWS_PLAY_PRODUCT_PATHS and sources_change_digest(delta)==WINDOWS_PLAY_PRODUCT_DELTA,
+        'Windows/Play exact independently reviewed product bytes differ')
+    for route,platform in APPLE_PROJECTION_PLATFORMS.items():
+        old=command(repo,'ls-tree','-r','-z',WINDOWS_PLAY_BASE,'--',*APPLE_PROJECTION_PATHS,platform)
+        new=command(repo,'ls-tree','-r','-z',WINDOWS_PLAY_PRODUCT,'--',*APPLE_PROJECTION_PATHS,platform)
+        require(bool(old) and old==new and sha(new)==APPLE_PROJECTION_NEW[route], 'Windows/Play repair must preserve exact Apple product projection')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==WINDOWS_PLAY_BASE,'Windows/Play exact normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[WINDOWS_PLAY_PRODUCT] and repair_parents(repo,head)==[control] and repair_tree(repo,anchor)==repair_tree(repo,head),
+        'Windows/Play exact normal merge topology differs')
+    changes=changed_bytes(repo,WINDOWS_PLAY_PRODUCT,control)
+    require(set(changes)==WINDOWS_PLAY_CONTROL_PATHS and all(v['after'] and v['before']!=v['after'] for v in changes.values()) and sources_change_digest(changes)==r['control_delta_sha256'],
+        'Windows/Play exact independently reviewed control bytes differ')
+    for path in WINDOWS_PLAY_PRODUCT_PATHS|WINDOWS_PLAY_CONTROL_PATHS|{WINDOWS_PLAY_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Windows/Play repair source mode: '+path)
+    require(changed_bytes(repo,control,head)=={WINDOWS_PLAY_RECEIPT:{'before':None,'after':sha(raw)}} and
+        blob(repo,anchor,WINDOWS_PLAY_RECEIPT)==blob(repo,head,WINDOWS_PLAY_RECEIPT)==raw,'Windows/Play exact receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_windows_play(repo,source,raw,_depth):
+    require(_depth<32,'Windows/Play repair review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',WINDOWS_PLAY_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Windows/Play exact normal merge anchor absent')
+    r=windows_play_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,WINDOWS_PLAY_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('apple_projection_review',{}).get('pr')==641 and
+        records.get('apple_projection_review',{}).get('anchor')==WINDOWS_PLAY_PRIOR_NATIVE and records.get('rolling_native')==WINDOWS_PLAY_PRIOR_NATIVE and
+        records.get('rolling_current')==WINDOWS_PLAY_BASE and records.get('metadata_only_source')==WINDOWS_PLAY_BASE,
+        'Windows/Play exact prior reviewed product and Apple delivery control required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+        DESKTOP_RECEIPT,APPLE_SUCCESSOR_RECEIPT,APPLE_PROJECTION_RECEIPT,*DESKTOP_GATES,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+        *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT,*APPLE_SUCCESSOR_INPUTS):
+        require(blob(repo,source,name)==blob(repo,WINDOWS_PLAY_BASE,name),'Prior reviewed Windows/Play qualification differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['windows_play_review']={**r,'prior_native':WINDOWS_PLAY_PRIOR_NATIVE}
+    # Preserve the previous metadata exclusion without confusing the new
+    # actual product with the earlier metadata-only source.
+    if reviewed_apple_metadata_only(repo,command(repo,'rev-parse',source+'^1').decode().strip(),source):records['metadata_only_source']=source
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    windows_play=blob(repo,source,WINDOWS_PLAY_RECEIPT)
+    if windows_play is not None:return selected_windows_play(repo,source,windows_play,_depth)
     apple_projection=blob(repo,source,APPLE_PROJECTION_RECEIPT)
     if apple_projection is not None:return selected_apple_projection(repo,source,apple_projection,_depth)
     apple_successor=blob(repo,source,APPLE_SUCCESSOR_RECEIPT)
@@ -1370,6 +1443,13 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
         metadata=observe_normal_native(r['prior_native'],read)
         require(metadata is not None,'Prior exact Apple successor predecessor installed native QA incomplete')
         verify_normal_native_archive(r['prior_native'],metadata)
+    if 'windows_play_review' in records:
+        r=records['windows_play_review']
+        verify_repair_merge(read,r['pr'],WINDOWS_PLAY_BASE,r['head'],r['anchor'],r['tree'])
+        require(records.get('apple_projection_review',{}).get('anchor')==WINDOWS_PLAY_PRIOR_NATIVE and r['prior_native']==WINDOWS_PLAY_PRIOR_NATIVE and records.get('rolling_current') not in (None,WINDOWS_PLAY_BASE) and records.get('rolling_native') not in (None,WINDOWS_PLAY_PRIOR_NATIVE),'Exact current Windows/Play protected-main CI and native proof required')
+        metadata=observe_normal_native(WINDOWS_PLAY_PRIOR_NATIVE,read)
+        require(metadata is not None,'Prior exact Windows/Play predecessor installed native QA incomplete')
+        verify_normal_native_archive(WINDOWS_PLAY_PRIOR_NATIVE,metadata)
     if 'apple_projection_review' in records:
         r=records['apple_projection_review']
         verify_repair_merge(read,r['pr'],APPLE_PROJECTION_BASE,r['head'],r['anchor'],r['tree'])
@@ -1589,6 +1669,8 @@ def archive_binding(repo,source,product,mode,marker):
             ap=product/name
             require(ap.is_file() and not ap.is_symlink() and ap.read_bytes()==blob(repo,source,name),
                 'Product archive exact reviewed Apple successor input differs: '+name)
+    windows_play=blob(repo,source,WINDOWS_PLAY_RECEIPT); wp=product/WINDOWS_PLAY_RECEIPT
+    require(not wp.is_symlink() and ((windows_play is None and not wp.exists()) or (wp.is_file() and wp.read_bytes()==windows_play)),'Product archive exact reviewed Windows/Play repair receipt differs')
     apple_projection=blob(repo,source,APPLE_PROJECTION_RECEIPT); ap=product/APPLE_PROJECTION_RECEIPT
     require(not ap.is_symlink() and ((apple_projection is None and not ap.exists()) or
         (ap.is_file() and ap.read_bytes()==apple_projection)),'Product archive Apple projection refresh review differs')
@@ -1633,6 +1715,8 @@ def require_product_candidate(source,records):
     desktop=records.get('desktop_review',{})
     require(desktop.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact desktop candidate requires new native qualification')
+    windows_play=records.get('windows_play_review',{})
+    require(windows_play.get('anchor')!=source or records.get('rolling_native')==source,'Exact Windows/Play repair requires new native qualification')
     projection=records.get('apple_projection_review',{})
     require(projection.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact Apple projection refresh requires new native qualification')
