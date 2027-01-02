@@ -48,6 +48,7 @@ try {
     & powershell.exe -NoLogo -NoProfile -File (Join-Path $PSScriptRoot 'windows-guided-ordinary-ui.ps1') -Bundle $location -Work $work -Source $env:REVIEWED_SOURCE -HeldPackage
     $exit=$LASTEXITCODE
     python (Join-Path $PSScriptRoot 'verify-windows-guided-held-package.py') runtime $out $work $exit
+    if ($LASTEXITCODE -eq 3 -and $ordinary) { exit 3 }
     if ($LASTEXITCODE -ne 0) { throw 'Actual installed guided representative UI not verified' }
 } finally {
     $uninstaller=Join-Path $location 'unins000.exe'

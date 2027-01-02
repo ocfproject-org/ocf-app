@@ -343,5 +343,10 @@ def main():
     for row in receipt['scenes']:P['require'](row['scene'] in ('stillwater','paths') and P['valid_pixels'](row['pixels'],row['scene']=='paths'))
     raw=json.dumps(receipt,sort_keys=True).encode();P['require'](len(raw)<8192)
     with (out/'package-runtime-result.json').open('xb') as f:f.write(raw)
+    if not receipt['passed']:
+        # The stored receipt contains only closed synthetic observation labels,
+        # numeric pixel counters and booleans; make the exact failed stage
+        # available even if the separate diagnostic upload cannot run.
+        print(raw.decode(),flush=True)
     return 0 if receipt['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())

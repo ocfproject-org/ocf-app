@@ -6,6 +6,15 @@ from pathlib import Path
 H=runpy.run_path(str(Path(__file__).with_name('held-guided-windows-setup-evidence.py')))
 M=runpy.run_path(str(Path(__file__).resolve().parents[1]/'guided-desktop-production.py'))
 require=M['require']
+
+def audio_admission(r,visual_passed):
+    silence=r.get('silentVisualMonitor')
+    if r.get('audioEndpointStatus')=='unavailable':
+        require(visual_passed and silence is None,'Unavailable audio endpoint cannot claim measured silence or mask a visual failure')
+        return 'pending',None
+    require('audioEndpointStatus' not in r and isinstance(silence,dict) and set(silence)=={'samples','peak','actualRenderEndpoints'} and silence['actualRenderEndpoints'] is True and type(silence['samples']) is int and silence['samples']>=50 and type(silence['peak']) in (float,int) and 0<=silence['peak']<=.001,'actual hosted visual-only silence absent')
+    return 'measured',silence
+
 def main():
     mode=sys.argv[1];out=Path(sys.argv[2]); build=json.loads((out/'package-build-result.json').read_text())
     review=json.loads((out/'build-review.json').read_text())
@@ -31,7 +40,13 @@ def main():
     passed=code==0 and r['passed'] is True and r['phase']=='complete' and len(scenes)==2 and r['coldAppearanceSaved'] is True and r['coldPathsOptionObserved'] is True
     receipt={'schema':1,'kind':'held-windows-installed-guided-representative','source':build['source'],'artifacts':build['artifacts'],'actualInstalledBytesVerified':installed['installed_exact'] is True,'scenes':scenes,'phase':r['phase'],'coldAppearanceSaved':r['coldAppearanceSaved'],'coldPathsOptionObserved':r['coldPathsOptionObserved'],'passed':passed,'productionAdmission':False,'distributionAuthorized':False}
     if os.environ.get('OCF_ORDINARY_GUIDED_REVIEW')=='1':
-        silence=r.get('silentVisualMonitor');require(isinstance(silence,dict) and set(silence)=={'samples','peak','actualRenderEndpoints'} and silence['actualRenderEndpoints'] is True and type(silence['samples']) is int and silence['samples']>=50 and type(silence['peak']) in (float,int) and 0<=silence['peak']<=.001,'actual hosted visual-only silence absent')
+        status,silence=audio_admission(r,passed)
+        if status=='pending':
+            receipt.update(passed=False,actualVisualRuntimeVerified=True,audioEndpointStatus='unavailable',silentVisualMonitor=None)
+            # Explicitly non-admitted. Preserve actual visual evidence and exact
+            # package bytes so audio-capable qualification can occur separately.
+            with (out/'package-visual-runtime-pending-audio.json').open('xb') as f:f.write(M['canonical'](receipt))
+            return 3
         receipt['silentVisualMonitor']=silence
     with (out/'package-runtime-result.json').open('xb') as f:f.write(M['canonical'](receipt))
     return 0 if passed else 1

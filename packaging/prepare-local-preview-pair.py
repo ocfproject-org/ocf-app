@@ -62,7 +62,17 @@ def git(*args):
     return subprocess.check_output(['git','--no-replace-objects','-C',str(ROOT),*args],text=True).strip()
 
 
-def records(tag, source, run_id, read=gh, *, arches=ARCHES):
+def frozen_draft_identity(release_id, body_sha256):
+    pinned = release_id is not None or body_sha256 is not None
+    if pinned:
+        require(type(release_id) is int and 0 < release_id < 10**18
+                and isinstance(body_sha256, str) and HEX.fullmatch(body_sha256),
+                'Both exact frozen draft ID and body digest are required')
+    return pinned
+
+
+def records(tag, source, run_id, read=gh, *, arches=ARCHES,
+            frozen_release_id=None, frozen_body_sha256=None, verified_existing_assets=None):
     identity(tag, source, run_id)
     base = f'actions/runs/{run_id}'
     original = read(base + '/attempts/1')
@@ -106,7 +116,23 @@ def records(tag, source, run_id, read=gh, *, arches=ARCHES):
         artifacts[arch] = {k:a[k] for k in ('id','name','size_in_bytes','digest')}
     require(len({a['id'] for a in artifacts.values()}) == len(arches), 'Repeated artifact IDs')
     ref = read(f'git/ref/tags/{tag}')
-    release = read(f'releases/tags/{tag}')
+    pinned = frozen_draft_identity(frozen_release_id, frozen_body_sha256)
+    release = read(f'releases/{frozen_release_id}' if pinned else f'releases/tags/{tag}')
+    if pinned:
+        require(release.get('id') == frozen_release_id and release.get('tag_name') == tag
+                and release.get('target_commitish') == source and release.get('draft') is True
+                and release.get('prerelease') is True and release.get('published_at') is None
+                and isinstance(release.get('assets'),list) and isinstance(release.get('body'), str)
+                and hashlib.sha256(release['body'].encode()).hexdigest() == frozen_body_sha256,
+                'Frozen draft must be exact and unchanged before preparing Android inputs')
+        existing=release['assets']
+        if verified_existing_assets is None:
+            require(not existing,'Frozen draft must be empty before preparing Android inputs')
+        else:
+            require(len({row['name'] for row in existing})==len(existing) and all(
+                row['name'] in verified_existing_assets and row.get('state')=='uploaded'
+                and row.get('digest')==verified_existing_assets[row['name']] for row in existing),
+                'Existing draft assets must match the exact independently verified delivery')
     # Replay below independently verifies tag source, canonical published body and frozen notes.
     # Only immutable admission fields: incidental download counts or reactions
     # can legitimately change during a lengthy local verification.
@@ -301,12 +327,30 @@ def prepare(args):
     selected=android_abi.from_git(ROOT,args.source,'github-preview')
     require(not armv7_only or selected==android_abi.TRIPLE_PROFILE,
             'ARMv7 direct signing input is not qualified by the reviewed product source')
-    jobs,artifacts,ref,release=records(args.tag,args.source,args.run_id,arches=arches)
+    pinned_id=getattr(args,'frozen_release_id',None)
+    pinned_body=getattr(args,'frozen_body_sha256',None)
+    pinned=frozen_draft_identity(pinned_id,pinned_body)
+    record_args={'arches':arches,'frozen_release_id':pinned_id,'frozen_body_sha256':pinned_body}
+    jobs,artifacts,ref,release=records(args.tag,args.source,args.run_id,**record_args)
     replay=importlib.import_module('replay-preview-release')
     notes=importlib.import_module('render-github-prerelease-notes')
     previous,bundled,public=replay.replay(args.tag,args.source,ref,[release],chain[chain.index(args.source):],
-        lambda old:notes.render(ROOT,old,args.source,version).encode('utf-8'))
-    require(release.get('draft') is False,'Published exact Preview required')
+        lambda old:notes.render(ROOT,old,args.source,version).encode('utf-8'),
+        release_id=pinned_id,body_sha256=pinned_body)
+    if pinned:
+        # Validate the canonical full reservation body, not just the plan marker.
+        # The independently rendered public notes and frozen bundled history
+        # must also match the selected unsigned ABI artifacts below.
+        from reserve_release_plan import reserved_body
+        from release_plan_receipt import PREFIX
+        from bundled_history_snapshot import PREFIX as SNAPSHOT_PREFIX
+        plans=[line for line in release['body'].splitlines() if line.startswith(PREFIX)]
+        snapshots=[line for line in release['body'].splitlines() if line.startswith(SNAPSHOT_PREFIX)]
+        require(len(plans)==len(snapshots)==1 and release['body']==reserved_body(
+                args.source,previous,plans[0],lambda old:(public,bundled),snapshots[0]),
+                'Exact canonical reserved draft body required')
+    else:
+        require(release.get('draft') is False,'Published exact Preview required')
     if args.sign:
         require(not os.environ.get('GITHUB_ACTIONS') and sys.platform=='linux','Only local Linux signing is supported')
         require(git('rev-parse','HEAD') in chain and not git('status','--porcelain','--untracked-files=no'),
@@ -339,7 +383,7 @@ def prepare(args):
             require(checks[arch]['unsigned_sha256'] != checks.get('arm64',{}).get('unsigned_sha256') or arch=='arm64','Repeated unsigned ABI payload')
         require(len({entry['locale_receipt_sha256'] for entry in checks.values()})==1,'ABI locale receipt differs')
         # Re-read authoritative metadata immediately before local signing.
-        require(records(args.tag,args.source,args.run_id,arches=arches)==(jobs,artifacts,ref,release),'Remote artifact or frozen release changed during verification')
+        require(records(args.tag,args.source,args.run_id,**record_args)==(jobs,artifacts,ref,release),'Remote artifact or frozen release changed during verification')
         for arch,apk in apks.items():
             require(digest(apk)==checks[arch]['unsigned_sha256'],'Unsigned APK changed after verification')
         signed=sign_pair(final,apks,args.tag) if args.sign else None
@@ -351,6 +395,7 @@ def prepare(args):
         (final/receipt_file).write_text(json.dumps({'schema':1,'tag':args.tag,'source':args.source,
             'run_id':args.run_id,'run_attempt':1,'release_id':release['id'],'previous':previous,'jobs':jobs,'artifacts':artifacts,
             'bundled_notes_sha256':hashlib.sha256(bundled).hexdigest(),'public_notes_sha256':hashlib.sha256(public).hexdigest(),
+            **({'frozen_draft_body_sha256':pinned_body} if pinned else {}),
             'unsigned':checks,'signed':signed,'runtime_verified':False,'publication_authorized':False},sort_keys=True,indent=2)+'\n')
 
 
@@ -359,6 +404,8 @@ def main():
     parser.add_argument('--tag',required=True);parser.add_argument('--source',required=True)
     parser.add_argument('--run-id',required=True,type=int);parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--armv7-only',action='store_true',help='Select only separately qualified ARMv7 input and receipt')
+    parser.add_argument('--frozen-release-id',type=int,help='Exact existing frozen draft ID for independently verified Android-only release preparation')
+    parser.add_argument('--frozen-body-sha256',help='Exact full pinned frozen draft body digest; both values required')
     parser.add_argument('--sign',action='store_true',help='Invoke local established signer only after selected inputs pass')
     args=parser.parse_args();args.output=args.output.absolute()
     try:

@@ -650,6 +650,16 @@
         "fr": "Attend que le stockage de l’émulateur Android soit stable avant d’écrire le marqueur du test de publication ; conserve la relecture exacte et le nettoyage.",
         "zh-Hans": "Android 发布测试在模拟器存储稳定后才写入就绪标记，保留精确回读及清理检查。"
       }
+    },
+    "fix-independent-platform-qualification.txt": {
+      "source_sha256": "6c762a5bf6f806af7cd4edf7c0f2bd396f2f69b75437e6da1e178a29e22d9f3d",
+      "text": "Keep Android release preparation independent of desktop availability, retain failed desktop diagnostics, and separate Windows audio-capable qualification from headless packaging.",
+      "locales": {
+        "es": "Independiza la preparación de versiones de Android de la disponibilidad de escritorio, conserva los diagnósticos de fallos de escritorio y separa la cualificación de audio de Windows del empaquetado sin dispositivo de audio.",
+        "pt-BR": "Torna a preparação de versões do Android independente da disponibilidade do desktop, preserva os diagnósticos de falhas do desktop e separa a qualificação de áudio do Windows do empacotamento sem dispositivo de áudio.",
+        "fr": "Rend la préparation des versions Android indépendante de la disponibilité des ordinateurs, conserve les diagnostics des échecs sur ordinateur et sépare la qualification audio de Windows de la création de paquets sans périphérique audio.",
+        "zh-Hans": "将 Android 发布准备与桌面平台可用性分离，保留桌面失败诊断，并将 Windows 音频设备资格验证与无音频设备的打包过程分离。"
+      }
     }
   }
 }
