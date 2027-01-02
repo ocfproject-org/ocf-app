@@ -15,7 +15,21 @@ PATCHES={
     "src/osx/osxutils.mm":[("#elif TARGET_OS_IOS\n#include <Foundation/Foundation.h>","#elif TARGET_OS_IOS || TARGET_OS_TV\n#include <Foundation/Foundation.h>",1)],
     "src/osx/fs.cpp":[("#ifndef USE_IOS", "#if !defined(USE_IOS) && !TARGET_OS_TV",2)],
     "include/mega/osx/megafs.h":[("#include <CoreServices/CoreServices.h>","#include <TargetConditionals.h>\n#if TARGET_OS_TV\n#include <CoreFoundation/CoreFoundation.h>\n#include <dispatch/dispatch.h>\n#else\n#include <CoreServices/CoreServices.h>\n#endif",1)],
-    "cmake/modules/sdklib_target.cmake":[('''    if(APPLE)
+    "cmake/modules/sdklib_target.cmake":[('''target_sources(SDKlib
+    PRIVATE
+    ${SDKLIB_HEADERS}''','''# tvOS does not provide fork/exec. The only SDK Process consumer is
+# the optional isolated graphics worker; public-folder transport does
+# not use it. Do not compile desktop subprocess support in this target.
+if(CMAKE_SYSTEM_NAME STREQUAL "tvOS")
+    if(ENABLE_ISOLATED_GFX OR ENABLE_SDKLIB_EXAMPLES OR ENABLE_SDKLIB_TESTS OR WITH_FUSE)
+        message(FATAL_ERROR "Subprocess-dependent MEGA features must remain disabled on tvOS")
+    endif()
+    list(REMOVE_ITEM SDKLIB_SOURCES src/process.cpp)
+endif()
+
+target_sources(SDKlib
+    PRIVATE
+    ${SDKLIB_HEADERS}''',1),('''    if(APPLE)
         target_link_libraries(SDKlib PRIVATE
             "-framework CoreServices"
             "-framework Cocoa"

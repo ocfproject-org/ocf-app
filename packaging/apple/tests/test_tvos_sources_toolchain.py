@@ -76,5 +76,32 @@ class TvSourcesHostPrerequisites(unittest.TestCase):
         self.assertNotIn('export PATH="$gnu_libtool/libexec/gnubin',tv)
 
 
+@unittest.skipUnless(shutil.which('cmake'), 'CMake unavailable')
+class TvSourcesSubprocessIsolation(unittest.TestCase):
+    def test_exact_target_source_filter_and_fail_closed_optional_features(self):
+        import runpy
+        patch=runpy.run_path(str(ROOT/'packaging/apple/tvos-sources-proof/patch-mega-tvos.py'))
+        before,after,count=patch['PATCHES']['cmake/modules/sdklib_target.cmake'][0]
+        self.assertEqual(count,1)
+        self.assertIn('target_sources(SDKlib',before)
+        block=after[:after.index('target_sources(SDKlib')]
+        cmake=(ROOT/'packaging/apple/tvos-sources-proof/CMakeLists.txt').read_text()
+        self.assertIn('ENABLE_SYNC WITH_FUSE',cmake)
+        self.assertIn('ENABLE_ISOLATED_GFX',cmake)
+        for system in ('tvOS','iOS','Darwin','Linux'):
+            with self.subTest(system=system),tempfile.TemporaryDirectory() as tmp:
+                script=pathlib.Path(tmp)/'probe.cmake'
+                script.write_text('set(SDKLIB_SOURCES src/process.cpp src/megaapi_impl.cpp)\n'+block+'message(STATUS "SOURCES=${SDKLIB_SOURCES}")\n')
+                result=subprocess.run(['cmake',f'-DCMAKE_SYSTEM_NAME={system}','-P',str(script)],text=True,capture_output=True)
+                self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+                self.assertIn('SOURCES=src/megaapi_impl.cpp' if system=='tvOS' else 'SOURCES=src/process.cpp;src/megaapi_impl.cpp',result.stdout)
+        for feature in ('ENABLE_ISOLATED_GFX','ENABLE_SDKLIB_EXAMPLES','ENABLE_SDKLIB_TESTS','WITH_FUSE'):
+            with self.subTest(feature=feature),tempfile.TemporaryDirectory() as tmp:
+                script=pathlib.Path(tmp)/'probe.cmake';script.write_text(block)
+                result=subprocess.run(['cmake','-DCMAKE_SYSTEM_NAME=tvOS',f'-D{feature}=ON','-P',str(script)],text=True,capture_output=True)
+                self.assertNotEqual(result.returncode,0)
+                self.assertIn('Subprocess-dependent MEGA features must remain disabled',result.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()
