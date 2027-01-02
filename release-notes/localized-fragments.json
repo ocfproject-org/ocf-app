@@ -490,6 +490,16 @@
         "fr": "Les notes de mise à jour de Google Play conservent l’historique applicable à Android, excluent les entrées propres à Apple explicitement vérifiées et indiquent chaque version abrégée à vérifier avant de réserver le téléversement.",
         "zh-Hans": "Google Play 更新说明保留适用于 Android 的历史，排除明确审核的 Apple 专属条目，并在预留上传之前列明所有缺失的精简说明审核。"
       }
+    },
+    "fix-public-release-history-capacity.txt": {
+      "source_sha256": "6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f",
+      "text": "Installer changelog preparation preserves up to 1,000 verified public release chapters within existing snapshot limits, without dropping or rewriting older notes.",
+      "locales": {
+        "es": "La preparación del historial de cambios del instalador conserva hasta 1.000 capítulos de versiones públicas verificadas dentro de los límites existentes, sin eliminar ni reescribir las notas anteriores.",
+        "pt-BR": "A preparação do histórico de alterações do instalador preserva até 1.000 capítulos de versões públicas verificadas dentro dos limites existentes, sem excluir ou reescrever notas anteriores.",
+        "fr": "La préparation du journal des modifications de l’installateur conserve jusqu’à 1 000 chapitres de versions publiques vérifiées dans les limites existantes, sans supprimer ni réécrire les anciennes notes.",
+        "zh-Hans": "安装程序的更新日志准备过程在现有快照限制内保留最多 1,000 个已验证的公开版本章节，不删除或改写旧版说明。"
+      }
     }
   }
 }

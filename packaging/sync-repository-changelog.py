@@ -952,8 +952,19 @@ def is_exact_play_cumulative_control(git,before,after):
         return False
 
 
+# Exact public history capacity control; no new app package.
+PUBLIC_HISTORY_CAPACITY_CONTENT = {'packaging/public_release_history.py': 'ebea643badbdc7b4ace804afe1d412d08c22a2b6c103d59e7f853ed66fa0c6fa', 'packaging/test/test_public_release_history.py': '0e7983bfa2368ccde2e68fa866c26872a75cf9cff766e802e66be67a1268590d', 'docs/milestones/PUBLIC_HISTORY_CAPACITY.md': '93d30e3f88463d495ed4c2c1c3c416c8f1222bbc65505830af08e8b35433587c', 'packaging/tests/test_public_history_capacity_no_release.py': 'a770fe7378bc89d200b2f7f974a500232578b76f4581ba364a35f56eb8847509', 'release-notes/fragments/fix-public-release-history-capacity.txt': '6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f', 'release-notes/localized-fragments.json': 'eb2c41fbc5f8dac750a4e20038ee8a1dafdf889a981c0809fbc993b53e5ed7da'}
+PUBLIC_HISTORY_CAPACITY_PATHS = frozenset(PUBLIC_HISTORY_CAPACITY_CONTENT) | {'packaging/sync-repository-changelog.py'}
+
+def is_exact_public_history_capacity(git,before,after):
+    if before!='a42079fbc6c92a9db13de564ff4b4b5f0543082f' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_HISTORY_CAPACITY_PATHS:return False
+        return all(hashlib.sha256(git('show',after+':'+path)).hexdigest()==digest for path,digest in PUBLIC_HISTORY_CAPACITY_CONTENT.items())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after)
 
 
 def main():

@@ -1,0 +1,1 @@
+Installer changelog preparation preserves up to 1,000 verified public release chapters within existing snapshot limits, without dropping or rewriting older notes.
