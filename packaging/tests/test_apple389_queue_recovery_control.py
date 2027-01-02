@@ -12,7 +12,7 @@ class QueueRecoveryControl(unittest.TestCase):
         def read(*a):
             if a[0]=='diff':return ('\n'.join(sorted(C.APPLE389_QUEUE_RECOVERY_PATHS))+'\n').encode()
             if a[0]=='ls-tree':return ('100644 blob '+'2'*40+'\t'+a[-1]+'\0').encode()
-            if a[0]=='show':return (ROOT/a[1].split(':',1)[1]).read_bytes()
+            if a[0]=='show':return subprocess.check_output(['git','-C',str(ROOT),'show','a74e19de6951aae24cb2612a64c147866d818bd0:'+a[1].split(':',1)[1]])
             raise AssertionError(a)
         return read
     def test_exact_no_release_and_tamper(self):
