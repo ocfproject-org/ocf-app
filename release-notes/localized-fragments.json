@@ -500,6 +500,16 @@
         "fr": "Corriger la vérification de l’historique des versions pour la file automatique Apple ; les anciennes versions Apple restent en attente jusqu’à la validation de la parité des visualisations guidées et des Sources sur chaque plateforme.",
         "zh-Hans": "修正 Apple 商店自动交付队列的发布历史检查；旧版 Apple 构建仍暂停交付，直到各平台的引导可视化和来源功能均通过一致性验证。"
       }
+    },
+    "fix-android-sources-sdk-utf8.txt": {
+      "source_sha256": "82997f74384bdbd0050a5d8186cec0be6b4bbc3a5f65205ab9325d7fb990b280",
+      "text": "Fix Android Sources SDK builds for all supported architectures by compiling generated Java bindings as UTF-8 regardless of the build machine locale.",
+      "locales": {
+        "es": "Corregir la compilación del SDK de Fuentes en Android para todas las arquitecturas compatibles al compilar los enlaces Java generados como UTF-8, independientemente de la configuración regional del equipo de compilación.",
+        "pt-BR": "Corrigir a compilação do SDK de Fontes no Android para todas as arquiteturas compatíveis, compilando as ligações Java geradas em UTF-8, independentemente da configuração regional do ambiente de compilação.",
+        "fr": "Corriger la compilation du SDK Sources Android pour toutes les architectures prises en charge en compilant les liaisons Java générées en UTF-8, indépendamment de la langue du système de compilation.",
+        "zh-Hans": "修复所有受支持的 Android 架构的来源 SDK 构建：无论构建环境的区域设置如何，都使用 UTF-8 编译生成的 Java 绑定。"
+      }
     }
   }
 }
