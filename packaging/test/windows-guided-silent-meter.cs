@@ -19,7 +19,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
   readonly ManualResetEvent stop=new ManualResetEvent(false), ready=new ManualResetEvent(false);
   Exception failed; int count; float maximum;
   public OcfGuidedSilentMeter(){thread=new Thread(Run);thread.IsBackground=true;thread.SetApartmentState(ApartmentState.MTA);thread.Start();
-    if(!ready.WaitOne(10000)||failed!=null){Dispose();throw new InvalidOperationException("Actual hosted render endpoint meter unavailable");}}
+    if(!ready.WaitOne(10000)||failed!=null){Dispose();throw new InvalidOperationException("Actual hosted render endpoint meter unavailable",failed);}}
   void Run(){
     try {
       // Re-enumerate active render endpoints on every sample; no cached
@@ -41,7 +41,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
       } while(!stop.WaitOne(40));
     } catch(Exception e){failed=e;ready.Set();}
   }
-  public float StopAndVerify(){Dispose();if(failed!=null||count<50||maximum>0.001f)throw new InvalidOperationException("Hosted visual-only endpoint silence not verified");return maximum;}
+  public float StopAndVerify(){Dispose();if(failed!=null||count<50||maximum>0.001f)throw new InvalidOperationException("Hosted visual-only endpoint silence not verified",failed);return maximum;}
   public int Samples{get{return count;}}
   public void Dispose(){stop.Set();if(!thread.Join(10000))throw new InvalidOperationException("Endpoint meter did not terminate");}
 }

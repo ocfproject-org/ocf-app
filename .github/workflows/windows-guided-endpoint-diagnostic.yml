@@ -1,0 +1,39 @@
+name: Windows guided endpoint diagnostic (read only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-guided-endpoint-diagnostic.yml'
+      - 'packaging/test/windows-guided-silent-meter.cs'
+permissions:
+  contents: read
+jobs:
+  actual-endpoint:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/windows393-ui-diagnostic-20270102'
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read actual render endpoints using the production meter
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          foreach($name in @('AudioSrv','AudioEndpointBuilder')) {
+            $s=Get-Service -Name $name
+            Write-Host ('OCF_ENDPOINT_SERVICE {0} {1}' -f $name,$s.Status)
+          }
+          Add-Type -Path packaging/test/windows-guided-silent-meter.cs
+          $meter=$null
+          try {
+            $meter=New-Object OcfGuidedSilentMeter
+            Start-Sleep -Seconds 3
+            $peak=$meter.StopAndVerify()
+            Write-Host ('OCF_ENDPOINT_ACTUAL samples={0} peak={1}' -f $meter.Samples,$peak)
+          } catch {
+            $cause=$_.Exception.GetBaseException()
+            Write-Host ('OCF_ENDPOINT_FAILURE type={0} hresult={1} samples={2}' -f $cause.GetType().Name,$cause.HResult,($(if($meter){$meter.Samples}else{0})))
+            throw 'Actual render endpoint diagnostic failed'
+          } finally {
+            if($meter){$meter.Dispose()}
+          }
