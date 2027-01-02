@@ -1,0 +1,1 @@
+Installer release planning verifies the exact normal merge ancestry when the pull request retains an older opening base.
