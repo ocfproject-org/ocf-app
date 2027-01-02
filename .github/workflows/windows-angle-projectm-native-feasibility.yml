@@ -1,0 +1,70 @@
+name: Windows ProjectM ANGLE WARP feasibility
+on:
+  pull_request:
+    paths:
+      - 'native/tests/windows_angle_projectm_probe/**'
+      - '.github/workflows/windows-angle-projectm-native-feasibility.yml'
+permissions:
+  contents: read
+jobs:
+  native-angle-warp-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      VCPKG_BINARY_SOURCES: clear
+      VCPKG_MAX_CONCURRENCY: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build exact pinned ProjectM with ANGLE GLES
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $src = Join-Path $env:RUNNER_TEMP 'projectm-angle-proof-source'
+          $vcpkg = Join-Path $env:RUNNER_TEMP 'ocf-angle-vcpkg'
+          $build = Join-Path $env:RUNNER_TEMP 'ocf-angle-proof-build'
+          $probe = Join-Path $env:GITHUB_WORKSPACE 'native/tests/windows_angle_projectm_probe'
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git $src
+          git -C $src checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C $src submodule update --init --recursive
+          python "$probe/prepare-pinned-source.py" $src
+          $baseline = (Get-Content "$src/vcpkg-configuration.json" | ConvertFrom-Json).'default-registry'.baseline
+          if ($baseline -ne '7147ac1294ef9647e8679e1183ac440a5d0a63b7') { throw 'Wrong upstream baseline' }
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/vcpkg.git $vcpkg
+          git -C $vcpkg checkout --detach $baseline
+          if ((git -C $vcpkg rev-parse HEAD) -ne $baseline) { throw 'Wrong ANGLE registry' }
+          $port = Get-Content "$vcpkg/ports/angle/portfile.cmake" -Raw
+          if (-not $port.Contains('d9fc4a372074b1079c193c422fc4a180e79b6636') -or
+              -not $port.Contains('483f29b6eaac5c657a3aeb238e5da48b9dd92aaa0b5eb3b4f95ebd771360cea84249ef6870dac9e1fc3b6f6c8686fa46a7a45a89a912f9b4fc258575065a28c7')) {
+            throw 'Unexpected upstream ANGLE source'
+          }
+          & "$vcpkg/bootstrap-vcpkg.bat" -disableMetrics
+          cmake -G 'Visual Studio 17 2022' -A x64 -S $probe -B $build `
+            "-DCMAKE_TOOLCHAIN_FILE=$vcpkg/scripts/buildsystems/vcpkg.cmake" `
+            "-DVCPKG_OVERLAY_TRIPLETS=$probe/triplets" `
+            "-DVCPKG_TARGET_TRIPLET=x64-windows-angle-release" `
+            "-DPROJECTM_SOURCE=$src" -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE
+          cmake --build $build --config Release --parallel 3
+          git -C "$src/vendor/projectm-eval" diff --exit-code
+      - name: Verify actual ANGLE D3D11 WARP output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $build = Join-Path $env:RUNNER_TEMP 'ocf-angle-proof-build'
+          $exe = Join-Path $build 'Release/ocf_windows_angle_projectm_probe.exe'
+          $bin = Join-Path $build 'vcpkg_installed/x64-windows-angle-release/bin'
+          if (-not (Test-Path $exe -PathType Leaf)) { throw 'Native probe missing' }
+          foreach ($dll in @('libEGL.dll', 'libGLESv2.dll')) {
+            if (-not (Test-Path (Join-Path $bin $dll) -PathType Leaf)) { throw "Exact dependency absent: $dll" }
+            Get-FileHash -Algorithm SHA256 (Join-Path $bin $dll)
+          }
+          $env:Path = "$bin;$env:Path"
+          $output = & $exe
+          $output | Write-Host
+          if ($LASTEXITCODE -ne 0 -or $output -notcontains 'PASS: actual ProjectM ANGLE WARP rendered changing nonuniform pixels') {
+            throw 'Native ANGLE WARP renderer proof failed'
+          }
