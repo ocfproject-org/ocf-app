@@ -570,6 +570,16 @@
         "fr": "Compiler les Sources MEGA pour Windows avec le compilateur Visual Studio 2022 requis et vérifier le paquet réel sur Windows Server 2025. Corriger les contrôles de source pour préparer les boutiques iPhone, iPad et Mac après les correctifs de paquet propres aux ordinateurs ; les preuves natives indépendantes d’Apple restent inchangées.",
         "zh-Hans": "使用所需的 Visual Studio 2022 编译器构建 Windows MEGA 来源功能，并在 Windows Server 2025 上验证实际软件包。更正仅限桌面端的打包修复后的 iPhone、iPad 和 Mac 商店准备源码检查；Apple 独立原生验证证据保持不变。"
       }
+    },
+    "install-apple-389-parity-floor.txt": {
+      "source_sha256": "73a587868ccd2643f9a3bda15e8e194b1c006712cb753a7f47bc1a531496b540",
+      "text": "Enable ordinary Store preparation of Alpha.389 for iPhone, iPad and Mac using the reviewed parity evidence. Signed Mac bookmark and Apple upload checks remain required; tvOS and App Review remain held. No new app build is created by this control.",
+      "locales": {
+        "es": "Habilitar la preparación normal para la tienda de Alpha.389 en iPhone, iPad y Mac con las pruebas de paridad revisadas. Siguen siendo obligatorias las comprobaciones de marcadores en el Mac firmado y de carga a Apple; tvOS y la revisión de la app siguen retenidos. Este control no crea una nueva compilación de la app.",
+        "pt-BR": "Habilitar a preparação normal para a loja do Alpha.389 no iPhone, iPad e Mac com as provas de paridade revisadas. Continuam obrigatórias as verificações de favoritos no Mac assinado e de envio à Apple; tvOS e a revisão do app continuam retidos. Este controle não cria uma nova compilação do app.",
+        "fr": "Activer la préparation ordinaire pour le Store d’Alpha.389 sur iPhone, iPad et Mac avec les preuves de parité examinées. Les contrôles des favoris sur le Mac signé et du téléversement Apple restent obligatoires ; tvOS et l’examen de l’app restent en attente. Ce contrôle ne crée aucune nouvelle version de l’app.",
+        "zh-Hans": "根据已审核的一致性证据，为 iPhone、iPad 和 Mac 启用 Alpha.389 的常规商店准备流程。签名 Mac 的书签测试和 Apple 上传检查仍为必需；tvOS 和 App Review 继续暂停。此控制变更不会创建新的应用构建。"
+      }
     }
   }
 }

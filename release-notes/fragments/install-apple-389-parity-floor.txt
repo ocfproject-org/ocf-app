@@ -1,0 +1,1 @@
+Enable ordinary Store preparation of Alpha.389 for iPhone, iPad and Mac using the reviewed parity evidence. Signed Mac bookmark and Apple upload checks remain required; tvOS and App Review remain held. No new app build is created by this control.
