@@ -312,7 +312,9 @@ PYCODE
 )"
     result="$out/simulator-storage-results.xcresult"
     if ! xcodebuild test-without-building -xctestrun "$run" -destination "platform=tvOS Simulator,id=$simulator" -resultBundlePath "$result" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction -only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticCachedSourcesRemoteNavigationAndSave > "$evidence/simulator-storage-proof.txt" 2>&1; then capture_simulator_failure; false; fi
-    grep -F '** TEST SUCCEEDED **' "$evidence/simulator-storage-proof.txt"
+    # Xcode 26 test-without-building reports TEST EXECUTE SUCCEEDED.
+    # Require its whole success line, then the independent xcresult totals.
+    grep -Ex '\*\* TEST (EXECUTE )?SUCCEEDED \*\*' "$evidence/simulator-storage-proof.txt"
     xcrun xcresulttool get test-results summary --path "$result" > "$evidence/simulator-storage-summary.json"
     python3 - "$evidence/simulator-storage-summary.json" <<'PYCODE'
 import json,sys

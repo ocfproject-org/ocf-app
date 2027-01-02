@@ -321,6 +321,17 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('capture_simulator_failure',segment)
         self.assertIn("r['passedTests']==2 and r['failedTests']==0 and r['skippedTests']==0",segment)
 
+    def test_storage_proof_accepts_xcode_test_execute_success_only(self):
+        build=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
+        match=re.search(r"grep -Ex '([^']+)' \"\$evidence/simulator-storage-proof.txt\"",build)
+        self.assertIsNotNone(match)
+        for line in ('** TEST SUCCEEDED **','** TEST EXECUTE SUCCEEDED **'):
+            self.assertIsNotNone(re.fullmatch(match.group(1),line))
+        for line in ('** TEST FAILED **','** TEST EXECUTE FAILED **','prefix ** TEST EXECUTE SUCCEEDED **','** TEST EXECUTE SUCCEEDED ** suffix'):
+            self.assertIsNone(re.fullmatch(match.group(1),line))
+        self.assertLess(build.index(match.group(0)),build.index('xcresulttool get test-results summary'))
+        self.assertIn("r['passedTests']==2 and r['failedTests']==0 and r['skippedTests']==0",build)
+
     def test_storage_fixture_reports_failure_stage_without_weakening_assertion(self):
         product=(ROOT/'tvos/product/OCFTVProduct.swift').read_text()
         source=(ROOT/'tvos/product/TVPrivateSources.swift').read_text().split('enum TVPrivateSourcesStorageProof',1)[1]
