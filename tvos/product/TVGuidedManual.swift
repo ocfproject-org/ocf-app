@@ -160,19 +160,19 @@ struct TVGuidedManualView:View {
                 Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)
             } else if mode==6 {
                 if let aurora,!failed {
-                    TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").id(ObjectIdentifier(aurora)).accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=12 {
                 if let woods,!failed {
-                    TVGuidedWoodsSurface(renderer:woods,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsWoodsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedWoodsSurface(renderer:woods,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").id(ObjectIdentifier(woods)).accessibilityIdentifier("manualPathsWoodsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=10 {
                 if let sea,!failed {
-                    TVGuidedSeaSurface(renderer:sea,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff",failure:{failed=true}).accessibilityIdentifier("manualPathsSeaSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedSeaSurface(renderer:sea,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff",failure:{failed=true}).id(ObjectIdentifier(sea)).accessibilityIdentifier("manualPathsSeaSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=7 {
                 if let falls,!failed {
-                    TVGuidedFallsSurface(renderer:falls,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsFallsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedFallsSurface(renderer:falls,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").id(ObjectIdentifier(falls)).accessibilityIdentifier("manualPathsFallsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if let engine,!failed {
                 TVGuidedManualSurface(engine:engine,mode:modes[mode],pose:poses[pose],seconds:clock.elapsed,duration:duration,chakra:chakraIDs[chakra],system:layers[system],region:region,hand:leftHand ? "left":"right",closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:boxDesign,preferRebal:preferRebal,reduced:reduced,failure:{failed=true})
@@ -263,6 +263,10 @@ struct TVGuidedManualView:View {
 /// Exact source renderSky kernel (GLSL to Metal), projected binary texture,
 /// same normalized clip space and linear repeating mipmapped sampling. This is
 /// one supported Paths family, not a claim that the other seven scenes run.
+// An MTKView retains its drawable/device configuration and has a weak delegate.
+// Each native surface must have SwiftUI identity tied to its exact renderer
+// object at every call site; consecutive scenes may share one view type but
+// never one renderer. Clock, wind, camera and light changes keep that identity.
 private enum TVPathsQuality {
     static func cap(_ value:String)->CGFloat{value=="eco" ? 150000:value=="high" ? 420000:280000}
     // These paused MTKViews intentionally use the shared visual clock rather
@@ -571,10 +575,10 @@ struct TVPathsSceneHost:View {
             if failed {Text(unavailable)}
             else if let renderer {
                 switch renderer {
-                case .aurora(let r):TVGuidedAuroraSurface(renderer:r,seconds:seconds,yaw:yaw,pitch:pitch,light:light,tint:tint,quality:quality)
-                case .falls(let r):TVGuidedFallsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality)
-                case .sea(let r):TVGuidedSeaSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,failure:{failed=true},quality:quality)
-                case .woods(let r):TVGuidedWoodsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality)
+                case .aurora(let r):TVGuidedAuroraSurface(renderer:r,seconds:seconds,yaw:yaw,pitch:pitch,light:light,tint:tint,quality:quality).id(ObjectIdentifier(r))
+                case .falls(let r):TVGuidedFallsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality).id(ObjectIdentifier(r))
+                case .sea(let r):TVGuidedSeaSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,failure:{failed=true},quality:quality).id(ObjectIdentifier(r))
+                case .woods(let r):TVGuidedWoodsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality).id(ObjectIdentifier(r))
                 }
             }else{ProgressView()}
         }.frame(maxWidth:.infinity,maxHeight:.infinity).onAppear{prepare()}.onChange(of:recipe.scene){_,_ in prepare()}

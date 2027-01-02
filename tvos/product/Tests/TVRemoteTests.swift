@@ -594,11 +594,19 @@ final class TVRemoteTests: XCTestCase {
         screenshot("guided-native-mode-return-after-menu")
         let transport=app.buttons["manualDetailedTransport"]
         let identifiers=["manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualPathsAuroraSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsSeaSurface","manualPathsSeaSurface","manualPathsWoodsSurface","manualPathsWoodsSurface"]
+        var previousPausedPathScene:Data?
         for (i,identifier) in identifiers.enumerated(){
             let surface=guidedElement(identifier)
             XCTAssertTrue(surface.waitForExistence(timeout:15),"Actual native detailed scene must be ready for mode \(i); never accept missing-renderer text")
             guard let before=guidedCrop(surface) else{XCTFail("Missing actual native scene pixel evidence for mode \(i)");return}
             XCTAssertGreaterThan(before.count,128)
+            // Adjacent modes can share an MTKView representable type, but not
+            // the old native renderer/delegate. Compare real scene-only crops
+            // immediately after each within-family switch, before playback.
+            if [8,9,11,13].contains(i){
+                guard let previous=previousPausedPathScene else{XCTFail("Missing previous native Paths scene evidence");return}
+                XCTAssertNotEqual(previous,before,"Scene switch must display the new renderer, not retain the previous paused scene, mode \(i)")
+            }
             screenshot("guided-native-manual-mode-\(i)-paused")
             let time=app.staticTexts["manualDetailedTime"]
             XCTAssertTrue(time.exists,"Actual source clock must be exposed for mode \(i)")
@@ -632,6 +640,10 @@ final class TVRemoteTests: XCTestCase {
             if i>=6 {
                 waitUntil({transport.label != runningLabel},timeout:8)
                 let held=time.label;Thread.sleep(forTimeInterval:0.5);XCTAssertEqual(time.label,held,"Pause must hold source clock, wind, and distance for mode \(i)")
+            }
+            if i>=6 {
+                guard let pausedCrop=guidedCrop(surface) else{XCTFail("Missing paused native Paths scene pixels");return}
+                previousPausedPathScene=pausedCrop
             }
             screenshot("guided-native-manual-mode-\(i)-playing-paused")
             if i==5 {

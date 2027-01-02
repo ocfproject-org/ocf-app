@@ -73,6 +73,24 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('XCTAssertNotEqual(before,after',remote)
         self.assertIn('[0,2,4,6,7,8,9,10,11,12,13].contains(i)',remote)
 
+    def test_paths_surface_identity_follows_actual_renderer_not_clock_or_family(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        manual=ui.split('struct TVGuidedManualView:View',1)[1].split('private enum TVPathsQuality',1)[0]
+        host=ui.split('struct TVPathsSceneHost:View',1)[1].split('private struct TVGuidedPathsStudio:View',1)[0]
+        for family in ('Aurora','Falls','Sea','Woods'):
+            renderer=family.lower()
+            self.assertEqual(manual.count(f'.id(ObjectIdentifier({renderer})).accessibilityIdentifier("manualPaths{family}Surface")'),1)
+            case=next(line for line in host.splitlines() if f'case .{renderer}(let r):TVGuided{family}Surface(' in line)
+            self.assertTrue(case.endswith('.id(ObjectIdentifier(r))'),case)
+            surface=ui.split(f'private struct TVGuided{family}Surface:UIViewRepresentable',1)[1].split('\n}',1)[0]
+            self.assertIn('v.delegate=renderer',surface)
+        # The real remote regression checks all same-family switches plus the
+        # original independent clock, walking, pause and moving-scene checks.
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        self.assertIn('[8,9,11,13].contains(i)',remote)
+        self.assertIn('XCTAssertNotEqual(previous,before',remote)
+        self.assertIn('previousPausedPathScene=pausedCrop',remote)
+
     def test_official_bed_catalog_equals_ordinary_pins_and_uses_real_picker(self):
         transfer=(ROOT/'tvos/product/TVRecordingTransfer.swift').read_text()
         native=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
