@@ -7,6 +7,8 @@ must succeed, and only the enumerated independent platform jobs may fail.
 Public tag and frozen notes remain independently verified. No provider access.
 """
 import re
+import hashlib
+import json
 import subprocess
 
 from public_release_history import verified_entry
@@ -26,6 +28,7 @@ APPEND = 'Append only verified Windows Setup to the existing public release'
 PUBLICATION = frozenset({'plan', 'tag', 'Freeze the release notes before building',
     'Verify hosted desktop packages for promotion', 'Publish only verified desktop installers from main',
     'Confirm complete immutable published history'})
+INDEPENDENT_RECEIPT='OCF-ANDROID-INDEPENDENT-RELEASE.json'
 ANDROID = frozenset(f'Android unsigned {kind} signing input'
                     for kind in ('aab', 'preview-arm64', 'preview-armv7', 'preview-x64'))
 
@@ -57,7 +60,7 @@ def complete_rows(pages, key):
 
 
 def verify_jobs(rows, run_id, source, *, sdk_job, lane):
-    require(lane in ('play', 'changelog') and type(sdk_job) is bool, 'Unknown partial release lane')
+    require(lane in ('play', 'changelog', 'android-independent') and type(sdk_job) is bool, 'Unknown partial release lane')
     require(isinstance(rows,list) and rows and all(isinstance(j,dict)
             and isinstance(j.get('name'),str) and type(j.get('id')) is int and j['id'] > 0
             and j.get('status') == 'completed' and j.get('run_id') == run_id
@@ -80,6 +83,12 @@ def verify_jobs(rows, run_id, source, *, sdk_job, lane):
             require(isinstance(j.get('runner_name'),str) and bool(j['runner_name']) and bool(j['steps'])
                     and all(isinstance(s,dict) and s.get('status') == 'completed' for s in j['steps']),
                     'Missing actual terminal partial release job: '+name)
+    if lane == 'android-independent':
+        needed={'plan','tag','Freeze the release notes before building',READINESS}|ANDROID
+        held={'Verify hosted desktop packages for promotion','Publish only verified desktop installers from main','Confirm complete immutable published history',REHEARSAL,SETUP,APPEND}
+        require(sdk_job and all(conclusions[n]=='success' for n in needed) and all(conclusions[n]=='skipped' for n in held), 'Independent Android origin requires complete Android inputs and no desktop publication')
+        require(conclusions[LINUX]=='failure' and conclusions[WINDOWS] in ('success','failure') and (conclusions[SDK]=='success' or conclusions[WINDOWS]=='failure'), 'Independent release lacks exact failed/held desktop outcome')
+        return jobs
     required = PUBLICATION
     if lane == 'play':
         # Deliberately retain all reviewed Android input requirements; this is
@@ -114,7 +123,35 @@ def verify_jobs(rows, run_id, source, *, sdk_job, lane):
     return jobs
 
 
-def verify_partial(run_id, source, control, row, *, read, git, lane, event=None):
+def read_independent_receipt(asset_id):
+    # Approved GitHub release asset only, not arbitrary URL or provider data.
+    return subprocess.check_output(['gh','api','--method','GET','-H','Accept: application/octet-stream',f'repos/ocfproject-org/ocf-app/releases/assets/{asset_id}'],stderr=subprocess.DEVNULL)
+
+
+def verify_independent_assets(release, tag, source, run_id, jobs, *, read_asset=read_independent_receipt):
+    rows=release.get('assets');require(isinstance(rows,list) and len(rows)<=100, 'Invalid independent release inventory')
+    assets={row['name']:row for row in rows};require(len(assets)==len(rows),'Duplicate independent release asset')
+    a=assets.get(INDEPENDENT_RECEIPT);require(isinstance(a,dict) and type(a.get('id')) is int and a['id']>0 and a.get('state')=='uploaded' and type(a.get('size')) is int and 0<a['size']<=32768,'Missing bounded independent release receipt')
+    raw=read_asset(a['id']);require(isinstance(raw,bytes) and len(raw)==a['size'] and a.get('digest')=='sha256:'+hashlib.sha256(raw).hexdigest(),'Independent receipt bytes differ from published asset')
+    proof=json.loads(raw);require(set(proof)=={'schema','kind','tag','source','run_id','run_attempt','release_id','body_sha256','runtime_proof_sha256','assets','origin_jobs','origin_artifacts'},'Invalid independent receipt schema')
+    require((proof['schema'],proof['kind'],proof['tag'],proof['source'],proof['run_id'],proof['run_attempt'],proof['release_id'],proof['body_sha256'])==(1,'verified-independent-android-publication',tag,source,run_id,1,release['id'],hashlib.sha256(release['body'].encode()).hexdigest()),'Independent receipt exact identity differs')
+    require(isinstance(proof['runtime_proof_sha256'],str) and re.fullmatch('[a-f0-9]{64}',proof['runtime_proof_sha256']),'Absent local runtime proof binding')
+    version=tag[1:];apks={f'ocf-preview_{version}_android_{arch}.apk' for arch in ('arm64','x64','armv7')}
+    names=apks|{name+'.sha256' for name in apks}|{'SHA256SUMS.txt','OCF-ANDROID-PREVIEW-UPDATE.json','OCF-ANDROID-PREVIEW-UPDATE-ARMV7.json','OCF-ANDROID-UPDATE.json'}
+    require(isinstance(proof['assets'],dict) and set(proof['assets'])==names,'Independent receipt lacks complete signed ABI asset and update inventory')
+    for name,digest in proof['assets'].items():
+        row=assets.get(name);require(isinstance(digest,str) and re.fullmatch('sha256:[a-f0-9]{64}',digest) and isinstance(row,dict) and row.get('digest')==digest and row.get('state')=='uploaded' and type(row.get('size')) is int and row['size']>0,'Independent published asset missing or changed: '+name)
+    require(proof['assets']['OCF-ANDROID-PREVIEW-UPDATE.json']==proof['assets']['OCF-ANDROID-UPDATE.json'],'Independent updater aliases differ')
+    required_names={'plan','tag','Freeze the release notes before building'}|{f'Android unsigned preview-{arch} signing input' for arch in ('arm64','x64','armv7')}
+    require(proof['origin_jobs']=={name:jobs[name]['id'] for name in required_names},'Independent receipt original job IDs differ')
+    require(isinstance(proof['origin_artifacts'],dict) and set(proof['origin_artifacts'])=={'arm64','x64','armv7'},'Missing original ABI evidence')
+    for arch,row in proof['origin_artifacts'].items():
+        require(isinstance(row,dict) and set(row)=={'id','name','size_in_bytes','digest'} and type(row['id']) is int and row['id']>0 and type(row['size_in_bytes']) is int and 0<row['size_in_bytes']<=512*1024**2 and row['name']==f'ocf-github-preview-{arch}-unsigned-{source}-{run_id}-1' and re.fullmatch('sha256:[a-f0-9]{64}',row['digest']),'Independent original ABI digest or provenance missing')
+    require(len({row['id'] for row in proof['origin_artifacts'].values()})==3,'Duplicate original ABI IDs')
+    return proof
+
+
+def verify_partial(run_id, source, control, row, *, read, git, lane, event=None, read_asset=read_independent_receipt):
     require(exact_failure(row, run_id, source), 'Not the exact first terminal partial main push')
     if event is not None:
         require(isinstance(event,dict) and event.get('action') == 'completed'
@@ -129,7 +166,6 @@ def verify_partial(run_id, source, control, row, *, read, git, lane, event=None)
     sdk_job = '\n  windows-sources-sdk:\n' in workflow
     require(not sdk_job or ('    name: '+SDK+'\n') in workflow, 'Unknown Windows SDK producer shape')
     jobs = complete_rows(read(f'actions/runs/{run_id}/attempts/1/jobs?per_page=100',pages=True),'jobs')
-    indexed = verify_jobs(jobs,run_id,source,sdk_job=sdk_job,lane=lane)
     tags = [tag for tag in git('tag','--points-at',source).splitlines() if TAG.fullmatch(tag)]
     require(len(tags) == 1, 'No unique partial release tag')
     tag = tags[0]
@@ -139,6 +175,13 @@ def verify_partial(run_id, source, control, row, *, read, git, lane, event=None)
     release = read('releases/tags/'+tag)
     verified_entry(release,source)
     require(type(release.get('id')) is int and release['id'] > 0, 'Missing actual partial published release ID')
+    independent=any(a.get('name')==INDEPENDENT_RECEIPT for a in release.get('assets',[]))
+    if independent:
+        require('audio-runtime-pending' in workflow and INDEPENDENT_RECEIPT in git('show',source+':packaging/publish-local-preview-draft.py'), 'Independent publication route not present in exact reviewed source')
+        indexed=verify_jobs(jobs,run_id,source,sdk_job=sdk_job,lane='android-independent')
+        verify_independent_assets(release,tag,source,run_id,indexed,read_asset=read_asset)
+    else:
+        indexed=verify_jobs(jobs,run_id,source,sdk_job=sdk_job,lane=lane)
     return tag,release,indexed
 
 
