@@ -541,6 +541,34 @@ class ExactPlayHistoryControl(unittest.TestCase):
             self.assertRaisesRegex(ValueError,'Prior exact history installed native QA incomplete',P.verify_successor_ci,records,provider.__getitem__)
 
 
+    def test_exact_merged_history_pr_opening_base_metadata(self):
+        args=(P.HISTORY_PR,P.HISTORY_BASE,P.HISTORY_MERGED_HEAD,P.HISTORY_MERGED,P.HISTORY_MERGED_TREE)
+        provider=ExactSdkRepairReview().provider(*args)
+        provider['pulls/633']['base']['sha']=P.HISTORY_OPEN_BASE
+        provider['git/commits/'+P.HISTORY_BASE]={'sha':P.HISTORY_BASE,'tree':{'sha':P.HISTORY_BASE_TREE},
+            'parents':[{'sha':P.HISTORY_OPEN_BASE},{'sha':P.HISTORY_BASE_SECOND_PARENT}]}
+        P.verify_repair_merge(provider.__getitem__,*args)
+        for key,field,value in (
+                ('pulls/633','number',632),('pulls/633','draft',True),('pulls/633','merged',False),
+                ('pulls/633','state','open'),('pulls/633','merge_commit_sha','9'*40),
+                ('git/commits/'+P.HISTORY_MERGED,'parents',[{'sha':P.HISTORY_OPEN_BASE},{'sha':P.HISTORY_MERGED_HEAD}]),
+                ('git/commits/'+P.HISTORY_MERGED_HEAD,'tree',{'sha':'9'*40}),
+                ('git/commits/'+P.HISTORY_BASE,'parents',[{'sha':'9'*40},{'sha':P.HISTORY_BASE_SECOND_PARENT}]),
+                ('git/commits/'+P.HISTORY_BASE,'tree',{'sha':'9'*40})):
+            bad=copy.deepcopy(provider);bad[key][field]=value
+            self.assertRaises(ValueError,P.verify_repair_merge,bad.__getitem__,*args)
+        for field,value in (('sha','9'*40),('ref','not-main'),('repo',{'full_name':'other/repo'})):
+            bad=copy.deepcopy(provider);bad['pulls/633']['base'][field]=value
+            self.assertRaises(ValueError,P.verify_repair_merge,bad.__getitem__,*args)
+        for field,value in (('sha','9'*40),('repo',{'full_name':'other/repo'})):
+            bad=copy.deepcopy(provider);bad['pulls/633']['head'][field]=value
+            self.assertRaises(ValueError,P.verify_repair_merge,bad.__getitem__,*args)
+        synthetic=(P.HISTORY_PR,P.HISTORY_BASE,self.head,self.anchor,self.tree)
+        bad=ExactSdkRepairReview().provider(*synthetic);bad['pulls/633']['base']['sha']=P.HISTORY_OPEN_BASE
+        self.assertRaises(ValueError,P.verify_repair_merge,bad.__getitem__,*synthetic)
+        normal=copy.deepcopy(provider);normal['pulls/633']['base']['sha']=P.HISTORY_BASE
+        P.verify_repair_merge(normal.__getitem__,*args)
+
     def test_archive_history_receipt_and_future_current_policy_remain_exact(self):
         with tempfile.TemporaryDirectory() as d:
             product=Path(d);receipt=raw(self.r)
@@ -624,6 +652,112 @@ class ExactPlayHistoryControl(unittest.TestCase):
         with patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',side_effect=lambda source,_:{'synthetic':1} if source==P.HISTORY_BASE else None), \
              patch.object(P,'observe_normal_native',return_value={'synthetic':1}),patch.object(P,'verify_normal_native_archive'):
             self.assertRaisesRegex(ValueError,'current protected main CI incomplete',P.verify_successor_ci,records,provider.__getitem__)
+
+
+class ExactHistoryMetadataCorrection(unittest.TestCase):
+    def setUp(self):
+        self.control,self.head,self.anchor,self.tree='1'*40,'2'*40,'3'*40,'4'*40
+        self.parents={P.HISTORY_MERGED:[P.HISTORY_BASE,P.HISTORY_MERGED_HEAD],self.control:[P.HISTORY_MERGED],
+                      self.head:[self.control],self.anchor:[P.HISTORY_MERGED,self.head]}
+        self.trees={P.HISTORY_MERGED:P.HISTORY_MERGED_TREE,self.anchor:self.tree,self.head:self.tree,self.control:'5'*40}
+        self.changes={p:{'before':None if p==P.HISTORY_METADATA_NOTE else 'a'*64,'after':'b'*64} for p in P.HISTORY_METADATA_PATHS}
+        self.r={'schema':1,'scope':P.HISTORY_METADATA_SCOPE,'base':P.HISTORY_MERGED,'pr':636,
+                'reviewed_control':self.control,'control_delta_sha256':P.sources_change_digest(self.changes)}
+        self.extra_receipt_path=False;self.unsafe=False
+
+    def graph(self):
+        receipt=raw(self.r)
+        tail={P.HISTORY_METADATA_RECEIPT:{'before':None,'after':P.sha(receipt)}}
+        if self.extra_receipt_path:tail['lib/unreviewed.dart']={'before':None,'after':'c'*64}
+        with patch.object(P,'repair_parents',side_effect=lambda repo,source:self.parents[source]), \
+             patch.object(P,'repair_tree',side_effect=lambda repo,source:self.trees[source]), \
+             patch.object(P,'changed_bytes',side_effect=lambda repo,before,after:self.changes if after==self.control else tail), \
+             patch.object(P,'command',return_value=b'100755 blob ' if self.unsafe else b'100644 blob '), \
+             patch.object(P,'blob',return_value=receipt):
+            return P.history_metadata_graph(P.ROOT,self.anchor,receipt)
+
+    def test_metadata_correction_graph_rejects_tampered_receipt_or_source(self):
+        self.assertEqual(self.graph()['head'],self.head)
+        self.assertEqual(self.graph()['anchor'],self.anchor)
+        for field,value in (('base',P.HISTORY_BASE),('pr',633),('scope',P.HISTORY_SCOPE),('control_delta_sha256','9'*64)):
+            prior=self.r[field];self.r[field]=value
+            self.assertRaises(ValueError,self.graph);self.r[field]=prior
+        self.parents[self.anchor]=[P.HISTORY_BASE,self.head]
+        self.assertRaises(ValueError,self.graph);self.parents[self.anchor]=[P.HISTORY_MERGED,self.head]
+        self.parents[self.head]=[P.HISTORY_BASE]
+        self.assertRaises(ValueError,self.graph);self.parents[self.head]=[self.control]
+        self.trees[self.anchor]='9'*40
+        self.assertRaises(ValueError,self.graph);self.trees[self.anchor]=self.tree
+        self.changes['lib/unreviewed.dart']={'before':'b'*64,'after':'c'*64}
+        self.assertRaises(ValueError,self.graph);del self.changes['lib/unreviewed.dart']
+        self.unsafe=True;self.assertRaises(ValueError,self.graph);self.unsafe=False
+        self.extra_receipt_path=True;self.assertRaises(ValueError,self.graph)
+
+    def test_metadata_correction_selects_fresh_native_and_preserves_original_history(self):
+        mode,marker,prior=P.selected(P.ROOT,P.HISTORY_MERGED)
+        self.assertEqual(prior['rolling_native'],P.HISTORY_MERGED)
+        self.assertEqual(prior['history_control_review']['anchor'],P.HISTORY_MERGED)
+        blobs={k:P.blob(P.ROOT,P.HISTORY_MERGED,k) for k in (
+             P.MARKER,P.SUCCESSOR,P.ROLLING,P.SOURCES_BOOTSTRAP,P.SOURCES_REPAIR,P.HISTORY_RECEIPT,
+             'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+             *[P.EVIDENCE+k+'.json' for k in P.requirement_set(P.parse_marker(marker))],P.PLAY_LOG_SNAPSHOT)}
+        def inspect(source):
+            review=self.graph()
+            with patch.object(P,'command',return_value=self.anchor.encode()),patch.object(P,'ancestor',return_value=True), \
+                 patch.object(P,'history_metadata_graph',return_value=review),patch.object(P,'selected',return_value=(mode,marker,copy.deepcopy(prior))), \
+                 patch.object(P,'blob',side_effect=lambda *a:blobs[a[-1]]):
+                return P.selected_history_metadata(P.ROOT,source,raw(self.r),0)[2]
+        result=inspect(self.anchor)
+        self.assertEqual(result['rolling_native'],self.anchor);self.assertEqual(result['rolling_current'],self.anchor)
+        self.assertEqual(result['history_control_review'],prior['history_control_review'])
+        P.require_product_candidate(self.anchor,result)
+        result['rolling_native']=P.HISTORY_MERGED
+        self.assertRaises(ValueError,P.require_product_candidate,self.anchor,result)
+        successor='9'*40
+        with patch.object(P,'latest_native_source',return_value=successor) as native:
+            self.assertEqual(inspect(successor)['rolling_native'],successor)
+            native.assert_called_once_with(P.ROOT,self.anchor,successor,P.sources_delta)
+        with patch.object(P,'latest_native_source',side_effect=ValueError('held source')):
+            self.assertRaisesRegex(ValueError,'held source',inspect,successor)
+
+    def failure_provider(self):
+        prefix=f'actions/runs/{P.HISTORY_METADATA_FAILED_RUN}/attempts/1';repo={'full_name':P.REPO}
+        return {prefix:{'id':P.HISTORY_METADATA_FAILED_RUN,'run_attempt':1,'path':'.github/workflows/app-release-candidates.yml',
+                        'event':'push','head_branch':'main','head_sha':P.HISTORY_MERGED,'status':'completed','conclusion':'failure',
+                        'repository':repo,'head_repository':repo},
+                prefix+'/jobs?per_page=100':{'total_count':len(P.HISTORY_METADATA_FAILED_JOBS),
+                    'jobs':[{'id':i,'run_id':P.HISTORY_METADATA_FAILED_RUN,'run_attempt':1,'head_sha':P.HISTORY_MERGED,
+                             'status':'completed','name':name,'conclusion':result} for i,(name,result) in P.HISTORY_METADATA_FAILED_JOBS.items()]},
+                f'actions/runs/{P.HISTORY_METADATA_FAILED_RUN}/artifacts?per_page=100':{'total_count':0,'artifacts':[]}}
+
+    def test_metadata_correction_requires_exact_failed_plan_skipped_tag_no_artifacts(self):
+        provider=self.failure_provider();P.verify_history_metadata_failure(provider.__getitem__)
+        prefix=f'actions/runs/{P.HISTORY_METADATA_FAILED_RUN}/attempts/1'
+        for key,field,value in ((prefix,'run_attempt',2),(prefix,'head_sha','9'*40),(prefix,'conclusion','success'),
+                 (prefix+'/jobs?per_page=100','total_count',0),
+                 (f'actions/runs/{P.HISTORY_METADATA_FAILED_RUN}/artifacts?per_page=100','artifacts',[{'id':3}])):
+            bad=copy.deepcopy(provider);bad[key][field]=value;self.assertRaises(ValueError,P.verify_history_metadata_failure,bad.__getitem__)
+        bad=copy.deepcopy(provider);next(j for j in bad[prefix+'/jobs?per_page=100']['jobs'] if j['name']=='tag')['conclusion']='success'
+        self.assertRaises(ValueError,P.verify_history_metadata_failure,bad.__getitem__)
+
+    def test_new_actual_pr_and_current_native_ci_still_required(self):
+        metadata=self.graph();history={'head':P.HISTORY_MERGED_HEAD,'anchor':P.HISTORY_MERGED,'tree':P.HISTORY_MERGED_TREE,'scope':P.HISTORY_RECOVERY_SCOPE}
+        provider=self.failure_provider();provider.update(ExactSdkRepairReview().provider(metadata['pr'],P.HISTORY_MERGED,self.head,self.anchor,self.tree))
+        records={'history_metadata_review':metadata,'history_control_review':history,'sources_repair_review':{'anchor':P.HISTORY_BASE},
+                'sources_review':{'anchor':P.REPAIR_PRIOR,'expected_platforms':P.SOURCES_ALL},
+                'rolling_native':P.HISTORY_MERGED,'rolling_current':self.anchor}
+        with patch.object(P,'verify_sources_repair_review'):
+            self.assertRaisesRegex(ValueError,'metadata-corrected native',P.verify_successor_ci,records,provider.__getitem__)
+        records['rolling_native']=self.anchor
+        provider.update(ExactSdkRepairReview().provider(P.HISTORY_PR,P.HISTORY_BASE,P.HISTORY_MERGED_HEAD,P.HISTORY_MERGED,P.HISTORY_MERGED_TREE))
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'verify_history_recovery'), \
+             patch.object(P,'observe_rolling_ci',return_value={'synthetic':1}),patch.object(P,'observe_normal_native',side_effect=lambda source,_: {'synthetic':1} if source==P.HISTORY_BASE else None), \
+             patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'Normal exact-source installed Android QA incomplete',P.verify_successor_ci,records,provider.__getitem__)
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'verify_history_recovery'), \
+             patch.object(P,'observe_rolling_ci',side_effect=lambda source,_: {'synthetic':1} if source!=self.anchor else None), \
+             patch.object(P,'observe_normal_native',return_value={'synthetic':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'Exact current protected main CI incomplete',P.verify_successor_ci,records,provider.__getitem__)
 
 
 if __name__=='__main__':unittest.main()
