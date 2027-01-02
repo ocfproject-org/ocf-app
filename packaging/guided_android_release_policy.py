@@ -1408,8 +1408,81 @@ def selected_metadata_read(repo,source,raw,_depth):
     return mode,marker,records
 
 
+
+INDEPENDENT_RELEASE_RECEIPT='packaging/guided-android-reviewed-independent-platform-qualification.json'
+INDEPENDENT_RELEASE_SCOPE='exact-reviewed-independent-platform-qualification'
+INDEPENDENT_RELEASE_BASE='5573fa8603faaa715eed65fab8ccce453d9eb44a'
+INDEPENDENT_RELEASE_BASE_TREE='10503604b191372738c924fd554cb74b5605a6d7'
+INDEPENDENT_RELEASE_PRODUCT='d16035a491fe6e3c052dd36293ded39b835a26b0'
+INDEPENDENT_RELEASE_PRODUCT_TREE='2591137a82f5ccc723fec8a2dbad1342fb31fd97'
+INDEPENDENT_RELEASE_PRODUCT_DELTA='2f2502d45fee9ec75097a9eef795b6cd3b82e3596b6e06d462bfe9235eb31cd1'
+INDEPENDENT_RELEASE_PRIOR_NATIVE=INDEPENDENT_RELEASE_BASE
+INDEPENDENT_RELEASE_PRODUCT_PATHS=frozenset(['.github/workflows/app-release-candidates.yml', 'packaging/prepare-local-preview-pair.py', 'packaging/publish-local-preview-draft.py', 'packaging/test/linux-guided-held-package-ui.py', 'packaging/test/verify-windows-guided-held-package.py', 'packaging/test/windows-guided-held-package-ui.ps1', 'packaging/test/windows-guided-ordinary-ui.ps1', 'packaging/tests/test_android_local_preview_pair.py', 'packaging/tests/test_local_preview_draft_promotion.py', 'packaging/tests/test_windows_audio_host_default.py', 'packaging/verify-local-preview-upgrade.py', 'release-notes/fragments/fix-independent-platform-qualification.txt', 'release-notes/localized-fragments.json', 'release-notes/play-cumulative-compact/d6cdc3f38df3a9ab8b7930ec1e54a7ee84ff8f122277aaca83c924515115b0c7.json', 'release-notes/play-cumulative-compound/5c631bec8c7ab3f82cadb17171b2bac5f7857f1a1b0a5b752281f948931b6951.json'])
+INDEPENDENT_RELEASE_PRODUCT_CHAIN=('56db1f747c77f7a94216ee8e7e1740064620a491',INDEPENDENT_RELEASE_PRODUCT)
+INDEPENDENT_RELEASE_CONTROL_PATHS=frozenset({ROLLING_POLICY,'packaging/tests/test_guided_independent_release_control.py'})
+
+
+def independent_release_graph(repo,anchor,raw):
+    r=decode(raw)
+    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256','reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+        type(r['schema']) is int and r['schema']==1 and r['scope']==INDEPENDENT_RELEASE_SCOPE and r['base']==INDEPENDENT_RELEASE_BASE and
+        r['reviewed_product']==INDEPENDENT_RELEASE_PRODUCT and r['product_delta_sha256']==INDEPENDENT_RELEASE_PRODUCT_DELTA and
+        type(r['pr']) is int and r['pr']>649 and r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        'Invalid exact reviewed Independent platform qualification repair candidate')
+    require(repair_tree(repo,INDEPENDENT_RELEASE_BASE)==INDEPENDENT_RELEASE_BASE_TREE and
+        repair_tree(repo,INDEPENDENT_RELEASE_PRODUCT)==INDEPENDENT_RELEASE_PRODUCT_TREE and all(repair_parents(repo,c)==[parent] for parent,c in zip((INDEPENDENT_RELEASE_BASE,*INDEPENDENT_RELEASE_PRODUCT_CHAIN),INDEPENDENT_RELEASE_PRODUCT_CHAIN)) and INDEPENDENT_RELEASE_PRODUCT_CHAIN[-1]==INDEPENDENT_RELEASE_PRODUCT,
+        'Independent platform qualification exact reviewed product ancestry or tree differs')
+    delta=changed_bytes(repo,INDEPENDENT_RELEASE_BASE,INDEPENDENT_RELEASE_PRODUCT)
+    require(set(delta)==INDEPENDENT_RELEASE_PRODUCT_PATHS and sources_change_digest(delta)==INDEPENDENT_RELEASE_PRODUCT_DELTA,
+        'Independent platform qualification exact independently reviewed product bytes differ')
+    for route,platform in APPLE_PROJECTION_PLATFORMS.items():
+        old=command(repo,'ls-tree','-r','-z',INDEPENDENT_RELEASE_BASE,'--',*APPLE_PROJECTION_PATHS,platform)
+        new=command(repo,'ls-tree','-r','-z',INDEPENDENT_RELEASE_PRODUCT,'--',*APPLE_PROJECTION_PATHS,platform)
+        require(bool(old) and old==new and sha(new)==APPLE_PROJECTION_NEW[route], 'Independent platform qualification repair must preserve exact Apple product projection')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==INDEPENDENT_RELEASE_BASE,'Independent platform qualification exact normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[INDEPENDENT_RELEASE_PRODUCT] and repair_parents(repo,head)==[control] and repair_tree(repo,anchor)==repair_tree(repo,head),
+        'Independent platform qualification exact normal merge topology differs')
+    changes=changed_bytes(repo,INDEPENDENT_RELEASE_PRODUCT,control)
+    require(set(changes)==INDEPENDENT_RELEASE_CONTROL_PATHS and all(v['after'] and v['before']!=v['after'] for v in changes.values()) and sources_change_digest(changes)==r['control_delta_sha256'],
+        'Independent platform qualification exact independently reviewed control bytes differ')
+    for path in INDEPENDENT_RELEASE_PRODUCT_PATHS|INDEPENDENT_RELEASE_CONTROL_PATHS|{INDEPENDENT_RELEASE_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Independent platform qualification repair source mode: '+path)
+    require(changed_bytes(repo,control,head)=={INDEPENDENT_RELEASE_RECEIPT:{'before':None,'after':sha(raw)}} and
+        blob(repo,anchor,INDEPENDENT_RELEASE_RECEIPT)==blob(repo,head,INDEPENDENT_RELEASE_RECEIPT)==raw,'Independent platform qualification exact receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_independent_release(repo,source,raw,_depth):
+    require(_depth<32,'Independent platform qualification repair review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',INDEPENDENT_RELEASE_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Independent platform qualification exact normal merge anchor absent')
+    r=independent_release_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,INDEPENDENT_RELEASE_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('metadata_read_review',{}).get('pr')==648 and
+        records.get('metadata_read_review',{}).get('anchor')==INDEPENDENT_RELEASE_BASE and records.get('rolling_native')==INDEPENDENT_RELEASE_BASE and
+        records.get('rolling_current')==INDEPENDENT_RELEASE_BASE and records.get('metadata_only_source')!=INDEPENDENT_RELEASE_BASE,
+        'Independent platform qualification exact prior reviewed product and Apple delivery control required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+        DESKTOP_RECEIPT,APPLE_SUCCESSOR_RECEIPT,APPLE_PROJECTION_RECEIPT,WINDOWS_PLAY_RECEIPT,WINDOWS_CHECKOUT_RECEIPT,WINDOWS_DIAGNOSTIC_RECEIPT,ANDROID_STORAGE_RECEIPT,METADATA_READ_RECEIPT,*DESKTOP_GATES,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+        *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT,*APPLE_SUCCESSOR_INPUTS):
+        require(blob(repo,source,name)==blob(repo,INDEPENDENT_RELEASE_BASE,name),'Prior reviewed Independent platform qualification qualification differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['independent_release_review']={**r,'prior_native':INDEPENDENT_RELEASE_PRIOR_NATIVE}
+    # Preserve the previous metadata exclusion without confusing the new
+    # actual product with the earlier metadata-only source.
+    if reviewed_apple_metadata_only(repo,command(repo,'rev-parse',source+'^1').decode().strip(),source):records['metadata_only_source']=source
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    independent_release=blob(repo,source,INDEPENDENT_RELEASE_RECEIPT)
+    if independent_release is not None:return selected_independent_release(repo,source,independent_release,_depth)
     metadata_read=blob(repo,source,METADATA_READ_RECEIPT)
     if metadata_read is not None:return selected_metadata_read(repo,source,metadata_read,_depth)
     android_storage=blob(repo,source,ANDROID_STORAGE_RECEIPT)
@@ -1721,6 +1794,16 @@ def verify_metadata_read_failure(read):
     require(artifacts.get('total_count')==0 and artifacts.get('artifacts')==[],'Prior metadata planner unexpectedly produced an artifact')
 
 
+def verify_independent_release_failure(read):
+    run=53316150252
+    prefix=f'actions/runs/{run}/attempts/1'
+    info=read(prefix)
+    require((info.get('id'),info.get('run_attempt'),info.get('path'),info.get('event'),info.get('head_branch'),info.get('head_sha'),info.get('status'),info.get('conclusion'))==(run,1,'.github/workflows/app-release-candidates.yml','push','main',INDEPENDENT_RELEASE_BASE,'completed','failure') and info.get('repository',{}).get('full_name')==REPO and info.get('head_repository',{}).get('full_name')==REPO,'Exact prior independent-platform run differs')
+    jobs=read(prefix+'/jobs?per_page=100');rows=jobs['jobs']
+    expected={165114085824: ('plan', 'success'), 165122833346: ('tag', 'success'), 165122833408: ('Wait for exact protected-main Play readiness', 'success'), 165122836013: ('Freeze a no-publish changelog fixture', 'skipped'), 165122867109: ('Freeze the release notes before building', 'success'), 165123130193: ('Android unsigned aab signing input', 'success'), 165123130194: ('Linux amd64 Debian package', 'failure'), 165123130204: ('Android unsigned preview-armv7 signing input', 'success'), 165123130212: ('Android unsigned preview-arm64 signing input', 'success'), 165123130225: ('Windows Sources SDK (reviewed Visual Studio 2022 toolchain)', 'success'), 165123130247: ('Android unsigned preview-x64 signing input', 'success'), 165130241277: ('Windows x64 portable ZIP', 'failure'), 165134026331: ('Verify hosted desktop packages for promotion', 'skipped'), 165134027876: ('Windows per-user Setup from verified same-run ZIP', 'skipped'), 165134028694: ('Publish only verified desktop installers from main', 'skipped'), 165134028727: ('Confirm complete immutable published history', 'skipped'), 165134029412: ('Append only verified Windows Setup to the existing public release', 'skipped')}
+    require(jobs['total_count']==len(rows)==len(expected) and {j['id']:(j['name'],j['conclusion']) for j in rows}==expected and all(j.get('run_id')==run and j.get('run_attempt')==1 and j.get('head_sha')==INDEPENDENT_RELEASE_BASE and j.get('status')=='completed' for j in rows),'Exact prior independent-platform job results differ')
+
+
 def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
     if read is None:read=gh
     if 'successor' in records:
@@ -1774,6 +1857,15 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
         metadata=observe_normal_native(r['prior_native'],read)
         require(metadata is not None,'Prior exact Apple successor predecessor installed native QA incomplete')
         verify_normal_native_archive(r['prior_native'],metadata)
+    if 'independent_release_review' in records:
+        r=records['independent_release_review']
+        verify_repair_merge(read,r['pr'],INDEPENDENT_RELEASE_BASE,r['head'],r['anchor'],r['tree'])
+        verify_independent_release_failure(read)
+        require(records.get('metadata_read_review',{}).get('anchor')==INDEPENDENT_RELEASE_BASE and r['prior_native']==INDEPENDENT_RELEASE_BASE and records.get('rolling_current') not in (None,INDEPENDENT_RELEASE_BASE) and records.get('rolling_native') not in (None,INDEPENDENT_RELEASE_BASE),'Exact current independent qualification protected-main CI and native proof required')
+        require(observe_rolling_ci(INDEPENDENT_RELEASE_BASE,read) is not None,'Prior exact platform predecessor CI incomplete')
+        metadata=observe_normal_native(INDEPENDENT_RELEASE_BASE,read)
+        require(metadata is not None,'Prior exact platform predecessor installed native QA incomplete')
+        verify_normal_native_archive(INDEPENDENT_RELEASE_BASE,metadata)
     if 'metadata_read_review' in records:
         r=records['metadata_read_review']
         verify_repair_merge(read,r['pr'],METADATA_READ_BASE,r['head'],r['anchor'],r['tree'])
@@ -2049,6 +2141,8 @@ def archive_binding(repo,source,product,mode,marker):
             ap=product/name
             require(ap.is_file() and not ap.is_symlink() and ap.read_bytes()==blob(repo,source,name),
                 'Product archive exact reviewed Apple successor input differs: '+name)
+    independent_release=blob(repo,source,INDEPENDENT_RELEASE_RECEIPT); ir=product/INDEPENDENT_RELEASE_RECEIPT
+    require(not ir.is_symlink() and ((independent_release is None and not ir.exists()) or (ir.is_file() and ir.read_bytes()==independent_release)),'Product archive exact reviewed independent platform receipt differs')
     metadata_read=blob(repo,source,METADATA_READ_RECEIPT); mr=product/METADATA_READ_RECEIPT
     require(not mr.is_symlink() and ((metadata_read is None and not mr.exists()) or (mr.is_file() and mr.read_bytes()==metadata_read)),'Product archive exact reviewed metadata read retry receipt differs')
     android_storage=blob(repo,source,ANDROID_STORAGE_RECEIPT); ad=product/ANDROID_STORAGE_RECEIPT
