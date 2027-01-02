@@ -146,7 +146,7 @@ static int render_timeline_flac(const ocf_timeline_block* blocks, uint32_t count
                              std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
                              ocf::TimelineStream::OptionalMix mix = {std::nullopt, ocf::TimelineStream::TransitionCue::none, {}},
                              uint64_t final_fade = 0, const ocf_timeline_join* joins = nullptr,
-                             uint32_t join_count = 0) {
+                             uint32_t join_count = 0, float master = 1.f) {
   try {
     if (!destination || !*destination || !title || !*title ||
         std::strlen(title) > 4096 || !valid_png_header(png, png_size))
@@ -214,7 +214,7 @@ static int render_timeline_flac(const ocf_timeline_block* blocks, uint32_t count
       return MA_SUCCESS;
     };
     const auto result = ocf::render_timeline_pcm(blocks, count, sweeps, sweep_count, stop, fade,
-        waking, 1.f, sink, [] { return false; }, window, window_count, bed_transition_frames, mix, final_fade, joins, join_count);
+        waking, master, sink, [] { return false; }, window, window_count, bed_transition_frames, mix, final_fade, joins, join_count);
     if (result != MA_SUCCESS) return result;
     if (!active(frames_written, frames_written)) return MA_CANCELLED;
     if (!FLAC__stream_encoder_finish(encoder.get())) return MA_IO_ERROR;
@@ -377,6 +377,27 @@ int ocf_render_timeline_flac_v9(
         *mix, final_fade, joins, join_count);
   } catch (...) { return MA_OUT_OF_MEMORY; }
 }
+
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+int ocf_render_guided_visual_mix_flac_v1(
+    const ocf_timeline_block* block, const char* ambience, float ambience_gain,
+    float master_gain, const char* destination, const char* title,
+    const uint8_t* png, uint32_t png_size, ocf_export_progress progress, void* context) {
+  if (!block || (ambience && !*ambience) || block->voice_count > 1 ||
+      (block->voice_count && !block->voices) || !std::isfinite(ambience_gain) ||
+      ambience_gain < 0 || ambience_gain > 1 || !std::isfinite(master_gain) ||
+      master_gain < 0 || master_gain > 1) return MA_INVALID_ARGS;
+  try {
+    ocf::TimelineStream::OptionalMix mix;
+    if (ambience) mix.ambience = ambience;
+    mix.visual_gains = std::make_shared<ocf::TimelineStream::VisualGains>(
+        block->bed_gain, block->voice_count ? block->voices[0].gain : 0.f, ambience_gain);
+    return render_timeline_flac(block, 1, nullptr, 0, 0, 0, nullptr,
+        destination, title, png, png_size, progress, context, nullptr, 0,
+        std::nullopt, mix, 0, nullptr, 0, master_gain);
+  } catch (...) { return MA_OUT_OF_MEMORY; }
+}
+#endif
 
 struct ocf_export_cancel {
   std::atomic<bool> requested{false};

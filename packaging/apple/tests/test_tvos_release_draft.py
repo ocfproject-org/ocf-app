@@ -80,7 +80,7 @@ class TVSource(unittest.TestCase):
             self.assertEqual((ROOT/a.WORKFLOW).read_bytes(),(DRAFT/'apple-tvos-store-autonomous.yml.in').read_bytes())
             review=(DRAFT/'activation-review.json').read_bytes();self.assertEqual(a.sha(review),d['proof_activation_review_sha256'])
             self.assertEqual(json.loads(review)['after'],{k:a.sha(subprocess.check_output(['git','-C',str(ROOT),'show','c6cc3e0135b320c51fc517aa805368953fdb840c:'+k])) for k in a.SIGNED_CONTROL_FILES})
-            with patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=(ROOT/'tvos/distribution/PrivacyInfo.xcprivacy').read_bytes())):
+            with patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=subprocess.check_output(['git','-C',str(ROOT),'show',c['source']+':tvos/distribution/PrivacyInfo.xcprivacy']))):
                 a.policy_receipts(d,c)
             return
         self.assertTrue(d['proof_only']);self.assertFalse(d['upload_admitted'])
@@ -311,6 +311,20 @@ class StandingTVTests(unittest.TestCase):
     def test_queue_mode_does_not_accept_missing_origin_identity(self):
         p=a.read_policy();e=environment('upload');e['OCF_ORIGIN_RELEASE_RUN_ID']='100'
         with self.assertRaises(ValueError):a.context(e,p,True)
+    def test_reviewed_ordinary_privacy_binds_actual_manifest_info_and_floor(self):
+        manifest=b'new reviewed required reason data';info=b'new reviewed local transfer description'
+        c={'source':S,'build':'17'}
+        row={'schema':1,'status':'REVIEWED_TV_ORDINARY_PRIVACY','qualified_source':S,
+             'privacy_manifest_sha256':a.sha(manifest),'info_plist_sha256':a.sha(info),
+             'unsigned_archive_receipt_sha256':H,'native_sources_receipt_sha256':H,'guided_receipt_sha256':H}
+        raw=a.canonical(row);floor={'qualified_source':S,'receipt_sha256':a.sha(raw)}
+        with patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=info)):
+            a.reviewed_ordinary_privacy(c,manifest,floor,raw)
+            for candidate,b,receipt in [(c,manifest+b'x',raw),(c,manifest,raw+b' '),(c,manifest,a.canonical({**row,'qualified_source':W}))]:
+                with self.assertRaises(ValueError):a.reviewed_ordinary_privacy(candidate,b,floor,receipt)
+        with patch.object(a,'git',return_value=subprocess.CompletedProcess([],0,stdout=b'changed')):
+            with self.assertRaises(ValueError):a.reviewed_ordinary_privacy(c,manifest,floor,raw)
+
     def test_standing_metadata_rejects_missing_native_proof_or_competing_sender(self):
         p=a.read_policy();c={'source':'a'*40,'build':'365','queue':{}};env={'GITHUB_SHA':'b'*40,'GITHUB_RUN_ID':'101'}
         def read(path):

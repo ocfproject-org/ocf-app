@@ -1,0 +1,52 @@
+{
+  "authored_fragment": {
+    "name": "install-tvos-recording-cache-proof.txt",
+    "source_sha256": "8b97a441f6e2c52e42dbb702020573232b7e595264910cde4a6643819e1bebec"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Apple TV development target: native recording browsing, verified downloads, cache resume and offline playback prepared.",
+        "es": "• Desarrollo Apple TV: exploración nativa de grabaciones, descargas verificadas, reanudación de caché y reproducción sin conexión preparadas.",
+        "fr": "• Cible développement Apple TV : navigation native des enregistrements, téléchargements vérifiés, reprise du cache et lecture hors ligne préparés.",
+        "pt-BR": "• Desenvolvimento Apple TV: navegação nativa por gravações, downloads verificados, retomada do cache e reprodução offline preparados.",
+        "zh-Hans": "• 已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。"
+      },
+      "id": "development-native-tv-recording-cache-and-offline-prepared",
+      "source": {
+        "en-US": "• Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target.",
+        "es": "• Se prepararon la exploración de grabaciones, las descargas verificadas, la reanudación de la caché y la reproducción sin conexión nativas de Apple TV en el destino de desarrollo.",
+        "fr": "• La navigation dans les enregistrements, les téléchargements vérifiés, leur reprise et la lecture hors ligne natifs d’Apple TV ont été préparés dans la cible de développement.",
+        "pt-BR": "• Foram preparados a navegação por gravações, os downloads verificados, a retomada do cache e a reprodução offline nativos da Apple TV no alvo de desenvolvimento.",
+        "zh-Hans": "• 已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。"
+      }
+    },
+    {
+      "compact": {
+        "en-US": " Native TV proof pending; no distributed installer.",
+        "es": " Prueba nativa TV pendiente; sin instalador distribuido.",
+        "fr": " Validation native TV en attente ; aucun installateur distribué.",
+        "pt-BR": " Prova nativa TV pendente; sem instalador distribuído.",
+        "zh-Hans": "原生电视验证仍未完成；目前没有已分发的 Apple TV 安装包。"
+      },
+      "id": "native-proof-pending-no-distributed-installer",
+      "source": {
+        "en-US": " Native TV proof remains pending; no distributed Apple TV installer is available.",
+        "es": " La prueba nativa de TV sigue pendiente; no hay un instalador distribuido para Apple TV.",
+        "fr": " La validation native TV reste en attente ; aucun installateur Apple TV n’est distribué.",
+        "pt-BR": " A prova nativa de TV continua pendente; não há instalador distribuído para Apple TV.",
+        "zh-Hans": "原生电视验证仍未完成；目前没有已分发的 Apple TV 安装包。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "b0dd2d419a68d27bedd49156041509884db865b8f1e96cdeca2b056c9e027b4b",
+    "es": "570de814a722983dd34062fd25653b1950a9c2903bcd6e9b805864f4662c90f0",
+    "fr": "30d7e28d994e9ead301bb89f35cb28d3d98e40e8620d63efc722e64e58c7d1c0",
+    "pt-BR": "c7031368408517bfc277e70b5db5cf3f4ce8d455b41ab5358a7f06765b5e33d6",
+    "zh-Hans": "4dced5c7951d2baf1ab58ca97c3474d1d9953feb7eaa2008f1e32ca6cd4a78ea"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

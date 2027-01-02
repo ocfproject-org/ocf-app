@@ -1,0 +1,1 @@
+Prepared native Apple TV Quick Play, private Sources, managed audio, encrypted backups and full mixed-session export in the development target. Apple TV SDK, device and distribution verification remain pending.

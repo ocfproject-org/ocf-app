@@ -5,6 +5,27 @@ import UIKit
 @MainActor
 struct TVProductView: View {
     @StateObject private var player = TVPlayback()
+    #if OCF_TV_RECORDING_DEV
+    @StateObject private var recordings = TVRecordingStore()
+    @State private var recordingDownloadsOnly = false
+    @State private var recordingPage = 0
+    @State private var selectedRecordingID: String?
+    @State private var recordingRequest = UUID()
+    #if OCF_TV_GUIDED_DEV
+    @State private var guidedPresented = false
+    @State private var guidedManualPresented = false
+    @State private var guidedManualActivity = false
+    @State private var quickPlayPresented = false
+    #if OCF_TV_MEGA_DEV
+    @StateObject private var sourceModel=TVPrivateSourcesModel()
+    @State private var sourcesPresented=false
+    @State private var sessionSource:TVVisualAudioLocal?
+    #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST
+    @State private var sourceStorageFixtureStatus=""
+    #endif
+    #endif
+    #endif
+    #endif
     @AppStorage("ocftv.volume") private var volume = 30
     @AppStorage("ocftv.rain") private var rain = 65
     @AppStorage("ocftv.cue") private var cue = 35
@@ -26,13 +47,28 @@ struct TVProductView: View {
     @State private var functionPage = 0
     @FocusState private var focus: Control?
 
-    private enum Page: Equatable { case library, lesson, guide, settings, catalog, functionGuide }
+    private enum Page: Equatable {
+        case library, lesson, guide, settings, catalog, functionGuide
+        #if OCF_TV_RECORDING_DEV
+        case recordingList, recordingDetails, recordingPlayer
+        #endif
+    }
     private enum Control: Hashable {
         case open, guide, settings, back, transport, back10, forward10, stop
         case volumeDown, volumeUp, motion, rainDown, rainUp, cueDown, cueUp
         case languageBack, languageNext, guideBack, guideNext, left, right
         case catalog, categoryBack, categoryNext, catalogBack, catalogNext, favoriteFilter, favoriteToggle, related
         case function(String), detailBack, detailNext, visual
+        #if OCF_TV_RECORDING_DEV
+        case browseRecordings, downloadedRecordings, recordingPrevious, recordingNext
+        case recording(String), recordingDownload, recordingCancel, recordingRemove, recordingPlay
+        #if OCF_TV_GUIDED_DEV
+        case guided, guidedManual, quickPlay
+        #if OCF_TV_MEGA_DEV
+        case sources
+        #endif
+        #endif
+        #endif
     }
 
     private var copy: TVContent { TVContent(locale: TVContent.language(language)) }
@@ -50,6 +86,114 @@ struct TVProductView: View {
                                     Color(red: 0.03, green: 0.09, blue: 0.15)],
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             Group {
+                #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+                #if OCF_TV_MEGA_DEV
+                if sourcesPresented {
+                    TVPrivateSourcesView(model:sourceModel,player:player,copy:copy,volume:volume,close:{sourcesPresented=false;focus = .sources},use:{local in sessionSource=local;sourcesPresented=false;quickPlayPresented=true})
+                } else { guidedContent }
+                #else
+                guidedContent
+                #endif
+                #else
+                ordinaryContent
+                #endif
+            }
+            .padding(.horizontal, overlayPresented ? 0 : 90)
+            .padding(.vertical, overlayPresented ? 0 : 42)
+        }
+        .preferredColorScheme(.dark)
+        #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST && OCF_TV_MEGA_DEV && OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV
+        .overlay(alignment:.bottom){if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture") || ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-ui-fixture"){Text(sourceStorageFixtureStatus).accessibilityIdentifier("tvSourceStorageFixtureStatus")}}
+        .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture"){var stage="prepare";do{try await TVPrivateSourcesStorageProof.run(stage:{stage=$0});sourceStorageFixtureStatus="PASS"}catch{let detail:String;if let storageError=error as? AppleSourceStorageError,case .keychain(let keyStage,let status)=storageError{detail="keychain-\(keyStage.rawValue)-\(status)"}else{detail=String(describing:type(of:error))};sourceStorageFixtureStatus="FAILED:\(stage):\(detail)"}}}
+        .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-ui-fixture"){do{try await sourceModel.prepareCachedUIFixture();sourceStorageFixtureStatus="PASS"}catch{sourceStorageFixtureStatus="FAILED"}}}
+        #endif
+        #if OCF_TV_RECORDING_DEV
+        .task { await recordings.refresh() }
+        #endif
+        .task {
+            player.setVolume(volume)
+            while !Task.isCancelled {
+                player.refresh()
+                updateDisplayPolicy()
+                do { try await Task.sleep(nanoseconds: 100_000_000) } catch { break }
+            }
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                #if OCF_TV_MEGA_DEV && OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+                if phase == .background{sourceModel.cancel()}
+                #endif
+                #if OCF_TV_RECORDING_DEV
+                recordings.cancel()
+                recordingRequest = UUID()
+                #endif
+                #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+                // Guided transient inactive focus is not genuine background;
+                // preserve actual visible playback and pause only on background.
+                if phase == .background || !guidedPresented {
+                    if player.transport == .playing { player.pause() }
+                    if player.transport == .playing { player.stop() }
+                }
+                #else
+                if player.transport == .playing { player.pause() }
+                // A pending asynchronous seek must not leave audio or screen
+                // wake active when the app moves away from the foreground.
+                if player.transport == .playing { player.stop() }
+                #endif
+            }
+            updateDisplayPolicy()
+        }
+        .onChange(of: volume) { _, value in player.setVolume(value) }
+        .onChange(of: reducedMotion) { _, _ in updateDisplayPolicy() }
+        .onChange(of: systemReduceMotion) { _, _ in updateDisplayPolicy() }
+        .onDisappear {
+            #if OCF_TV_RECORDING_DEV
+            recordings.cancel()
+            recordingRequest = UUID()
+            #endif
+            player.stop()
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+    }
+
+    #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+    @ViewBuilder private var guidedContent:some View {
+                if quickPlayPresented, let payload=TVGuidedPayload.available {
+                    #if OCF_TV_MEGA_DEV
+                    TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)},sessionSource:sessionSource,browseSources:{quickPlayPresented=false;sourcesPresented=true})
+                    #else
+                    TVGuidedAudioPanel(payload:payload,copy:copy,player:player,volume:$volume,scene:"quickPlay",close:{quickPlayPresented=false;focus = .quickPlay;updateDisplayPolicy()},browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)})
+                    #endif
+                } else if guidedManualPresented, let payload=TVGuidedPayload.available, let root=TVGuidedPayload.bundleRoot {
+                    TVGuidedManualView(payload:payload,root:root,copy:copy,reduced:!motionEnabled,player:player,volume:$volume,visualActivity:{ active in guidedManualActivity=active;updateDisplayPolicy() }) {
+                        guidedManualActivity=false;guidedManualPresented=false; focus = .guidedManual;updateDisplayPolicy()
+                    }
+                } else if guidedPresented, let payload=TVGuidedPayload.available,
+                   let root=TVGuidedPayload.bundleRoot, let item=selectedRecording,
+                   let record=payload.reviewed(item) {
+                    TVGuidedOverlay(player:player,payload:payload,root:root,record:record,copy:copy,
+                                    reduceMotion:!motionEnabled,volume:$volume) {
+                        guidedPresented=false; focus = .guided;updateDisplayPolicy()
+                    }
+                } else { ordinaryContent }
+    }
+    #endif
+
+    private var overlayPresented: Bool {
+        #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+        #if OCF_TV_MEGA_DEV
+        return visualPresented || guidedPresented || guidedManualPresented || quickPlayPresented || sourcesPresented
+        #else
+        return visualPresented || guidedPresented || guidedManualPresented || quickPlayPresented
+        #endif
+        #else
+        return visualPresented
+        #endif
+    }
+
+    private var ordinaryContent: some View {
+        Group {
                 if visualPresented {
                     TVVisualPracticeView(copy: copy, pack: catalogPack,
                         audioStatus: page == .lesson ? status : nil,
@@ -66,42 +210,43 @@ struct TVProductView: View {
                 case .settings: settings.onExitCommand { go(.library) }
                 case .catalog: catalog.onExitCommand { go(.library) }
                 case .functionGuide: functionGuide.onExitCommand { returnToCatalog() }
+                #if OCF_TV_RECORDING_DEV
+                case .recordingList: recordingList.onExitCommand { go(.library) }
+                case .recordingDetails: recordingDetails.onExitCommand { returnToRecordings() }
+                case .recordingPlayer: recordingPlayer.onExitCommand { go(.recordingDetails) }
+                #endif
                 } }
             }
-            .padding(.horizontal, visualPresented ? 0 : 90)
-            .padding(.vertical, visualPresented ? 0 : 42)
-        }
-        .preferredColorScheme(.dark)
-        .task {
-            player.setVolume(volume)
-            while !Task.isCancelled {
-                player.refresh()
-                updateDisplayPolicy()
-                do { try await Task.sleep(nanoseconds: 100_000_000) } catch { break }
-            }
-            UIApplication.shared.isIdleTimerDisabled = false
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
-                if player.transport == .playing { player.pause() }
-                // A pending asynchronous seek must not leave audio or screen
-                // wake active when the app moves away from the foreground.
-                if player.transport == .playing { player.stop() }
-            }
-            updateDisplayPolicy()
-        }
-        .onChange(of: volume) { _, value in player.setVolume(value) }
-        .onChange(of: reducedMotion) { _, _ in updateDisplayPolicy() }
-        .onChange(of: systemReduceMotion) { _, _ in updateDisplayPolicy() }
-        .onDisappear { player.stop(); UIApplication.shared.isIdleTimerDisabled = false }
     }
+
+    #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+    private var quickPlayButton:some View {
+        let playing = player.guidedMixActive && player.guidedMixScene == "quickPlay" || player.recordingActive && player.managedRecordingKey != nil
+        let titles = playing ? ["en-US":"Now playing","es":"Reproduciendo","pt-BR":"Reproduzindo","fr":"Lecture en cours","zh-Hans":"正在播放"]:["en-US":"Quick Play","es":"Reproducción rápida","pt-BR":"Reprodução rápida","fr":"Lecture rapide","zh-Hans":"快速播放"]
+        return button(titles[copy.locale] ?? "Quick Play",.quickPlay,identifier:"openQuickPlay") {quickPlayPresented=true}
+    }
+    private var guidedManualButton:some View {
+        button(["en-US":"Detailed visual practice","es":"Práctica visual detallada","pt-BR":"Prática visual detalhada","fr":"Pratique visuelle détaillée","zh-Hans":"详细视觉练习"][copy.locale] ?? "Detailed visual practice",.guidedManual,identifier:"openManualDetailedVisual") {guidedManualPresented=true}
+    }
+    #endif
 
     private func updateDisplayPolicy() {
         let audioWake = page == .lesson && motionEnabled && player.source == .lesson && player.transport == .playing && !player.seeking
-        UIApplication.shared.isIdleTimerDisabled = scenePhase == .active && (audioWake || (visualPresented && visualMotionActive))
+        let ordinaryWake=scenePhase == .active && (audioWake || (visualPresented && visualMotionActive))
+        #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+        let recordingWake=TVGuidedDisplayRetention.holds(foreground:scenePhase != .background,visible:guidedPresented,active:player.recordingActive,playing:player.transport == .playing)
+        let manualWake=TVGuidedDisplayRetention.holds(foreground:scenePhase != .background,visible:guidedManualPresented,active:guidedManualActivity,playing:guidedManualActivity)
+        UIApplication.shared.isIdleTimerDisabled=ordinaryWake || recordingWake || manualWake
+        #else
+        UIApplication.shared.isIdleTimerDisabled=ordinaryWake
+        #endif
     }
 
     private func go(_ target: Page) {
+        #if OCF_TV_RECORDING_DEV
+        recordingRequest = UUID()
+        if page == .recordingDetails && target != .recordingDetails { recordings.cancel() }
+        #endif
         if target == .lesson { player.prepareLesson() } else { player.stop() }
         page = target
         if target == .guide { guideIndex = 0 }
@@ -112,6 +257,14 @@ struct TVProductView: View {
         case .settings: focus = .motion
         case .catalog: focus = visibleFunctions.first.map { Control.function($0.id) } ?? Control.favoriteFilter
         case .functionGuide: focus = .detailNext
+        #if OCF_TV_RECORDING_DEV
+        case .recordingList: focus = visibleRecordings.first.map { Control.recording($0.id) } ?? .back
+        case .recordingDetails: focus = selectedRecording.map {
+            recordings.saved.contains($0.id) ? Control.recordingPlay :
+                recordings.activeID == $0.id ? Control.recordingCancel : Control.recordingDownload
+        } ?? .back
+        case .recordingPlayer: focus = .transport
+        #endif
         }
         updateDisplayPolicy()
     }
@@ -163,6 +316,22 @@ struct TVProductView: View {
                 button(copy["browseFunctions"], .catalog, identifier: "openCatalog") { enterCatalog() }
                 button(copy["visualTitle"], .visual, identifier: "openVisualPractice") { visualPresented = true }
             }.defaultFocus($focus, .open)
+            #if OCF_TV_RECORDING_DEV
+            HStack(spacing: 28) {
+                button(copy["browseRecordings"], .browseRecordings, identifier: "browseRecordings") {
+                    openRecordingList(downloaded: false)
+                }
+                button(copy["downloadedRecordings"], .downloadedRecordings, identifier: "downloadedRecordings") {
+                    openRecordingList(downloaded: true)
+                }
+                #if OCF_TV_GUIDED_DEV
+                if TVGuidedPayload.available != nil { quickPlayButton; guidedManualButton }
+                #if OCF_TV_MEGA_DEV
+                if TVGuidedPayload.available != nil {button(["es":"Fuentes","pt-BR":"Fontes","fr":"Sources","zh-Hans":"音源"][copy.locale] ?? "Sources",.sources,identifier:"openSources"){sourcesPresented=true}}
+                #endif
+                #endif
+            }
+            #endif
             Text(copy["noAudio"]).font(.system(size: 26)).foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
@@ -171,6 +340,13 @@ struct TVProductView: View {
 
     // Public written catalog remains fully offline. Its stable IDs also key
     // user-owned favorites; no recording availability or remote cache is implied.
+    private var writtenCatalogScope: String {
+        #if OCF_TV_RECORDING_DEV
+        return copy["recordingGuideScope"]
+        #else
+        return copy["catalogScope"]
+        #endif
+    }
     private let catalogPageSize = 6
     private var catalogPack: TVCatalogPack? { TVCatalog.pack(copy.locale) }
     private var favorites: Set<String> { Set(favoriteFunctionIDs.split(separator: ",").map(String.init)) }
@@ -233,7 +409,7 @@ struct TVProductView: View {
                 Spacer()
                 button(copy["back"], .back, identifier: "catalogBackToLibrary") { go(.library) }
             }
-            Text(copy["catalogScope"]).font(.system(size: 27)).foregroundStyle(.secondary)
+            Text(writtenCatalogScope).font(.system(size: 27)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if catalogPack != nil {
                 HStack(spacing: 18) {
@@ -372,7 +548,7 @@ struct TVProductView: View {
                     button(copy["backCatalog"], .back, identifier: "functionBack") { returnToCatalog() }
                     Spacer(minLength: 0)
                 }.defaultFocus($focus, .detailNext)
-                Text(copy["catalogScope"]).font(.system(size: 25)).foregroundStyle(.secondary)
+                Text(writtenCatalogScope).font(.system(size: 25)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(copy["catalogUnavailable"]).font(.system(size: 35))
@@ -381,6 +557,225 @@ struct TVProductView: View {
             }
         }.onAppear { focus = .detailNext }
     }
+
+    #if OCF_TV_RECORDING_DEV
+    private var filteredRecordings: [TVRecordingOffer] {
+        recordings.offers.filter {
+            !recordingDownloadsOnly || recordings.saved.contains($0.id) || recordings.partial[$0.id] != nil
+        }
+    }
+    private var recordingPageCount: Int { max(1, (filteredRecordings.count + 5) / 6) }
+    private var visibleRecordings: [TVRecordingOffer] {
+        Array(filteredRecordings.dropFirst(min(max(0, recordingPage), recordingPageCount-1)*6).prefix(6))
+    }
+    private var selectedRecording: TVRecordingOffer? {
+        recordings.offers.first { $0.id == selectedRecordingID }
+    }
+    private func openRecordingList(downloaded: Bool) {
+        recordingDownloadsOnly = downloaded; recordingPage = 0; selectedRecordingID = nil
+        go(.recordingList)
+        Task { await recordings.refresh() }
+    }
+    private func returnToRecordings() {
+        recordingPage = min(recordingPage, recordingPageCount-1)
+        go(.recordingList)
+        if let id = selectedRecordingID, visibleRecordings.contains(where: { $0.id == id }) {
+            focus = .recording(id)
+        }
+    }
+    private func recordingState(_ item: TVRecordingOffer) -> String {
+        if recordings.activeID == item.id { return copy["recordingDownloading"] }
+        if recordings.saved.contains(item.id) { return copy["recordingSaved"] }
+        if recordings.partial[item.id] != nil { return copy["recordingPartial"] }
+        return copy["recordingNotSaved"]
+    }
+    private func recordingTime(_ seconds: Double) -> String {
+        let value = Int(max(0, seconds.isFinite ? seconds : 0))
+        return String(format: "%02d:%02d", value/60, value%60)
+    }
+    private func recordingSize(_ bytes: Int64) -> String {
+        String(format: "%.1f MiB", Double(bytes)/1_048_576)
+    }
+    private var recordingList: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack {
+                Text(copy[recordingDownloadsOnly ? "downloadedRecordings" : "browseRecordings"])
+                    .font(.system(size: 46, weight: .bold)).accessibilityIdentifier("recordingListHeading")
+                Spacer()
+                button(copy["back"], .back, identifier: "recordingListBack") { go(.library) }
+            }
+            Text(copy[recordings.offers.first?.fixture == true ? "recordingFixtureScope" : "recordingScope"]).font(.system(size: 27)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("\(copy["recordingStorage"]): \(recordingSize(recordings.used)) / 512 MiB")
+                .font(.system(size: 26)).accessibilityIdentifier("recordingStorage")
+            if recordings.checking {
+                ProgressView().accessibilityLabel(Text(copy["recordingChecking"])).accessibilityIdentifier("recordingChecking")
+            }
+            if visibleRecordings.isEmpty {
+                Text(copy[recordingDownloadsOnly ? "recordingEmptyDownloads" : "recordingUnavailable"])
+                    .font(.system(size: 34)).frame(height: 280)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 22), count: 3), spacing: 18) {
+                    ForEach(visibleRecordings) { item in
+                        Button {
+                            selectedRecordingID = item.id
+                            go(.recordingDetails)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(item.title).font(.system(size: 32, weight: .semibold)).lineLimit(2)
+                                Text("\(item.locale) · \(item.edition) · \(recordingTime(item.duration))")
+                                    .font(.system(size: 23)).foregroundStyle(.secondary)
+                                Text(recordingState(item)).font(.system(size: 25)).foregroundStyle(.cyan)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 114, alignment: .leading)
+                        }.buttonStyle(.bordered).focused($focus, equals: .recording(item.id))
+                            .accessibilityIdentifier("recording-"+item.id)
+                    }
+                }
+            }
+            HStack(spacing: 22) {
+                button("‹", .recordingPrevious, identifier: "recordingPrevious") {
+                    recordingPage = max(0, recordingPage-1)
+                }.disabled(recordingPage == 0).accessibilityLabel(Text(copy["previous"]))
+                Text("\(min(recordingPage, recordingPageCount-1)+1) / \(recordingPageCount)")
+                    .font(.system(size: 30)).accessibilityIdentifier("recordingPage")
+                button("›", .recordingNext, identifier: "recordingNext") {
+                    recordingPage = min(recordingPageCount-1, recordingPage+1)
+                }.disabled(recordingPage >= recordingPageCount-1).accessibilityLabel(Text(copy["next"]))
+                Spacer()
+            }
+            Spacer(minLength: 0)
+        }.onAppear {
+            focus = selectedRecordingID.flatMap { id in visibleRecordings.contains(where: {$0.id == id}) ? Control.recording(id) : nil }
+                ?? visibleRecordings.first.map { Control.recording($0.id) } ?? .back
+        }
+    }
+    private var recordingDetails: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack {
+                Text(copy["recordingDetails"]).font(.system(size: 45, weight: .bold))
+                Spacer()
+                button(copy["recordingBack"], .back, identifier: "recordingDetailBack") { returnToRecordings() }
+            }
+            if let item = selectedRecording {
+                Text(item.title).font(.system(size: 48, weight: .bold)).accessibilityIdentifier("recordingTitle")
+                Text("\(copy["recordingLanguage"]): \(item.locale) · \(copy["recordingVoice"]): \(item.voice)")
+                    .font(.system(size: 30)).accessibilityIdentifier("recordingMetadata")
+                Text("\(copy["recordingEdition"]): \(item.edition) · \(item.format.uppercased()) · \(recordingTime(item.duration)) · \(recordingSize(item.bytes))")
+                    .font(.system(size: 29)).foregroundStyle(.secondary)
+                Text(recordingState(item)).font(.system(size: 32, weight: .semibold)).accessibilityIdentifier("recordingState")
+                if recordings.activeID == item.id {
+                    ProgressView(value: min(1, Double(recordings.progress)/Double(item.bytes))).tint(.cyan)
+                    Text("\(recordingSize(recordings.progress)) / \(recordingSize(item.bytes))")
+                        .font(.system(size: 27)).accessibilityIdentifier("recordingProgress")
+                }
+                Text(copy[recordings.status]).font(.system(size: 28)).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("recordingFeedback")
+                HStack(spacing: 22) {
+                    if recordings.activeID == item.id {
+                        button(copy["recordingCancel"], .recordingCancel, identifier: "cancelRecording") { recordings.cancel() }
+                    } else {
+                        if recordings.saved.contains(item.id) {
+                            button(copy["recordingPlay"], .recordingPlay, identifier: "playRecording") { startVerifiedRecording(item) }
+                        } else {
+                            button(copy[recordings.partial[item.id] != nil ? "recordingResumeDownload" : "recordingDownload"],
+                                   .recordingDownload, identifier: "downloadRecording") {
+                                recordings.download(item)
+                                focus = .recordingCancel
+                            }.disabled(recordings.activeID != nil)
+                        }
+                        if recordings.saved.contains(item.id) || recordings.partial[item.id] != nil {
+                            button(copy["recordingRemove"], .recordingRemove, identifier: "removeRecording") {
+                                Task { await recordings.remove(item); focus = .recordingDownload }
+                            }.disabled(recordings.activeID != nil)
+                        }
+                    }
+                }
+                Text(copy["recordingCacheScope"]).font(.system(size: 26)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .onChange(of: recordings.activeID) { _, active in
+            if active == nil, let item = selectedRecording, page == .recordingDetails {
+                focus = recordings.saved.contains(item.id) ? .recordingPlay : .recordingDownload
+            }
+        }
+        .onAppear {
+            if let item = selectedRecording {
+                focus = recordings.saved.contains(item.id) ? .recordingPlay :
+                    recordings.activeID == item.id ? .recordingCancel : .recordingDownload
+            }
+        }
+    }
+    private func startVerifiedRecording(_ item: TVRecordingOffer) {
+        // Cold validation may hash many bytes. A late result cannot start audio
+        // after leaving the screen, changing selection, Stop or backgrounding.
+        let request = UUID()
+        recordingRequest = request
+        Task {
+            guard let verified = await recordings.verified(item), recordingRequest == request,
+                  scenePhase == .active, selectedRecordingID == item.id,
+                  page == .recordingDetails || page == .recordingPlayer else { return }
+            go(.recordingPlayer)
+            player.startRecording(verified, volume: volume)
+        }
+    }
+    private var recordingPlayer: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            HStack {
+                Text(copy["recordingNowPlaying"]).font(.system(size: 46, weight: .bold))
+                    .accessibilityIdentifier("recordingPlayerHeading")
+                Spacer()
+                button(copy["recordingBack"], .back, identifier: "recordingPlayerBack") { go(.recordingDetails) }
+            }
+            if let item = selectedRecording {
+                Text(item.title).font(.system(size: 50, weight: .bold)).accessibilityIdentifier("recordingPlayingTitle")
+                Text("\(item.locale) · \(item.voice) · \(item.edition)")
+                    .font(.system(size: 32)).foregroundStyle(.secondary)
+                if player.recordingDuration > 0 {
+                    ProgressView(value: min(1, player.elapsed/player.recordingDuration)).tint(.cyan)
+                }
+                Text("\(recordingTime(player.elapsed)) / \(player.recordingDuration > 0 ? recordingTime(player.recordingDuration) : "--:--")")
+                    .font(.system(size: 38, weight: .semibold, design: .monospaced))
+                    .accessibilityIdentifier("recordingClock")
+                Text(status).font(.system(size: 32)).accessibilityIdentifier("recordingTransportStatus")
+                HStack(spacing: 22) {
+                    button(copy[player.transport == .playing ? "pause" : player.transport == .paused ? "resume" : "start"],
+                           .transport, identifier: "recordingTransport") {
+                        if player.recordingActive {
+                            if player.transport == .playing { player.pause() } else { player.resume() }
+                        } else { startVerifiedRecording(item) }
+                    }.disabled(player.seeking)
+                    button(copy["back10"], .back10, identifier: "recordingBack10") { player.seek(by: -10) }
+                        .disabled(!player.recordingActive || player.seeking || player.recordingDuration <= 0)
+                    button(copy["forward10"], .forward10, identifier: "recordingForward10") { player.seek(by: 10) }
+                        .disabled(!player.recordingActive || player.seeking || player.recordingDuration <= 0)
+                    button(copy["stop"], .stop, identifier: "recordingStop") {
+                        recordingRequest = UUID(); player.stop(); focus = .transport
+                    }.disabled(!player.recordingActive)
+                }.defaultFocus($focus, .transport)
+                levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "recordingVolume")
+                    .frame(maxWidth: 780, alignment: .leading)
+                #if OCF_TV_GUIDED_DEV
+                if player.recordingActive, player.guidedVerifiedOffer?.id == item.id,
+                   TVGuidedPayload.available?.reviewed(item) != nil {
+                    button(["en-US":"Guided visual meditation", "es":"Meditación visual guiada", "pt-BR":"Meditação visual guiada", "fr":"Méditation visuelle guidée", "zh-Hans":"引导式视觉冥想"][copy.locale] ?? "Guided visual meditation",
+                           .guided, identifier:"openGuidedVisual") { guidedPresented=true }
+                } else { Text(copy["recordingNoSync"]).font(.system(size: 27)).foregroundStyle(.secondary) }
+                #else
+                Text(copy["recordingNoSync"]).font(.system(size: 27)).foregroundStyle(.secondary)
+                #endif
+            }
+            Spacer()
+        }.onAppear { focus = .transport }
+        .onPlayPauseCommand {
+            guard player.recordingActive, !player.seeking else { return }
+            if player.transport == .playing { player.pause() }
+            else if player.transport == .paused { player.resume() }
+        }
+    }
+    #endif
 
     private func toggleTransport() {
         guard !player.seeking else { return }
@@ -431,6 +826,9 @@ struct TVProductView: View {
                     .disabled(!player.lessonActive)
                 button(copy["visualTitle"], .visual, identifier: "lessonVisualPractice") { visualPresented = true }
             }.defaultFocus($focus, .transport)
+            #if OCF_TV_RECORDING_DEV && OCF_TV_GUIDED_DEV
+            if TVGuidedPayload.available != nil { guidedManualButton }
+            #endif
             levelRow(copy["volume"], value: $volume, down: .volumeDown, up: .volumeUp, identifier: "lessonVolume")
                 .frame(maxWidth: 780, alignment: .leading)
             Spacer(minLength: 0)

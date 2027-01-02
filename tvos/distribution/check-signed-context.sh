@@ -27,3 +27,8 @@ test -f "$OCF_ENGINE_LIB"
 test -f "$OCF_FLAC_LIB"
 test -f "$OCF_TVOS_KEYCHAIN"
 python3 "$OCF_TVOS_CONTROL_ROOT/packaging/apple/tvos-release-draft/admission.py" admit
+# Ordinary product inputs must be present before Xcode compiles or copies resources.
+test -s "$OCF_TV_SOURCE_LIB"
+test -n "$OCF_TV_SOURCE_SYSTEM_FLAGS"
+test "$(basename "$OCF_TV_GUIDED_PAYLOAD")" = GuidedNative
+python3 "$SRCROOT/../product/stage_guided_development_payload.py" --payload "$OCF_TV_GUIDED_PAYLOAD" --verify-only

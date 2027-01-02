@@ -309,14 +309,37 @@ def verify_profile_receipt(evidence,prof):
             bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z',evidence['expiry'])),
             'Unreviewed provider profile receipt')
 
+def reviewed_ordinary_privacy(c, manifest, floor, raw):
+    # The existing parity receipt is the one-time reviewed product anchor,
+    # not a new per-build approval. Actual provider and payload evidence is
+    # needed for the changed feature/manifest before this file is created.
+    require(sha(raw)==floor.get('receipt_sha256'),'Ordinary TV privacy receipt not bound to parity floor')
+    row=json.loads(raw)
+    fields={'schema','status','qualified_source','privacy_manifest_sha256','info_plist_sha256',
+            'unsigned_archive_receipt_sha256','native_sources_receipt_sha256','guided_receipt_sha256'}
+    require(set(row)==fields and row['schema']==1 and row['status']=='REVIEWED_TV_ORDINARY_PRIVACY' and
+            row['qualified_source']==floor.get('qualified_source') and hexvalue(row['qualified_source'],40) and
+            all(hexvalue(row[key],64) for key in fields if key.endswith('_sha256')) and
+            row['privacy_manifest_sha256']==sha(manifest),'Exact reviewed ordinary TV privacy/native qualification missing')
+    info=git('show',c['source']+':tvos/distribution/Info.plist').stdout
+    require(sha(info)==row['info_plist_sha256'],'Ordinary TV permission declaration changed; review actual product')
+    require(git('cat-file','-e',c['source']+':packaging/apple/tvos-ordinary-distribution-inputs.sh',check=False).returncode==0,
+            'Ordinary TV native product recipe missing')
+
+
 def standing_metadata(p,c,env,read=api,*,native=True):
     # An ordinary released source is authorized only if its actual privacy
     # declaration is still the reviewed baseline. Profile bytes and signature
     # are independently checked again by payload.py when the app is signed.
     policy_receipts(p,p['candidate'])
-    require(git('show',c['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout==
-            git('show',p['candidate']['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout,
-            'TV privacy declaration changed; review the actual new release')
+    manifest=git('show',c['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout
+    historical=git('show',p['candidate']['source']+':tvos/distribution/PrivacyInfo.xcprivacy').stdout
+    parity=manifest!=historical
+    if parity:
+        standing=json.loads((HERE.parent/'public-store-delivery-standing-policy.json').read_bytes())
+        receipt=HERE/'ordinary-privacy-review.json'
+        require(receipt.is_file(),'TV privacy declaration changed; review the actual new release')
+        reviewed_ordinary_privacy(c,manifest,standing['platforms'][PLATFORM]['product_parity'],receipt.read_bytes())
     actual=read('environments/'+ENV);rules=read('environments/'+ENV+'/deployment-branch-policies')
     require(actual.get('id')==p['environment_id'] and actual.get('name')==ENV and actual.get('can_admins_bypass') is False
             and actual.get('deployment_branch_policy')=={'protected_branches':False,'custom_branch_policies':True}
@@ -347,9 +370,15 @@ def standing_metadata(p,c,env,read=api,*,native=True):
     with zipfile.ZipFile(io.BytesIO(result.stdout)) as z:
         entries=z.infolist();require(len(entries)==1 and entries[0].filename=='standing-native.json' and 0<entries[0].file_size<=16384,'Wrong TV native receipt member')
         proof=json.loads(z.read(entries[0]))
-    expected={'schema':1,'source':c['source'],'build':c['build'],'control':control,'run':run,'native_product_passed':True,'passed_tests':4,'failed_tests':0,'skipped_tests':0,'physical':False}
-    require(set(proof)==set(expected)|{'summary_sha256','product_receipt_sha256'} and all(proof.get(k)==v for k,v in expected.items())
-            and hexvalue(proof['summary_sha256'],64) and hexvalue(proof['product_receipt_sha256'],64),'Native TV source/actual result receipt mismatch')
+    common={'source':c['source'],'build':c['build'],'control':control,'run':run,'native_product_passed':True,'failed_tests':0,'skipped_tests':0,'physical':False}
+    if parity:
+        expected={**common,'schema':2,'passed_tests':4,'guided_tests':1,'sources_tests':2}
+        digests={'summary_sha256','product_receipt_sha256','guided_summary_sha256','guided_receipt_sha256','sources_summary_sha256','sources_receipt_sha256','guided_manifest_sha256'}
+    else:
+        expected={**common,'schema':1,'passed_tests':4}
+        digests={'summary_sha256','product_receipt_sha256'}
+    require(set(proof)==set(expected)|digests and all(proof.get(k)==v for k,v in expected.items())
+            and all(hexvalue(proof[k],64) for k in digests),'Native TV source/actual result receipt mismatch')
 
 
 def metadata(p,c,env,upload=False,read=api):

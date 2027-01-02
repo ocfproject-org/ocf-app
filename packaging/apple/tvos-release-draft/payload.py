@@ -35,17 +35,22 @@ def check_entitlements(e,profile):
     if 'keychain-access-groups' in e:
         a.require(e['keychain-access-groups']==[APPID] and (APPID in profile.get('keychain-access-groups',[]) or a.TEAM+'.*' in profile.get('keychain-access-groups',[])),'Unexpected keychain access')
 
-def check_info(info,build):
+def check_info(info,build,verify=None):
     exact={'CFBundleIdentifier':a.BUNDLE,'CFBundleShortVersionString':a.VERSION,'CFBundleVersion':build,'CFBundleExecutable':NAME,'UIDeviceFamily':[3],'CFBundleSupportedPlatforms':['AppleTVOS'],'CFBundleDisplayName':'Open Consciousness Functions'}
     a.require(all(info.get(k)==v for k,v in exact.items()),'Actual IPA identity mismatch')
-    a.require(not any(k in info for k in ('NSMicrophoneUsageDescription','NSCameraUsageDescription','NSLocalNetworkUsageDescription','NSUserTrackingUsageDescription')),'Unadmitted permission')
+    if verify is not None and getattr(verify,'ORDINARY_PARITY',False):
+        verify.check_permissions(info,parity=True)
+    else:
+        a.require(not any(k in info for k in ('NSMicrophoneUsageDescription','NSCameraUsageDescription','NSLocalNetworkUsageDescription','NSUserTrackingUsageDescription')),'Unadmitted permission')
     a.require(info.get('CFBundleIcons',{}).get('CFBundlePrimaryIcon')=='App Icon','Missing icon')
 
 def check_payload(root,private,app,policy,build,verify):
-    check_info(plistlib.loads((app/'Info.plist').read_bytes()),build)
+    check_info(plistlib.loads((app/'Info.plist').read_bytes()),build,verify)
+    parity=getattr(verify,'ORDINARY_PARITY',False)
     a.require(not any(app.rglob('*.appex')) and not any(app.rglob('*.dylib')) and not any(app.rglob('*.framework')),'Unadmitted nested code')
     a.require(not any(x.is_symlink() for x in app.rglob('*')),'Unexpected symlink payload')
     allowed={Path(x).name for x in verify.RESOURCES}|{'Info.plist','PkgInfo','Assets.car',NAME,'embedded.mobileprovision','_CodeSignature/CodeResources'}
+    if parity: allowed |= verify.check_guided_bundle(root,app)
     actual={x.relative_to(app).as_posix() for x in app.rglob('*') if x.is_file()}
     a.require(actual<=allowed,'Unreviewed bundled file; do not admit new payload')
     prof=policy['profile_admission'];a.require(file_sha(app/'embedded.mobileprovision')==prof['cms_sha256'],'Actual embedded profile differs')
@@ -57,7 +62,10 @@ def check_payload(root,private,app,policy,build,verify):
         a.require(actual.is_file() and file_sha(actual)==file_sha(expected),'Reviewed bundle resource mismatch')
     assets=json.loads((private/'assets.json').read_text());names={x.get('Name','') for x in assets if isinstance(x,dict)}
     a.require({'App Icon','Top Shelf Image','Top Shelf Image Wide'}<=names and (app/'Assets.car').stat().st_size>0,'Missing native assets')
-    verify.check_symbols((private/'imports.txt').read_text(),(private/'exports.txt').read_text())
+    if parity:
+        verify.check_symbols((private/'imports.txt').read_text(),(private/'exports.txt').read_text(),parity=True,sources_symbols=(private/'sources-symbols.txt').read_text())
+    else:
+        verify.check_symbols((private/'imports.txt').read_text(),(private/'exports.txt').read_text())
 
 def main():
     op=sys.argv[1];private=Path(sys.argv[2]);p=a.read_policy();c=a.context(os.environ,p,os.environ.get('OCF_TVOS_MODE')=='upload')

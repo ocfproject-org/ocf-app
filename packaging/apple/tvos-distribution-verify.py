@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Verify actual unsigned tvOS archive identity, bundle and required-reason boundary."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import plistlib
@@ -13,7 +14,7 @@ RESOURCES = (
     "tvos/product/Resources/Guide.json", "tvos/product/Resources/SettleCue.wav",
     "assets/ambience/rain.flac", "assets/starter/stereo-check-left.wav",
     "assets/starter/stereo-check-right.wav", "assets/branding/ocf-app-icon-full-1024.png",
-    "tvos/distribution/PrivacyInfo.xcprivacy",
+    "tvos/distribution/PrivacyInfo.xcprivacy", "tvos/product/Resources/Recordings.json",
 )
 # No storage-space or keyboard APIs are justified by this bundled offline
 # playback product. Audit actual linked imports/exports; do not declare an
@@ -31,6 +32,43 @@ REQUIRED_EXPORTS = (
 )
 
 
+# Previous released source keeps its own legacy verifier. This file supports
+# both fixture controls, but the active archive explicitly requires parity.
+ORDINARY_PARITY = True
+LOCAL_NETWORK_DESCRIPTION = ("Transfer an explicitly selected OCF backup or rendered session to a device "
+                             "on your local network. No automatic source access.")
+PARITY_EXPORTS = ("ocf_play_recording", "ocf_track_seek", "ocf_play_guided_visual_mix_v1",
+                  "ocf_guided_visual_mix_gain_v1", "ocf_render_guided_visual_mix_flac_v1",
+                  "ocf_tv_transfer_review", "ocf_extract_source_flac", "ocf_normalize_selected_audio",
+                  "ocf_play_file_excerpt", "ocf_audio_storage_available")
+PARITY_UNADMITTED_EXPORT = re.compile(r"\b_ocf_(?:record_start|record_finish|recorder\w*|labs_\w*|continuous_analysis\w*)\b")
+
+
+def check_permissions(info, parity=False):
+    require(not any(k in info for k in ("NSMicrophoneUsageDescription", "NSCameraUsageDescription",
+                                       "NSUserTrackingUsageDescription")), "Unexpected permission declaration")
+    if parity:
+        require(info.get("NSLocalNetworkUsageDescription") == LOCAL_NETWORK_DESCRIPTION,
+                "Exact reviewed user-initiated transfer permission description missing")
+    else:
+        require("NSLocalNetworkUsageDescription" not in info, "Unexpected local-network permission")
+
+
+def check_guided_bundle(root, bundle):
+    # Use the exact same member/hash validator as the qualified development
+    # payload; inspection never stages additional resources into signed bytes.
+    module_path = root / "tvos/product/stage_guided_development_payload.py"
+    spec = importlib.util.spec_from_file_location("tv_guided_payload_verifier", module_path)
+    module = importlib.util.module_from_spec(spec)
+    prior = sys.dont_write_bytecode
+    try:
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = prior
+    return {"GuidedNative/" + name for name in module.validate(bundle / "GuidedNative")}
+
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -40,13 +78,16 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check_symbols(imports, exports):
-    matches = UNADMITTED_IMPORT.findall(imports)
+def check_symbols(imports, exports, *, parity=False, sources_symbols=""):
+    matches = (re.findall(r"activeInputModes", imports, re.I) if parity else UNADMITTED_IMPORT.findall(imports))
     require(not matches, f"Unadmitted required-reason imports: {matches}")
-    matches = UNADMITTED_EXPORT.findall(exports)
+    matches = (PARITY_UNADMITTED_EXPORT if parity else UNADMITTED_EXPORT).findall(exports)
     require(not matches, f"Unadmitted recording/export symbols: {matches}")
-    for symbol in REQUIRED_EXPORTS:
+    for symbol in REQUIRED_EXPORTS + (PARITY_EXPORTS if parity else ()):
         require(re.search(rf"\s_{symbol}$", exports, re.M), f"Missing playback symbol {symbol}")
+    if parity:
+        require("OBJC_CLASS_$_OCFSourceTransport" in exports and "MegaApi" in sources_symbols,
+                "The ordinary distribution must link the real shared Sources transport and MEGA SDK")
 
 
 def check(root, archive, source, version, build, evidence):
@@ -71,9 +112,12 @@ def check(root, archive, source, version, build, evidence):
             "Unsigned proof has a provisioning profile or code signature bundle")
     require(not any(bundle.rglob("*.appex")) and not any(bundle.rglob("*.dylib")),
             "Unexpected extension or third-party dynamic payload")
-    require(not any(k in info for k in ("NSMicrophoneUsageDescription", "NSCameraUsageDescription",
-                                       "NSLocalNetworkUsageDescription", "NSUserTrackingUsageDescription")),
-            "Unexpected permission declaration")
+    check_permissions(info, parity=True)
+    guided = check_guided_bundle(root, bundle)
+    require(not any(p.is_symlink() for p in bundle.rglob("*")), "Unexpected symlink payload")
+    allowed = {Path(x).name for x in RESOURCES} | guided | {"Info.plist", "PkgInfo", "Assets.car", "OCFTVDistribution"}
+    require({p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file()} <= allowed,
+            "Unreviewed bundled file")
     resources = {}
     for relative in RESOURCES:
         path = root / relative
@@ -87,7 +131,8 @@ def check(root, archive, source, version, build, evidence):
     asset_names = sorted({item.get("Name", "") for item in assets if isinstance(item, dict)})
     require(any("App Icon" in name for name in asset_names), "No compiled app icon assets")
     require(any("Top Shelf" in name for name in asset_names), "No compiled Top Shelf assets")
-    check_symbols((evidence / "imports.txt").read_text(), (evidence / "exports.txt").read_text())
+    check_symbols((evidence / "imports.txt").read_text(), (evidence / "exports.txt").read_text(),
+                  parity=True, sources_symbols=(evidence / "sources-symbols.txt").read_text())
     receipt = {"schema": 1, "review_only": True, "store_upload_allowed": False,
                "signing_identity_verified": False, "platform_record_verified": False,
                "physical_device_verified": False, "final_privacy_review_verified": False,
@@ -95,6 +140,8 @@ def check(root, archive, source, version, build, evidence):
                "product": exact, "executable_sha256": sha(bundle / "OCFTVDistribution"),
                "assets_sha256": sha(bundle / "Assets.car"), "asset_names": asset_names,
                "primary_icon": primary, "resources": resources,
+               "guided_manifest_sha256": sha(bundle / "GuidedNative/Manifest.json"),
+               "actual_linked_sources": True,
                "imports_sha256": sha(evidence / "imports.txt")}
     with (evidence / "archive-proof.json").open("x") as f:
         json.dump(receipt, f, indent=2, sort_keys=True)

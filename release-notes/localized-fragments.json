@@ -571,6 +571,56 @@
         "zh-Hans": "使用所需的 Visual Studio 2022 编译器构建 Windows MEGA 来源功能，并在 Windows Server 2025 上验证实际软件包。更正仅限桌面端的打包修复后的 iPhone、iPad 和 Mac 商店准备源码检查；Apple 独立原生验证证据保持不变。"
       }
     },
+    "install-tvos-recording-cache-proof.txt": {
+      "source_sha256": "50e1f370a3b3f4e79a8263d10ecdf498210e7f0406528a21658bbfe21da4e2c9",
+      "text": "Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target. Native TV proof remains pending; these features are not included in the distributed Apple TV build.",
+      "locales": {
+        "es": "Se prepararon la exploración de grabaciones, las descargas verificadas, la reanudación de la caché y la reproducción sin conexión nativas de Apple TV en el destino de desarrollo. La prueba nativa de TV sigue pendiente; estas funciones no están incluidas en la versión distribuida de Apple TV.",
+        "pt-BR": "Foram preparados a navegação por gravações, os downloads verificados, a retomada do cache e a reprodução offline nativos da Apple TV no alvo de desenvolvimento. A prova nativa de TV continua pendente; essas funções não estão incluídas na versão distribuída da Apple TV.",
+        "fr": "La navigation dans les enregistrements, les téléchargements vérifiés, leur reprise et la lecture hors ligne natifs d’Apple TV ont été préparés dans la cible de développement. La validation native TV reste en attente ; ces fonctionnalités ne sont pas incluses dans la version Apple TV distribuée.",
+        "zh-Hans": "已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。原生电视验证仍未完成；这些功能未包含在已分发的 Apple TV 版本中。"
+      }
+    },
+    "fix-tvos-native-guided-compilation.txt": {
+      "source_sha256": "5ce340e628160008ac1c7aeaff7cae5ac499a8da457c3bb76f2b80438af3637b",
+      "text": "Corrected native Apple TV guided scene and download-status compilation syntax. Actual guided native and distribution verification remain pending.",
+      "locales": {
+        "es": "Se corrigió la sintaxis de compilación de las escenas guiadas y del estado de descarga nativos de Apple TV. La validación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a sintaxe de compilação das cenas guiadas e do estado de download nativos da Apple TV. A validação nativa guiada e de distribuição continua pendente.",
+        "fr": "La syntaxe de compilation des scènes guidées et de l’état de téléchargement natifs d’Apple TV a été corrigée. Les validations natives guidée et de distribution restent en attente.",
+        "zh-Hans": "已修正 Apple TV 原生引导场景及下载状态的编译语法。实际原生引导和分发验证仍未完成。"
+      }
+    },
+    "install-tvos-sources-native-preparation.txt": {
+      "source_sha256": "89e466811f4053fabed91dd798dd5cc0537c74aa79a5727f6a5a1f0eac059c15",
+      "text": "Prepared native Apple TV Quick Play, private Sources, managed audio, encrypted backups and full mixed-session export in the development target. Apple TV SDK, device and distribution verification remain pending.",
+      "locales": {
+        "es": "Se prepararon la reproducción rápida, las fuentes privadas, el audio gestionado, las copias cifradas y la exportación de sesiones mezcladas completas nativas de Apple TV en el destino de desarrollo. La validación del SDK, dispositivo y distribución sigue pendiente.",
+        "pt-BR": "Foram preparados o Quick Play, fontes privadas, áudio gerenciado, backups criptografados e exportação de sessões mixadas completas nativos da Apple TV no alvo de desenvolvimento. A validação do SDK, dispositivo e distribuição continua pendente.",
+        "fr": "La lecture rapide, les sources privées, l’audio géré, les sauvegardes chiffrées et l’exportation de sessions mixées complètes natifs d’Apple TV ont été préparés dans la cible de développement. Les validations du SDK, de l’appareil et de la distribution restent en attente.",
+        "zh-Hans": "已在开发目标中准备 Apple TV 原生快速播放、私有音源、托管音频、加密备份及完整混音会话导出。Apple TV SDK、设备和分发验证仍未完成。"
+      }
+    },
+    "install-tvos-sources-dependent-proof-routing.txt": {
+      "source_sha256": "4170e9ec64d6619c5ad6ca7dce81fd215de77ea165637cbc0fe87fc999dd460f",
+      "text": "Prepared the credential-free Apple TV Sources build verification on the existing shared Apple source dependency, without repeating unrelated native host tests. Actual TV SDK and distribution verification remain pending.",
+      "locales": {
+        "es": "Se preparó la verificación de compilación de fuentes para Apple TV sin credenciales sobre la dependencia compartida existente de Apple, sin repetir pruebas nativas de anfitrión ajenas. La validación del SDK de TV y la distribución sigue pendiente.",
+        "pt-BR": "Foi preparada a verificação de compilação de fontes da Apple TV sem credenciais sobre a dependência compartilhada existente da Apple, sem repetir testes nativos de host não relacionados. A validação do SDK de TV e da distribuição continua pendente.",
+        "fr": "La validation de compilation des sources Apple TV sans identifiants a été préparée à partir de la dépendance Apple partagée existante, sans répéter les tests natifs sans rapport. Les validations du SDK TV et de la distribution restent en attente.",
+        "zh-Hans": "已基于现有 Apple 共享音源依赖准备无需凭据的 Apple TV 音源编译验证，不重复无关的原生主机测试。实际电视 SDK 和分发验证仍未完成。"
+      }
+    },
+    "fix-tvos-guided-executable-proof.txt": {
+      "source_sha256": "1122a6a18a463a1d6bc1a3167efe4a5e95c57ca3d555f714be6a332741675693",
+      "text": "Corrected held Apple TV guided verification to inspect the actual application executable before remote tests. Native guided and distribution acceptance remain pending.",
+      "locales": {
+        "es": "Se corrigió la verificación en espera de Apple TV para inspeccionar el ejecutable real de la aplicación antes de las pruebas con el mando. La aceptación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a verificação pendente da Apple TV para inspecionar o executável real do aplicativo antes dos testes com o controle remoto. A aceitação nativa guiada e de distribuição continua pendente.",
+        "fr": "La vérification Apple TV en attente a été corrigée pour examiner le véritable exécutable de l’application avant les tests à la télécommande. La validation native guidée et de distribution reste en attente.",
+        "zh-Hans": "已修正待验证的 Apple TV 引导流程，在遥控器测试前检查实际应用程序可执行文件。原生引导和分发验收仍未完成。"
+      }
+    },
     "install-apple-389-parity-floor.txt": {
       "source_sha256": "73a587868ccd2643f9a3bda15e8e194b1c006712cb753a7f47bc1a531496b540",
       "text": "Enable ordinary Store preparation of Alpha.389 for iPhone, iPad and Mac using the reviewed parity evidence. Signed Mac bookmark and Apple upload checks remain required; tvOS and App Review remain held. No new app build is created by this control.",

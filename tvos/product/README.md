@@ -69,8 +69,9 @@ device compatibility claim; hosted Xcode tests must establish actual runtime.
   rain/cue gains, language and reduced motion across process launches. Respect
   the system accessibility Reduce Motion preference. The screen wake override
   is limited to active animated playback, released for pause, seek, stop,
-  static presentation and background. No account, cloud service, recording,
-  third-party analytics, network or microphone access.
+  static presentation and background. The original bundled practice and settings require no account, cloud service,
+  recording, third-party analytics, network or microphone access. The separate
+  development recording download increment is described below.
 
 The lesson's `Copy.json`, current source-bound `Guide.json`, reviewed public
 `Catalog.json`, original rain loop,
@@ -157,3 +158,76 @@ and full locale review, and proper native layered app icon/Top Shelf assets.
 No Store submission until the actual native device product and separate Apple
 platform, entitlements, provisioning, signing and review gates are verified
 and authorized. Experimental Labs visuals remain out of this ordinary TV slice.
+
+## Incremental recording cache development proof (not a distributed feature)
+
+The dedicated development target now prepares a separate Browse recordings,
+Downloads and native Now Playing flow. Its current local catalog source is
+exactly the checked-in, pinned 0.3.0 edition: 59 published function recordings
+plus Preparation Learning, canonical original MP3, actual recorded en-US
+language and voice, duration, byte count, release manifest and asset SHA-256.
+No MP3 or protected recording is bundled or downloaded by the proof. This
+first increment does not offer FLAC, older editions, live catalog refresh,
+full editor, narration or guided synchronization.
+
+Downloads are explicit, one at a time, in an app-owned **purgeable tvOS
+Caches** directory with a 512 MiB bound and a single-asset 128 MiB bound.
+The exact publication manifest must match the pinned local catalog and
+session identity before downloading. HTTPS redirects are limited to the same
+official asset hosts as the ordinary app; Range replies are exact or a full
+200 response restarts rather than appending. Interrupted or cancelled
+downloads retain a bounded partial when possible, never playable. Only the
+full exact size and SHA-256 pass promotes a file. Cold Library scan and
+playback recheck complete bytes and cached manifest without network; a
+missing, purged, changed or invalid file is not available offline. Remove
+clears only the selected owned cache files. A full cache requires deliberate
+removal rather than unannounced eviction. No account or private media picker
+is introduced.
+
+The native development route uses the existing single C engine and real
+decoded timeline (duration may arrive asynchronously; seek is disabled until
+measured). Remote Play/Pause, paused seek, resume and Stop are state-gated;
+after Stop, the remote does not silently start another playback. Explicit
+play revalidates the cache. The existing bundled caption lesson, stereo,
+settings, public written catalog and local function favorites remain separate
+and unchanged; downloads are not synced to other devices. All 31 added UI
+keys have five-language copy, while all prior strings are preserved. No
+timestamped visual accompaniment is implied for these recordings.
+
+The new compile condition `OCF_TV_RECORDING_DEV` exists only in the unsigned
+development Xcode target. Existing signed/unsigned distribution projects,
+their proofs and private signing inputs are untouched. The separate Debug
+Simulator-only, local synthetic silent WAV has a distinct fixture identity,
+manifest, cache and visible label; it never attempts official audio network
+access. The prior four Release native acceptance tests remain required.
+
+Host checks:
+
+```sh
+python3 tvos/product/project_recordings.py --check
+python3 -m unittest discover -s packaging/apple/tests -p 'test_tvos*.py' -v
+cmake -S native -B /path/to/owned-paced-null -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_FLAGS=-DOCF_TEST_PACED_NULL_AUDIO
+cmake --build /path/to/owned-paced-null --target ocf_engine --parallel 2
+python3 packaging/apple/tvos-recording-native-fixture.py /path/to/owned-paced-null/libocf_engine.so
+```
+
+After a separately authorized native runner is available, run the prepared
+single-worker credential-free gate:
+
+```sh
+bash packaging/apple/tvos-recording-cache-rehearsal.sh "$RUNNER_TEMP/ocf-tvos-recordings"
+```
+
+It checks exact metadata, compiles the actual Swift verification/cache
+model with local synthetic bytes and interruption/resume tests, reruns the
+four existing real development product tests and device/simulator SDK
+compiles, then uses a new owned Debug TV Simulator for actual remote focus,
+official metadata display without download, distinct synthetic partial
+cancel/resume, verified local playback and paused seek/stop, cold offline
+reopen and removal. No public audio transfer is part of the proof.
+Linux does not supply the Apple Swift/SDK runtime: missing native results
+must remain explicitly pending. The feature is not a signed/installable
+Apple TV package, and physical remote, network latency, tvOS cache eviction,
+HDMI and headphone behavior need separate real-target verification before
+any activation or Store delivery.

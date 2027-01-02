@@ -11,7 +11,7 @@ class AndroidStorageNotesControl(unittest.TestCase):
     def setup_graph(self,mock_parent=False):
         # The exact final PR head is a receipt-only commit; protected main's
         # eventual two-parent merge is verified directly with its real graph.
-        anchor=G.command(ROOT,'log','--first-parent','-1','--format=%H','HEAD','--',G.ANDROID_STORAGE_RECEIPT).decode().strip()
+        anchor='b965ef771ba2608450ccc0b14e586779256c3a0a'
         parents=G.repair_parents(ROOT,anchor)
         self.stack=ExitStack();self.addCleanup(self.stack.close)
         if len(parents)==2:

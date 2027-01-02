@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "scope": "exact-reviewed-tvos-native-product-successor",
+  "base": "b3fb1c9e529e6da07262f81871d9c8c70ae365e8",
+  "reviewed_product": "4b9c0078f56a779a4546961c0124f8004eba9301",
+  "product_delta_sha256": "1094831797cdbde4e701b2f0fd38c37e0ac5a1ae2fcd1903033efff09a380bd0",
+  "reviewed_control": "6a51dd57f5e89b7810ff7ab2ef530c8a6a16ba51",
+  "control_delta_sha256": "5b6ce413952540a7f13011f9df561f153f7608606cb1881eeddaca05debb89d9",
+  "pr": 629,
+  "proof_evidence_sha256": "4fb7f9662e28056f325166bc147247a24fec044b02936ca63e8621cea4028e91",
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ]
+}

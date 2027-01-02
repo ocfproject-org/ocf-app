@@ -1,5 +1,27 @@
 {
   "fragments": {
+    "fix-tvos-guided-executable-proof.txt": {
+      "original_sha256": {
+        "en-US": "c8bda7526882da1564ce0a51aaf4f414f0a8725f4c3eaa53a174b3eee8953841",
+        "es": "bc12aeb7f263d24f6c77ca2d30bbabe516e3d78399de959b8216ec0b91b1b22a",
+        "fr": "a2d9478b4913e8e786b09db200e11c35a066bafa0e35536d856d501eaf16924d",
+        "pt-BR": "0b9096f3d1902775a2de8f2f399124cad8a43dc16193b01f2bba4f7b9d592b06",
+        "zh-Hans": "0c2cb41b05705f93c97e2aa653675fbb37c156cb3c65aa85418a8606dd374615"
+      },
+      "reason": "apple-only",
+      "source_sha256": "1122a6a18a463a1d6bc1a3167efe4a5e95c57ca3d555f714be6a332741675693"
+    },
+    "fix-tvos-native-guided-compilation.txt": {
+      "original_sha256": {
+        "en-US": "58b8ebe048fcafabf2b0f3f3b743c782cfc549fa5f752543758927e353ef70d7",
+        "es": "05ec3ee017059d8b9bcfd99d73e8fec6c10691c4151cbd5e349567b384641d4b",
+        "fr": "3983bac86221660b52565b1ed8de4a105a5fe94ce7acbbcb81a269e6d0324972",
+        "pt-BR": "d4e149b5c41f1aabc16b286f73b1e43ebed2222943a06be33537db0a8ad93e83",
+        "zh-Hans": "fe2fd3d276482870231d576e22d256bddde33336c1611d5ece1b5d530dd580f9"
+      },
+      "reason": "apple-only",
+      "source_sha256": "5ce340e628160008ac1c7aeaff7cae5ac499a8da457c3bb76f2b80438af3637b"
+    },
     "fix-windows-guided-endpoint-meter.txt": {
       "original_sha256": {
         "en-US": "8096a7e7f57837c4129dc75af461f648b6f001dc9edaec37d4fb5ec758ed35be",
@@ -21,6 +43,39 @@
       },
       "reason": "windows-only",
       "source_sha256": "a204df6605d5c185de691a4f0e9e6c8fecb715463042f6824c9660af412fde98"
+    },
+    "install-tvos-recording-cache-proof.txt": {
+      "original_sha256": {
+        "en-US": "385ab83266b0c4f215672db6513e4e9cf4c12d898d375e27673796853a0d5009",
+        "es": "75c48ae50ced8e1f0d9548878fb1a1164b6653a034155b1f9d6e3a46ec0ce765",
+        "fr": "4f80a44a53872a7372301d432d24538332fdd32e333391853e5222149381fab6",
+        "pt-BR": "4636a4b5f262a2763a1fc1504eb615d19f401e4a0dcb158879669f72b54d68c3",
+        "zh-Hans": "eac7ac24b30184e308addf137d27b618a7771966b9201e71a6b52b3aa268838a"
+      },
+      "reason": "apple-only",
+      "source_sha256": "50e1f370a3b3f4e79a8263d10ecdf498210e7f0406528a21658bbfe21da4e2c9"
+    },
+    "install-tvos-sources-dependent-proof-routing.txt": {
+      "original_sha256": {
+        "en-US": "18d66d9c55c6d0052d98abef384de7b4b85b548ba6c3353121efe4264ea39815",
+        "es": "2d680ab5724d22aa6bfec2905c6603b3955f3c580e735932a89ef4ce442d7d69",
+        "fr": "18b7774301fe29a9295e4824af23f1cefbb73bbdc3e02138493994e8bc5f3741",
+        "pt-BR": "3733be73b86cc2aff9a9794201aaf5b1bcaed02fc85150356dfb998f083f5242",
+        "zh-Hans": "abaf4ae2d59093eb7324a67d124ff5673bbbbac1fc57a2d95fee25bd74159b00"
+      },
+      "reason": "apple-only",
+      "source_sha256": "4170e9ec64d6619c5ad6ca7dce81fd215de77ea165637cbc0fe87fc999dd460f"
+    },
+    "install-tvos-sources-native-preparation.txt": {
+      "original_sha256": {
+        "en-US": "b6000848f2713984c15b58854fc2d239ea31c1777c23d1dc38224267581dd75d",
+        "es": "47c375a1f07efbeeb5a546ad3eeefabe7afbf50e6044b541f370276136de3a59",
+        "fr": "51f238e5b73e18b8daa9e196cb60b0bb095e1ede3809570657236832c1bbc1a2",
+        "pt-BR": "156d2c6d1833a496fc0fe28e3f0378e35c090be8fdc2ee78fbedddee84f44bd4",
+        "zh-Hans": "9960d9d56448bffff7dc5e918679748cc00334a3693e0168fea6a9aeb4382a84"
+      },
+      "reason": "apple-only",
+      "source_sha256": "89e466811f4053fabed91dd798dd5cc0537c74aa79a5727f6a5a1f0eac059c15"
     }
   },
   "schema": 1,

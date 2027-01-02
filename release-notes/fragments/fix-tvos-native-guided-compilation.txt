@@ -1,0 +1,1 @@
+Corrected native Apple TV guided scene and download-status compilation syntax. Actual guided native and distribution verification remain pending.

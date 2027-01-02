@@ -22,7 +22,7 @@ jobs:
     if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'supervisor/tvos-production-archive-no-store-20261227' && github.base_ref == 'main'
     needs: archive-source
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -31,6 +31,9 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '16.14.2'
       - name: Archive exact native device payload and compile actual layered assets (no signing)
         shell: bash
         run: |

@@ -1,5 +1,66 @@
 # Apple TV distribution source rehearsal (no Store action)
 
+## Ordinary parity distribution candidate (pending actual qualification)
+
+Both the unsigned archive project and the existing protected `OCFTVSigned`
+archive project now select the same ordinary native SwiftUI implementation as
+`OCFTVProduct`: recording catalog/cache, all guided scene modules and mixer,
+MEGA Sources, encrypted local bookmark storage, explicit local transfer,
+standalone backup and full guided mix export. Release activates the existing
+three feature conditions without DEBUG or simulator fixture flags. The bundle
+ID, App Store identity, provision/signing guards, immutable build reservation,
+provider reconciliation, existing version and historical signed receipts are
+unchanged. `Recordings.json` carries reviewed metadata, not audio. The exact
+source-derived `GuidedNative` folder is copied by the Xcode resource phase
+before signing and verified in both the archive and unpacked exported IPA. No
+new session or external recording is generated, bundled or downloaded by this
+pipeline.
+
+The ordinary signed workflow's existing credential-free source stage invokes
+`packaging/apple/tvos-ordinary-distribution-inputs.sh device` on its exact
+released product checkout. This uses the same pinned SDK, triplet and linker
+recipe as Sources proof, with only device inputs constructed; it does not
+claim native qualification. The same-run standing native job separately
+runs `qualification`: all earlier product/recording gates, actual guided
+14-scene remote smoke, device and simulator SDK linking, and the two actual
+synthetic Sources/eviction remote tests. Schema 2 standing receipts bind the
+same exact source, build and run plus guided and Sources witnesses. Existing
+historical product receipts and signed source path stay schema 1. Signed
+archive/IPA inspection rejects missing Sources/MEGA symbols, geometry, catalog,
+unreviewed files, microphone/tracking permissions and private test/export paths.
+The signed recipe never uses a separate private signing workflow for a new
+ordinary store candidate.
+
+The distribution manifest adds the source-grounded disk-space reason E174.1
+and the explicit local-network transfer description already in the actual
+qualified native development source. This is NOT a final App Privacy review.
+The historical approved manifest stays in the historical product revision; its
+approval is not silently stretched to new provider behavior. The already
+required one-time `TV_OS.product_parity` floor must still be populated after
+actual native, unsigned archive and privacy evidence are reviewed. For this
+new manifest the floor's `receipt_sha256` binds the exact reviewed file
+`packaging/apple/tvos-release-draft/ordinary-privacy-review.json`, with the
+following fields (no placeholder file is committed):
+
+- `schema`: 1, `status`: `REVIEWED_TV_ORDINARY_PRIVACY`;
+- `qualified_source`: actual published product source on the floor;
+- `privacy_manifest_sha256`, `info_plist_sha256`: exact candidate bytes;
+- `unsigned_archive_receipt_sha256`, `native_sources_receipt_sha256`,
+  `guided_receipt_sha256`: actual independently verified evidence hashes.
+
+The existing protected standing gate rejects a missing or mismatched receipt,
+manifest, permission description or actual same-run native qualification. The
+actual Xcode archive/link, third-party SDK/privacy review, actual signed payload
+and provider readback still must pass. This local candidate has not passed
+those gates. No provider upload, review submission, final disclosure change or
+physical Apple TV acceptance is inferred from portable source tests.
+
+The remainder of this document records the earlier historical no-Store
+archive's original design and evidence boundary. The same production identity
+and layered branding continue to apply, but the preceding candidate section
+supersedes the original bundled-playback-only source membership and scope.
+
+
 This **separate** release-only target `OCFTVDistribution` prepares an unsigned
 device archive of the native TV product using the existing OCF production
 bundle identifier. It is not an installable signed build, provider receipt,

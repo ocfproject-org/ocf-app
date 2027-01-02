@@ -14,5 +14,7 @@
     <key>CFBundleLocalizations</key>
     <array><string>en</string><string>es</string><string>pt-BR</string><string>fr</string><string>zh-Hans</string></array>
     <key>UIDeviceFamily</key><array><integer>3</integer></array>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Transfer an explicitly selected OCF backup or rendered session to a device on your local network. No automatic source access.</string>
 </dict>
 </plist>

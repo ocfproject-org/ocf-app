@@ -34,6 +34,9 @@ inspect_app() {
     xcrun vtool -show-build "$exe" > "$evidence/platform.txt"
     grep -Eq '^[[:space:]]*platform TVOS[[:space:]]*$' "$evidence/platform.txt" || fail
     nm -u "$exe" > "$evidence/imports.txt"; nm -gU "$exe" > "$evidence/exports.txt"
+    if [[ -f "$source/packaging/apple/tvos-ordinary-distribution-inputs.sh" ]]; then
+      nm -a "$exe" | grep -E "MegaApi|OCFSourceTransport" > "$evidence/sources-symbols.txt"
+    fi
     /usr/bin/assetutil --info "$app/Assets.car" > "$evidence/assets.json"
     {
       codesign --verify --deep --strict "$app" &&
@@ -52,12 +55,18 @@ case "${1:-}" in
     git -C "$control" worktree add --detach "$source" "$OCF_TVOS_SOURCE_SHA"
     test "$(git -C "$source" rev-parse HEAD)" = "$OCF_TVOS_SOURCE_SHA"
     test -z "$(git -C "$source" status --porcelain)"
-    sdk=$(xcrun --sdk appletvos --show-sdk-path)
-    cmake -S "$source/native" -B "$state/native" -G 'Unix Makefiles' -DCMAKE_SYSTEM_NAME=tvOS \
-      -DCMAKE_OSX_SYSROOT="$sdk" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-      -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON \
-      -DOCF_LABS_VISUAL_AUDIO=OFF -DOCF_LABS_CONTINUOUS_ANALYSIS=OFF > "$state/configure.log" 2>&1 || fail
-    cmake --build "$state/native" --target ocf_engine --parallel 4 > "$state/native.log" 2>&1 || fail
+    if [[ -f "$source/packaging/apple/tvos-ordinary-distribution-inputs.sh" ]]; then
+      # Exact released product before any signing credentials; historical sources
+      # retain their own reconstruction path without these new native features.
+      bash "$source/packaging/apple/tvos-ordinary-distribution-inputs.sh" device "$OCF_TVOS_SOURCE_SHA" "$state/ordinary-inputs" || build_fail native_sources
+    else
+      sdk=$(xcrun --sdk appletvos --show-sdk-path)
+      cmake -S "$source/native" -B "$state/native" -G 'Unix Makefiles' -DCMAKE_SYSTEM_NAME=tvOS \
+        -DCMAKE_OSX_SYSROOT="$sdk" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+        -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON \
+        -DOCF_LABS_VISUAL_AUDIO=OFF -DOCF_LABS_CONTINUOUS_ANALYSIS=OFF > "$state/configure.log" 2>&1 || fail
+      cmake --build "$state/native" --target ocf_engine --parallel 4 > "$state/native.log" 2>&1 || fail
+    fi
     ;;
   provision)
     admit
@@ -91,12 +100,21 @@ case "${1:-}" in
     [[ -s "$state/installed-profile-uuid" && -f "$keychain" ]] || build_fail prerequisites
     export OCF_TVOS_CONTROL_ROOT="$control" OCF_TVOS_SIGNED_CONTEXT=YES OCF_TVOS_PROFILE_UUID="$(cat "$state/installed-profile-uuid")" OCF_TVOS_KEYCHAIN="$keychain"
     export OCF_ENGINE_LIB="$state/native/libocf_engine.a" OCF_FLAC_LIB="$state/native/third_party/libflac/libocf_flac.a"
+    parity_args=()
+    if [[ -f "$source/packaging/apple/tvos-ordinary-distribution-inputs.sh" ]]; then
+      input="$state/ordinary-inputs"
+      export OCF_ENGINE_LIB="$input/sdk/engine-appletvos/libocf_engine.a" OCF_FLAC_LIB="$input/sdk/engine-appletvos/third_party/libflac/libocf_flac.a"
+      export OCF_TV_SOURCE_LIB="$input/sdk/libocftvsources-appletvos.a" OCF_TV_SOURCE_SYSTEM_FLAGS="$(cat "$input/sdk/appletvos-system-flags.txt")" OCF_TV_GUIDED_PAYLOAD="$input/GuidedNative"
+      [[ -s "$OCF_TV_SOURCE_LIB" && -n "$OCF_TV_SOURCE_SYSTEM_FLAGS" ]] || build_fail native_sources
+      python3 "$source/tvos/product/stage_guided_development_payload.py" --payload "$OCF_TV_GUIDED_PAYLOAD" --verify-only || build_fail guided_payload
+      parity_args=("OCF_TV_SOURCE_LIB=$OCF_TV_SOURCE_LIB" "OCF_TV_SOURCE_SYSTEM_FLAGS=$OCF_TV_SOURCE_SYSTEM_FLAGS" "OCF_TV_GUIDED_PAYLOAD=$OCF_TV_GUIDED_PAYLOAD")
+    fi
     [[ -f "$OCF_ENGINE_LIB" && -f "$OCF_FLAC_LIB" ]] || build_fail native_libraries
     xcodebuild -project "$source/tvos/distribution/OCFTVSigned.xcodeproj" -scheme OCFTVSigned -configuration Release -sdk appletvos -destination 'generic/platform=tvOS' \
       -derivedDataPath "$state/derived" -archivePath "$state/TV.xcarchive" \
       "OCF_TVOS_CONTROL_ROOT=$control" OCF_TVOS_SIGNED_CONTEXT=YES "OCF_TVOS_PROFILE_UUID=$OCF_TVOS_PROFILE_UUID" "OCF_TVOS_KEYCHAIN=$keychain" \
       "OCF_TVOS_VERSION=$OCF_TVOS_VERSION" "OCF_TVOS_BUILD=$OCF_TVOS_BUILD" "OCF_TVOS_SOURCE_SHA=$OCF_TVOS_SOURCE_SHA" \
-      "OCF_ENGINE_LIB=$OCF_ENGINE_LIB" "OCF_FLAC_LIB=$OCF_FLAC_LIB" archive > "$state/archive.log" 2>&1 || build_fail archive "$state/archive.log"
+      "OCF_ENGINE_LIB=$OCF_ENGINE_LIB" "OCF_FLAC_LIB=$OCF_FLAC_LIB" ${parity_args[@]+"${parity_args[@]}"} archive > "$state/archive.log" 2>&1 || build_fail archive "$state/archive.log"
     mkdir "$state/archive-evidence"
     app="$state/TV.xcarchive/Products/Applications/OCFTVDistribution.app"
     printf 'TVOS_BUILD_STAGE archive_inspection\n'
