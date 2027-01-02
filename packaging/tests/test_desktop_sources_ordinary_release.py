@@ -161,7 +161,7 @@ class OrdinarySourcesTests(unittest.TestCase):
             self.assertIn(anchor, smoke)
         self.assertIn('dpkg-deb -x "$package" "$work/extracted"', smoke)
         workflow = (ROOT / ".github/workflows/app-release-candidates.yml").read_text()
-        linux = workflow.split("  linux:\n", 1)[1].split("  windows:\n", 1)[0]
+        linux = workflow.split("  linux:\n", 1)[1].split("  windows-sources-sdk:\n", 1)[0]
         self.assertLess(linux.index('bash packaging/smoke-release-deb.sh'), linux.index('- id: upload'))
         self.assertIn('if: failure() && steps.sources-mode.outputs.enabled', linux)
         self.assertIn('name: ocf-linux-failed-diagnostic-', linux)
@@ -169,11 +169,21 @@ class OrdinarySourcesTests(unittest.TestCase):
 
     def test_existing_independent_promotion_pipeline_stays_bound(self):
         text = (ROOT / ".github/workflows/app-release-candidates.yml").read_text()
-        linux = text.split("  linux:\n", 1)[1].split("  windows:\n", 1)[0]
+        linux = text.split("  linux:\n", 1)[1].split("  windows-sources-sdk:\n", 1)[0]
         windows = text.split("  windows:\n", 1)[1].split("  android:\n", 1)[0]
         verify = text.split("  verify-desktop:\n", 1)[1].split("  windows-setup:\n", 1)[0]
+        sdk = text.split("  windows-sources-sdk:\n", 1)[1].split("  windows:\n", 1)[0]
+        self.assertIn("runs-on: windows-2022", sdk)
+        self.assertIn("ordinary-desktop-sources.py prepare", sdk)
+        self.assertIn("ordinary-desktop-sources.py prepare", linux)
+        self.assertNotIn("ordinary-desktop-sources.py prepare", windows)
+        self.assertIn("runs-on: windows-2025", windows)
+        self.assertIn("windows-sources-sdk]", windows)
+        self.assertIn("needs.windows-sources-sdk.outputs.artifact-digest", windows)
+        self.assertIn("windows-sources-sdk-artifact.py", windows)
+        self.assertLess(windows.index("windows-sources-sdk-artifact.py"), windows.index("desktop-source-native-test.py"))
+        self.assertIn("windows-guided-held-package-ui.ps1", windows)
         for part in (linux, windows):
-            self.assertIn("ordinary-desktop-sources.py prepare", part)
             self.assertIn("stage-desktop-sources.py --prepared", part)
             self.assertIn("ordinary-desktop-sources.py record", part)
             self.assertLess(part.index("ordinary-desktop-sources.py record"), part.index("- id: upload"))

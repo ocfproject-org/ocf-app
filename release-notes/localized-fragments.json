@@ -560,6 +560,16 @@
         "fr": "Les versions candidates Apple Store 1.0 conservent la numérotation Preview et nécessitent des contrôles exacts du code natif, du SDK, de la confidentialité et des visualisations guidées, ainsi que le test des favoris sur le même paquet Mac signé. L’examen de l’app exige encore des tests sur appareils réels et de mise à niveau. L’audit conserve les diagnostics des outils et des preuves.",
         "zh-Hans": "Apple Store 1.0 候选版保留 Preview 版本编号，并须通过精确的原生、SDK、隐私及引导式可视化核验，以及对同一签名 Mac 软件包的书签测试。App Review 仍需实际设备和升级检查。宿主工具和验证诊断保留在审计记录中。"
       }
+    },
+    "install-apple-windows-parity-toolchain.txt": {
+      "source_sha256": "c02a1dded9a9d7612fe84599cef0c92a4932359726672df6d23f6e5530bf2cbe",
+      "text": "Build Windows MEGA Sources with the required Visual Studio 2022 compiler and verify the actual package on Windows Server 2025. Correct the iPhone, iPad and Mac Store preparation source checks after desktop-only packaging fixes; the independent native Apple evidence is unchanged.",
+      "locales": {
+        "es": "Compilar Fuentes MEGA para Windows con el compilador Visual Studio 2022 requerido y comprobar el paquete real en Windows Server 2025. Corregir las comprobaciones de origen para preparar las tiendas de iPhone, iPad y Mac tras los ajustes de empaquetado exclusivos de escritorio; las pruebas nativas independientes de Apple no cambian.",
+        "pt-BR": "Compilar Fontes MEGA para Windows com o compilador Visual Studio 2022 necessário e verificar o pacote real no Windows Server 2025. Corrigir as verificações de origem para preparar as lojas de iPhone, iPad e Mac após ajustes de empacotamento exclusivos de desktop; as provas nativas independentes da Apple permanecem inalteradas.",
+        "fr": "Compiler les Sources MEGA pour Windows avec le compilateur Visual Studio 2022 requis et vérifier le paquet réel sur Windows Server 2025. Corriger les contrôles de source pour préparer les boutiques iPhone, iPad et Mac après les correctifs de paquet propres aux ordinateurs ; les preuves natives indépendantes d’Apple restent inchangées.",
+        "zh-Hans": "使用所需的 Visual Studio 2022 编译器构建 Windows MEGA 来源功能，并在 Windows Server 2025 上验证实际软件包。更正仅限桌面端的打包修复后的 iPhone、iPad 和 Mac 商店准备源码检查；Apple 独立原生验证证据保持不变。"
+      }
     }
   }
 }
