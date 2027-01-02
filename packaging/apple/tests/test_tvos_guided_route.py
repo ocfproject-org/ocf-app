@@ -348,6 +348,12 @@ class GuidedRoute(unittest.TestCase):
         export=(ROOT/'tvos/product/TVGuidedSessionExport.swift').read_text()
         self.assertIn('requiredLocalEndpoint',transfer)
         self.assertIn('Self.privateV4',transfer)
+        # Apple Swift 6 can infer ArraySlice<Character> for the old overloaded
+        # Int.init reference; explicit String conversion supports either slice.
+        self.assertIn('ip.split(separator:".").compactMap{Int(String($0))}',transfer)
+        self.assertNotIn('compactMap(Int.init)',transfer)
+        self.assertIn('parts.count==4,parts.allSatisfy({(0...255).contains($0)})',transfer)
+        self.assertIn('parts[0]==10 || parts[0]==172 && (16...31).contains(parts[1]) || parts[0]==192 && parts[1]==168',transfer)
         self.assertIn('ocf_tv_transfer_review',transfer)
         self.assertIn('ocf_tv_transfer_claim',transfer)
         self.assertIn('ocf_tv_transfer_chunk',transfer)

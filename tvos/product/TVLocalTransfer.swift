@@ -27,7 +27,7 @@ private final class TVTransferListener:@unchecked Sendable {
     private var canClaim:Bool{ocf_tv_transfer_claim(DispatchTime.now().uptimeNanoseconds,deadline,claimed ? 1:0,closed ? 1:0) != 0}
     private var pending=[ObjectIdentifier:NWConnection]()
     init(mode:Mode,ready:@escaping @Sendable(String)->Void,progress:@escaping @Sendable(Int64,Int64)->Void,terminal:@escaping @Sendable(Result<URL?,Error>)->Void){self.mode=mode;self.ready=ready;self.progress=progress;self.terminal=terminal}
-    private static func privateV4(_ ip:String)->Bool{let parts=ip.split(separator:".").compactMap(Int.init);guard parts.count==4,parts.allSatisfy({(0...255).contains($0)}) else{return false};return parts[0]==10 || parts[0]==172 && (16...31).contains(parts[1]) || parts[0]==192 && parts[1]==168}
+    private static func privateV4(_ ip:String)->Bool{let parts=ip.split(separator:".").compactMap{Int(String($0))};guard parts.count==4,parts.allSatisfy({(0...255).contains($0)}) else{return false};return parts[0]==10 || parts[0]==172 && (16...31).contains(parts[1]) || parts[0]==192 && parts[1]==168}
     private static func localAddress()->String?{
         var first:UnsafeMutablePointer<ifaddrs>?;guard getifaddrs(&first)==0 else{return nil};defer{freeifaddrs(first)}
         var cursor=first;while let entry=cursor{defer{cursor=entry.pointee.ifa_next};let item=entry.pointee
