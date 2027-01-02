@@ -12,8 +12,14 @@ import subprocess
 
 SHA="c9b4bb1648595a27a566f0854694332bca58dd78"
 PATCHES={
-    "src/osx/osxutils.mm":[("#elif TARGET_OS_IOS\n#include <Foundation/Foundation.h>","#elif TARGET_OS_IOS || TARGET_OS_TV\n#include <Foundation/Foundation.h>",1)],
-    "src/osx/fs.cpp":[("#ifndef USE_IOS", "#if !defined(USE_IOS) && !TARGET_OS_TV",2)],
+    "src/osx/osxutils.mm":[("#elif TARGET_OS_IOS\n#include <Foundation/Foundation.h>","#elif TARGET_OS_IOS || TARGET_OS_TV\n#include <Foundation/Foundation.h>",1),
+        ("#if TARGET_OS_IPHONE\nstd::optional<std::int64_t> availableDiskSpaceForImportantUsage",
+         "// Important-usage capacity is not available on tvOS.\n#if TARGET_OS_IPHONE && !TARGET_OS_TV\nstd::optional<std::int64_t> availableDiskSpaceForImportantUsage",1)],
+    "include/mega/osx/osxutils.h":[("#if TARGET_OS_IPHONE\n// Queries Foundation",
+        "#if TARGET_OS_IPHONE && !TARGET_OS_TV\n// Queries Foundation",1)],
+    "src/osx/fs.cpp":[("#ifndef USE_IOS", "#if !defined(USE_IOS) && !TARGET_OS_TV",2),
+        ("#if TARGET_OS_IPHONE\n    if (FileSystemAccess::usePlatformAvailableDiskSpaceQuery())",
+         "// tvOS uses the existing POSIX capacity query, not the unavailable Foundation key.\n#if TARGET_OS_IPHONE && !TARGET_OS_TV\n    if (FileSystemAccess::usePlatformAvailableDiskSpaceQuery())",1)],
     "include/mega/osx/megafs.h":[("#include <CoreServices/CoreServices.h>","#include <TargetConditionals.h>\n#if TARGET_OS_TV\n#include <CoreFoundation/CoreFoundation.h>\n#include <dispatch/dispatch.h>\n#else\n#include <CoreServices/CoreServices.h>\n#endif",1)],
     "cmake/modules/sdklib_target.cmake":[('''target_sources(SDKlib
     PRIVATE

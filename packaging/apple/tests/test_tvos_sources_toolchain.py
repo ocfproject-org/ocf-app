@@ -103,5 +103,27 @@ class TvSourcesSubprocessIsolation(unittest.TestCase):
                 self.assertIn('Subprocess-dependent MEGA features must remain disabled',result.stderr)
 
 
+@unittest.skipUnless(shutil.which('cpp'), 'C preprocessor unavailable')
+class TvSourcesDiskCapacityIsolation(unittest.TestCase):
+    def test_guarded_declaration_definition_and_caller_preserve_ios(self):
+        import runpy
+        patches=runpy.run_path(str(ROOT/'packaging/apple/tvos-sources-proof/patch-mega-tvos.py'))['PATCHES']
+        selected=[]
+        for path in ('src/osx/osxutils.mm','include/mega/osx/osxutils.h','src/osx/fs.cpp'):
+            matches=[(old,new,count) for old,new,count in patches[path] if old.startswith('#if TARGET_OS_IPHONE\n')]
+            self.assertEqual(len(matches),1)
+            old,new,count=matches[0]
+            self.assertEqual(count,1)
+            guard=next(line for line in new.splitlines() if line.startswith('#if '))
+            selected.append(guard)
+            self.assertEqual(old.splitlines()[-1],new.splitlines()[-1])
+        for iphone,tv,expected in ((1,1,'POSIX'),(1,0,'FOUNDATION'),(0,0,'POSIX')):
+            for guard in selected:
+                source=f'{guard}\nFOUNDATION\n#else\nPOSIX\n#endif\n'
+                result=subprocess.run(['cpp','-P',f'-DTARGET_OS_IPHONE={iphone}',f'-DTARGET_OS_TV={tv}'],
+                                      input=source,text=True,capture_output=True,check=True)
+                self.assertEqual(result.stdout.strip(),expected)
+
+
 if __name__ == '__main__':
     unittest.main()
