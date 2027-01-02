@@ -901,8 +901,152 @@ def is_exact_public_store_queue_origin_fix(git,before,after):
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
 
+
+# Exact Play cumulative note-review control. This is not a general packaging
+# path exemption. The ordinary candidate, provider admission and product
+# policies are untouched; the inactive compound/qualification helpers are not
+# routed into production. Freeze the whole reviewed source set and origin.
+PLAY_CUMULATIVE_CONTROL_BASE = "a42079fbc6c92a9db13de564ff4b4b5f0543082f"
+PLAY_CUMULATIVE_CONTROL_CONTENT = {
+    'packaging/play/cumulative_compact.py': '1f5bd06378b595c005b3c37aa3bcbcae975cc845a52eb3b2d90d2dd3e9f9cad5',
+    'packaging/play/cumulative_compound.py': 'c332bf81f9705476e5093a901c4f4c98b45aefd10cf419b5ce74e04e7cde2986',
+    'packaging/play/cumulative_historical_scope.py': '4d3f121f826b0c699141db7b0967a78d4aef15d9226263a0a2981e73fa879e92',
+    'packaging/play/cumulative_notes.py': '2e1cd2106d86fe85a81c5597e6d82ebc145ee7032e88e9e630d6e6d00d37718e',
+    'packaging/play/cumulative_qualification_scope.py': '9ef98888035c1dded14b0fc7b9b29c58036d188598fa6781eadfee8a13ea6f99',
+    'packaging/play/test_cumulative_compact.py': '63f2fdf7e871b79086e2be536e8d333468faca00d5fc5937faa66f35c090a2db',
+    'packaging/play/test_cumulative_compound.py': 'abe53641a379993079bd62835c5475946439164f2cbeef0b92d26f2b9328467d',
+    'packaging/play/test_cumulative_historical_scope.py': '222cb1bf78242c831b8956a7db918eecec46f15d700a3feb865bae1b72e270f5',
+    'packaging/play/test_cumulative_qualification_scope.py': 'bb0b2a8ede2bd365438f0477539be012e6ec19fa39ed42cdaa89e15231dfc079',
+    'packaging/tests/test_play_cumulative_control_no_release.py': '38dee8d7ab635afd28a8efbea35c0c634a61987007c7962624b45143cd6dfe63',
+    'release-notes/fragments/fix-play-cumulative-note-review.txt': '5a1e16a8033cafc29c3a7916bbdda7bb493a7ae5354c6ede93c4dfbbe29f748a',
+    'release-notes/localized-fragments.json': 'ce18908b7d3c335ed493b7088eeec6863066a5a51bcfded2bcf3aff3ad2addbd',
+    'release-notes/play-cumulative-compact/18c3c85527cc7e98f66f95e9ba0138ed5e695db01ea41e9eabe18947921f7ddb.json': '31548be3cec7802f07a46cb425f372ec44780ca8cd5716bccc007dbdda0cfdb4',
+    'release-notes/play-cumulative-compact/3630dceb5327afdd600777ae5ffef95348761b022e285d15ebf71155fab29f56.json': '7a92abe7751a9e61fef85b526df1e74c97539a39e650a77c07bec6473ecfc6e3',
+    'release-notes/play-cumulative-compact/aa429a9900ccb997466cbf50b2e0d798210c3312e671905d1033d185d1a5db35.json': '11fd84dd815118c1cab7dae4764ecafff6d06acc392a546690e9455834cb53d1',
+    'release-notes/play-cumulative-compact/ca7db993c51ae834c059b7ea0b8089b90af16c5886f39a21e76bcce43d5ff29b.json': '63bf3aca77e24651901f1a033d9ffa4e8cacd55d0a00eebf930119596531e709',
+    'release-notes/play-cumulative-compact/f6d764582a4c5c46b74104e92cd92f492b24ac441749b640450dbb0c2680d445.json': '129541ed06fad5e1a6d2b9e546c5afe061adbb7af549c983221c7c78a10ecaae',
+    'release-notes/play-cumulative-compound/README.md': '3908c0deccdd3f78051976a016fd7be2e289075398f56a23af1e46827d453300',
+    'release-notes/play-cumulative-compound/e554090006a6d8ed4229c5eff98a6402bef9569b49f91980e6af7e1b0c065692.json': '366a50bd64827a8286bc1e662ee12a59e303d58256f6fee68b2e91a67fa2307e',
+    'release-notes/play-cumulative-historical-scope/0.1.0-alpha.379.json': '72dac126777c9882926992cbe516e70fb7d8277e5996c582d85359498d72e725',
+    'release-notes/play-cumulative-historical-scope/README.md': '5ec7cd49ab6b2a7a1b75ec4cfd9863f4bdf65456743ce103dd21288700e72270',
+    'release-notes/play-cumulative-qualification-scope/README.md': '4a8de4a5ae1ff69dc604e4bcbe8af408d1f9aff84cb258f222a0926f529b1972',
+}
+PLAY_CUMULATIVE_CONTROL_PATHS = frozenset(PLAY_CUMULATIVE_CONTROL_CONTENT) | {"packaging/sync-repository-changelog.py"}
+
+
+def is_exact_play_cumulative_control(git,before,after):
+    if before != PLAY_CUMULATIVE_CONTROL_BASE or not re.fullmatch(r"[0-9a-f]{40}",after):
+        return False
+    try:
+        changed = set(git("diff","--no-renames","--name-only",before,after).decode().splitlines())
+        if changed != PLAY_CUMULATIVE_CONTROL_PATHS:
+            return False
+        for path,digest in PLAY_CUMULATIVE_CONTROL_CONTENT.items():
+            row = git("ls-tree","-z",after,"--",path)
+            if re.fullmatch(rb"100644 blob [a-f0-9]{40}\t" + re.escape(path.encode()) + rb"\0",row) is None:
+                return False
+            if hashlib.sha256(git("show",after + ":" + path)).hexdigest() != digest:
+                return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):
+        return False
+
+
+# Exact public history capacity control; no new app package.
+PUBLIC_HISTORY_CAPACITY_CONTENT = {'packaging/public_release_history.py': 'ebea643badbdc7b4ace804afe1d412d08c22a2b6c103d59e7f853ed66fa0c6fa', 'packaging/test/test_public_release_history.py': '0e7983bfa2368ccde2e68fa866c26872a75cf9cff766e802e66be67a1268590d', 'docs/milestones/PUBLIC_HISTORY_CAPACITY.md': '93d30e3f88463d495ed4c2c1c3c416c8f1222bbc65505830af08e8b35433587c', 'packaging/tests/test_public_history_capacity_no_release.py': 'a770fe7378bc89d200b2f7f974a500232578b76f4581ba364a35f56eb8847509', 'release-notes/fragments/fix-public-release-history-capacity.txt': '6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f', 'release-notes/localized-fragments.json': 'eb2c41fbc5f8dac750a4e20038ee8a1dafdf889a981c0809fbc993b53e5ed7da'}
+PUBLIC_HISTORY_CAPACITY_PATHS = frozenset(PUBLIC_HISTORY_CAPACITY_CONTENT) | {'packaging/sync-repository-changelog.py'}
+
+def is_exact_public_history_capacity(git,before,after):
+    if before!='a42079fbc6c92a9db13de564ff4b4b5f0543082f' or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=PUBLIC_HISTORY_CAPACITY_PATHS:return False
+        return all(hashlib.sha256(git('show',after+':'+path)).hexdigest()==digest for path,digest in PUBLIC_HISTORY_CAPACITY_CONTENT.items())
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+# Exact combined inactive Play note and bounded history control. The two
+# original independently tested control ranges remain intact. This joint
+# range does not admit any product, SDK, provider or signing change.
+PLAY_HISTORY_CONTROL_BASE = "ff7156bad23fd247c2536ab3e828e9367910f77b"
+PLAY_HISTORY_CONTROL_CLASSIFIER_SHA256 = "855739cb783bc87f835ff633627f7879a5c7f22a2d4add7dc5eb53ef664d37a1"
+PLAY_HISTORY_CONTROL_CONTENT = {
+    'docs/milestones/PUBLIC_HISTORY_CAPACITY.md': '93d30e3f88463d495ed4c2c1c3c416c8f1222bbc65505830af08e8b35433587c',
+    'packaging/play/cumulative_compact.py': '1f5bd06378b595c005b3c37aa3bcbcae975cc845a52eb3b2d90d2dd3e9f9cad5',
+    'packaging/play/cumulative_compound.py': 'c332bf81f9705476e5093a901c4f4c98b45aefd10cf419b5ce74e04e7cde2986',
+    'packaging/play/cumulative_historical_scope.py': '4d3f121f826b0c699141db7b0967a78d4aef15d9226263a0a2981e73fa879e92',
+    'packaging/play/cumulative_notes.py': '2e1cd2106d86fe85a81c5597e6d82ebc145ee7032e88e9e630d6e6d00d37718e',
+    'packaging/play/cumulative_qualification_scope.py': '9ef98888035c1dded14b0fc7b9b29c58036d188598fa6781eadfee8a13ea6f99',
+    'packaging/play/test_cumulative_compact.py': '63f2fdf7e871b79086e2be536e8d333468faca00d5fc5937faa66f35c090a2db',
+    'packaging/play/test_cumulative_compound.py': 'abe53641a379993079bd62835c5475946439164f2cbeef0b92d26f2b9328467d',
+    'packaging/play/test_cumulative_historical_scope.py': '222cb1bf78242c831b8956a7db918eecec46f15d700a3feb865bae1b72e270f5',
+    'packaging/play/test_cumulative_qualification_scope.py': 'bb0b2a8ede2bd365438f0477539be012e6ec19fa39ed42cdaa89e15231dfc079',
+    'packaging/public_release_history.py': 'ebea643badbdc7b4ace804afe1d412d08c22a2b6c103d59e7f853ed66fa0c6fa',
+    'packaging/test/test_public_release_history.py': '0e7983bfa2368ccde2e68fa866c26872a75cf9cff766e802e66be67a1268590d',
+    'packaging/tests/test_play_cumulative_control_no_release.py': '38dee8d7ab635afd28a8efbea35c0c634a61987007c7962624b45143cd6dfe63',
+    'packaging/tests/test_play_history_combined_no_release.py': '92ec16131a832bcad55882dd95c789fa2af12e1f6f415fe2fb769484ecb56b04',
+    'packaging/tests/test_public_history_capacity_no_release.py': 'a770fe7378bc89d200b2f7f974a500232578b76f4581ba364a35f56eb8847509',
+    'release-notes/fragments/fix-play-cumulative-note-review.txt': '5a1e16a8033cafc29c3a7916bbdda7bb493a7ae5354c6ede93c4dfbbe29f748a',
+    'release-notes/fragments/fix-public-release-history-capacity.txt': '6aa1bc2cd07fb359e939562e60fa3c9e2f8bc006022e37bc2be1afce21cd693f',
+    'release-notes/localized-fragments.json': '17851b9a48f0b66a6a6bea623b7a891216dc9c201777af2abf1ad49f077769e6',
+    'release-notes/play-cumulative-compact/18c3c85527cc7e98f66f95e9ba0138ed5e695db01ea41e9eabe18947921f7ddb.json': '31548be3cec7802f07a46cb425f372ec44780ca8cd5716bccc007dbdda0cfdb4',
+    'release-notes/play-cumulative-compact/3630dceb5327afdd600777ae5ffef95348761b022e285d15ebf71155fab29f56.json': '7a92abe7751a9e61fef85b526df1e74c97539a39e650a77c07bec6473ecfc6e3',
+    'release-notes/play-cumulative-compact/aa429a9900ccb997466cbf50b2e0d798210c3312e671905d1033d185d1a5db35.json': '11fd84dd815118c1cab7dae4764ecafff6d06acc392a546690e9455834cb53d1',
+    'release-notes/play-cumulative-compact/ca7db993c51ae834c059b7ea0b8089b90af16c5886f39a21e76bcce43d5ff29b.json': '63bf3aca77e24651901f1a033d9ffa4e8cacd55d0a00eebf930119596531e709',
+    'release-notes/play-cumulative-compact/f6d764582a4c5c46b74104e92cd92f492b24ac441749b640450dbb0c2680d445.json': '129541ed06fad5e1a6d2b9e546c5afe061adbb7af549c983221c7c78a10ecaae',
+    'release-notes/play-cumulative-compound/README.md': '3908c0deccdd3f78051976a016fd7be2e289075398f56a23af1e46827d453300',
+    'release-notes/play-cumulative-compound/e554090006a6d8ed4229c5eff98a6402bef9569b49f91980e6af7e1b0c065692.json': '366a50bd64827a8286bc1e662ee12a59e303d58256f6fee68b2e91a67fa2307e',
+    'release-notes/play-cumulative-historical-scope/0.1.0-alpha.379.json': '72dac126777c9882926992cbe516e70fb7d8277e5996c582d85359498d72e725',
+    'release-notes/play-cumulative-historical-scope/README.md': '5ec7cd49ab6b2a7a1b75ec4cfd9863f4bdf65456743ce103dd21288700e72270',
+    'release-notes/play-cumulative-qualification-scope/README.md': '4a8de4a5ae1ff69dc604e4bcbe8af408d1f9aff84cb258f222a0926f529b1972',
+}
+PLAY_HISTORY_CONTROL_PATHS = frozenset(PLAY_HISTORY_CONTROL_CONTENT) | {"packaging/sync-repository-changelog.py"}
+
+
+def is_exact_play_history_control(git,before,after):
+    if before != PLAY_HISTORY_CONTROL_BASE or not re.fullmatch(r"[0-9a-f]{40}",after):
+        return False
+    try:
+        if set(git("diff","--no-renames","--name-only",before,after).decode().splitlines()) != PLAY_HISTORY_CONTROL_PATHS:
+            return False
+        for path in PLAY_HISTORY_CONTROL_PATHS:
+            row = git("ls-tree","-z",after,"--",path)
+            if re.fullmatch(rb"100644 blob [a-f0-9]{40}\t" + re.escape(path.encode()) + rb"\0",row) is None:
+                return False
+            raw = git("show",after + ":" + path)
+            if path == "packaging/sync-repository-changelog.py":
+                # Bind the exact classifier too, canonicalizing only its own
+                # single self-digest literal (which must equal the pinned value).
+                field = b'PLAY_HISTORY_CONTROL_CLASSIFIER_SHA256 = "' + PLAY_HISTORY_CONTROL_CLASSIFIER_SHA256.encode() + b'"'
+                if raw.count(field) != 1:
+                    return False
+                canonical = raw.replace(field, b'PLAY_HISTORY_CONTROL_CLASSIFIER_SHA256 = "' + b"0" * 64 + b'"', 1)
+                expected = PLAY_HISTORY_CONTROL_CLASSIFIER_SHA256
+            else:
+                canonical,expected = raw,PLAY_HISTORY_CONTROL_CONTENT[path]
+            if hashlib.sha256(canonical).hexdigest() != expected:
+                return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):
+        return False
+
+
+def is_exact_reviewed_play_history_control(git,before,after):
+    # Only this exact known union and independently reviewed control/receipt
+    # topology. This classifier cannot establish release eligibility. Actual
+    # normal PR and prior/current native/CI are independently verified by the
+    # original release-policy path.
+    import guided_android_release_policy as policy
+    if before!=policy.HISTORY_BASE or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        raw=git('show',after+':'+policy.HISTORY_RECEIPT)
+        review=policy.history_control_graph(git,after,raw)
+        # One independently reviewed recovery of the actual failed .384
+        # freeze must take the ordinary protected-main release path instead.
+        return review['scope']==policy.HISTORY_SCOPE
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after) or is_exact_play_history_control(git,before,after) or is_exact_reviewed_play_history_control(git,before,after)
 
 
 def main():

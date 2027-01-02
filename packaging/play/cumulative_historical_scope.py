@@ -14,7 +14,7 @@ VERSION = re.compile(r"0[.]1[.]0-alpha[.]([1-9][0-9]{0,8})\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 # Narrow source receipt category for explicitly reviewed Apple distribution
 # preparation. Naming is an additional constraint, not a semantic decision.
-APPLE_INSTALL = re.compile(r"install-(?:apple|ios|tvos|macos)-[a-z0-9]+(?:-[a-z0-9]+)*[.]txt\Z")
+APPLE_DISTRIBUTION = re.compile(r"(?:install|fix)-(?:apple|ios|tvos|macos)-[a-z0-9]+(?:-[a-z0-9]+)*[.]txt\Z")
 LOCALES = {"en-US", "es", "pt-BR", "fr", "zh-Hans"}
 MAX_BYTES = 32768
 
@@ -57,7 +57,7 @@ def validate(raw, entry, target, source, packs, *, localized, fragment_proof):
                 and set(row["original_sha256"]) == LOCALES, "Invalid, duplicate or non-Apple historical scope")
         selector = row["source_fragment"]
         require(isinstance(selector, dict) and set(selector) == {"name", "source_sha256"}
-                and isinstance(selector["name"], str) and APPLE_INSTALL.fullmatch(selector["name"])
+                and isinstance(selector["name"], str) and APPLE_DISTRIBUTION.fullmatch(selector["name"])
                 and isinstance(selector["source_sha256"], str) and HEX.fullmatch(selector["source_sha256"]),
                 "Historical scope requires an explicitly reviewed Apple distribution fragment")
         index = row["index"]

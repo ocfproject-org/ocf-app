@@ -1,0 +1,1 @@
+Google Play update notes retain applicable Android history, omit explicitly reviewed Apple-only entries, and identify every missing compact review before upload reservation.
