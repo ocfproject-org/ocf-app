@@ -142,5 +142,34 @@ class TvSourcesProbeBundle(unittest.TestCase):
             self.assertIn(proof,build)
 
 
+class TvSourcesLinkCollection(unittest.TestCase):
+    def test_explicit_system_dl_and_owned_static_archives_only(self):
+        import sys
+        collector=ROOT/'packaging/apple/tvos-sources-proof/collect-link-inputs.py'
+        with tempfile.TemporaryDirectory() as tmp:
+            owned=pathlib.Path(tmp)/'owned';owned.mkdir()
+            build=owned/'build';build.mkdir()
+            for name in ('libSDKlib.a','libocf_tv_source_transport.a'):
+                (build/name).write_bytes(b'synthetic fixture only')
+            command=build/'link.txt';archives=owned/'archives.txt';flags=owned/'flags.txt'
+            def invoke(extra):
+                command.write_text('clang++ libSDKlib.a libocf_tv_source_transport.a -framework Foundation '+extra)
+                return subprocess.run([sys.executable,str(collector),str(command),str(build),str(owned),
+                                       str(archives),str(flags)],text=True,capture_output=True)
+            self.assertEqual(invoke('-ldl').returncode,0)
+            self.assertEqual(flags.read_text().strip(),'-framework Foundation -ldl')
+            self.assertEqual(len(archives.read_text().splitlines()),2)
+            rejected=invoke('-lnot_a_reviewed_tvos_system_library')
+            self.assertNotEqual(rejected.returncode,0)
+            self.assertIn('Unexpected unowned library flag',rejected.stderr)
+            foreign=pathlib.Path(tmp)/'libforeign.a';foreign.write_bytes(b'synthetic fixture only')
+            rejected=invoke(str(foreign))
+            self.assertNotEqual(rejected.returncode,0)
+            self.assertIn('Non-owned static dependency',rejected.stderr)
+        shell=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
+        self.assertLess(shell.index('cp "$link_command" "$evidence/$platform-link-command.txt"'),
+                        shell.index('python3 "$here/collect-link-inputs.py"'))
+
+
 if __name__ == '__main__':
     unittest.main()

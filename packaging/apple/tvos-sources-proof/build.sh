@@ -191,7 +191,12 @@ PY
   # Same-platform verified static dependencies from the actual successful
   # link command, never an entire arbitrary SDK or an iOS binary archive.
   stage="$platform-product-link-inputs"
-  python3 "$here/collect-link-inputs.py" "$build/CMakeFiles/ocf_tv_source_link_probe.dir/link.txt" "$build" "$out" "$out/$platform-archives.txt" "$out/$platform-system-flags.txt"
+  link_command="$build/CMakeFiles/ocf_tv_source_link_probe.dir/link.txt"
+  # Retain the actual credential-free linker invocation before collection so
+  # any subsequent strict system/owned-library assertion has exact evidence.
+  test -f "$link_command" && test ! -L "$link_command"
+  cp "$link_command" "$evidence/$platform-link-command.txt"
+  python3 "$here/collect-link-inputs.py" "$link_command" "$build" "$out" "$out/$platform-archives.txt" "$out/$platform-system-flags.txt"
   archives=();while IFS= read -r file; do archives+=("$file");done < "$out/$platform-archives.txt"
   aggregate="$out/libocftvsources-$platform.a"
   xcrun libtool -static -o "$aggregate" "${archives[@]}" > "$evidence/$platform-aggregate.txt" 2>&1
