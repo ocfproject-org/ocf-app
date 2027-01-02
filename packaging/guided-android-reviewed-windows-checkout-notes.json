@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "scope": "exact-reviewed-windows-checkout-and-authored-play-notes",
+  "base": "4c5727fbb049f2ae4ff5225c3e03bec43fc03512",
+  "reviewed_product": "6bd3ab279389216c0d029aee272f19043ed2d70e",
+  "product_delta_sha256": "88444d311ff1fc4e19977e5517abb3b82f222a62060ef44906b9a1b37f5c2720",
+  "reviewed_control": "ecdab0b921a93daf0b18cb8fbe7d97c33e140348",
+  "control_delta_sha256": "a4b9f3d7ac9e63f9e12e0f50f382815ab5429890b2f6ea8670150297b04c4daf",
+  "pr": 645,
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ]
+}

@@ -500,6 +500,13 @@ jobs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     env:
+      # Apply the verified Windows byte-preserving Git mode before the first
+      # checkout, and consistently in Bash, PowerShell and child processes.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
       SOURCE: ${{ needs.plan.outputs.source }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -507,6 +514,15 @@ jobs:
           ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify initial byte-preserving Windows checkout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((git rev-parse HEAD) -cne $env:SOURCE -or $LASTEXITCODE -ne 0) { throw 'Exact initial Windows source differs' }
+          if ((git config --get core.autocrlf) -cne 'false' -or $LASTEXITCODE -ne 0) { throw 'Windows checkout text conversion is not disabled' }
+          if ((git config --get core.eol) -cne 'lf' -or $LASTEXITCODE -ne 0) { throw 'Windows checkout line endings differ' }
+          $status = git status --porcelain --untracked-files=all
+          if ($LASTEXITCODE -ne 0 -or $status) { throw 'Initial exact Windows checkout is dirty' }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -558,6 +574,13 @@ jobs:
       actions: read
     timeout-minutes: 150
     env:
+      # Apply the verified Windows byte-preserving Git mode before the first
+      # checkout, and consistently in Bash, PowerShell and child processes.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
       SOURCE: ${{ needs.plan.outputs.source }}
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
@@ -573,6 +596,15 @@ jobs:
           ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify initial byte-preserving Windows checkout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((git rev-parse HEAD) -cne $env:SOURCE -or $LASTEXITCODE -ne 0) { throw 'Exact initial Windows source differs' }
+          if ((git config --get core.autocrlf) -cne 'false' -or $LASTEXITCODE -ne 0) { throw 'Windows checkout text conversion is not disabled' }
+          if ((git config --get core.eol) -cne 'lf' -or $LASTEXITCODE -ne 0) { throw 'Windows checkout line endings differ' }
+          $status = git status --porcelain --untracked-files=all
+          if ($LASTEXITCODE -ne 0 -or $status) { throw 'Initial exact Windows checkout is dirty' }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.22.1'
@@ -1330,6 +1362,13 @@ jobs:
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
       zip-sha256: ${{ steps.setup.outputs.zip-sha256 }}
     env:
+      # Apply the verified Windows byte-preserving Git mode before the first
+      # checkout, and consistently in Bash, PowerShell and child processes.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
       SOURCE: ${{ needs.plan.outputs.source }}
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
@@ -1339,6 +1378,15 @@ jobs:
           ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify initial byte-preserving Windows checkout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((git rev-parse HEAD) -cne $env:SOURCE -or $LASTEXITCODE -ne 0) { throw 'Exact initial Windows source differs' }
+          if ((git config --get core.autocrlf) -cne 'false' -or $LASTEXITCODE -ne 0) { throw 'Windows checkout text conversion is not disabled' }
+          if ((git config --get core.eol) -cne 'lf' -or $LASTEXITCODE -ne 0) { throw 'Windows checkout line endings differ' }
+          $status = git status --porcelain --untracked-files=all
+          if ($LASTEXITCODE -ne 0 -or $status) { throw 'Initial exact Windows checkout is dirty' }
       - name: Test append-only Setup publisher and checksum boundaries
         shell: bash
         run: python -m unittest discover -s packaging/test -p test_windows_setup_promotion.py

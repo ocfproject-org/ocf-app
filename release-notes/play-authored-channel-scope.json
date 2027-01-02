@@ -1,0 +1,17 @@
+{
+  "fragments": {
+    "fix-windows-release-checkout-mode.txt": {
+      "original_sha256": {
+        "en-US": "6d4e9636ee3dde838463c71ba9b873460e03c24200ada77014386f39d12bf13e",
+        "es": "bcebd50dcf31b74a1d9630f83dcac55745fac2c5a685056628c7c0e4b5f6362c",
+        "fr": "e4fe0c8637c36bc34d0e2e5bdba74785fa551d81ba5f3f3eaf19bfdbd6232247",
+        "pt-BR": "4ea6f3f1cd8f02d074aaaa7a7660f6d0565dcf9e19e315588fc950420966a348",
+        "zh-Hans": "ed16e54d399b9add2408abe4c764416528e08a943e2a4d295f905fd5d32b926b"
+      },
+      "reason": "windows-only",
+      "source_sha256": "a204df6605d5c185de691a4f0e9e6c8fecb715463042f6824c9660af412fde98"
+    }
+  },
+  "schema": 1,
+  "scope": "reviewed-authored-platform-only-play-not-embedded"
+}
