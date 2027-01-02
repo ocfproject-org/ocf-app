@@ -630,6 +630,16 @@
         "fr": "Maintient l’envoi automatique vers Google Play après la modification revue du processus de publication, en conservant et validant l’historique de téléversement vérifié.",
         "zh-Hans": "在经过审核的发布流程变更后保持 Google Play 自动提交，保留并验证已核实的上传历史。"
       }
+    },
+    "fix-android-storage-qualification.txt": {
+      "source_sha256": "0e94d1fa8856e2f1f89cdbe3ee9170aab8f59b6e7140aaebe0e6fbc39f4848ab",
+      "text": "Wait for stable Android emulator storage before the release test writes its readiness marker; keep exact readback and cleanup checks.",
+      "locales": {
+        "es": "Espera a que se estabilice el almacenamiento del emulador Android antes de escribir la marca de prueba de la versión; conserva la verificación exacta y la limpieza.",
+        "pt-BR": "Aguarda a estabilização do armazenamento do emulador Android antes de gravar o marcador de teste da versão; mantém a leitura exata e a limpeza.",
+        "fr": "Attend que le stockage de l’émulateur Android soit stable avant d’écrire le marqueur du test de publication ; conserve la relecture exacte et le nettoyage.",
+        "zh-Hans": "Android 发布测试在模拟器存储稳定后才写入就绪标记，保留精确回读及清理检查。"
+      }
     }
   }
 }
