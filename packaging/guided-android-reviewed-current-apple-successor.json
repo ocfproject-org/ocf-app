@@ -1,0 +1,22 @@
+{
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "base": "c196a0cd824bceceed1872aa8ab0c38f73a20029",
+  "control_delta_sha256": "f1de66d4f880f3518644d1c7a323012ffaec4a07ab82c0a0b74b8e94438c6223",
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ],
+  "pr": 639,
+  "product_delta_sha256": "86f7059940822f69d0329368935f2e33d40a015a23b58c226f34b9891ac96492",
+  "reviewed_control": "4ea7d8e21a20b5651171484a45c866a1f517ff14",
+  "reviewed_product": "359b5225c2c7bbb3d01b441633c1f3be2e639d50",
+  "schema": 1,
+  "scope": "exact-reviewed-current-apple-successor-candidate"
+}
