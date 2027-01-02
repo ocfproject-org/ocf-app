@@ -1268,8 +1268,80 @@ def selected_windows_diagnostic(repo,source,raw,_depth):
     return mode,marker,records
 
 
+ANDROID_STORAGE_RECEIPT='packaging/guided-android-reviewed-android-storage-readiness.json'
+ANDROID_STORAGE_SCOPE='exact-reviewed-android-storage-readiness-recovery'
+ANDROID_STORAGE_BASE='35ada32348d8b363294ad19348b5d95f977701b9'
+ANDROID_STORAGE_BASE_TREE='e97c1d694d1402dcbd4bf0d2305dd1e1f8e3527e'
+ANDROID_STORAGE_PRODUCT='c4fc01da9859dac00a361bc27b6a12990e9bfcf0'
+ANDROID_STORAGE_PRODUCT_TREE='cfaa63b3fc557f9bbeec9f28fb4051fa12d3806e'
+ANDROID_STORAGE_PRODUCT_DELTA='0c26ef45b707358d5f242145aa253efa3b2b324cbe5e3b68c85afa431e73a63a'
+ANDROID_STORAGE_PRIOR_NATIVE='d853d23913df3c096c6ad71485edfae0c031212a'
+ANDROID_STORAGE_PRODUCT_PATHS=frozenset(['packaging/guided-android-reviewed-android-storage-readiness.json', 'packaging/guided_android_qa_storage.py', 'packaging/guided_android_release_policy.py', 'packaging/tests/test_android_storage_notes_control.py', 'packaging/tests/test_guided_android_qa_storage.py', 'release-notes/fragments/fix-android-storage-qualification.txt', 'release-notes/localized-fragments.json', 'release-notes/play-cumulative-compact/c054aff8f106cdf4865da6c4142d955a9b69b0c377cedf398aaf7cc38be60d1f.json', 'release-notes/play-cumulative-compound/5cf0b69872c2d36305634078829e31cb583d909eb18c8d6ca48e1220102b7bea.json'])
+ANDROID_STORAGE_PRODUCT_CHAIN=('3bea6646aff6c350acafd1e068ebf751f21ae1e4', '8839f1f8867f05d12f1a3716374f4959cd91e085', '72891419331cd4acc3c863a883823ba1448c7b51', '46a233ebce4a6f32169034cca4e56b2a2082a4c4', 'c4fc01da9859dac00a361bc27b6a12990e9bfcf0')
+ANDROID_STORAGE_CONTROL_PATHS=frozenset({ROLLING_POLICY,'packaging/tests/test_android_storage_notes_control.py'})
+
+
+def android_storage_graph(repo,anchor,raw):
+    r=decode(raw)
+    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256','reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+        type(r['schema']) is int and r['schema']==1 and r['scope']==ANDROID_STORAGE_SCOPE and r['base']==ANDROID_STORAGE_BASE and
+        r['reviewed_product']==ANDROID_STORAGE_PRODUCT and r['product_delta_sha256']==ANDROID_STORAGE_PRODUCT_DELTA and
+        type(r['pr']) is int and r['pr']>646 and r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        'Invalid exact reviewed Android storage readiness repair candidate')
+    require(repair_tree(repo,ANDROID_STORAGE_BASE)==ANDROID_STORAGE_BASE_TREE and
+        repair_tree(repo,ANDROID_STORAGE_PRODUCT)==ANDROID_STORAGE_PRODUCT_TREE and all(repair_parents(repo,c)==[parent] for parent,c in zip((ANDROID_STORAGE_BASE,*ANDROID_STORAGE_PRODUCT_CHAIN),ANDROID_STORAGE_PRODUCT_CHAIN)) and ANDROID_STORAGE_PRODUCT_CHAIN[-1]==ANDROID_STORAGE_PRODUCT,
+        'Android storage readiness exact reviewed product ancestry or tree differs')
+    delta=changed_bytes(repo,ANDROID_STORAGE_BASE,ANDROID_STORAGE_PRODUCT)
+    require(set(delta)==ANDROID_STORAGE_PRODUCT_PATHS and sources_change_digest(delta)==ANDROID_STORAGE_PRODUCT_DELTA,
+        'Android storage readiness exact independently reviewed product bytes differ')
+    for route,platform in APPLE_PROJECTION_PLATFORMS.items():
+        old=command(repo,'ls-tree','-r','-z',ANDROID_STORAGE_BASE,'--',*APPLE_PROJECTION_PATHS,platform)
+        new=command(repo,'ls-tree','-r','-z',ANDROID_STORAGE_PRODUCT,'--',*APPLE_PROJECTION_PATHS,platform)
+        require(bool(old) and old==new and sha(new)==APPLE_PROJECTION_NEW[route], 'Android storage readiness repair must preserve exact Apple product projection')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==ANDROID_STORAGE_BASE,'Android storage readiness exact normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[ANDROID_STORAGE_PRODUCT] and repair_parents(repo,head)==[control] and repair_tree(repo,anchor)==repair_tree(repo,head),
+        'Android storage readiness exact normal merge topology differs')
+    changes=changed_bytes(repo,ANDROID_STORAGE_PRODUCT,control)
+    require(set(changes)==ANDROID_STORAGE_CONTROL_PATHS and all(v['after'] and v['before']!=v['after'] for v in changes.values()) and sources_change_digest(changes)==r['control_delta_sha256'],
+        'Android storage readiness exact independently reviewed control bytes differ')
+    for path in ANDROID_STORAGE_PRODUCT_PATHS|ANDROID_STORAGE_CONTROL_PATHS|{ANDROID_STORAGE_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Android storage readiness repair source mode: '+path)
+    require(changed_bytes(repo,control,head)=={ANDROID_STORAGE_RECEIPT:{'before':sha(blob(repo,ANDROID_STORAGE_PRODUCT,ANDROID_STORAGE_RECEIPT)),'after':sha(raw)}} and
+        blob(repo,anchor,ANDROID_STORAGE_RECEIPT)==blob(repo,head,ANDROID_STORAGE_RECEIPT)==raw,'Android storage readiness exact receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_android_storage(repo,source,raw,_depth):
+    require(_depth<32,'Android storage readiness repair review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',ANDROID_STORAGE_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Android storage readiness exact normal merge anchor absent')
+    r=android_storage_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,ANDROID_STORAGE_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('windows_diagnostic_review',{}).get('pr')==646 and
+        records.get('windows_diagnostic_review',{}).get('anchor')==ANDROID_STORAGE_BASE and records.get('rolling_native')==ANDROID_STORAGE_BASE and
+        records.get('rolling_current')==ANDROID_STORAGE_BASE and records.get('metadata_only_source')!=ANDROID_STORAGE_BASE,
+        'Android storage readiness exact prior reviewed product and Apple delivery control required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+        DESKTOP_RECEIPT,APPLE_SUCCESSOR_RECEIPT,APPLE_PROJECTION_RECEIPT,WINDOWS_PLAY_RECEIPT,WINDOWS_CHECKOUT_RECEIPT,WINDOWS_DIAGNOSTIC_RECEIPT,*DESKTOP_GATES,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+        *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT,*APPLE_SUCCESSOR_INPUTS):
+        require(blob(repo,source,name)==blob(repo,ANDROID_STORAGE_BASE,name),'Prior reviewed Android storage readiness qualification differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['android_storage_review']={**r,'prior_native':ANDROID_STORAGE_PRIOR_NATIVE}
+    # Preserve the previous metadata exclusion without confusing the new
+    # actual product with the earlier metadata-only source.
+    if reviewed_apple_metadata_only(repo,command(repo,'rev-parse',source+'^1').decode().strip(),source):records['metadata_only_source']=source
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    android_storage=blob(repo,source,ANDROID_STORAGE_RECEIPT)
+    if android_storage is not None:return selected_android_storage(repo,source,android_storage,_depth)
     windows_diagnostic=blob(repo,source,WINDOWS_DIAGNOSTIC_RECEIPT)
     if windows_diagnostic is not None:return selected_windows_diagnostic(repo,source,windows_diagnostic,_depth)
     windows_checkout=blob(repo,source,WINDOWS_CHECKOUT_RECEIPT)
@@ -1535,6 +1607,36 @@ def verify_history_metadata_failure(read):
             'Failed metadata validation unexpectedly produced artifacts')
 
 
+def verify_android_storage_failure(read,read_archive=None):
+    run=53304510523;aid=18468572098;prefix=f'actions/runs/{run}/attempts/1'
+    info=read(prefix)
+    require((info.get('id'),info.get('run_attempt'),info.get('path'),info.get('event'),info.get('head_branch'),info.get('head_sha'),info.get('status'),info.get('conclusion'))==
+        (run,1,HOST_WORKFLOW,'push','main',ANDROID_STORAGE_BASE,'completed','failure') and info.get('repository',{}).get('full_name')==REPO and info.get('head_repository',{}).get('full_name')==REPO,'Exact prior Android storage run identity differs')
+    jobs=read(prefix+'/jobs?per_page=100');rows=jobs['jobs']
+    expected={165077576461:('route','success'),165077699888:('runtime-qa','failure'),165077701393:('tv-reconnaissance','skipped')}
+    require(jobs['total_count']==len(rows)==3 and {j.get('id'):(j.get('name'),j.get('conclusion')) for j in rows}==expected and all(j.get('run_id')==run and j.get('run_attempt')==1 and j.get('head_sha')==ANDROID_STORAGE_BASE and j.get('status')=='completed' for j in rows),'Exact prior Android storage jobs differ')
+    failed=next(j for j in rows if j.get('id')==165077699888)
+    require([x.get('name') for x in failed.get('steps',[]) if x.get('conclusion')=='failure']==['Actual installed offline detailed Android visual practice'],'Exact prior failed test step differs')
+    art=read(f'actions/artifacts/{aid}');wf=art.get('workflow_run',{})
+    expected_sha='77d6ed49ec4fd1c7e499b6375fb8e9c3f7a4d77993d917afb420b9ffa6cbf6ad'
+    require(art.get('id')==aid and art.get('name')==HOST_ARTIFACT and art.get('expired') is False and art.get('size_in_bytes')==20361 and art.get('digest')=='sha256:'+expected_sha and wf.get('id')==run and wf.get('head_sha')==ANDROID_STORAGE_BASE,'Exact prior storage failure artifact differs')
+    if read_archive is None:
+        with subprocess.Popen(['gh','api','--hostname','github.com',f'repos/{REPO}/actions/artifacts/{aid}/zip'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
+            try:raw=proc.stdout.read(20362)
+            finally:proc.stdout.close()
+            require(proc.wait()==0,'Exact prior storage failure archive unavailable')
+    else:raw=read_archive(aid)
+    require(len(raw)==20361 and sha(raw)==expected_sha,'Exact prior storage failure archive bytes differ')
+    with ZipFile(io.BytesIO(raw)) as z:
+        names=z.namelist()
+        require(len(names)==len(set(names)) and 'runtime-receipt.txt' not in names,'Prior storage failure must have no installed runtime receipt')
+        state=decode(z.read('external-storage-readiness.json'))
+        require(state.get('qualified') is False and state.get('installed_runtime_verified') is False and state.get('state',{}).get('probe_readback') is False and state.get('state',{}).get('download_writable') is True,'Exact pre-install storage probe failure differs')
+        diag=decode(z.read('adb-errors.json'))
+        require(len(diag)==1 and diag[0].get('operation')=='shell-fixed-probe' and diag[0].get('category')=='permission-denied' and diag[0].get('safe_phrases')==['Operation not permitted'],'Exact pre-install permission failure differs')
+        require(z.read('package-receipt.txt').splitlines()[0]==b'Exact source '+ANDROID_STORAGE_BASE.encode(),'Prior storage failure source differs')
+
+
 def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
     if read is None:read=gh
     if 'successor' in records:
@@ -1588,6 +1690,20 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
         metadata=observe_normal_native(r['prior_native'],read)
         require(metadata is not None,'Prior exact Apple successor predecessor installed native QA incomplete')
         verify_normal_native_archive(r['prior_native'],metadata)
+    if 'android_storage_review' in records:
+        r=records['android_storage_review']
+        verify_repair_merge(read,r['pr'],ANDROID_STORAGE_BASE,r['head'],r['anchor'],r['tree'])
+        verify_android_storage_failure(read)
+        require(records.get('windows_diagnostic_review',{}).get('anchor')==ANDROID_STORAGE_BASE and r['prior_native']==ANDROID_STORAGE_PRIOR_NATIVE and
+            records.get('rolling_current') not in (None,ANDROID_STORAGE_BASE) and records.get('rolling_native') not in (None,ANDROID_STORAGE_BASE,ANDROID_STORAGE_PRIOR_NATIVE),
+            'Exact corrected protected-main CI and fresh installed native proof required')
+        # The failed source still must have its own ordinary shared CI; only
+        # the expressly verified pre-app native failure is superseded.
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            if observe_rolling_ci(ANDROID_STORAGE_BASE,read) is not None:break
+            require(wait and monotonic()<deadline,'Prior exact storage predecessor CI incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
     if 'windows_diagnostic_review' in records:
         r=records['windows_diagnostic_review']
         verify_repair_merge(read,r['pr'],WINDOWS_DIAGNOSTIC_BASE,r['head'],r['anchor'],r['tree'])
@@ -1828,6 +1944,8 @@ def archive_binding(repo,source,product,mode,marker):
             ap=product/name
             require(ap.is_file() and not ap.is_symlink() and ap.read_bytes()==blob(repo,source,name),
                 'Product archive exact reviewed Apple successor input differs: '+name)
+    android_storage=blob(repo,source,ANDROID_STORAGE_RECEIPT); ad=product/ANDROID_STORAGE_RECEIPT
+    require(not ad.is_symlink() and ((android_storage is None and not ad.exists()) or (ad.is_file() and ad.read_bytes()==android_storage)),'Product archive exact reviewed Android storage readiness receipt differs')
     windows_diagnostic=blob(repo,source,WINDOWS_DIAGNOSTIC_RECEIPT); wd=product/WINDOWS_DIAGNOSTIC_RECEIPT
     require(not wd.is_symlink() and ((windows_diagnostic is None and not wd.exists()) or (wd.is_file() and wd.read_bytes()==windows_diagnostic)),'Product archive exact reviewed Windows endpoint/Play continuity receipt differs')
     windows_checkout=blob(repo,source,WINDOWS_CHECKOUT_RECEIPT); wc=product/WINDOWS_CHECKOUT_RECEIPT
@@ -1878,6 +1996,8 @@ def require_product_candidate(source,records):
     desktop=records.get('desktop_review',{})
     require(desktop.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact desktop candidate requires new native qualification')
+    android_storage=records.get('android_storage_review',{})
+    require(android_storage.get('anchor')!=source or records.get('rolling_native')==source,'Exact Android storage readiness repair requires new native qualification')
     windows_diagnostic=records.get('windows_diagnostic_review',{})
     require(windows_diagnostic.get('anchor')!=source or records.get('rolling_native')==source,'Exact Windows endpoint/Play continuity repair requires new native qualification')
     windows_checkout=records.get('windows_checkout_review',{})

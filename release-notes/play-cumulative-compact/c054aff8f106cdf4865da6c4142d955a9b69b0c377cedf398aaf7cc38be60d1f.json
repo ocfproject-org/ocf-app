@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "fix-android-storage-qualification.txt",
+    "source_sha256": "0e94d1fa8856e2f1f89cdbe3ee9170aab8f59b6e7140aaebe0e6fbc39f4848ab"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Stable Android QA storage; exact readback/cleanup.",
+        "es": "• Almacenamiento de prueba Android estable; lectura/limpieza exactas.",
+        "fr": "• Stockage stable du test Android ; relecture/nettoyage exacts.",
+        "pt-BR": "• Armazenamento de teste Android estável; leitura/limpeza exatas.",
+        "zh-Hans": "• Android 测试存储稳定，精确回读及清理。"
+      },
+      "id": "stable-android-test-storage",
+      "source": {
+        "en-US": "• Wait for stable Android emulator storage before the release test writes its readiness marker; keep exact readback and cleanup checks.",
+        "es": "• Espera a que se estabilice el almacenamiento del emulador Android antes de escribir la marca de prueba de la versión; conserva la verificación exacta y la limpieza.",
+        "fr": "• Attend que le stockage de l’émulateur Android soit stable avant d’écrire le marqueur du test de publication ; conserve la relecture exacte et le nettoyage.",
+        "pt-BR": "• Aguarda a estabilização do armazenamento do emulador Android antes de gravar o marcador de teste da versão; mantém a leitura exata e a limpeza.",
+        "zh-Hans": "• Android 发布测试在模拟器存储稳定后才写入就绪标记，保留精确回读及清理检查。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "edaf80fc5d69c1197b955001fbd4fd095a03c2e7c3abb71e16d84c53e9fe8439",
+    "es": "29b6b408fe46171660eda5a32d39728b17d1d9e96dcc3469960408d991ad910f",
+    "fr": "f140f4516bb59072a231a14f075b9f95f454bab3132290b4c085557a2233bbd6",
+    "pt-BR": "ec30ece93e042f2350c2116e909d33c8e5db51629e69b7738268cdf79b3210a4",
+    "zh-Hans": "adb6032ebde9e648c7438f953e71f9484fe981376d16585d30b41e00cd3481fd"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
