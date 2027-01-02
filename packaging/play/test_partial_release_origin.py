@@ -111,6 +111,32 @@ class PartialTests(unittest.TestCase):
         self.set_result(p.LINUX,'failure')
         with self.assertRaises(ValueError):self.verify()
 
+    def independent_fixture(self):
+        self.enable_sdk();self.set_result(p.LINUX,'failure');self.set_result(p.WINDOWS,'success')
+        for name in ('Verify hosted desktop packages for promotion','Publish only verified desktop installers from main','Confirm complete immutable published history',p.SETUP,p.APPEND):self.set_result(name,'skipped')
+        apks={f'ocf-preview_{TAG[1:]}_android_{arch}.apk' for arch in ('arm64','x64','armv7')}
+        names=apks|{n+'.sha256' for n in apks}|{'SHA256SUMS.txt','OCF-ANDROID-PREVIEW-UPDATE.json','OCF-ANDROID-PREVIEW-UPDATE-ARMV7.json','OCF-ANDROID-UPDATE.json'}
+        expected={n:'sha256:'+'1'*64 for n in names}
+        original_names={'plan','tag','Freeze the release notes before building'}|{f'Android unsigned preview-{a} signing input' for a in ('arm64','x64','armv7')}
+        proof={'schema':1,'kind':'verified-independent-android-publication','tag':TAG,'source':SOURCE,'run_id':RUN,'run_attempt':1,'release_id':self.release['id'],'body_sha256':hashlib.sha256(self.release['body'].encode()).hexdigest(),'runtime_proof_sha256':'2'*64,'assets':expected,
+               'origin_jobs':{j['name']:j['id'] for j in self.jobs if j['name'] in original_names},'origin_artifacts':{arch:{'id':400+i,'name':f'ocf-github-preview-{arch}-unsigned-{SOURCE}-{RUN}-1','size_in_bytes':100,'digest':'sha256:'+'3'*64} for i,arch in enumerate(('arm64','x64','armv7'))}}
+        raw=json.dumps(proof).encode();self.release['assets']=[{'name':n,'id':101+i,'state':'uploaded','digest':d,'size':100} for i,(n,d) in enumerate(expected.items())]+[{'name':p.INDEPENDENT_RECEIPT,'id':900,'state':'uploaded','size':len(raw),'digest':'sha256:'+hashlib.sha256(raw).hexdigest()}]
+        return raw
+
+    def test_android_independent_origin_does_not_require_desktop_publish(self):
+        raw=self.independent_fixture()
+        def git(*args):
+            if args==('show',SOURCE+':'+p.WORKFLOW):return '\n  windows-sources-sdk:\n    name: '+p.SDK+'\n audio-runtime-pending'
+            if args==('show',SOURCE+':packaging/publish-local-preview-draft.py'):return p.INDEPENDENT_RECEIPT
+            return self.git(*args)
+        def verify(lane,asset=raw):return p.verify_partial(RUN,SOURCE,SOURCE,self.row,read=self.read,git=git,lane=lane,read_asset=lambda aid:asset)
+        self.assertEqual(verify('play')[0],TAG);self.assertEqual(verify('changelog')[0],TAG)
+        with self.assertRaisesRegex(ValueError,'receipt bytes differ'):verify('play',raw+b'x')
+        self.set_result(AAB,'failure')
+        with self.assertRaisesRegex(ValueError,'complete Android inputs'):verify('play')
+        self.set_result(AAB,'success');self.release['assets'][0]['digest']='sha256:'+'f'*64
+        with self.assertRaisesRegex(ValueError,'asset missing or changed'):verify('play')
+
     def test_changelog_independence_but_never_weakens_play(self):
         self.set_result(AAB,'failure');self.assertEqual(self.verify('changelog')[0],TAG)
         with self.assertRaises(ValueError):self.verify()

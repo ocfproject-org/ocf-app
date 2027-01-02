@@ -100,6 +100,17 @@ def main():
             for filename,value in (('OCF-ANDROID-PREVIEW-UPDATE.json',pair),('OCF-ANDROID-UPDATE.json',pair),('OCF-ANDROID-PREVIEW-UPDATE-ARMV7.json',armv7)):
                 (temp/filename).write_text(json.dumps(value,indent=2)+'\n')
             files.update({p.name:p for p in temp.iterdir()}); expected={name:'sha256:'+P.digest(p) for name,p in files.items()}
+            # Only opaque hashes, public version/run identity and the exact
+            # Android asset inventory leave the local test workstation.
+            proof_file=temp/'OCF-ANDROID-INDEPENDENT-RELEASE.json'
+            receipt={'schema':1,'kind':'verified-independent-android-publication',
+                     'tag':args.tag,'source':args.source,'run_id':args.run_id,'run_attempt':1,
+                     'release_id':args.release_id,'body_sha256':args.body_sha256,
+                     'runtime_proof_sha256':P.digest(args.runtime_proof),'assets':expected,
+                     'origin_jobs':{k:v for prep,_,_ in receipts for k,v in prep['jobs'].items()},
+                     'origin_artifacts':{k:v for prep,_,_ in receipts for k,v in prep['artifacts'].items()}}
+            proof_file.write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+            files[proof_file.name]=proof_file; expected={**expected,proof_file.name:'sha256:'+P.digest(proof_file)}
             def find(tag):
                 ref=P.gh(f'git/ref/tags/{tag}')['object'];require((ref['type'],ref['sha'])==('commit',args.source),'Exact tag moved')
                 return P.gh(f'releases/{args.release_id}')
@@ -131,8 +142,19 @@ def main():
             def publish(release_id):
                 current=find(args.tag);check(current);wait_first_publication(args.source,args.tag,current,1)
                 subprocess.run(['gh','api','--method','PATCH',f'repos/{P.REPO}/releases/{release_id}','-F','draft=false','-f','make_latest=false'],check=True,stdout=subprocess.DEVNULL)
+            was_draft=row['draft']
             result=promote(args.tag,args.source,expected,find,upload,publish,check)
             print(f"Verified public Android-only prerelease {args.tag} ({result['id']})")
+            if was_draft:
+                # Original workflow_run already completed before local signing.
+                # Request the ordinary guarded downstream workflows once after
+                # verified first publication. Existing Store ledgers still own
+                # provider deduplication; never retry an uncertain dispatch.
+                for workflow,inputs in (
+                    ('google-play-closed-alpha.yml',['-f','mode=deliver','-f',f'candidate_run_id={args.run_id}']),
+                    ('apple-store-delivery-queue.yml',[]),('repository-changelog-sync.yml',[])):
+                    requested=subprocess.run(['gh','workflow','run',workflow,'-R',P.REPO,'--ref','main',*inputs],check=False)
+                    print(f"{workflow}: {'dispatch requested' if requested.returncode==0 else 'dispatch unconfirmed; reconcile before retry'}")
     except (ValueError,OSError,KeyError,TypeError,subprocess.CalledProcessError) as error:
         cli.error(str(error))
 

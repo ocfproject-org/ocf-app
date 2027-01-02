@@ -87,7 +87,7 @@ class PreviewOnlyGraphTest(unittest.TestCase):
             block = re.search(rf"^  {job}:\n(.*?)(?=^  [a-z-]+:)", source, re.M | re.S)[1]
             self.assertIn("&& needs.plan.outputs.preview-only != 'true' &&", block)
         verify = re.search(r"^  verify-desktop:\n(.*?)(?=^  [a-z-]+:)", source, re.M | re.S)[1]
-        self.assertIn("needs.linux.result == 'success' || needs.windows.result == 'success'", verify)
+        self.assertIn("needs.linux.result == 'success' || (needs.windows.result == 'success' && needs.windows.outputs.audio-runtime-pending != 'true')", verify)
         publish = source.split("  publish-desktop:\n", 1)[1]
         self.assertIn("github.event_name == 'push'", publish)
         android = re.search(r"^  android:\n(.*?)(?=^  [a-z-]+:)", source, re.M | re.S)[1]
