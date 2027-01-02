@@ -24,7 +24,9 @@ class ExactProductionFeatureFlags(unittest.TestCase):
         raw=P.canonical({'schema':1,'routes':flags});manifest=root/P.CAP
         manifest.parent.mkdir(parents=True);manifest.write_bytes(raw)
         helper=root/P.SELF;helper.write_bytes(Path(P.__file__).read_bytes())
-        def read_source(path,optional=False):return (root/path).read_bytes()
+        def read_source(path,optional=False):
+            if optional and not (root/path).exists():return None
+            return (root/path).read_bytes()
         return read_source
     def sdk(self,root,platform='macos'):
         stage=root/P.STAGE;xc=stage/'OCFAppleSourceTransport.xcframework';xc.mkdir(parents=True)

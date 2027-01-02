@@ -167,14 +167,24 @@ def guided_inputs(route,control,source,build,env):
     require(channel==ROUTES[route][1],'Wrong exact guided production channel')
     return gate,d,channel
 
+def selected_guided_inputs(archive,route,control,source,build,read_source,env):
+    ordinary=import_module('ordinary-guided-store-candidate')
+    prepared=ordinary.inputs(archive,route,control,source,build,read_source,env)
+    if prepared is not None:return prepared
+    return guided_inputs(route,control,source,build,env)
+
+
 def plan(archive,route,control,source,build,read_source,env,*,stage):
     require(archive.is_dir() and not archive.is_symlink() and not (archive/'.git').exists(),'Feature activation requires disposable exact source archive')
     flags=scoped_flags(archive,route,read_source)
-    defines=UNMARKED.copy();sdk=None;binding=None
+    defines=UNMARKED.copy();sdk=None;binding=None;ordinary_candidate=False
     if flags['sources']:
         sdk=sdk_stage(archive,ROUTES[route][0]);defines[0]='--dart-define=OCF_APPLE_AUDIO_SOURCES=true'
     if flags['guided']:
-        gate,d,channel=guided_inputs(route,control,source,build,env)
+        gate,d,channel=selected_guided_inputs(archive,route,control,source,build,read_source,env)
+        ordinary_candidate=d.get("qualification")=="ordinary-store-candidate-only"
+        if ordinary_candidate:
+            require(flags["sources"],"Ordinary Apple parity candidate must include Sources")
         bind=gate.binding(d,route);binding=bind['digest']
         if stage:
             prepared=gate.prepare_stage(archive,d,route,channel,read_source=read_source)
@@ -186,7 +196,9 @@ def plan(archive,route,control,source,build,read_source,env,*,stage):
         require(guided_defines==['--dart-define=OCF_MAIN_GUIDED_VISUALS=true','--dart-define=OCF_APPLE_GUIDED_DELIVERY='+binding,'--dart-define=OCF_APPLE_GUIDED_DELIVERY_PURPOSE=delivery'],'Unexpected guided defines')
         defines=defines[:1]+guided_defines
     else:require(not (archive/'assets/guided-apple').exists(),'Held product cannot contain marked guided assets')
-    return {'schema':1,'route':route,'source':source,'build':build,'sources':flags['sources'],'guided':flags['guided'],'sdk_receipt_sha256':sdk,'guided_binding':binding,'dart_defines':defines,'distribution_authorized':False}
+    return {'schema':1,'route':route,'source':source,'build':build,'sources':flags['sources'],'guided':flags['guided'],'sdk_receipt_sha256':sdk,'guided_binding':binding,'dart_defines':defines,'distribution_authorized':False,
+            **({'ordinary_candidate_only':True,'physical_verified':False,'upgrade_verified':False,
+                'picker_verified':False,'app_review_authorized':False} if ordinary_candidate else {})}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=('stage','args','verify'));p.add_argument('route',choices=ROUTES);p.add_argument('archive',type=Path);p.add_argument('receipt',type=Path);p.add_argument('--flutter-assets',type=Path);p.add_argument('--app',type=Path);a=p.parse_args()
@@ -203,7 +215,7 @@ def main():
             print('\n'.join(val['dart_defines']));return
         require(a.flutter_assets is not None and a.flutter_assets.is_dir(),'Missing actual packaged Flutter assets')
         if val['guided']:
-            gate,d,channel=guided_inputs(a.route,control,source,build,os.environ)
+            gate,d,channel=selected_guided_inputs(a.archive,a.route,control,source,build,read_source,os.environ)
             gate.verify_content_stage(a.archive,a.flutter_assets,d,a.route,channel)
         else:require(not (a.flutter_assets/'assets/guided-apple').exists(),'Unmarked signed app contains detailed guided assets')
         if val['sources']:
