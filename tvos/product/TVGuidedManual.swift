@@ -104,10 +104,26 @@ struct TVGuidedManualView:View {
         Button(action:action){Text(title).font(.system(size:26,weight:.semibold)).lineLimit(2)}
             .buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier(key)
     }
-    private func syncWind(_ before:Double){if pathsMode{wind.advance(before:before,after:clock.elapsed,duration:duration,flow:auroraFlow,reduced:reduced);if pathsWalking{distance.advance(before:before,after:clock.elapsed,duration:duration,flow:pathsSpeed,reduced:reduced,limit:1.6)}}}
-    private func refreshClock(){let before=clock.elapsed;clock.refresh(now,duration:duration,repeating:repeating);syncWind(before)}
+    // SwiftUI's long-lived task must not retain the mode/settings from the
+    // initial SceneKit view. A scene change, flow/rate change or motion setting
+    // starts a new task with the exact current source inputs, while the existing
+    // monotonic clock and accumulated wind remain in State.
+    private struct MotionConfig:Equatable {
+        let mode:Int;let duration:Double;let repeating:Bool;let paths:Bool;let walking:Bool
+        let flow:Double;let speed:Double;let reduced:Bool
+    }
+    private var motionConfig:MotionConfig{MotionConfig(mode:mode,duration:duration,repeating:repeating,paths:pathsMode,walking:pathsWalking,flow:auroraFlow,speed:pathsSpeed,reduced:reduced)}
+    private func syncWind(_ before:Double,config:MotionConfig){if config.paths{wind.advance(before:before,after:clock.elapsed,duration:config.duration,flow:config.flow,reduced:config.reduced);if config.walking{distance.advance(before:before,after:clock.elapsed,duration:config.duration,flow:config.speed,reduced:config.reduced,limit:1.6)}}}
+    private func refreshClock(_ config:MotionConfig){let before=clock.elapsed;clock.refresh(now,duration:config.duration,repeating:config.repeating);syncWind(before,config:config)}
+    private var clockLabel:String{"\(Int(clock.elapsed))/\(Int(duration)) s"}
+    private var clockAccessibilityLabel:String{
+        // Exact synthetic native witness only; never expose debug values in
+        // the ordinary user-facing display or accessibility announcement.
+        guard ProcessInfo.processInfo.arguments.contains("-ocf-tv-guided-clock-witness"),pathsMode else{return clockLabel}
+        return "\(clockLabel)|wind=\(wind.seconds)|distance=\(distance.seconds)"
+    }
     private func resetClock(){clock.reset();wind.seek(0,flow:auroraFlow,reduced:reduced);distance.seek(0,flow:pathsSpeed,reduced:reduced,limit:1.6)}
-    private func toggleClock(){let before=clock.elapsed,wasRunning=clock.running;clock.toggle(now,duration:duration,repeating:repeating);if wasRunning{syncWind(before)}else if clock.elapsed<before{wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}}
+    private func toggleClock(){let before=clock.elapsed,wasRunning=clock.running;clock.toggle(now,duration:duration,repeating:repeating);if wasRunning{syncWind(before,config:motionConfig)}else if clock.elapsed<before{wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}}
     private func seekClock(_ t:Double){clock.seek(t,now:now,duration:duration);wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}
     private func cycleMode(){resetClock();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false;preparePaths()}
     private func preparePaths(){
@@ -192,7 +208,7 @@ struct TVGuidedManualView:View {
                 control(copy["stop"],9,"manualDetailedStop"){resetClock()}
                 if mode != 4 { control("\(Int(duration/60)) min",10,"manualDetailedDuration"){let a=[5,10,20,30];storedMinutes=a[((a.firstIndex(of:storedMinutes) ?? 0)+1)%a.count];resetClock()}.disabled(clock.running) }
                 control(local[22]+(repeating ? " ✓":""),11,"manualDetailedRepeat"){repeating.toggle()}
-                Text("\(Int(clock.elapsed))/\(Int(duration)) s").font(.system(size:27,design:.monospaced)).accessibilityIdentifier("manualDetailedTime")
+                Text(clockLabel).font(.system(size:27,design:.monospaced)).accessibilityLabel(Text(clockAccessibilityLabel)).accessibilityIdentifier("manualDetailedTime")
             }
             HStack(spacing:15){
                 if mode==1 {control("REBAL"+(preferRebal ? " ✓":""),19,"manualBallREBAL"){preferRebal.toggle()}}
@@ -228,9 +244,9 @@ struct TVGuidedManualView:View {
         // between controls inside the route.
         .defaultFocus($focus, 1, priority: .userInitiated)
         .onAppear{loadBox();if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1;visualActivity(clock.running && !editSymbols)}
-        .task {
+        .task(id:motionConfig) { [config=motionConfig] in
             while !Task.isCancelled {
-                if clock.running {refreshClock()}
+                if clock.running {refreshClock(config)}
                 do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333 : 200_000_000)}catch{break}
             }
         }

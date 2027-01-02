@@ -543,6 +543,7 @@ final class TVRemoteTests: XCTestCase {
     func testHeldGuidedOriginalSceneRemoteSmoke() {
         continueAfterFailure = false
         assertBoxFocusDirectionRegression()
+        app.launchArguments.append("-ocf-tv-guided-clock-witness")
         app.launch()
         let open=app.buttons["openManualDetailedVisual"]
         XCTAssertTrue(open.waitForExistence(timeout:12),"Exact staged guided data must expose the native practice route")
@@ -601,10 +602,25 @@ final class TVRemoteTests: XCTestCase {
             screenshot("guided-native-manual-mode-\(i)-paused")
             let time=app.staticTexts["manualDetailedTime"]
             XCTAssertTrue(time.exists,"Actual source clock must be exposed for mode \(i)")
-            let startTime=time.label
+            func currentClock()->(String,Double?,Double?){
+                let parts=time.label.split(separator:"|")
+                let wind=parts.count>1 ? Double(parts[1].dropFirst("wind=".count)):nil
+                let distance=parts.count>2 ? Double(parts[2].dropFirst("distance=".count)):nil
+                return (String(parts.first ?? ""),wind,distance)
+            }
+            let startTime=currentClock()
             focusViaRemote(transport,preferVertical:true);remote.press(.select)
             Thread.sleep(forTimeInterval:2.0)
-            XCTAssertNotEqual(startTime,time.label,"Actual visual clock must advance for mode \(i)")
+            let activeTime=currentClock()
+            XCTAssertNotEqual(startTime.0,activeTime.0,"Actual visual clock must advance for mode \(i)")
+            if i>=6 {
+                guard let beforeWind=startTime.1,let afterWind=activeTime.1 else{XCTFail("Missing actual Paths wind witness for mode \(i)");return}
+                XCTAssertGreaterThan(afterWind,beforeWind,"Paths motion input must advance independently of the clock label for mode \(i)")
+                if [7,8,11,12,13].contains(i){
+                    guard let beforeDistance=startTime.2,let afterDistance=activeTime.2 else{XCTFail("Missing actual Paths distance witness");return}
+                    XCTAssertGreaterThan(afterDistance,beforeDistance,"Paths walking input must advance for mode \(i)")
+                }
+            }
             screenshot("guided-native-manual-mode-\(i)-running")
             guard let after=guidedCrop(surface) else{XCTFail("Missing running scene pixels for mode \(i)");return}
             XCTAssertGreaterThan(after.count,128)
@@ -612,7 +628,11 @@ final class TVRemoteTests: XCTestCase {
             // heart seed and source box starts with a closed lid; do not
             // mistake an intentionally still phase for a frozen renderer.
             if [0,2,4,6,7,8,9,10,11,12,13].contains(i){XCTAssertNotEqual(before,after,"Expected genuine changing scene pixels, not clock/label changes, mode \(i)")}
-            focusViaRemote(transport,preferVertical:true);remote.press(.select)
+            focusViaRemote(transport,preferVertical:true);let runningLabel=transport.label;remote.press(.select)
+            if i>=6 {
+                waitUntil({transport.label != runningLabel},timeout:8)
+                let held=time.label;Thread.sleep(forTimeInterval:0.5);XCTAssertEqual(time.label,held,"Pause must hold source clock, wind, and distance for mode \(i)")
+            }
             screenshot("guided-native-manual-mode-\(i)-playing-paused")
             if i==5 {
                 let editor=app.buttons["manualDetailedChooseBoxSymbols"];focusViaRemote(editor,preferVertical:true);remote.press(.select)

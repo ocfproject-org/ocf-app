@@ -41,7 +41,7 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('waitFocus(target)',helper)
         self.assertIn('XCTFail("Unable to capture actual native focus:',helper)
         test=source.split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
-        self.assertIn('assertBoxFocusDirectionRegression()\n        app.launch()',test)
+        self.assertIn('assertBoxFocusDirectionRegression()\n        app.launchArguments.append("-ocf-tv-guided-clock-witness")\n        app.launch()',test)
         self.assertIn('XCTAssertFalse(duplicate.isEnabled)',test)
         self.assertIn('focusViaRemote(add,preferVertical:true);waitFocus(add)',test)
         self.assertIn('XCTAssertFalse(duplicate.hasFocus',test)
@@ -64,7 +64,12 @@ class GuidedRoute(unittest.TestCase):
             self.assertIn('v.isPaused=true',surface)
             self.assertIn('TVPathsQuality.present(view)',surface)
         remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
-        self.assertIn('XCTAssertNotEqual(startTime,time.label',remote)
+        self.assertIn('XCTAssertNotEqual(startTime.0,activeTime.0',remote)
+        self.assertIn('XCTAssertGreaterThan(afterWind,beforeWind',remote)
+        self.assertIn('XCTAssertGreaterThan(afterDistance,beforeDistance',remote)
+        self.assertIn('XCTAssertEqual(time.label,held',remote)
+        self.assertIn('.task(id:motionConfig) { [config=motionConfig] in',ui)
+        self.assertIn('syncWind(before,config:config)',ui)
         self.assertIn('XCTAssertNotEqual(before,after',remote)
         self.assertIn('[0,2,4,6,7,8,9,10,11,12,13].contains(i)',remote)
 
