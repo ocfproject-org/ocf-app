@@ -1,0 +1,1 @@
+Held qualification of ordinary Linux and Windows guided desktop installers uses the production renderer, existing app identity and display wake lifecycle. This candidate is for private QA only; no installer is authorized for release.

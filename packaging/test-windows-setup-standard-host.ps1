@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$CandidateSetup,
     [Parameter(Mandatory)][string]$CandidateZip,
     [Parameter(Mandatory)][ValidatePattern('^0[.]1[.]0-alpha[.][1-9][0-9]{0,8}[+][1-9][0-9]{0,8}$')][string]$CandidateVersion,
-    [ValidatePattern('^0[.]1[.]0-alpha[.][1-9][0-9]{0,8}[+][1-9][0-9]{0,8}$')][string]$BaselineVersion = '0.1.0-alpha.238+238'
+    [ValidatePattern('^0[.]1[.]0-alpha[.][1-9][0-9]{0,8}[+][1-9][0-9]{0,8}$')][string]$BaselineVersion = '0.1.0-alpha.238+238',
+    [switch]$GuidedRollback
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -47,10 +48,11 @@ try {
     Set-Acl -LiteralPath $root -AclObject $acl
     $creds = [PSCredential]::new("$env:COMPUTERNAME\$name", $pass)
     $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}\qa.ps1" -BaselineSetup "{0}\baseline.exe" -CandidateSetup "{0}\candidate.exe" -CandidateZip "{0}\candidate.zip" -BaselineVersion {3} -CandidateVersion {2} -ExpectedStandardSid {1}' -f $root, $a.SID.Value, $CandidateVersion, $BaselineVersion
+    if($GuidedRollback){$argsLine += ' -GuidedRollback'}
     $stdout = Join-Path $root 'standard.log'
     $stderr = Join-Path $root 'standard.err'
     $child = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -ArgumentList $argsLine -Credential $creds -LoadUserProfile -UseNewEnvironment -WorkingDirectory $root -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-    if (!$child.WaitForExit(180000)) { throw 'Standard-user smoke did not complete within three minutes.' }
+    if (!$child.WaitForExit($(if($GuidedRollback){300000}else{180000}))) { throw 'Standard-user smoke did not complete within three minutes.' }
     Get-Content -LiteralPath $stdout, $stderr | Write-Host
     if ($child.ExitCode -ne 0) { throw "Standard-user smoke failed with code $($child.ExitCode)." }
 } finally {

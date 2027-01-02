@@ -1,0 +1,1 @@
+Use the same verified official Windows SDK bytes in the isolated held installer test without enabling production distribution.

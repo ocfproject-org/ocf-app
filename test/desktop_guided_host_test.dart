@@ -103,6 +103,19 @@ void main() {
       await tester.pump();
       expect(created, 3);
       expect(tester.widget<Texture>(find.byType(Texture)).textureId, 77);
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pump();
+        final surface = find.bySemanticsLabel(
+          'Detailed view. Escape returns to app controls.',
+        );
+        expect(surface, findsOneWidget);
+        final node = tester.getSemantics(surface);
+        expect(node.getSemanticsData().flagsCollection.isImage, isTrue);
+        expect(node.rect.size, const Size(240, 180));
+      } finally {
+        semantics.dispose();
+      }
       final create =
           calls.singleWhere((c) => c.method == 'create').arguments as Map;
       expect(create['viewType'], 'org.ocfproject.ocf.labs/stillwater');

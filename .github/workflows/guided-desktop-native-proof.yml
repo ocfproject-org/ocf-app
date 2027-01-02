@@ -4,6 +4,7 @@ on:
     types: [edited]
 permissions:
   contents: read
+  pull-requests: read
 env:
   FLUTTER_VERSION: '3.50.1'
   FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
@@ -11,21 +12,23 @@ env:
   OCF_DESKTOP_GUIDED_HOST_PROOF: '1'
 jobs:
   route:
-    # Only edited same-repository exact draft #591 can allocate this small
+    # Only edited same-repository exact draft #601 can allocate this small
     # metadata gate. The parser is authoritative and rejects stale markers.
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
-      github.event.pull_request.number == 591 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'supervisor/guided-visual-main-sanitized' &&
       github.event.pull_request.draft == true &&
-      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-sdk:'))
+      ((github.event.pull_request.number == 601 &&
+      github.event.pull_request.head.ref == 'supervisor/guided-desktop-ordinary-20261230' &&
+      (contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-sdk:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-app:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-package:') || contains(github.event.pull_request.body, 'ocf-guided-native-proof: windows-package:'))) ||
+      (github.event.pull_request.number == 634 && github.event.pull_request.head.ref == 'supervisor/guided-desktop-ordinary-admission-20270101' && contains(github.event.pull_request.body, 'ocf-guided-native-proof: linux-package:')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       platform: ${{ steps.select.outputs.platform }}
       source: ${{ steps.select.outputs.source }}
       webview2_sha256: ${{ steps.select.outputs.webview2_sha256 }}
+      review_scope: ${{ steps.select.outputs.review_scope }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -35,10 +38,11 @@ jobs:
         id: select
         env:
           EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EVENT_HEAD"
-          python3 packaging/route-guided-native-proof.py --route-lane desktop
+          python3 packaging/route-guided-desktop-successor.py --route-lane desktop
   linux:
     needs: route
     if: needs.route.outputs.platform == 'linux'
@@ -55,14 +59,15 @@ jobs:
       - name: Verify reviewed revision
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform linux
+          python3 packaging/route-guided-desktop-successor.py --expect-platform linux
       - name: Install official native build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libgl1-mesa-dri libasound2-dev xvfb xauth
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libgl1-mesa-dri libasound2-dev xvfb xauth dbus-x11 at-spi2-core
           dpkg-query -W libwebkit2gtk-4.1-dev libgtk-3-dev libgl1-mesa-dri
       - name: Exact Flutter SDK and dependencies
         run: |
@@ -86,14 +91,17 @@ jobs:
           proof="$RUNNER_TEMP/guided-linux-proof.json"
           export OCF_DESKTOP_PROOF_RECEIPT="$proof"
           export OCF_DESKTOP_PROOF_SOURCE="$REVIEWED_SOURCE"
-          export LIBGL_ALWAYS_SOFTWARE=1
-          export HOME="$RUNNER_TEMP/guided-proof-home"
-          mkdir -p "$HOME"
-          # New network namespace only for native test, never a local system change.
-          # Keep the actual exit, including timeout. The independently
-          # validated failure checkpoint is retained by the next step.
+          export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
+          profile="$RUNNER_TEMP/guided-native-differential-profile"
+          mkdir -m700 "$profile" "$profile/"{home,config,data,cache,runtime}
+          # Differential: the ordinary app successfully activates a private
+          # AT-SPI bus but never reaches document-end. Run the same native
+          # five-scene target with that actual accessibility environment.
+          # No host setting, sandbox, network or qualification-gate change.
           set +e
-          xvfb-run -a sudo --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,OCF_DESKTOP_PROOF_SOURCE,LIBGL_ALWAYS_SOFTWARE,HOME unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- timeout 240 "$PWD/build/linux/x64/release/bundle/ocf_preview"
+          xvfb-run -a -s '-screen 0 1440x1700x24' sudo -n --preserve-env=DISPLAY,XAUTHORITY,OCF_DESKTOP_PROOF_RECEIPT,OCF_DESKTOP_PROOF_SOURCE,LANG,LC_MESSAGES,GDK_BACKEND,LIBGL_ALWAYS_SOFTWARE,NO_AT_BRIDGE,GTK_A11Y,GTK_MODULES unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- /usr/bin/env \
+            HOME="$profile/home" XDG_CONFIG_HOME="$profile/config" XDG_DATA_HOME="$profile/data" XDG_CACHE_HOME="$profile/cache" XDG_RUNTIME_DIR="$profile/runtime" \
+            timeout 240 dbus-run-session -- bash -c 'gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.a11y.Bus.GetAddress >/dev/null && echo "OCF_GUIDED_DIFFERENTIAL_ACCESSIBILITY active" && exec "$@"' bash "$PWD/build/linux/x64/release/bundle/ocf_preview"
           result=$?
           set -e
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
@@ -130,14 +138,15 @@ jobs:
       - name: Verify reviewed ordinary UI revision
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
-          python3 packaging/route-guided-native-proof.py --expect-platform linux-app
+          python3 packaging/route-guided-desktop-successor.py --expect-platform linux-app
       - name: Install official hosted native and accessibility prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libgl1-mesa-dri libasound2-dev xvfb xauth xdotool python3-pyatspi python3-gi python3-pil dbus-x11 pulseaudio pulseaudio-utils
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libgl1-mesa-dri libasound2-dev xvfb xauth xdotool x11-utils python3-pyatspi python3-gi python3-pil dbus-x11 pulseaudio pulseaudio-utils
           dpkg-query -W libwebkit2gtk-4.1-dev libgtk-3-dev python3-pyatspi python3-pil
       - name: Pinned ordinary main app proof build from exact isolated source
         env:
@@ -179,6 +188,9 @@ jobs:
           export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
           # Sudo policy may replace HOME; set only the exact fresh profile
           # environment after unshare has dropped uid/gid, before private D-Bus.
+          # Match the exact successful native Linux proof's default WebKit
+          # buffer transport. Retain Mesa software rendering, private D-Bus,
+          # network isolation, real accessibility, audio and pixel checks.
           set +e
           xvfb-run -a -s '-screen 0 1440x1700x24' sudo -n --preserve-env=DISPLAY,XAUTHORITY,RUNNER_TEMP,RUNNER_ENVIRONMENT,GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_RUN_ATTEMPT,REVIEWED_SOURCE,OCF_GUIDED_ORDINARY_UI_PROOF,OCF_DESKTOP_GUIDED_HOST_PROOF,LANG,LC_MESSAGES,GDK_BACKEND,LIBGL_ALWAYS_SOFTWARE,NO_AT_BRIDGE,GTK_A11Y,GTK_MODULES unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- /usr/bin/env \
             HOME="$work/profile/home" XDG_CONFIG_HOME="$work/profile/config" XDG_DATA_HOME="$work/profile/data" XDG_CACHE_HOME="$work/profile/cache" XDG_RUNTIME_DIR="$work/profile/runtime" \
@@ -219,9 +231,10 @@ jobs:
         shell: pwsh
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
-          python packaging/route-guided-native-proof.py --expect-platform windows
+          python packaging/route-guided-desktop-successor.py --expect-platform windows
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
       - name: Official WebView2 SDK, independently pinned and signature verified
         id: verify_windows_sdk_input
@@ -307,6 +320,117 @@ jobs:
           path: ${{ runner.temp }}/guided-windows-proof-result.json
           if-no-files-found: error
           retention-days: 7
+  windows-app:
+    needs: route
+    if: needs.route.outputs.platform == 'windows-app' && needs.route.outputs.webview2_sha256 != ''
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          persist-credentials: false
+      - name: Verify reviewed revision
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
+          python packaging/route-guided-desktop-successor.py --expect-platform windows-app
+          if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
+      - name: Validate Windows PowerShell 5.1 harness encoding, syntax and MSAA client before build
+        shell: powershell
+        run: |
+          $script = Join-Path $PWD packaging/test/windows-guided-ordinary-ui.ps1
+          $bytes = [IO.File]::ReadAllBytes($script)
+          if ($bytes.Length -lt 3 -or $bytes[0] -ne 239 -or $bytes[1] -ne 187 -or $bytes[2] -ne 191) { throw 'Expected UTF-8 BOM for Windows PowerShell 5.1' }
+          $tokens = $null; $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors)
+          if ($errors.Count -ne 0) { throw 'Windows PowerShell 5.1 harness parse failed before build' }
+          Add-Type -AssemblyName Accessibility
+          Add-Type -Path (Join-Path $PWD packaging/test/windows-guided-owned-msaa.cs) -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
+          if (![OcfOwnedMsaa]::MatchesCaption('Save appearance. Save appearance','Save appearance') -or ![OcfOwnedMsaa]::MatchesCaption('Save appearance','Save appearance') -or [OcfOwnedMsaa]::MatchesCaption('Save appearance. Other control','Save appearance') -or [OcfOwnedMsaa]::MatchesCaption('Not Save appearance','Save appearance')) { throw 'Exact Flutter MSAA name contract failed' }
+          $points = [OcfOwnedMsaa]::SamplePoints(10,20,30,40)
+          if ($points.Count -ne 5 -or (($points | ForEach-Object { '{0},{1}' -f $_.X,$_.Y }) -join ';') -cne '10,20;39,20;10,59;39,59;25,40') { throw 'Exact viewport points contract failed' }
+      - name: Official WebView2 SDK, independently pinned and signature verified
+        id: verify_windows_sdk_input
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          REVIEWED_SDK_HASH: ${{ needs.route.outputs.webview2_sha256 }}
+        run: |
+          if ($env:REVIEWED_SDK_HASH -cnotmatch '^[a-f0-9]{64}$') { throw 'Missing reviewed SDK hash' }
+          $archive = Join-Path $env:RUNNER_TEMP microsoft.web.webview2.1.0.2903.40.nupkg
+          $receipt = Join-Path $env:RUNNER_TEMP ocf-guided-webview2-sdk-signature-receipt.json
+          # Repeat the actual independently qualified full signature proof on
+          # fresh official bytes. Only its exact verified archive is retained.
+          python packaging/verify-guided-webview2-sdk-signature.py $env:REVIEWED_SOURCE $receipt --held-native-archive $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Held SDK signature verification failed' }
+          if ((Get-Item -LiteralPath $archive).Length -ne 8769233 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:REVIEWED_SDK_HASH) { throw 'Held exact SDK identity differs' }
+          "OCF_GUIDED_WEBVIEW2_NUPKG=$archive" >> $env:GITHUB_ENV
+          "OCF_GUIDED_WEBVIEW2_NUPKG_SHA256=$env:REVIEWED_SDK_HASH" >> $env:GITHUB_ENV
+      - name: Retain only bounded held Windows SDK input proof receipt
+        if: always() && (steps.verify_windows_sdk_input.outcome == 'success' || steps.verify_windows_sdk_input.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-app-sdk-input-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-guided-webview2-sdk-signature-receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exact Flutter SDK and dependencies
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP flutter
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ((git -C $sdk rev-parse HEAD) -cne $env:FLUTTER_REVISION) { throw 'SDK revision mismatch' }
+          "$sdk/bin" >> $env:GITHUB_PATH
+          & "$sdk/bin/flutter.bat" pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed' }
+          git diff --exit-code -- pubspec.lock
+      - name: Verify exact renderer checkout and archive bytes before configure
+        shell: pwsh
+        run: |
+          python native/guided_desktop/source_test.py SourceTests.test_exact_runtime_checkout_bytes SourceTests.test_windows_json_collection_projection_headers SourceTests.test_windows_pointer_button_mask_lossless_json_conversion SourceTests.test_windows_guided_registrar_links_supported_plugin_wrapper
+          if ($LASTEXITCODE -ne 0) { throw 'Reviewed renderer checkout bytes differ' }
+      - name: Build exact ordinary app entry with held native Guided host
+        run: flutter build windows --release --no-pub --dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PROOF=true
+      - name: Run actual ordinary Windows app guided routes in disposable hosted scope
+        id: native_windows_app
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+        run: |
+          $bundle = Join-Path $env:RUNNER_TEMP ocf-guided-windows-ordinary-bundle
+          if (Test-Path -LiteralPath $bundle) { throw 'Fresh ordinary bundle required' }
+          Copy-Item -LiteralPath build/windows/x64/runner/Release -Destination $bundle -Recurse
+          $work = Join-Path $env:RUNNER_TEMP ocf-guided-windows-ordinary-ui
+          & powershell.exe -NoLogo -NoProfile -File packaging/test/windows-guided-ordinary-ui.ps1 -Bundle $bundle -Work $work -Source $env:REVIEWED_SOURCE
+          $exit = $LASTEXITCODE
+          "exit_code=$exit" >> $env:GITHUB_OUTPUT
+          if ($exit -ne 0) { throw 'Held ordinary Windows UI failed' }
+      - name: Validate bounded ordinary Windows UI receipt
+        if: always() && (steps.native_windows_app.outcome == 'success' || steps.native_windows_app.outcome == 'failure')
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          NATIVE_EXIT: ${{ steps.native_windows_app.outputs.exit_code }}
+        run: |
+          python packaging/test/check-windows-guided-ordinary-ui.py "$env:RUNNER_TEMP/ocf-guided-windows-ordinary-ui/ordinary-ui-result.json" $env:REVIEWED_SOURCE $env:NATIVE_EXIT
+          if ($LASTEXITCODE -ne 0) { throw 'Held ordinary Windows UI not verified' }
+      - name: Retain bounded ordinary Windows UI observations only
+        if: always() && (steps.native_windows_app.outcome == 'success' || steps.native_windows_app.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-ordinary-ui-proof-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-guided-windows-ordinary-ui/ordinary-ui-result.json
+          if-no-files-found: error
+          retention-days: 7
+
+
   windows-sdk:
     # Diagnostic only: separate from held native Windows proof and production admission.
     needs: route
@@ -325,9 +449,10 @@ jobs:
         shell: pwsh
         env:
           REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
         run: |
           if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
-          python packaging/route-guided-native-proof.py --expect-platform windows-sdk
+          python packaging/route-guided-desktop-successor.py --expect-platform windows-sdk
           if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
       - name: Signature-only official SDK proof (no extraction or installation)
         id: verify_sdk
@@ -344,4 +469,249 @@ jobs:
           name: ocf-webview2-sdk-signature-only-${{ needs.route.outputs.source }}
           path: ${{ runner.temp }}/ocf-guided-webview2-sdk-signature-receipt.json
           if-no-files-found: error
+          retention-days: 7
+
+  linux-package:
+    # Same ordinary staged source, production runtime, held filenames. Never
+    # upload an installer or package archive from this draft workflow.
+    needs: route
+    if: needs.route.outputs.platform == 'linux-package'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      OCF_DESKTOP_GUIDED_HOST_PROOF: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+      REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact live held package authorization
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          python3 packaging/route-guided-desktop-successor.py --expect-platform linux-package
+          # Missing independent source-review pins stop before runner setup.
+          python3 -c "import runpy,pathlib; runpy.run_path('packaging/prepare-held-guided-desktop-review.py')['reviewed_inputs'](pathlib.Path.cwd(),'linux',__import__('os').environ['REVIEWED_SOURCE'])"
+      - name: Install ordinary native dependencies and pinned Flutter
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libgl1-mesa-dri libasound2-dev xvfb xauth xdotool x11-utils python3-pyatspi python3-gi python3-pil dbus-x11 pulseaudio pulseaudio-utils libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Prepare existing pinned measured Linux renderer
+        run: |
+          set -euo pipefail
+          prefix=$(mktemp -d "$RUNNER_TEMP/ocf-projectm.XXXXXX")
+          bash packaging/prepare-linux-projectm.sh "$prefix"
+          test -f "$prefix/build/src/libprojectM/libprojectM-4.so.4.1.8"
+          echo "OCF_LINUX_VISUALIZER_PREFIX=$prefix" >> "$GITHUB_ENV"
+          echo "OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES=1" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned ordinary locale projector dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+      - name: Build actual held ordinary Linux package
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/held-guided-notes.md"
+          # Synthetic held target; no tag/release or production promotion.
+          python3 packaging/render-github-prerelease-notes.py --previous "$(git rev-parse "$REVIEWED_SOURCE^1")" --source "$REVIEWED_SOURCE" --version 0.1.0-alpha.9000 --bundled --output "$notes"
+          python3 packaging/with-ordinary-desktop-source.py --repo "$PWD" --scratch "$RUNNER_TEMP" --source "$REVIEWED_SOURCE" --channel github-linux-deb --version 0.1.0-alpha.9000 --build 9000 --notes "$notes" --notes-sha "$(sha256sum "$notes" | cut -d' ' -f1)" -- python3 packaging/run-held-guided-desktop-build.py --channel github-linux-deb --output "$RUNNER_TEMP/ocf-held-guided-package-linux"
+      - name: Retain bounded held Linux package build receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-linux-package-build-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-linux/package-build-result.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Install exact held DEB and exercise representative production renderer
+        id: installed_linux
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ocf-held-guided-package-linux"
+          package="$out/ocf-held-guided_0.1.0-alpha.9000_linux_amd64.deb"
+          test "$(sha256sum "$package" | cut -d' ' -f1)" = "$(jq -r '.artifacts.deb.sha256' "$out/package-build-result.json")"
+          if dpkg-query -W -f='${db:Status-Status}' ocf-preview 2>/dev/null | grep -qx installed; then exit 1; fi
+          sudo -n apt-get install -y -- "$package"
+          work="$RUNNER_TEMP/ocf-held-guided-installed-linux"
+          mkdir -m700 "$work"
+          mkdir -m700 "$work/profile"
+          mkdir -m700 "$work/profile/"{home,config,data,cache,runtime}
+          export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
+          xvfb-run -a -s '-screen 0 1440x1700x24' sudo -n --preserve-env=DISPLAY,XAUTHORITY,RUNNER_TEMP,RUNNER_ENVIRONMENT,GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_EVENT_NAME,GITHUB_JOB,GITHUB_RUN_ATTEMPT,REVIEWED_SOURCE,LANG,LC_MESSAGES,GDK_BACKEND,LIBGL_ALWAYS_SOFTWARE,NO_AT_BRIDGE,GTK_A11Y,GTK_MODULES unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- /usr/bin/env \
+            HOME="$work/profile/home" XDG_CONFIG_HOME="$work/profile/config" XDG_DATA_HOME="$work/profile/data" XDG_CACHE_HOME="$work/profile/cache" XDG_RUNTIME_DIR="$work/profile/runtime" \
+            timeout 300 dbus-run-session -- /usr/bin/python3 "$PWD/packaging/test/linux-guided-held-package-ui.py"
+      - name: Retain bounded installed Linux UI receipt only
+        if: always() && (steps.installed_linux.outcome == 'success' || steps.installed_linux.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-linux-package-runtime-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-linux/package-runtime-result.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Verify exact synthetic Linux candidate rollback and independent ordinary members
+        if: needs.route.outputs.review_scope == 'ordinary-candidate-634'
+        id: ordinary_linux_review
+        env:
+          OCF_ORDINARY_GUIDED_REHEARSAL: '1'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ocf-held-guided-package-linux"
+          python3 packaging/guided-desktop-ordinary-review.py scope --source "$REVIEWED_SOURCE" --platform linux
+          package="$out/ocf-held-guided_0.1.0-alpha.9000_linux_amd64.deb"
+          bash packaging/test/linux-guided-ordinary-rollback.sh "$REVIEWED_SOURCE" 0.1.0-alpha.9000 "$package" "$out/rollback-result.json"
+          python3 packaging/verify-held-ordinary-linux-review.py "$REVIEWED_SOURCE" "$RUNNER_TEMP/held-guided-notes.md"
+      - name: Retain bounded review-only Linux rollback and package inspection receipts
+        if: always() && (steps.ordinary_linux_review.outcome == 'success' || steps.ordinary_linux_review.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-ordinary-linux-review-${{ needs.route.outputs.source }}
+          path: |
+            ${{ runner.temp }}/ocf-held-guided-package-linux/rollback-result.json
+            ${{ runner.temp }}/ocf-held-guided-package-linux/ordinary-linux-review-result.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  windows-package:
+    needs: route
+    if: needs.route.outputs.platform == 'windows-package'
+    concurrency:
+      group: ocf-guided-native-host-serial-${{ github.repository }}
+      cancel-in-progress: false
+    # Production Setup requires Windows build 22000 or later. Server 2022
+    # is build 20348 and cannot run the unchanged installer.
+    runs-on: windows-2025
+    timeout-minutes: 55
+    env:
+      OCF_DESKTOP_GUIDED_HOST_PROOF: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+      REVIEWED_SOURCE: ${{ needs.route.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        env:
+          # Command-scoped Git config applies before the first checkout, even
+          # if the runner's global default is autocrlf=true. No normalization
+          # of review hashes or user workspace changes.
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
+          GIT_CONFIG_KEY_1: core.eol
+          GIT_CONFIG_VALUE_1: lf
+        with:
+          ref: ${{ needs.route.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore byte-exact reviewed Windows checkout
+        shell: pwsh
+        run: |
+          # The independent source packets hash committed LF bytes. Windows
+          # checkout defaults may expand LF to CRLF; restage exact Git bytes
+          # in this disposable runner, not by normalizing or weakening review hashes.
+          git config --local core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Exact checkout config failed' }
+          git config --local core.eol lf
+          if ($LASTEXITCODE -ne 0) { throw 'Exact checkout config failed' }
+          git checkout-index --all --force
+          if ($LASTEXITCODE -ne 0) { throw 'Exact checkout extraction failed' }
+          # Bounded public-source diagnostic; the review still compares all exact raw bytes.
+          git ls-files --eol -- docs/third-party/stillwater-light-box/INTEGRATION.md
+          (Get-FileHash -LiteralPath docs/third-party/stillwater-light-box/INTEGRATION.md -Algorithm SHA256).Hash
+      - name: Verify exact live held package authorization
+        shell: pwsh
+        env:
+          OCF_HELD_PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          if ((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE) { throw 'Reviewed revision mismatch' }
+          python packaging/route-guided-desktop-successor.py --expect-platform windows-package
+          if ($LASTEXITCODE -ne 0) { throw 'Held exact marker no longer valid' }
+          python -c "import runpy,pathlib; runpy.run_path('packaging/prepare-held-guided-desktop-review.py')['reviewed_inputs'](pathlib.Path.cwd(),'windows',__import__('os').environ['REVIEWED_SOURCE'])"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent held source review absent' }
+      - name: Verify actual hosted OS meets unchanged Setup minimum
+        shell: pwsh
+        run: |
+          $os = [Environment]::OSVersion.Version
+          $minimum = [version]'10.0.22000'
+          $configured = @(Get-Content -LiteralPath packaging/windows/preview.iss | Where-Object { $_ -match '^MinVersion=' })
+          if ($configured.Count -ne 1 -or $configured[0] -cne "MinVersion=$minimum") { throw 'Reviewed Setup OS minimum changed' }
+          Write-Host "Hosted Windows build: $($os.Major).$($os.Minor).$($os.Build)"
+          if ($os -lt $minimum -or [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') { throw 'Hosted Windows OS does not meet actual Setup minimum' }
+      - name: Verify fresh official Windows SDK and pinned Flutter
+        shell: pwsh
+        env:
+          OCF_HELD_GUIDED_PACKAGE_SDK_INPUT: '1'
+          REVIEWED_SDK_HASH: ${{ needs.route.outputs.webview2_sha256 }}
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP microsoft.web.webview2.1.0.2903.40.nupkg
+          $receipt = Join-Path $env:RUNNER_TEMP ocf-guided-webview2-sdk-signature-receipt.json
+          python packaging/verify-guided-webview2-sdk-signature.py $env:REVIEWED_SOURCE $receipt --held-native-archive $archive
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:REVIEWED_SDK_HASH) { throw 'Held SDK signature or bytes differ' }
+          "OCF_GUIDED_WEBVIEW2_NUPKG=$archive" >> $env:GITHUB_ENV
+          "OCF_GUIDED_WEBVIEW2_NUPKG_SHA256=$env:REVIEWED_SDK_HASH" >> $env:GITHUB_ENV
+          $sdk = Join-Path $env:RUNNER_TEMP flutter
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ((git -C $sdk rev-parse HEAD) -cne $env:FLUTTER_REVISION) { throw 'SDK revision mismatch' }
+          "$sdk/bin" >> $env:GITHUB_PATH
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned ordinary locale projector dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+      - name: Build actual held ordinary Windows ZIP and Setup
+        shell: pwsh
+        run: |
+          $notes=Join-Path $env:RUNNER_TEMP held-guided-notes.md
+          $receipt=Join-Path $env:RUNNER_TEMP ocf-guided-webview2-sdk-signature-receipt.json
+          python packaging/render-github-prerelease-notes.py --previous (git rev-parse "$env:REVIEWED_SOURCE^1") --source $env:REVIEWED_SOURCE --version 0.1.0-alpha.9000 --bundled --output $notes
+          if ($LASTEXITCODE -ne 0) { throw 'Held frozen notes failed' }
+          $digest=(Get-FileHash -LiteralPath $notes -Algorithm SHA256).Hash.ToLowerInvariant()
+          python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:REVIEWED_SOURCE --channel github-windows-preview --version 0.1.0-alpha.9000 --build 9000 --notes $notes --notes-sha $digest -- python packaging/run-held-guided-desktop-build.py --channel github-windows-preview --output (Join-Path $env:RUNNER_TEMP ocf-held-guided-package-windows) --sdk-receipt $receipt
+          if ($LASTEXITCODE -ne 0) { throw 'Held Windows package build failed' }
+      - name: Retain bounded held Windows package build receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-package-build-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-windows/package-build-result.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Install exact held Setup and exercise representative production renderer
+        id: installed_windows
+        shell: pwsh
+        run: |
+          & packaging/test/windows-guided-held-package-ui.ps1
+      - name: Retain bounded actual Setup install result only
+        if: always() && (steps.installed_windows.outcome == 'success' || steps.installed_windows.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-package-install-observation-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-windows/setup-install-result.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Retain bounded installed Windows UI receipt only
+        if: always() && (steps.installed_windows.outcome == 'success' || steps.installed_windows.outcome == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-guided-windows-package-runtime-held-${{ needs.route.outputs.source }}
+          path: ${{ runner.temp }}/ocf-held-guided-package-windows/package-runtime-result.json
+          if-no-files-found: warn
           retention-days: 7

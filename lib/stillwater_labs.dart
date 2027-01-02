@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
+import 'desktop_guided_viewport.dart';
 
 import 'guided_tv_remote.dart';
 import 'portable_store_access.dart';
@@ -762,6 +763,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     } catch (_) {}
   }
 
+  // A real desktop renderer can take longer to produce its first frame than
+  // a mobile platform view, particularly with Mesa's software GPU. Match the
+  // already-qualified standalone native renderer's 30 second readiness window.
+  // No controls are enabled before BOTH native readiness and appearance apply.
   Future<void> _created(int id) async {
     if (Platform.isAndroid) _tvRemote.bind(id);
     final channel = MethodChannel('$_view/$id');
@@ -771,28 +776,64 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         setState(() => _failed = true);
     });
     final generation = ++_generation;
-    for (var i = 0; i < 70; i++) {
-      if (!mounted || generation != _generation) return;
+    final desktop = guidedDesktopPlatformAvailable;
+    final stopwatch = Stopwatch()..start();
+    var last = 'awaiting-ready';
+    for (var i = 0; desktop ? stopwatch.elapsed < const Duration(seconds: 30) : i < 70; i++) {
+      if (!mounted || generation != _generation || _failed) break;
       try {
-        if (await channel.invokeMethod<bool>('ready') == true) {
+        final pending = channel.invokeMethod<bool>('ready');
+        final ready = desktop ? await pending.timeout(const Duration(seconds: 2)) : await pending;
+        if (ready == true) {
+          last = 'awaiting-appearance';
           final prefs = await _store.load();
-          if (!mounted || generation != _generation) return;
-          final applied = await channel.invokeMethod<bool>(
+          if (!mounted || generation != _generation || _failed) break;
+          final applying = channel.invokeMethod<bool>(
             'appearance',
             jsonEncode(prefs.toJson()),
           );
-          if (applied != true) continue;
-          await _send('presentationFullscreen', _full);
-          if (mounted && generation == _generation)
+          final applied = desktop ? await applying.timeout(const Duration(seconds: 2)) : await applying;
+          if (applied == true) {
+            final presentation = _send('presentationFullscreen', _full);
+            if (desktop) {
+              await presentation.timeout(const Duration(seconds: 2));
+            } else {
+              await presentation;
+            }
+            if (!mounted || generation != _generation || _failed) break;
             setState(() => _ready = true);
-          if (!_guided && widget.initialGuide != null) _toggleGuide();
-          if (_guided) _queue(force: true);
-          return;
+            if (!_guided && widget.initialGuide != null) _toggleGuide();
+            if (_guided) _queue(force: true);
+            if (desktop) unawaited(_reportDesktopReady(id, 'ready'));
+            return;
+          }
         }
       } catch (_) {}
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
-    if (mounted && generation == _generation) setState(() => _failed = true);
+    if (mounted && generation == _generation) {
+      if (desktop) unawaited(_reportDesktopReady(id, last));
+      setState(() => _failed = true);
+    }
+  }
+
+  // Only the marked hosted native proof sees these fixed, bounded counters.
+  // Never expose failure messages, paths, saved data or screen/audio content.
+  Future<void> _reportDesktopReady(int id, String outcome) async {
+    if (!desktopGuidedHostProof || desktopGuidedHostProduction || !Platform.isLinux) return;
+    const fields = ['schemeServed', 'loadEvent', 'initAttempts', 'initResult',
+      'failedCode', 'initialized', 'visible', 'snapshotAttempts', 'snapshotReturns',
+      'snapshotErrors', 'noAllocation', 'mapped', 'realized', 'copyCalls', 'copyMissing',
+      'copyPresented', 'frames'];
+    try {
+      final result = await desktopGuidedHostChannel.invokeMapMethod<String, int>(
+        'proofEvidence', {'id': id},
+      ).timeout(const Duration(seconds: 2));
+      final numbers = fields.map((key) => (result?[key] ?? -1).clamp(-1, 1000000)).join(',');
+      debugPrint('OCF_GUIDED_READY stillwater $outcome $numbers');
+    } catch (_) {
+      debugPrint('OCF_GUIDED_READY stillwater $outcome unavailable');
+    }
   }
 
   void _tick() {
@@ -1042,9 +1083,20 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     final base = VisualPracticeCopy.of(context);
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
+    // Flutter tooltip semantics are not exposed as an accessible button name
+    // on every desktop bridge. Keep the visible tooltip and explicit localized
+    // icon label in sync so the same controls are discoverable by assistive tech.
+    final fullscreenLabel = _full
+        ? pacingCopy(context, 'Exit full screen', 'Salir de pantalla completa', 'Sair da tela cheia', 'Quitter le plein écran', '退出全屏')
+        : pacingCopy(context, 'Full screen', 'Pantalla completa', 'Tela cheia', 'Plein écran', '全屏');
+    final imageryLabel = _hidden
+        ? t('Show imagery', 'Mostrar imágenes', 'Mostrar imagens', 'Afficher les images')
+        : t('Hide imagery', 'Ocultar imágenes', 'Ocultar imagens', 'Masquer les images');
+    final lightweightLabel = t('Lightweight views', 'Vistas sencillas', 'Vistas simples', 'Vues simples');
+    final saveAppearanceLabel = t('Save appearance', 'Guardar apariencia', 'Salvar aparência', 'Enregistrer l’apparence');
     final header = AppBar(
         automaticallyImplyLeading: false,
-        leading: ModalRoute.of(context)?.canPop == true ? BackButton(
+        leading: ModalRoute.of(context)?.canPop == true ? practiceLabeledBackButton(context,
           onPressed: () {
             if (_canUseChrome) Navigator.maybePop(context);
           },
@@ -1052,43 +1104,21 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         title: Text(_guided ? stillwaterGuideName(context, _guide) :
             pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
         actions: [
-          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
-          IconButton(
-            tooltip: _hidden
-                ? t(
-                    'Show imagery',
-                    'Mostrar imágenes',
-                    'Mostrar imagens',
-                    'Afficher les images',
-                  )
-                : t(
-                    'Hide imagery',
-                    'Ocultar imágenes',
-                    'Ocultar imagens',
-                    'Masquer les images',
-                  ),
+          practiceDesktopIconButton(tooltip: fullscreenLabel, onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen, semanticLabel: fullscreenLabel)),
+          practiceDesktopIconButton(
+            tooltip: imageryLabel,
             onPressed: _ready ? _toggleImage : null,
-            icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+            icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off, semanticLabel: imageryLabel),
           ),
-          IconButton(
-            tooltip: t(
-              'Lightweight views',
-              'Vistas sencillas',
-              'Vistas simples',
-              'Vues simples',
-            ),
+          practiceDesktopIconButton(
+            tooltip: lightweightLabel,
             onPressed: _openLightweight,
-            icon: const Icon(Icons.layers_outlined),
+            icon: Icon(Icons.layers_outlined, semanticLabel: lightweightLabel),
           ),
-          IconButton(
-            tooltip: t(
-              'Save appearance',
-              'Guardar apariencia',
-              'Salvar aparência',
-              'Enregistrer l’apparence',
-            ),
+          practiceDesktopIconButton(
+            tooltip: saveAppearanceLabel,
             onPressed: !_ready || _saving || _guided ? null : _save,
-            icon: const Icon(Icons.save_outlined),
+            icon: Icon(Icons.save_outlined, semanticLabel: saveAppearanceLabel),
           ),
         ],
       );
