@@ -44,7 +44,7 @@ clang++ -std=c++17 -O2 "$root/native/tv_transfer_policy.cpp" "$root/native/tests
 stage=fetch
 failure() {
   rc=$?;printf '%s %s\n' "$stage" "$rc" > "$evidence/terminal.txt"
-  for file in "$evidence"/*-configure.txt "$evidence"/*-build.txt "$evidence"/icu-host-*.txt "$evidence"/bootstrap.txt; do if [[ -f "$file" ]]; then printf '\n--- %s ---\n' "$(basename "$file")"; tail -80 "$file"; fi; done
+  for file in "$evidence"/*-configure.txt "$evidence"/*-build.txt "$evidence"/icu-host-*.txt "$evidence"/libtool-host-*.txt "$evidence"/bootstrap.txt; do if [[ -f "$file" ]]; then printf '\n--- %s ---\n' "$(basename "$file")"; tail -80 "$file"; fi; done
   # CMake's summary names the failing port but not its primary compiler output.
   # This credential-free stage retains bounded original vcpkg diagnostics.
   python3 "$here/capture-dependency-failure.py" "$out" "$evidence" || true
@@ -62,17 +62,34 @@ checkout "$out/sdk" https://github.com/meganz/sdk.git "$sdk_sha"
 checkout "$out/vcpkg" https://github.com/microsoft/vcpkg.git "$vcpkg_sha"
 printf 'MEGA %s\nvcpkg %s\n' "$sdk_sha" "$vcpkg_sha" > "$evidence/dependencies.txt"
 python3 "$here/patch-mega-tvos.py" "$out/sdk" > "$evidence/sdk-platform-patch.txt"
-# The pinned ICU overlay explicitly requires these host tools for all
-# non-Windows targets. Resolve only missing formulae, preserving SDK pins.
 stage=icu-host-prerequisites
+# The pinned ICU overlay and vcpkg-make/libsodium require these Homebrew
+# packages. The latter explicitly accepts either libtoolize or glibtoolize.
+# Resolve only missing supported host tools; no SDK or dependency pin changes.
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
 missing=()
-for package in autoconf automake autoconf-archive; do
+for package in autoconf automake autoconf-archive libtool; do
   if [[ -z "$(brew list --versions "$package" 2>/dev/null || true)" ]];then missing+=("$package");fi
 done
 if [[ ${#missing[@]} != 0 ]];then brew install "${missing[@]}" > "$evidence/icu-host-install.txt" 2>&1;fi
-{ brew list --versions autoconf automake autoconf-archive; command -v autoreconf; command -v automake; autoreconf --version | head -1; automake --version | head -1; } > "$evidence/icu-host-tools.txt" 2>&1
-archive_macro="$(brew --prefix autoconf-archive)/share/aclocal/ax_check_compile_flag.m4"
+# Homebrew installs GNU libtool with a g prefix on macOS; do not prepend
+# libexec/gnubin or shadow Apple's libtool, which creates the target archives.
+gnu_libtool="$(brew --prefix libtool)"
+archive_aclocal="$(brew --prefix autoconf-archive)/share/aclocal"
+export PATH="$gnu_libtool/bin:$PATH"
+export LIBTOOLIZE="$gnu_libtool/bin/glibtoolize"
+export ACLOCAL_PATH="$archive_aclocal:$gnu_libtool/share/aclocal${ACLOCAL_PATH:+:$ACLOCAL_PATH}"
+test -x "$LIBTOOLIZE"
+test -x "$gnu_libtool/bin/glibtool"
+test -r "$gnu_libtool/share/aclocal/libtool.m4"
+test -r "$gnu_libtool/share/aclocal/ltdl.m4"
+test -r "$gnu_libtool/include/ltdl.h"
+test -r "$gnu_libtool/lib/libltdl.dylib" || test -r "$gnu_libtool/lib/libltdl.a"
+{ brew list --versions autoconf automake autoconf-archive libtool; command -v autoreconf; command -v automake; command -v glibtoolize; autoreconf --version | head -1; automake --version | head -1; "$LIBTOOLIZE" --version | head -1; /usr/bin/make --version | head -1; perl -MIPC::Cmd -e 'print "Perl IPC::Cmd available\n"'; } > "$evidence/icu-host-tools.txt" 2>&1
+# ICU 74.2 configure.ac requires AX_CHECK_COMPILE_FLAG, not just autoreconf.
+# Confirm the installed formula and the default autoreconf/aclocal lookup
+# using an owned host compiler probe before starting the expensive SDK build.
+archive_macro="$archive_aclocal/ax_check_compile_flag.m4"
 test -r "$archive_macro"
 mkdir "$out/icu-host-probe"
 cat > "$out/icu-host-probe/configure.ac" <<'HOST_PROBE'
@@ -83,6 +100,51 @@ AX_CHECK_COMPILE_FLAG([-Wall], [], [AC_MSG_ERROR([host compiler flag check faile
 AC_OUTPUT
 HOST_PROBE
 (cd "$out/icu-host-probe"; autoreconf -fi; ./configure) > "$evidence/icu-host-probe.txt" 2>&1
+stage=libtool-host-prerequisites
+# Reproduce the exact pinned helper's macro discovery, including both libtool
+# and ltdl diagnostics. aclocal can return success even when it prints them.
+mkdir "$out/vcpkg-aclocal-host-probe"
+cp "$out/vcpkg/ports/vcpkg-make/configure.ac" "$out/vcpkg-aclocal-host-probe/configure.ac"
+(cd "$out/vcpkg-aclocal-host-probe"; aclocal --dry-run) > "$evidence/libtool-host-aclocal.txt" 2>&1
+if grep -Eq 'System package .* is missing\.' "$evidence/libtool-host-aclocal.txt"; then
+  echo "Pinned vcpkg host macro discovery failed; see libtool-host-aclocal.txt" >&2
+  false
+fi
+# Host-only, credential-free probe. Link the formula's ltdl with the host
+# compiler and use GNU libtool to compile a real static convenience library.
+# Do not export host include/link flags into the Apple target SDK build.
+mkdir "$out/libtool-host-probe"
+cat > "$out/libtool-host-probe/configure.ac" <<'HOST_PROBE'
+AC_INIT([ocf-libtool-host-prerequisites],[1])
+AM_INIT_AUTOMAKE([foreign])
+AC_PROG_CC
+LT_INIT([disable-shared])
+AC_CHECK_HEADERS([ltdl.h], [], [AC_MSG_ERROR([host ltdl.h missing])])
+AC_CHECK_LIB([ltdl], [lt_dlinit], [], [AC_MSG_ERROR([host libltdl missing])])
+AC_CONFIG_FILES([Makefile])
+AC_OUTPUT
+HOST_PROBE
+cat > "$out/libtool-host-probe/Makefile.am" <<'HOST_PROBE'
+noinst_LTLIBRARIES = libocfhost.la
+libocfhost_la_SOURCES = library.c
+check_PROGRAMS = witness
+witness_SOURCES = witness.c
+witness_LDADD = libocfhost.la
+TESTS = witness
+HOST_PROBE
+printf '%s\n' 'int ocf_host_witness(void) { return 42; }' > "$out/libtool-host-probe/library.c"
+cat > "$out/libtool-host-probe/witness.c" <<'HOST_PROBE'
+#include <ltdl.h>
+int ocf_host_witness(void);
+int main(void) {
+    if (ocf_host_witness() != 42 || lt_dlinit() != 0) return 1;
+    return lt_dlexit() != 0;
+}
+HOST_PROBE
+(cd "$out/libtool-host-probe";
+ autoreconf -fi;
+ CPPFLAGS="-I$gnu_libtool/include" LDFLAGS="-L$gnu_libtool/lib" ./configure;
+ /usr/bin/make check) > "$evidence/libtool-host-probe.txt" 2>&1
 # Bootstrap the exact pinned package manager, never an iOS binary cache.
 stage=bootstrap
 "$out/vcpkg/bootstrap-vcpkg.sh" -disableMetrics > "$evidence/bootstrap.txt" 2>&1

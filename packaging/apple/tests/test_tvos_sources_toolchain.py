@@ -53,5 +53,28 @@ class TvSourcesToolchain(unittest.TestCase):
                 self.run_toolchain(args)
 
 
+class TvSourcesHostPrerequisites(unittest.TestCase):
+    def test_reuses_proven_apple_host_prerequisites_before_target_build(self):
+        tv=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
+        apple=(ROOT/'packaging/audio-sources/prepare-mega-apple-package.sh').read_text()
+        for probe in ('for package in autoconf automake autoconf-archive libtool; do',
+                      'export LIBTOOLIZE="$gnu_libtool/bin/glibtoolize"',
+                      'export ACLOCAL_PATH="$archive_aclocal:$gnu_libtool/share/aclocal${ACLOCAL_PATH:+:$ACLOCAL_PATH}"',
+                      'test -r "$gnu_libtool/share/aclocal/libtool.m4"',
+                      'test -r "$gnu_libtool/share/aclocal/ltdl.m4"',
+                      'test -r "$gnu_libtool/include/ltdl.h"',
+                      'test -r "$gnu_libtool/lib/libltdl.dylib" || test -r "$gnu_libtool/lib/libltdl.a"',
+                      'aclocal --dry-run', 'AC_CHECK_LIB([ltdl], [lt_dlinit]',
+                      'CPPFLAGS="-I$gnu_libtool/include" LDFLAGS="-L$gnu_libtool/lib" ./configure;',
+                      '/usr/bin/make check)'):
+            self.assertIn(probe, apple); self.assertIn(probe, tv)
+            self.assertLess(tv.index(probe),tv.index('stage=bootstrap'))
+        self.assertIn("grep -Eq 'System package .* is missing\\.'",tv)
+        self.assertIn('"$evidence"/libtool-host-*.txt',tv)
+        self.assertNotIn('export CPPFLAGS=',tv)
+        self.assertNotIn('export LDFLAGS=',tv)
+        self.assertNotIn('export PATH="$gnu_libtool/libexec/gnubin',tv)
+
+
 if __name__ == '__main__':
     unittest.main()
