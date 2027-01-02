@@ -2,6 +2,7 @@
 """Synthetic cross-host SDK archive contract, not a native or publishing proof."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
 import stat
@@ -120,6 +121,49 @@ class WindowsSourcesArtifact(unittest.TestCase):
         self.assertIn('require_clean(repo, source, "after native qualification")', helper)
         setup = workflow.split('  windows-setup:\n', 1)[1]
         self.assertIn('runs-on: windows-2025', setup)
+
+
+    def test_all_ordinary_windows_jobs_apply_known_byte_mode_before_checkout(self):
+        workflow = (ROOT / '.github/workflows/app-release-candidates.yml').read_text()
+        held = (ROOT / '.github/workflows/guided-desktop-native-proof.yml').read_text()
+        settings = ("GIT_CONFIG_COUNT: '2'", "GIT_CONFIG_KEY_0: core.autocrlf",
+                    "GIT_CONFIG_VALUE_0: 'false'", "GIT_CONFIG_KEY_1: core.eol",
+                    "GIT_CONFIG_VALUE_1: lf")
+        for first, following in (('windows-sources-sdk', 'windows'), ('windows', 'android'),
+                                 ('windows-setup', 'publish-desktop')):
+            block=workflow.split(f'  {first}:\n',1)[1].split(f'  {following}:\n',1)[0]
+            for setting in settings:
+                self.assertIn(setting,held)
+                self.assertLess(block.index(setting), block.index('actions/checkout@'))
+            self.assertIn('git status --porcelain --untracked-files=all',block)
+            self.assertLess(block.index('Verify initial byte-preserving Windows checkout'),
+                            block.index('git checkout-index --all --force'))
+
+    def test_initial_git_environment_overrides_windows_conversion_and_still_detects_real_edits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo=Path(tmp)/'source'; repo.mkdir()
+            def git(*args, env=None):
+                return subprocess.check_output(['git','-C',str(repo),*args],env=env,stderr=subprocess.STDOUT)
+            base=dict(os.environ)
+            for k in tuple(base):
+                if k.startswith('GIT_CONFIG_'): base.pop(k)
+            env={**base,'GIT_CONFIG_COUNT':'2','GIT_CONFIG_KEY_0':'core.autocrlf',
+                 'GIT_CONFIG_VALUE_0':'false','GIT_CONFIG_KEY_1':'core.eol','GIT_CONFIG_VALUE_1':'lf'}
+            git('init','-q',env=base);git('config','user.name','Synthetic conversion fixture',env=base)
+            git('config','user.email','test@example.invalid',env=base)
+            git('config','core.autocrlf','false',env=base)
+            files={'lf.txt':b'one\ntwo\n','crlf.txt':b'one\r\ntwo\r\n',
+                   'mixed.txt':b'one\r\ntwo\n'}
+            for path,data in files.items():(repo/path).write_bytes(data)
+            git('add','.',env=base);git('commit','-qm','fixture',env=base)
+            git('config','core.autocrlf','true',env=base)
+            for path in files:(repo/path).unlink()
+            git('checkout-index','--all','--force',env=env)
+            self.assertEqual(git('config','--get','core.autocrlf',env=env).strip(),b'false')
+            self.assertEqual({path:(repo/path).read_bytes() for path in files},files)
+            self.assertEqual(git('status','--porcelain','--untracked-files=all',env=env),b'')
+            (repo/'lf.txt').write_bytes(b'actual modification\n')
+            self.assertIn(b'lf.txt',git('status','--porcelain','--untracked-files=all',env=env))
 
 
 if __name__ == '__main__':

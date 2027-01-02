@@ -1,0 +1,55 @@
+{
+  "excluded": [
+    {
+      "index": 2,
+      "original_sha256": {
+        "en-US": "2a0a52ec6d2549a6f8c8bdd72c89e2e88a57b44090c0f41b68bb1b682d077484",
+        "es": "c2268a76c96d576862f3ec8a693d709c6e3f4381b77dbfd929329a201a11cca6",
+        "fr": "706bb633dc0fa898e090f3316e5540d0c1528bee9355efdba952be427dfe8db5",
+        "pt-BR": "9a1d6ba6e8318eb75113a15ae9114ad85c3ff82ad80c0ccaf10cd58b418b4d52",
+        "zh-Hans": "cf1d5b58d49e65698ad70c5604d3f79294a4aa5ae602b3a1cb88e9e344f2240b"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "fix-apple-dispatch-receipt-recovery.txt",
+        "source_sha256": "fe5a87782cf375be87cc1a87c9aef47311f4f6d1c4a484bc8c96315757e18ee3"
+      }
+    },
+    {
+      "index": 3,
+      "original_sha256": {
+        "en-US": "72c97902e5081b3446987f7adf1609fc5443d82e177ecb6361daa37e1bf85f57",
+        "es": "6f37926eeb3643901b20c68c3ba66e7738a440e06e85ee10001fe233f01dc708",
+        "fr": "80ef9b426cf2cf45e4b9f34fdc02a0a0fb0f787db415099d5d5710be29f9f41f",
+        "pt-BR": "8da96bb566b1f297bfd8fc56477a8b1e49f28a57666a8ee36dcb411eab165dce",
+        "zh-Hans": "35328d2becc5dec29fa053417111a1507dde4cd7b7c0494e8029a5a1dbc1ca54"
+      },
+      "reason": "windows-only",
+      "source_fragment": {
+        "name": "fix-windows-mega-native-proof-isolation.txt",
+        "source_sha256": "f32d25a8d289deb2d8ef7b3c532c31c340668c88241eddd737253afc00f38731"
+      }
+    },
+    {
+      "index": 5,
+      "original_sha256": {
+        "en-US": "3e7f097d34acc90b3b42d05c5951e66c63c97427ebbf0e864d3a0d7c214696b0",
+        "es": "648ebd880e3a7b0bc7056476fd90e41685bc3d8d88b2d7b487b1c74133fc2e3f",
+        "fr": "79e6289c38d4e283c84f90a60c9ad5f8928eb2e31718f73617f1f5917ba57cf1",
+        "pt-BR": "5c29fd78c925859471e65fbb8045cec793b1a2dd67e6b7485afa8f7f4fef18f4",
+        "zh-Hans": "66282c5ea6efcbcebb220cc97db98e158a3df9deeb558bddda52d523d97395e2"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-apple-389-parity-floor.txt",
+        "source_sha256": "73a587868ccd2643f9a3bda15e8e194b1c006712cb753a7f47bc1a531496b540"
+      }
+    }
+  ],
+  "previous": "38c19c15390b97b52b27412696a0c6d36ebc7969",
+  "schema": 1,
+  "scope": "reviewed-exact-additional-historical-play-scope",
+  "source": "4c5727fbb049f2ae4ff5225c3e03bec43fc03512",
+  "source_sha256": "61b9813ed95726612aea56c606bb9ca06eb0eecfa382e55d796635cf07d41d4d",
+  "version": "0.1.0-alpha.392"
+}

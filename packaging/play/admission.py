@@ -701,6 +701,7 @@ def download(c, stage, *, predecessor=None, published_entries=None, held_observa
         from cumulative_exact_additional_scope import load as reviewed_additional_scope
         from authored_compact_source import AuthoredSourceProof
         from cumulative_historical_scope import load as reviewed_historical_scope
+        from authored_channel_play_scope import load as reviewed_authored_scope
         authored_proof = AuthoredSourceProof(ROOT, published_entries, localized=localized,
                                              parse_legacy=staged_notes.sync.parse_feature_templates)
         reviewed_source = localized.parse_release_notes(changelog.decode("utf-8"))
@@ -708,8 +709,10 @@ def download(c, stage, *, predecessor=None, published_entries=None, held_observa
             prior=reviewed_historical_scope(product,ROOT,entry,c["version"],reviewed_source,packs,
                 historical_play_channel_scope(changelog,entry),localized=localized,
                 regular_read=staged_notes.regular_read,fragment_proof=authored_proof)
-            return reviewed_additional_scope(product,ROOT,entry,c["version"],reviewed_source,packs,
+            prior=reviewed_additional_scope(product,ROOT,entry,c["version"],reviewed_source,packs,
                 prior,localized=localized,regular_read=staged_notes.regular_read,fragment_proof=authored_proof)
+            return reviewed_authored_scope(entry,reviewed_source,packs,prior,
+                localized=localized,fragment_proof=authored_proof)
         def compact_loader(refs,values):
             return read_reviewed(product,ROOT,refs,values,regular_read=staged_notes.regular_read,
                 authored_proof=authored_proof)
