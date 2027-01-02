@@ -104,10 +104,26 @@ struct TVGuidedManualView:View {
         Button(action:action){Text(title).font(.system(size:26,weight:.semibold)).lineLimit(2)}
             .buttonStyle(.bordered).focused($focus,equals:id).accessibilityIdentifier(key)
     }
-    private func syncWind(_ before:Double){if pathsMode{wind.advance(before:before,after:clock.elapsed,duration:duration,flow:auroraFlow,reduced:reduced);if pathsWalking{distance.advance(before:before,after:clock.elapsed,duration:duration,flow:pathsSpeed,reduced:reduced,limit:1.6)}}}
-    private func refreshClock(){let before=clock.elapsed;clock.refresh(now,duration:duration,repeating:repeating);syncWind(before)}
+    // SwiftUI's long-lived task must not retain the mode/settings from the
+    // initial SceneKit view. A scene change, flow/rate change or motion setting
+    // starts a new task with the exact current source inputs, while the existing
+    // monotonic clock and accumulated wind remain in State.
+    private struct MotionConfig:Equatable {
+        let mode:Int;let duration:Double;let repeating:Bool;let paths:Bool;let walking:Bool
+        let flow:Double;let speed:Double;let reduced:Bool
+    }
+    private var motionConfig:MotionConfig{MotionConfig(mode:mode,duration:duration,repeating:repeating,paths:pathsMode,walking:pathsWalking,flow:auroraFlow,speed:pathsSpeed,reduced:reduced)}
+    private func syncWind(_ before:Double,config:MotionConfig){if config.paths{wind.advance(before:before,after:clock.elapsed,duration:config.duration,flow:config.flow,reduced:config.reduced);if config.walking{distance.advance(before:before,after:clock.elapsed,duration:config.duration,flow:config.speed,reduced:config.reduced,limit:1.6)}}}
+    private func refreshClock(_ config:MotionConfig){let before=clock.elapsed;clock.refresh(now,duration:config.duration,repeating:config.repeating);syncWind(before,config:config)}
+    private var clockLabel:String{"\(Int(clock.elapsed))/\(Int(duration)) s"}
+    private var clockAccessibilityLabel:String{
+        // Exact synthetic native witness only; never expose debug values in
+        // the ordinary user-facing display or accessibility announcement.
+        guard ProcessInfo.processInfo.arguments.contains("-ocf-tv-guided-clock-witness"),pathsMode else{return clockLabel}
+        return "\(clockLabel)|wind=\(wind.seconds)|distance=\(distance.seconds)"
+    }
     private func resetClock(){clock.reset();wind.seek(0,flow:auroraFlow,reduced:reduced);distance.seek(0,flow:pathsSpeed,reduced:reduced,limit:1.6)}
-    private func toggleClock(){let before=clock.elapsed,wasRunning=clock.running;clock.toggle(now,duration:duration,repeating:repeating);if wasRunning{syncWind(before)}else if clock.elapsed<before{wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}}
+    private func toggleClock(){let before=clock.elapsed,wasRunning=clock.running;clock.toggle(now,duration:duration,repeating:repeating);if wasRunning{syncWind(before,config:motionConfig)}else if clock.elapsed<before{wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}}
     private func seekClock(_ t:Double){clock.seek(t,now:now,duration:duration);wind.seek(clock.elapsed,flow:auroraFlow,reduced:reduced);distance.seek(clock.elapsed,flow:pathsSpeed,reduced:reduced,limit:1.6)}
     private func cycleMode(){resetClock();storedMode=(mode+1)%modes.count;failed=false;editSymbols=false;preparePaths()}
     private func preparePaths(){
@@ -144,19 +160,19 @@ struct TVGuidedManualView:View {
                 Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)
             } else if mode==6 {
                 if let aurora,!failed {
-                    TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedAuroraSurface(renderer:aurora,seconds:reduced ? 0 : wind.seconds,yaw:auroraYaw,pitch:auroraPitch,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").id(ObjectIdentifier(aurora)).accessibilityIdentifier("manualPathsAuroraSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=12 {
                 if let woods,!failed {
-                    TVGuidedWoodsSurface(renderer:woods,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsWoodsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedWoodsSurface(renderer:woods,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").id(ObjectIdentifier(woods)).accessibilityIdentifier("manualPathsWoodsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=10 {
                 if let sea,!failed {
-                    TVGuidedSeaSurface(renderer:sea,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff",failure:{failed=true}).accessibilityIdentifier("manualPathsSeaSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedSeaSurface(renderer:sea,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff",failure:{failed=true}).id(ObjectIdentifier(sea)).accessibilityIdentifier("manualPathsSeaSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if mode>=7 {
                 if let falls,!failed {
-                    TVGuidedFallsSurface(renderer:falls,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").accessibilityIdentifier("manualPathsFallsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
+                    TVGuidedFallsSurface(renderer:falls,seconds:reduced ? 0:wind.seconds,distance:reduced ? 0:distance.seconds,yaw:auroraYaw,pitch:auroraPitch,sway:pathsSway && !reduced && pathsSpeed>0,light:auroraLight,tint:payload.paths.guide.colors[auroraLight] ?? "#76d9ff").id(ObjectIdentifier(falls)).accessibilityIdentifier("manualPathsFallsSurface").frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {Text(local[25]).frame(maxWidth:.infinity,maxHeight:.infinity)}
             } else if let engine,!failed {
                 TVGuidedManualSurface(engine:engine,mode:modes[mode],pose:poses[pose],seconds:clock.elapsed,duration:duration,chakra:chakraIDs[chakra],system:layers[system],region:region,hand:leftHand ? "left":"right",closeup:closeup,yaw:yaw,zoom:zoom,symbols:symbols,design:boxDesign,preferRebal:preferRebal,reduced:reduced,failure:{failed=true})
@@ -192,7 +208,7 @@ struct TVGuidedManualView:View {
                 control(copy["stop"],9,"manualDetailedStop"){resetClock()}
                 if mode != 4 { control("\(Int(duration/60)) min",10,"manualDetailedDuration"){let a=[5,10,20,30];storedMinutes=a[((a.firstIndex(of:storedMinutes) ?? 0)+1)%a.count];resetClock()}.disabled(clock.running) }
                 control(local[22]+(repeating ? " ✓":""),11,"manualDetailedRepeat"){repeating.toggle()}
-                Text("\(Int(clock.elapsed))/\(Int(duration)) s").font(.system(size:27,design:.monospaced)).accessibilityIdentifier("manualDetailedTime")
+                Text(clockLabel).font(.system(size:27,design:.monospaced)).accessibilityLabel(Text(clockAccessibilityLabel)).accessibilityIdentifier("manualDetailedTime")
             }
             HStack(spacing:15){
                 if mode==1 {control("REBAL"+(preferRebal ? " ✓":""),19,"manualBallREBAL"){preferRebal.toggle()}}
@@ -221,10 +237,16 @@ struct TVGuidedManualView:View {
             }
         }
         .padding(.horizontal,84).padding(.vertical,38)
+        // The audio panel replaces this whole view. tvOS previously restored
+        // the opener's focus after Done, overwriting the onAppear assignment.
+        // Declare the returned route's focus preference at its entry boundary,
+        // including user-initiated reentry, without diverting D-pad movement
+        // between controls inside the route.
+        .defaultFocus($focus, 1, priority: .userInitiated)
         .onAppear{loadBox();if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1;visualActivity(clock.running && !editSymbols)}
-        .task {
+        .task(id:motionConfig) { [config=motionConfig] in
             while !Task.isCancelled {
-                if clock.running {refreshClock()}
+                if clock.running {refreshClock(config)}
                 do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333 : 200_000_000)}catch{break}
             }
         }
@@ -241,7 +263,21 @@ struct TVGuidedManualView:View {
 /// Exact source renderSky kernel (GLSL to Metal), projected binary texture,
 /// same normalized clip space and linear repeating mipmapped sampling. This is
 /// one supported Paths family, not a claim that the other seven scenes run.
-private enum TVPathsQuality {static func cap(_ value:String)->CGFloat{value=="eco" ? 150000:value=="high" ? 420000:280000}}
+// An MTKView retains its drawable/device configuration and has a weak delegate.
+// Each native surface must have SwiftUI identity tied to its exact renderer
+// object at every call site; consecutive scenes may share one view type but
+// never one renderer. Clock, wind, camera and light changes keep that identity.
+private enum TVPathsQuality {
+    static func cap(_ value:String)->CGFloat{value=="eco" ? 150000:value=="high" ? 420000:280000}
+    // These paused MTKViews intentionally use the shared visual clock rather
+    // than a second timer. Submit the current uniforms explicitly: an ordinary
+    // UIView invalidation can leave the displayed Metal drawable unchanged
+    // even while the SwiftUI timer and source parameters advance.
+    @MainActor static func present(_ view:MTKView){
+        guard view.window != nil,view.drawableSize.width>0,view.drawableSize.height>0 else{view.setNeedsDisplay();return}
+        view.draw()
+    }
+}
 private final class TVGuidedAuroraRenderer:NSObject,MTKViewDelegate {
     let device:MTLDevice;let queue:MTLCommandQueue;let pipeline:MTLRenderPipelineState;let texture:MTLTexture
     var parameters=(SIMD4<Float>(1,0,0,0),SIMD4<Float>(0,0,0,0),SIMD4<Float>(0,0,0,0))
@@ -304,7 +340,7 @@ private struct TVGuidedAuroraSurface:UIViewRepresentable {
         let hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff
         renderer.parameters.0=SIMD4(1,Float(seconds.isFinite ? seconds:0),Float(yaw.isFinite ? min(0.55,max(-0.55,yaw)):0),Float(pitch.isFinite ? min(0.30,max(-0.30,pitch)):0))
         renderer.parameters.1=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,light=="natural" ? 0:1);renderer.parameters.2.x=light=="rainbow" ? 1:0
-        view.setNeedsDisplay()
+        TVPathsQuality.present(view)
     }
 }
 /// Original cave/passage/falls exact Float32 source layers and mechanically
@@ -358,7 +394,7 @@ private struct TVGuidedFallsSurface:UIViewRepresentable {
         renderer.uniforms[1]=SIMD4(Float((walk ? -0.057:0.079)+min(0.30,max(-0.30,pitch))),1,walk ? 1:0,Float(h))
         renderer.uniforms[2]=SIMD4(Float(x),walk ? 1:0,light=="rainbow" ? 1:0,light=="natural" ? 0:1)
         renderer.uniforms[3].x=renderer.name=="passage" ? 1:0
-        renderer.uniforms[4]=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,0);view.setNeedsDisplay()
+        renderer.uniforms[4]=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,0);TVPathsQuality.present(view)
     }
 }
 /// Native exact source ocean/strand pass order and source world segments.
@@ -427,7 +463,7 @@ private struct TVGuidedSeaSurface:UIViewRepresentable {
         if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let walk=renderer.name=="beach",d=distance.isFinite && walk ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=walk && sway ? 0.019*sin(d*4.5):0;renderer.bob=walk && sway ? 0.011*sin(d*9):0
         renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1
-        guard renderer.prepareCoast() else{DispatchQueue.main.async{failure()};return};view.setNeedsDisplay()
+        guard renderer.prepareCoast() else{DispatchQueue.main.async{failure()};return};TVPathsQuality.present(view)
     }
 }
 /// Replay every original botanical paint operation, in order, in native
@@ -513,7 +549,7 @@ private struct TVGuidedWoodsSurface:UIViewRepresentable {
     func updateUIView(_ view:MTKView,context:Context){
         if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let d=distance.isFinite ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=sway ? 0.019*sin(d*4.5):0;renderer.bob=sway ? 0.011*sin(d*9):0
-        renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1;view.setNeedsDisplay()
+        renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1;TVPathsQuality.present(view)
     }
 }
 /// Shared exact eight-scene native host. Renderer identity follows scene only;
@@ -539,10 +575,10 @@ struct TVPathsSceneHost:View {
             if failed {Text(unavailable)}
             else if let renderer {
                 switch renderer {
-                case .aurora(let r):TVGuidedAuroraSurface(renderer:r,seconds:seconds,yaw:yaw,pitch:pitch,light:light,tint:tint,quality:quality)
-                case .falls(let r):TVGuidedFallsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality)
-                case .sea(let r):TVGuidedSeaSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,failure:{failed=true},quality:quality)
-                case .woods(let r):TVGuidedWoodsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality)
+                case .aurora(let r):TVGuidedAuroraSurface(renderer:r,seconds:seconds,yaw:yaw,pitch:pitch,light:light,tint:tint,quality:quality).id(ObjectIdentifier(r))
+                case .falls(let r):TVGuidedFallsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality).id(ObjectIdentifier(r))
+                case .sea(let r):TVGuidedSeaSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,failure:{failed=true},quality:quality).id(ObjectIdentifier(r))
+                case .woods(let r):TVGuidedWoodsSurface(renderer:r,seconds:seconds,distance:distance,yaw:yaw,pitch:pitch,sway:sway,light:light,tint:tint,quality:quality).id(ObjectIdentifier(r))
                 }
             }else{ProgressView()}
         }.frame(maxWidth:.infinity,maxHeight:.infinity).onAppear{prepare()}.onChange(of:recipe.scene){_,_ in prepare()}
@@ -617,6 +653,9 @@ private struct TVGuidedPathsStudio:View {
                 HStack{control("←","panLeft"){yaw=max(-0.55,yaw-0.1)};control("→","panRight"){yaw=min(0.55,yaw+0.1)};control("↑","panUp"){pitch=min(0.30,pitch+0.1)};control("↓","panDown"){pitch=max(-0.30,pitch-0.1)};control(label("recenter"),"center"){yaw=0;pitch=0}}
             }
         }.padding(.horizontal,76).padding(.vertical,35)
+        // The same audio-panel replacement occurs in Paths. Prefer the mode
+        // control on route reentry; keep normal navigation inside the view.
+        .defaultFocus($focus, "mode", priority: .userInitiated)
         .onAppear{if !saved.isEmpty{if let restored=TVPathsMap.decode(saved){map=restored;clock.change(restored)}else{invalidStored=true}};lastTick=now;focus="mode";visualActivity(clock.running && !edit && selector==0)}
         .task{while !Task.isCancelled{refresh();do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333:200_000_000)}catch{break}}}
         .onChange(of:clock.running){_,running in visualActivity(running && !edit && selector==0 && !audioPresented)}

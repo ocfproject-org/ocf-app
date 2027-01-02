@@ -10,6 +10,87 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[3]
 class GuidedRoute(unittest.TestCase):
+    def test_native_box_focus_uses_fresh_hierarchy_not_stale_positional_element(self):
+        source=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        snapshot=source.split('private func focusedControlSnapshot()',1)[1].split('private func focusDirectionPlan(',1)[0]
+        plan=source.split('private func focusDirectionPlan(',1)[1].split('private func assertBoxFocusDirectionRegression()',1)[0]
+        deterministic=source.split('private func assertBoxFocusDirectionRegression()',1)[1].split('private func focusViaRemote(',1)[0]
+        helper=source.split('private func focusViaRemote(',1)[1].split('private func waitLabel(',1)[0]
+        self.assertIn('(node.elementType == .button || node.elementType == .textField) && node.hasFocus',snapshot)
+        self.assertIn('matches.append((node.identifier, node.frame))',snapshot)
+        self.assertIn('for child in node.children { collect(child) }',snapshot)
+        self.assertIn('collect(try app.snapshot())',snapshot)
+        self.assertIn('guard matches.count <= 1',snapshot)
+        self.assertNotIn('allElementsBoundByIndex',helper)
+        self.assertNotIn('current.hasFocus',helper)
+        self.assertIn('for _ in 0..<12',helper)
+        self.assertIn('let firstVisit = visited.insert(current.identifier).inserted',helper)
+        self.assertIn('if preferVertical && firstVisit && abs(dy) > 20',plan)
+        self.assertIn('else if abs(dx) > 110 || (preferVertical && !firstVisit && abs(dx) > 20)',plan)
+        self.assertIn('target.waitForExistence(timeout: 8)',helper)
+        self.assertIn('guard appeared else { return }',helper)
+        self.assertIn('guard target.exists else { XCTFail',helper)
+        self.assertIn('if target.hasFocus { return }',helper)
+        self.assertIn('remote.press(plan.primary)',helper)
+        self.assertIn('try focusedControlSnapshot()?.identifier == current.identifier',helper)
+        self.assertIn('remote.press(fallback)',helper)
+        self.assertIn('guard let current = try focusedControlSnapshot(), !current.identifier.isEmpty',helper)
+        self.assertIn('XCTAssertEqual(item.primary, .up)',deterministic)
+        self.assertIn('XCTAssertEqual(tray.primary, .down)',deterministic)
+        self.assertIn('XCTAssertEqual(revisit.primary, .left)',deterministic)
+        self.assertIn('waitFocus(target)',helper)
+        self.assertIn('XCTFail("Unable to capture actual native focus:',helper)
+        test=source.split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
+        self.assertIn('assertBoxFocusDirectionRegression()\n        app.launchArguments.append("-ocf-tv-guided-clock-witness")\n        app.launch()',test)
+        self.assertIn('XCTAssertFalse(duplicate.isEnabled)',test)
+        self.assertIn('focusViaRemote(add,preferVertical:true);waitFocus(add)',test)
+        self.assertIn('XCTAssertFalse(duplicate.hasFocus',test)
+        self.assertIn('screenshot("guided-native-box-new-focus");remote.press(.select)',test)
+        self.assertIn('remote.press(.menu);waitFocus(app.buttons["boxEditor-commit"])',test)
+        self.assertIn('focusViaRemote(done,preferVertical:true);waitFocus(done)',test)
+        self.assertIn('screenshot("guided-native-box-done-focus");remote.press(.select)',test)
+        self.assertIn('guided-box-synthetic-personal-object-return',test)
+        self.assertIn('guided-native-mode-return-after-done',test)
+        self.assertIn('guided-native-mode-return-after-menu',test)
+
+    def test_paths_metal_present_uses_current_clock_and_explicit_draw(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        present=ui.split('@MainActor static func present(_ view:MTKView)',1)[1].split('private final class TVGuidedAuroraRenderer',1)[0]
+        self.assertIn('view.window != nil',present)
+        self.assertIn('view.draw()',present)
+        self.assertEqual(ui.count('TVPathsQuality.present(view)'),4)
+        for family in ('Aurora','Falls','Sea','Woods'):
+            surface=ui.split(f'private struct TVGuided{family}Surface:UIViewRepresentable',1)[1].split('\n}',1)[0]
+            self.assertIn('v.isPaused=true',surface)
+            self.assertIn('TVPathsQuality.present(view)',surface)
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        self.assertIn('XCTAssertNotEqual(startTime.0,activeTime.0',remote)
+        self.assertIn('XCTAssertGreaterThan(afterWind,beforeWind',remote)
+        self.assertIn('XCTAssertGreaterThan(afterDistance,beforeDistance',remote)
+        self.assertIn('XCTAssertEqual(time.label,held',remote)
+        self.assertIn('.task(id:motionConfig) { [config=motionConfig] in',ui)
+        self.assertIn('syncWind(before,config:config)',ui)
+        self.assertIn('XCTAssertNotEqual(before,after',remote)
+        self.assertIn('[0,2,4,6,7,8,9,10,11,12,13].contains(i)',remote)
+
+    def test_paths_surface_identity_follows_actual_renderer_not_clock_or_family(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        manual=ui.split('struct TVGuidedManualView:View',1)[1].split('private enum TVPathsQuality',1)[0]
+        host=ui.split('struct TVPathsSceneHost:View',1)[1].split('private struct TVGuidedPathsStudio:View',1)[0]
+        for family in ('Aurora','Falls','Sea','Woods'):
+            renderer=family.lower()
+            self.assertEqual(manual.count(f'.id(ObjectIdentifier({renderer})).accessibilityIdentifier("manualPaths{family}Surface")'),1)
+            case=next(line for line in host.splitlines() if f'case .{renderer}(let r):TVGuided{family}Surface(' in line)
+            self.assertTrue(case.endswith('.id(ObjectIdentifier(r))'),case)
+            surface=ui.split(f'private struct TVGuided{family}Surface:UIViewRepresentable',1)[1].split('\n}',1)[0]
+            self.assertIn('v.delegate=renderer',surface)
+        # The real remote regression checks all same-family switches plus the
+        # original independent clock, walking, pause and moving-scene checks.
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        self.assertIn('[8,9,11,13].contains(i)',remote)
+        self.assertIn('XCTAssertNotEqual(previous,before',remote)
+        self.assertIn('previousPausedPathScene=pausedCrop',remote)
+
     def test_official_bed_catalog_equals_ordinary_pins_and_uses_real_picker(self):
         transfer=(ROOT/'tvos/product/TVRecordingTransfer.swift').read_text()
         native=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
@@ -77,6 +158,27 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('waitFocus(bed)\n        remote.press(.up);waitFocus(done)',test)
         self.assertIn('remote.press(.down);waitFocus(bed)',test)
         self.assertIn('remote.press(.up);waitFocus(done);remote.press(.select)\n        waitFocus(mode)',test)
+
+    def test_audio_panel_reentry_has_scoped_default_focus_and_real_remote_regression(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        manual=ui.split('struct TVGuidedManualView:View',1)[1].split('private enum TVPathsQuality',1)[0]
+        paths=ui.split('private struct TVGuidedPathsStudio:View',1)[1].split('private struct TVGuidedAudioPanel:View',1)[0]
+        # Native evidence after Done showed Mode present but Choose audio
+        # focused. Declare a preference on the returned route, not the panel,
+        # and include reentry from actual user navigation.
+        for route,target in ((manual,'1'),(paths,'"mode"')):
+            self.assertIn('if audioPresented {',route)
+            self.assertIn('close:{audioPresented=false}',route)
+            self.assertEqual(route.count('.defaultFocus($focus,'),1)
+            self.assertIn(f'.defaultFocus($focus, {target}, priority: .userInitiated)',route)
+            self.assertLess(route.index('if audioPresented {'),route.index('.defaultFocus($focus,'))
+        test=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text().split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
+        self.assertIn('guided-native-mode-return-after-done',test)
+        self.assertIn('remote.press(.down);waitFocus(mode)',test)
+        self.assertIn('remote.press(.menu);waitFocus(mode)',test)
+        self.assertIn('guided-native-mode-return-after-menu',test)
+        self.assertLess(test.index('guided-native-mode-return-after-done'),test.index('guided-native-mode-return-after-menu'))
+        self.assertLess(test.index('guided-native-mode-return-after-menu'),test.index('let transport='))
 
     def test_no_unspaced_enum_comparison_operators_in_native_tv(self):
         # Real device Swift compilation failed on `==.` despite grammar-only
