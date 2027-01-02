@@ -1,0 +1,57 @@
+"""Exercise actual CMake chainload arguments used by vcpkg compiler detection."""
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+TOOLCHAIN = ROOT / 'packaging/apple/tvos-sources-proof/triplets/tvos-toolchain.cmake'
+
+
+@unittest.skipUnless(shutil.which('cmake'), 'CMake unavailable')
+class TvSourcesToolchain(unittest.TestCase):
+    def run_toolchain(self, args, expected=None, fake_sdk_paths=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = pathlib.Path(tmp) / 'probe.cmake'
+            script.write_text(f'include("{TOOLCHAIN}")\n'
+                              'message(STATUS "OCF_TARGET=${CMAKE_SYSTEM_NAME}:${CMAKE_OSX_SYSROOT}:${CMAKE_OSX_ARCHITECTURES}:${CMAKE_OSX_DEPLOYMENT_TARGET}")\n')
+            env = dict(os.environ)
+            if fake_sdk_paths:
+                xcrun = pathlib.Path(tmp) / "xcrun"
+                xcrun.write_text('#!/bin/sh\ncase "$2" in appletvos) echo /Xcode/AppleTVOS.sdk;; appletvsimulator) echo /Xcode/AppleTVSimulator.sdk;; *) exit 1;; esac\n')
+                xcrun.chmod(0o755)
+                env["PATH"] = tmp + os.pathsep + env["PATH"]
+            result = subprocess.run(['cmake', *[f'-D{k}={v}' for k, v in args.items()], '-P', str(script)],
+                                    cwd=tmp, text=True, capture_output=True, env=env)
+        if expected:
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn(f'OCF_TARGET=tvOS:{expected}:arm64:17.0', result.stdout)
+        else:
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_actual_vcpkg_compiler_detection_device_and_simulator(self):
+        for sdk, triplet in [('appletvos', 'arm64-tvos-ocf'), ('appletvsimulator', 'arm64-tvos-simulator-ocf')]:
+            with self.subTest(sdk=sdk):
+                self.run_toolchain({'CMAKE_OSX_SYSROOT': sdk, 'VCPKG_TARGET_TRIPLET': triplet}, sdk)
+                self.run_toolchain({'VCPKG_OSX_SYSROOT': sdk, 'CMAKE_OSX_SYSROOT': sdk, 'VCPKG_TARGET_TRIPLET': triplet}, sdk)
+                self.run_toolchain({'OCF_TVOS_SDK_NAME': sdk}, sdk)
+
+    def test_nested_absolute_sysroot_only_accepts_selected_sdk(self):
+        self.run_toolchain({"CMAKE_OSX_SYSROOT": "/Xcode/AppleTVOS.sdk", "OCF_TVOS_SDK_NAME": "appletvos"}, "appletvos", True)
+        self.run_toolchain({"CMAKE_OSX_SYSROOT": "/Xcode/AppleTVSimulator.sdk"}, "appletvsimulator", True)
+        self.run_toolchain({"CMAKE_OSX_SYSROOT": "/wrong/AppleTVOS.sdk"}, fake_sdk_paths=True)
+        self.run_toolchain({"CMAKE_OSX_SYSROOT": "/Xcode/AppleTVSimulator.sdk", "OCF_TVOS_SDK_NAME": "appletvos"}, fake_sdk_paths=True)
+
+    def test_rejects_missing_wrong_conflicting_or_non_tv_inputs(self):
+        for args in ({}, {'CMAKE_OSX_SYSROOT': 'macosx'}, {'CMAKE_OSX_SYSROOT': 'iphoneos'},
+                     {'CMAKE_OSX_SYSROOT': 'appletvos', 'VCPKG_OSX_SYSROOT': 'appletvsimulator'},
+                     {'CMAKE_OSX_SYSROOT': 'appletvsimulator', 'VCPKG_TARGET_TRIPLET': 'arm64-tvos-ocf'},
+                     {'CMAKE_OSX_SYSROOT': 'appletvos', 'VCPKG_TARGET_TRIPLET': 'arm64-osx'}):
+            with self.subTest(args=args):
+                self.run_toolchain(args)
+
+
+if __name__ == '__main__':
+    unittest.main()
