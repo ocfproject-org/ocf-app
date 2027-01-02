@@ -12,11 +12,11 @@ ROOT=Path(__file__).resolve().parents[3]
 class GuidedRoute(unittest.TestCase):
     def test_native_box_focus_uses_fresh_hierarchy_not_stale_positional_element(self):
         source=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
-        snapshot=source.split('private func focusedButtonSnapshot()',1)[1].split('private func focusDirectionPlan(',1)[0]
+        snapshot=source.split('private func focusedControlSnapshot()',1)[1].split('private func focusDirectionPlan(',1)[0]
         plan=source.split('private func focusDirectionPlan(',1)[1].split('private func assertBoxFocusDirectionRegression()',1)[0]
         deterministic=source.split('private func assertBoxFocusDirectionRegression()',1)[1].split('private func focusViaRemote(',1)[0]
         helper=source.split('private func focusViaRemote(',1)[1].split('private func waitLabel(',1)[0]
-        self.assertIn('node.elementType == .button && node.hasFocus',snapshot)
+        self.assertIn('(node.elementType == .button || node.elementType == .textField) && node.hasFocus',snapshot)
         self.assertIn('matches.append((node.identifier, node.frame))',snapshot)
         self.assertIn('for child in node.children { collect(child) }',snapshot)
         self.assertIn('collect(try app.snapshot())',snapshot)
@@ -32,9 +32,9 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('guard target.exists else { XCTFail',helper)
         self.assertIn('if target.hasFocus { return }',helper)
         self.assertIn('remote.press(plan.primary)',helper)
-        self.assertIn('try focusedButtonSnapshot()?.identifier == current.identifier',helper)
+        self.assertIn('try focusedControlSnapshot()?.identifier == current.identifier',helper)
         self.assertIn('remote.press(fallback)',helper)
-        self.assertIn('guard let current = try focusedButtonSnapshot(), !current.identifier.isEmpty',helper)
+        self.assertIn('guard let current = try focusedControlSnapshot(), !current.identifier.isEmpty',helper)
         self.assertIn('XCTAssertEqual(item.primary, .up)',deterministic)
         self.assertIn('XCTAssertEqual(tray.primary, .down)',deterministic)
         self.assertIn('XCTAssertEqual(revisit.primary, .left)',deterministic)
@@ -47,6 +47,8 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('XCTAssertFalse(duplicate.hasFocus',test)
         self.assertIn('screenshot("guided-native-box-new-focus");remote.press(.select)',test)
         self.assertIn('remote.press(.menu);waitFocus(app.buttons["boxEditor-commit"])',test)
+        self.assertIn('focusViaRemote(done,preferVertical:true);waitFocus(done)',test)
+        self.assertIn('screenshot("guided-native-box-done-focus");remote.press(.select)',test)
         self.assertIn('guided-box-synthetic-personal-object-return',test)
         self.assertIn('guided-native-mode-return-after-done',test)
         self.assertIn('guided-native-mode-return-after-menu',test)

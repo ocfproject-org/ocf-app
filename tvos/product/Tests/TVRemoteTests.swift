@@ -21,18 +21,20 @@ final class TVRemoteTests: XCTestCase {
     // hierarchy snapshot. XCUIElement positional queries are not references:
     // a D-pad move can scroll a lazy grid and invalidate its previous index.
     // XCUIElementSnapshot provides the actual current attributes and children.
+    // Up from Box Save symbol reaches the real focused glyph TextField;
+    // navigation must account for it, not report that focus disappeared.
     // https://developer.apple.com/documentation/xcuiautomation/xcuielementsnapshot
-    private func focusedButtonSnapshot() throws -> (identifier: String, frame: CGRect)? {
+    private func focusedControlSnapshot() throws -> (identifier: String, frame: CGRect)? {
         var matches: [(identifier: String, frame: CGRect)] = []
         @MainActor func collect(_ node: any XCUIElementSnapshot) {
-            if node.elementType == .button && node.hasFocus {
+            if (node.elementType == .button || node.elementType == .textField) && node.hasFocus {
                 matches.append((node.identifier, node.frame))
             }
             for child in node.children { collect(child) }
         }
         collect(try app.snapshot())
         guard matches.count <= 1 else {
-            XCTFail("Ambiguous native focused buttons: \(matches.map { $0.identifier })")
+            XCTFail("Ambiguous native focused controls: \(matches.map { $0.identifier })")
             return nil
         }
         return matches.first
@@ -76,8 +78,8 @@ final class TVRemoteTests: XCTestCase {
             for _ in 0..<12 {
                 guard target.exists else { XCTFail("Native focus target disappeared"); return }
                 if target.hasFocus { return }
-                guard let current = try focusedButtonSnapshot(), !current.identifier.isEmpty else {
-                    XCTFail("No identified native focused button")
+                guard let current = try focusedControlSnapshot(), !current.identifier.isEmpty else {
+                    XCTFail("No identified native focused control")
                     return
                 }
                 let firstVisit = visited.insert(current.identifier).inserted
@@ -99,7 +101,7 @@ final class TVRemoteTests: XCTestCase {
                 let plan = focusDirectionPlan(dx: dx, dy: dy, preferVertical: preferVertical, firstVisit: firstVisit)
                 remote.press(plan.primary)
                 if let fallback = plan.fallback,
-                   try focusedButtonSnapshot()?.identifier == current.identifier {
+                   try focusedControlSnapshot()?.identifier == current.identifier {
                     remote.press(fallback)
                 }
             }
@@ -618,7 +620,9 @@ final class TVRemoteTests: XCTestCase {
                 // Native menu must escape the focused field without closing
                 // the whole visual route; source user report was a focus trap.
                 remote.press(.menu);waitFocus(app.buttons["boxEditor-commit"])
-                remote.press(.select);focusViaRemote(app.buttons["boxEditor-done"],preferVertical:true);remote.press(.select)
+                remote.press(.select)
+                let done=app.buttons["boxEditor-done"];focusViaRemote(done,preferVertical:true);waitFocus(done)
+                screenshot("guided-native-box-done-focus");remote.press(.select)
                 XCTAssertTrue(surface.waitForExistence(timeout:8));screenshot("guided-box-synthetic-personal-object-return")
             }
             focusViaRemote(mode,preferVertical:true);remote.press(.select)
