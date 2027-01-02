@@ -24,7 +24,7 @@ class FakeGuest:
     def __init__(self):
         self.time=0.; self.files={}; self.calls=[]; self.download=False
         self.ready_after=1.; self.user=b'0'; self.bad_probe=False; self.bad_remove=False
-        self.corrupt_fixture=False; self.push_error=None; self.started_override=None
+        self.corrupt_fixture=False; self.push_error=None; self.started_override=None; self.probe_error=None; self.mount_loss=None
 
     def clock(self):return self.time
     def sleep(self, seconds):self.time+=seconds
@@ -37,7 +37,9 @@ class FakeGuest:
         if args==('getprop','sys.boot_completed'):return b'1\n'
         if args==('am','get-current-user'):return self.user+b'\n'
         if args==('am','get-started-user-state','0'):return self.started_override or (b'RUNNING_UNLOCKED\n' if self.time>=self.ready_after else b'RUNNING_LOCKED\n')
-        if args==('sm','list-volumes','all'):return b'private mounted null\nemulated;0 mounted null\n' if self.time>=self.ready_after else b'private mounted null\nemulated;0 checking null\n'
+        if args==('sm','list-volumes','all'):
+            stable=self.time>=self.ready_after and not (self.mount_loss and self.mount_loss[0]<=self.time<self.mount_loss[1])
+            return b'private mounted null\nemulated;0 mounted null\n' if stable else b'private mounted null\nemulated;0 checking null\n'
         if args[0]=='readlink':return (args[-1].replace('/sdcard','/storage/emulated/0').encode()+b'\n')
         if args[0]=='test':
             flag,path=args[1:]
@@ -47,6 +49,7 @@ class FakeGuest:
         if args==('mkdir','-p',storage.DOWNLOAD):
             self.download=True;return b''
         if args==(f"printf '%s' OCF_GUIDED_QA_WRITABLE_V1 > {storage.PROBE}",):
+            if self.probe_error:raise self.probe_error
             self.files[storage.PROBE]=b'bad' if self.bad_probe else storage.PROBE_BYTES;return b''
         if args==('rm','-f',storage.PROBE):
             if self.bad_remove:raise failed(('shell','rm','-f',storage.PROBE),b'Permission denied')
@@ -66,7 +69,7 @@ class FakeGuest:
 
 
 class StorageReadinessTest(unittest.TestCase):
-    def wait(self, guest, folder, seconds=4):
+    def wait(self, guest, folder, seconds=6):
         storage.wait_external_storage(guest.shell,guest.adb,guest.own,folder,seconds=seconds,clock=guest.clock,sleep=guest.sleep)
     def read(self, folder):return json.loads((folder/'external-storage-readiness.json').read_bytes())
 
@@ -74,12 +77,31 @@ class StorageReadinessTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp); g=FakeGuest(); self.wait(g,root); evidence=self.read(root)
             self.assertTrue(evidence['qualified']);self.assertTrue(evidence['state']['probe_readback']);self.assertTrue(evidence['state']['probe_removed'])
-            self.assertFalse(evidence['installed_runtime_verified']);self.assertEqual(evidence['attempts'],3)
+            self.assertFalse(evidence['installed_runtime_verified']);self.assertEqual(evidence['attempts'],9)
             writes=[(when,args) for when,kind,args in g.calls if kind=='shell' and args[0].startswith(('mkdir','printf'))]
-            self.assertEqual(len(writes),2);self.assertTrue(all(when>=g.ready_after for when,_ in writes))
+            self.assertEqual(len(writes),2);self.assertTrue(all(when>=g.ready_after+3 for when,_ in writes))
             self.assertEqual(sum(args[0]=='mkdir' for _,args in writes),1)
             self.assertNotIn(storage.PROBE,g.files)
             self.assertFalse(any(kind=='adb' and args[0]=='push' for _,kind,args in g.calls))
+
+    def test_mount_transition_resets_stable_readiness_without_writing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);g=FakeGuest();g.mount_loss=(2.,3.)
+            self.wait(g,root,seconds=8)
+            writes=[(t,a) for t,k,a in g.calls if k=="shell" and a[0].startswith(("mkdir","printf"))]
+            self.assertEqual(len(writes),2)
+            self.assertTrue(all(t>=6. for t,_ in writes))
+            self.assertTrue(self.read(root)["qualified"])
+
+    def test_storage_permission_failure_is_terminal_after_stable_observation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);g=FakeGuest()
+            g.probe_error=failed(("shell",f"printf '%s' OCF_GUIDED_QA_WRITABLE_V1 > {storage.PROBE}"),b"Operation not permitted")
+            with self.assertRaises(storage.CommandFailure):self.wait(g,root)
+            probes=[(t,a) for t,k,a in g.calls if k=="shell" and a[0].startswith("printf")]
+            self.assertEqual(len(probes),1)
+            self.assertGreaterEqual(probes[0][0],g.ready_after+3)
+            self.assertFalse(self.read(root)["qualified"])
 
     def test_bounded_timeout_no_write_and_wrong_user_terminal(self):
         for user in (b'0',b'10'):
