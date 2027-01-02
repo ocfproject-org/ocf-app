@@ -6,8 +6,8 @@ import UniformTypeIdentifiers
 // Replaced only by the verified payload builder in a disposable source archive.
 // Ordinary builds have no locale capability. This is a native build binding,
 // not an assertion of a publisher signature.
-private let regularLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil
-private let regularProductionLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil
+private let regularLocaleBuild: (revision: String, version: String, build: String, digest: String, marketing: String)? = nil
+private let regularProductionLocaleBuild: (revision: String, version: String, build: String, digest: String, marketing: String)? = nil
 
 class MainFlutterWindow: NSWindow {
   private var audioPickerOpen = false
@@ -63,7 +63,8 @@ class MainFlutterWindow: NSWindow {
             (preview && regularProductionLocaleBuild == nil),
             let mark = production ? regularProductionLocaleBuild : regularLocaleBuild,
             (Bundle.main.object(forInfoDictionaryKey: "CFBundlePackageType") as? String) == "APPL",
-            (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) == "0.1.0",
+            (production ? ["0.1.0", "1.0"].contains(mark.marketing) : mark.marketing == "0.1.0"),
+            (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) == mark.marketing,
             (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) == mark.build else {
         result(nil)
         return

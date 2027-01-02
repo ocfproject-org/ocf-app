@@ -26,6 +26,11 @@ mac_store_build() {
     fi
     notes_sha=$(shasum -a 256 "$RUNNER_TEMP/ocf-apple-public-stage/notes/bundled-changelog.md" | cut -d ' ' -f1)
     python3 "$work/packaging/stage-localized-release-notes.py" stage "$work" "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" "$notes_sha"
+    feature_args=()
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 && "$OCF_APPLE_VERSION" == 1.0 ]]; then
+      feature_lines=$(python3 "$control/packaging/apple/production-feature-plumbing.py" stage macos-store "$work" "$root/production-features-macos.json")
+      while IFS= read -r flag; do [[ -n "$flag" ]] && feature_args+=("$flag"); done <<< "$feature_lines"
+    fi
     python3 "$helper" project "$work" "$OCF_APPLE_TEAM_ID" "$app_sha" "$uuid"
     python3 "$control/packaging/apple/mac-store-payload-permissions.py" normalize-source "$work" "$root"
     cd "$work"
@@ -36,7 +41,7 @@ mac_store_build() {
       --build-name "$OCF_APPLE_VERSION" --build-number "$OCF_APPLE_BUILD_NUMBER" \
       --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true \
       --dart-define="OCF_APP_VERSION=0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
-      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" > "$root/flutter.log" 2>&1 ||
+      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" ${feature_args[@]+"${feature_args[@]}"} > "$root/flutter.log" 2>&1 ||
       die 'Flutter release configuration failed.'
     python3 "$control/packaging/apple/mac-store-payload-permissions.py" normalize-source "$work" "$root"
     xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
@@ -53,6 +58,9 @@ mac_store_build() {
     bash packaging/apple/mac-app-store-runtime-check.sh "$work" "$app" ||
       die 'Universal Mac runtime ABI, native localized permissions or exact privacy resources failed.'
     assets="$app/Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets"
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 && "$OCF_APPLE_VERSION" == 1.0 ]]; then
+      python3 "$control/packaging/apple/production-feature-plumbing.py" verify macos-store "$work" "$root/production-features-macos.json" --flutter-assets "$assets" --app "$app"
+    fi
     python3 packaging/regular-locale-payload.py --channel apple-macos-production \
       --app-revision "$OCF_REVIEWED_SHA" --version-name "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
       --version-code "$OCF_APPLE_BUILD_NUMBER" verify-apple-tree "$assets" ||
@@ -87,6 +95,18 @@ mac_store_build() {
     codesign --verify --deep --strict "$packaged" > "$root/packaged-signature.log" 2>&1 ||
       die 'Packaged app signature verification failed.'
     shasum -a 256 "$root/verified.pkg" | cut -d ' ' -f1 > "$root/verified.sha256"
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 && "$OCF_APPLE_VERSION" == 1.0 ]]; then
+      sources_state=$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert type(r["sources"]) is bool; print("required" if r["sources"] else "held")' "$root/production-features-macos.json")
+      case "$sources_state" in
+        required)
+          # Same signed candidate, no second app archive, SDK build or re-sign.
+          bash "$work/packaging/apple/signed-mac-sources-ui/prove.sh" "$packaged" "$root/verified.pkg" "$root/production-features-macos.json" > "$root/signed-sources-runtime.json" ||
+            die 'Actual signed Mac device-only bookmark UI qualification pending; retain package identity, no upload attempted.'
+          ;;
+        held) ;;
+        *) die 'Invalid exact Sources feature receipt.' ;;
+      esac
+    fi
     printf 'Verified Mac App Store package SHA-256: %s (private runner only; no upload/distribution yet)\n' \
       "$(cat "$root/verified.sha256")" >> "${GITHUB_STEP_SUMMARY:?}"
 }

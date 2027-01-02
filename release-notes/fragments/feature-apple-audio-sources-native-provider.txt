@@ -1,1 +1,0 @@
-Prepare private audio Sources on iPhone, iPad and Mac with the native MEGA folder provider, encrypted local bookmarks and portable backup; actual device qualification is required before release.

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/audio_sources/platform_provider.dart';
+import 'package:ocf_preview/audio_sources/desktop_source_transport.dart';
 import 'package:ocf_preview/audio_sources/provider.dart';
 import 'package:ocf_preview/audio_sources/source_actions.dart';
 import 'package:ocf_preview/audio_sources/source_bookmarks.dart';
@@ -17,12 +18,12 @@ const _privateSourcesBuild=bool.fromEnvironment('OCF_PRIVATE_AUDIO_SOURCES') || 
 // Sources picker. Missing/unmarked Apple transport never inherits Android's
 // compile flag or provider availability.
 const _appleSourcesBuild=bool.fromEnvironment('OCF_APPLE_AUDIO_SOURCES');
-bool get privateSourcePickerEnabled=>!kIsWeb&&((_privateSourcesBuild&&Platform.isAndroid)||(_appleSourcesBuild&&(Platform.isIOS||Platform.isMacOS)));
+bool get privateSourcePickerEnabled=>!kIsWeb&&((_privateSourcesBuild&&Platform.isAndroid)||desktopSourceTransportEnabled||(_appleSourcesBuild&&(Platform.isIOS||Platform.isMacOS)));
 const _roles={MediaRole.completeRecording,MediaRole.signalBed,MediaRole.ambience};
 bool privateSourceRolesEligible(Iterable<MediaRole> roles)=>privateSourcePickerEnabled&&roles.any(_roles.contains);
-final _privateProvider=PlatformSourceProvider();
+final _privateProvider=desktopSourceTransportEnabled?PlatformSourceProvider(methods:desktopSourceMethods,events:desktopSourceEvents):PlatformSourceProvider();
 final _privateRegistry=SourceProviderRegistry([_privateProvider]);
-const _privateTransport=PlatformSourceBookmarkTransport();
+final _privateTransport=desktopSourceTransportEnabled?PlatformSourceBookmarkTransport(channel:desktopBookmarkMethods):const PlatformSourceBookmarkTransport();
 final _privateBookmarks=SourceBookmarkStore(_privateTransport,_privateRegistry);
 Future<bool> privateSourceBackupAvailable() async=>privateSourcePickerEnabled&&(await _privateBookmarks.list()).isNotEmpty;
 Future<Uint8List?> capturePrivateSourceBackup(String password)async=>privateSourcePickerEnabled?_privateBookmarks.portableBackup(_privateTransport,password):null;

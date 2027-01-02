@@ -7,4 +7,7 @@
 # Preserve byte-identical generated SDK sources and upstream legal notices.
 /android/audio-sources/sdk-artifacts/** -text -whitespace
 /android/audio-sources/notice-assets/** -text -whitespace
+
+# Desktop Sources bridge receipt hashes the exact native input bytes.
+/native/audio_sources/** -text
 /native/audio_sources/apple/Notices/** -text -whitespace

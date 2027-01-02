@@ -1,0 +1,38 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Android Sources SDK: compile generated Java bindings as UTF-8 on every supported ABI, independent of machine locale.",
+        "es": "• SDK Fuentes Android: enlaces Java generados en UTF-8 para todas las ABI compatibles, sin depender de la configuración regional.",
+        "fr": "• SDK Sources Android : liaisons Java générées compilées en UTF-8 sur toute ABI prise en charge, indépendamment de la langue système.",
+        "pt-BR": "• SDK Fontes Android: ligações Java geradas em UTF-8 para todas as ABI compatíveis, independentemente da região do ambiente.",
+        "zh-Hans": "• Android 来源 SDK：所有受支持 ABI 均按 UTF-8 编译生成的 Java 绑定，不受构建区域设置影响。"
+      },
+      "id": "reviewed-alpha386-note-2",
+      "source": {
+        "en-US": "• Fix Android Sources SDK builds for all supported architectures by compiling generated Java bindings as UTF-8 regardless of the build machine locale.",
+        "es": "• Corregir la compilación del SDK de Fuentes en Android para todas las arquitecturas compatibles al compilar los enlaces Java generados como UTF-8, independientemente de la configuración regional del equipo de compilación.",
+        "fr": "• Corriger la compilation du SDK Sources Android pour toutes les architectures prises en charge en compilant les liaisons Java générées en UTF-8, indépendamment de la langue du système de compilation.",
+        "pt-BR": "• Corrigir a compilação do SDK de Fontes no Android para todas as arquiteturas compatíveis, compilando as ligações Java geradas em UTF-8, independentemente da configuração regional do ambiente de compilação.",
+        "zh-Hans": "• 修复所有受支持的 Android 架构的来源 SDK 构建：无论构建环境的区域设置如何，都使用 UTF-8 编译生成的 Java 绑定。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "a9f036f948d05dbdf47115903ecd018391e22738579b5a7857452c61d09a4514",
+    "es": "324734b32da34f71b00ea28da3034b502e4c86ea754a2ee86025f2c69be437a3",
+    "fr": "4d7631421a2f884a83d4694cdc1f0e649cf95aa3937d58b2e96825a19fde2228",
+    "pt-BR": "69e6c78fd28d7b3dbbd4d54874c68fb8f612fd384b000bcd643f555aae5703e6",
+    "zh-Hans": "6d90a9a1fdc7adbb317bc80318a1a9341b3b1ac3dce9c8ccdf2b3fdfb64effcb"
+  },
+  "references": [
+    {
+      "index": 2,
+      "source": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+      "source_sha256": "401514f1ce0714ee4a73463ab32bc06bb57bfb8adb911d8875c20470f57ac91a",
+      "version": "0.1.0-alpha.386"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

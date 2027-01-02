@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import subprocess
@@ -205,6 +206,32 @@ class SDKSignatureOnly(unittest.TestCase):
                 target.write_bytes(b'preexisting')
                 with self.assertRaises(ValueError): M.held_archive_destination(root,target,source)
                 self.assertEqual(target.read_bytes(),b'preexisting')
+
+    def test_held_package_destination_requires_exact_private_test_event(self):
+        source='a'*40
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve(); target=root/M.FILENAME; event=root/'event.json'
+            payload={'action':'edited','number':601,'repository':{'full_name':'ocfproject-org/ocf-app'},
+                     'changes':{'body':{'from':'prior'}},'pull_request':{'number':601,'draft':True,
+                     'state':'open','body':f'<!-- ocf-guided-native-proof: windows-package:{source} -->',
+                     'head':{'repo':{'full_name':'ocfproject-org/ocf-app'},'ref':'supervisor/guided-desktop-ordinary-20261230','sha':source},
+                     'base':{'repo':{'full_name':'ocfproject-org/ocf-app'},'ref':'main'}}}
+            event.write_text(json.dumps(payload))
+            env={'GITHUB_RUN_ATTEMPT':'1','OCF_HELD_GUIDED_PACKAGE_SDK_INPUT':'1',
+                 'GITHUB_JOB':'windows-package','GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'ocfproject-org/ocf-app',
+                 'GITHUB_EVENT_NAME':'pull_request','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Windows',
+                 'GITHUB_EVENT_PATH':str(event),'REVIEWED_SOURCE':source,'REVIEWED_SDK_HASH':M.SHA256}
+            with mock.patch.dict(M.os.environ,env,clear=True):
+                self.assertEqual(M.held_archive_destination(root,target,source),target)
+                for bad in ({'GITHUB_JOB':'windows-app'},{'GITHUB_EVENT_NAME':'push'},
+                            {'RUNNER_ENVIRONMENT':'self-hosted'},{'GITHUB_RUN_ATTEMPT':'2'},
+                            {'OCF_HELD_GUIDED_PACKAGE_SDK_INPUT':''},{'OCF_DESKTOP_GUIDED_HOST_PROOF':'1'},
+                            {'OCF_DESKTOP_GUIDED_HOST_PRODUCTION':'1'},{'OCF_DESKTOP_GUIDED_PRODUCTION':'1'},
+                            {'REVIEWED_SOURCE':'b'*40},{'REVIEWED_SDK_HASH':'c'*64}):
+                    with mock.patch.dict(M.os.environ,bad):
+                        with self.assertRaises(ValueError): M.held_archive_destination(root,target,source)
+                payload['pull_request']['draft']=False; event.write_text(json.dumps(payload))
+                with self.assertRaises(ValueError): M.held_archive_destination(root,target,source)
 
     def test_retained_archive_rechecks_both_hashes_and_never_replaces(self):
         with tempfile.TemporaryDirectory() as d:

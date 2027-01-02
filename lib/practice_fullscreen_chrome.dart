@@ -1,13 +1,121 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tv_presentation.dart';
+import 'desktop_guided_viewport.dart' show desktopGuidedHostProof, desktopGuidedHostProduction;
 import 'tv_route_focus.dart';
 
 const _practiceSystemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
+
+/// Desktop Flutter's platform BackButtonIcon omits its semantic label.
+/// Keep the native back behavior/appearance and provide the localized name.
+Widget practiceLabeledBackButton(BuildContext context, {VoidCallback? onPressed}) {
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) {
+    return BackButton(onPressed: onPressed);
+  }
+  final label = MaterialLocalizations.of(context).backButtonTooltip;
+  // Expose the actual callback on the one named desktop button, just as
+  // the other guided chrome controls do. The nested Box's native AT-SPI
+  // Back node otherwise has a button role but no available action.
+  final button = practiceDesktopIconButton(
+    tooltip: label,
+    icon: Icon(Icons.arrow_back, semanticLabel: label),
+    onPressed: onPressed ?? () => Navigator.maybePop(context),
+  );
+  if (!desktopGuidedHostProof || desktopGuidedHostProduction ||
+      defaultTargetPlatform != TargetPlatform.linux) return button;
+  final route = ModalRoute.of(context);
+  final mode = switch (route?.settings.name) {
+    'play/visual-practice-labs/box' => 'box',
+    'play/visual-practice-labs/box-3d' => 'box-3d',
+    _ => null,
+  };
+  if (mode == null || route == null) return button;
+  // Only the isolated native proof build, and only the two real Box routes.
+  // The Linux accessibility bridge has neither action nor component geometry
+  // for the nested Back control. Observe its actual current RenderBox in
+  // physical client pixels; the host still must match the owned window and
+  // visible semantic control and perform a real pointer click and route readback.
+  return AnimatedBuilder(animation: Listenable.merge([route.animation, route.secondaryAnimation]),
+      child: button, builder: (buttonContext, child) {
+    final current = ModalRoute.isCurrentOf(buttonContext) == true;
+    if (current) WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!buttonContext.mounted || ModalRoute.isCurrentOf(buttonContext) != true ||
+          route.animation?.status != AnimationStatus.completed ||
+          route.secondaryAnimation?.status != AnimationStatus.dismissed) return;
+      final box = buttonContext.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return;
+      final view = View.of(buttonContext);
+      final dpr = view.devicePixelRatio;
+      final a = box.localToGlobal(Offset.zero) * dpr;
+      final b = box.localToGlobal(Offset(box.size.width, 0)) * dpr;
+      final c = box.localToGlobal(Offset(0, box.size.height)) * dpr;
+      final v = view.physicalSize;
+      if (![a.dx,a.dy,b.dx,b.dy,c.dx,c.dy,v.width,v.height].every((n) => n.isFinite) ||
+          (a.dy-b.dy).abs()>.5 || (a.dx-c.dx).abs()>.5) return;
+      final l=a.dx.round(), t=a.dy.round(), r=b.dx.round(), bottom=c.dy.round();
+      final vw=v.width.round(), vh=v.height.round();
+      if (l<0 || t<0 || r-l<16 || bottom-t<16 || r-l>128 || bottom-t>128 ||
+          r>vw || bottom>vh || vw>4096 || vh>4096) return;
+      debugPrint('OCF_GUIDED_BOX_BACK_RECT $mode $l,$t,${r-l},${bottom-t},$vw,$vh');
+    });
+    return child!;
+  });
+}
+
+/// A changing visual elapsed-time label needs its own desktop semantic
+/// node, rather than merging into the surrounding lesson/scroll controls.
+/// Retain the exact visible text, its layout, and mobile behavior.
+Widget practiceDesktopClock(Text text) {
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) return text;
+  final label = text.data;
+  if (label == null) return text;
+  return Semantics(container: true, excludeSemantics: true, label: label, child: text);
+}
+
+/// Desktop AT-SPI can expose the labeled Icon child without the actual
+/// button role or action. Give the real IconButton one explicit accessible
+/// node on desktop, preserving pointer, keyboard and tooltip behavior.
+Widget practiceDesktopIconButton({
+  Key? key,
+  required String tooltip,
+  required VoidCallback? onPressed,
+  required Widget icon,
+  Color? color,
+}) {
+  final button = IconButton(
+    key: key, tooltip: tooltip, onPressed: onPressed, icon: icon, color: color,
+  );
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) {
+    return button;
+  }
+  return Semantics(
+    container: true,
+    excludeSemantics: true,
+    label: tooltip,
+    button: true,
+    enabled: onPressed != null,
+    onTap: onPressed,
+    child: button,
+  );
+}
+
+/// Leave standard automatic leading behavior alone outside desktop routes.
+Widget? practiceDesktopLeading(BuildContext context) {
+  if ((defaultTargetPlatform == TargetPlatform.linux ||
+       defaultTargetPlatform == TargetPlatform.windows) &&
+      ModalRoute.of(context)?.canPop == true) {
+    return practiceLabeledBackButton(context);
+  }
+  return null;
+}
 
 /// Window chrome is owned only by the current, foreground fullscreen route.
 /// The existing Android Visualizer channel hides both status and navigation
@@ -303,10 +411,14 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
         _interactionGuard = Timer(const Duration(milliseconds: 240), () {
           if (mounted && _visible) setState(() {
             _interactive = true;
-            // Wait for a genuinely new pointer-down or keyboard action
-            // before transport callbacks can run. Late onPressed delivery
-            // from the reveal gesture itself remains unauthorized.
-            widget.actionGate?._set(true, authorized: false);
+            // Keep the hybrid mobile replay defense: its reveal gesture can
+            // deliver a delayed onPressed after the original pointer-up.
+            // Linux/Windows use a Flutter Texture, not that hybrid surface;
+            // a real independent assistive-technology action must work once
+            // the fade settles, without an extra physical pointer gesture.
+            final desktopTexture = defaultTargetPlatform == TargetPlatform.linux ||
+                defaultTargetPlatform == TargetPlatform.windows;
+            widget.actionGate?._set(true, authorized: desktopTexture);
           });
         });
       }

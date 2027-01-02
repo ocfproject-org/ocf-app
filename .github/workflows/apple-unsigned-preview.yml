@@ -87,10 +87,12 @@ jobs:
           --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
           --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD"
       - name: Compile regular iPhone Simulator app
-        run: >-
-          flutter build ios --debug --simulator --no-codesign --no-pub
-          --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
-          --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD"
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          FLUTTER_DEVICE_ID="$udid" flutter build ios --debug --simulator --no-codesign --no-pub \
+            --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD" \
+            --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD"
       - name: Compile regular macOS app
         run: >-
           flutter build macos --debug --no-pub
@@ -203,7 +205,7 @@ jobs:
           done
           target=integration_test/apple_official_offline_test.dart
           mark simulator_build
-          flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
+          FLUTTER_DEVICE_ID="$udid" flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
             --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD" \
             --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" \
             --dart-define=OCF_APPLE_HOSTED_PARITY=true --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"

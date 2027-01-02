@@ -461,136 +461,6 @@
         "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
       }
     },
-    "feature-apple-audio-sources-native-provider.txt": {
-      "source_sha256": "0a889b10db5f7a67205ff9440e89e869d139c405231b76501acfde2ed7f463f2",
-      "text": "Prepare private audio Sources on iPhone, iPad and Mac with the native MEGA folder provider, encrypted local bookmarks and portable backup; actual device qualification is required before release.",
-      "locales": {
-        "es": "Preparación de Fuentes de audio privadas en iPhone, iPad y Mac con el proveedor nativo de carpetas MEGA, marcadores locales cifrados y copia de seguridad portátil; se requiere la validación en dispositivos antes del lanzamiento.",
-        "pt-BR": "Preparação de Fontes de áudio privadas no iPhone, iPad e Mac com o provedor nativo de pastas MEGA, marcadores locais criptografados e backup portátil; é necessária a validação em dispositivos antes do lançamento.",
-        "fr": "Préparation des sources audio privées sur iPhone, iPad et Mac avec le fournisseur natif de dossiers MEGA, des favoris locaux chiffrés et une sauvegarde portable ; une validation sur appareils est requise avant la publication.",
-        "zh-Hans": "为 iPhone、iPad 和 Mac 准备私有音频来源，使用原生 MEGA 文件夹提供程序、本地加密书签和可移植备份；发布前须通过实际设备验证。"
-      }
-    },
-    "install-apple-sources-native-host-qualification.txt": {
-      "source_sha256": "2c55967e341891051ce846057669eb4d416fe5f5b2659b3a6d1edb83286dbe32",
-      "text": "Confine the Apple MEGA SDK package to its dedicated native Sources directory and document the shared picker; Apple native host and selected-transfer qualification remain pending.",
-      "locales": {
-        "es": "Limitar el paquete del SDK de MEGA para Apple a su directorio nativo específico de Fuentes y documentar el selector compartido; quedan pendientes las pruebas nativas de Apple y de transferencia seleccionada.",
-        "pt-BR": "Restringir o pacote do SDK MEGA para Apple ao diretório nativo específico de Fontes e documentar o seletor compartilhado; a qualificação nativa da Apple e da transferência selecionada continua pendente.",
-        "fr": "Limiter le package du SDK MEGA pour Apple à son répertoire natif dédié aux Sources et documenter le sélecteur partagé ; la qualification du système Apple et du transfert sélectionné reste en attente.",
-        "zh-Hans": "将 Apple MEGA SDK 软件包限定在专用原生来源目录中，并记录共用选择器；Apple 原生环境和所选文件传输的验证仍待完成。"
-      }
-    },
-    "install-apple-sources-readonly-sdk-stage.txt": {
-      "source_sha256": "060e12959e8605711ec79f23a9a9b77431aa52687c2c4820a6df6070719c907e",
-      "text": "The Apple Sources candidate stages the pinned MEGA read-only SDK with experimental uploads disabled and explains provider connection metadata before browsing. Native and privacy qualification remain pending.",
-      "locales": {
-        "es": "La versión candidata de Fuentes para Apple prepara el SDK de MEGA de solo lectura fijado, con las subidas experimentales desactivadas, y explica los metadatos de conexión del proveedor antes de explorar. Quedan pendientes las pruebas nativas y de privacidad.",
-        "pt-BR": "A versão candidata de Fontes para Apple prepara o SDK MEGA de somente leitura fixado, com uploads experimentais desativados, e explica os metadados de conexão do provedor antes da navegação. A qualificação nativa e de privacidade continua pendente.",
-        "fr": "La version candidate des Sources pour Apple prépare le SDK MEGA en lecture seule à la révision fixée, désactive les envois expérimentaux et explique les métadonnées de connexion du fournisseur avant la navigation. Les validations native et de confidentialité restent en attente.",
-        "zh-Hans": "Apple 来源候选版本使用固定的 MEGA 只读 SDK，禁用实验性上传，并在浏览前说明提供方连接元数据。原生和隐私验证仍待完成。"
-      }
-    },
-    "install-tvos-recording-cache-proof.txt": {
-      "source_sha256": "50e1f370a3b3f4e79a8263d10ecdf498210e7f0406528a21658bbfe21da4e2c9",
-      "text": "Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target. Native TV proof remains pending; these features are not included in the distributed Apple TV build.",
-      "locales": {
-        "es": "Se prepararon la exploración de grabaciones, las descargas verificadas, la reanudación de la caché y la reproducción sin conexión nativas de Apple TV en el destino de desarrollo. La prueba nativa de TV sigue pendiente; estas funciones no están incluidas en la versión distribuida de Apple TV.",
-        "pt-BR": "Foram preparados a navegação por gravações, os downloads verificados, a retomada do cache e a reprodução offline nativos da Apple TV no alvo de desenvolvimento. A prova nativa de TV continua pendente; essas funções não estão incluídas na versão distribuída da Apple TV.",
-        "fr": "La navigation dans les enregistrements, les téléchargements vérifiés, leur reprise et la lecture hors ligne natifs d’Apple TV ont été préparés dans la cible de développement. La validation native TV reste en attente ; ces fonctionnalités ne sont pas incluses dans la version Apple TV distribuée.",
-        "zh-Hans": "已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。原生电视验证仍未完成；这些功能未包含在已分发的 Apple TV 版本中。"
-      }
-    },
-    "fix-tvos-native-guided-compilation.txt": {
-      "source_sha256": "5ce340e628160008ac1c7aeaff7cae5ac499a8da457c3bb76f2b80438af3637b",
-      "text": "Corrected native Apple TV guided scene and download-status compilation syntax. Actual guided native and distribution verification remain pending.",
-      "locales": {
-        "es": "Se corrigió la sintaxis de compilación de las escenas guiadas y del estado de descarga nativos de Apple TV. La validación nativa guiada y de distribución sigue pendiente.",
-        "pt-BR": "Foi corrigida a sintaxe de compilação das cenas guiadas e do estado de download nativos da Apple TV. A validação nativa guiada e de distribuição continua pendente.",
-        "fr": "La syntaxe de compilation des scènes guidées et de l’état de téléchargement natifs d’Apple TV a été corrigée. Les validations natives guidée et de distribution restent en attente.",
-        "zh-Hans": "已修正 Apple TV 原生引导场景及下载状态的编译语法。实际原生引导和分发验证仍未完成。"
-      }
-    },
-    "install-tvos-sources-native-preparation.txt": {
-      "source_sha256": "89e466811f4053fabed91dd798dd5cc0537c74aa79a5727f6a5a1f0eac059c15",
-      "text": "Prepared native Apple TV Quick Play, private Sources, managed audio, encrypted backups and full mixed-session export in the development target. Apple TV SDK, device and distribution verification remain pending.",
-      "locales": {
-        "es": "Se prepararon la reproducción rápida, las fuentes privadas, el audio gestionado, las copias cifradas y la exportación de sesiones mezcladas completas nativas de Apple TV en el destino de desarrollo. La validación del SDK, dispositivo y distribución sigue pendiente.",
-        "pt-BR": "Foram preparados o Quick Play, fontes privadas, áudio gerenciado, backups criptografados e exportação de sessões mixadas completas nativos da Apple TV no alvo de desenvolvimento. A validação do SDK, dispositivo e distribuição continua pendente.",
-        "fr": "La lecture rapide, les sources privées, l’audio géré, les sauvegardes chiffrées et l’exportation de sessions mixées complètes natifs d’Apple TV ont été préparés dans la cible de développement. Les validations du SDK, de l’appareil et de la distribution restent en attente.",
-        "zh-Hans": "已在开发目标中准备 Apple TV 原生快速播放、私有音源、托管音频、加密备份及完整混音会话导出。Apple TV SDK、设备和分发验证仍未完成。"
-      }
-    },
-    "install-tvos-sources-dependent-proof-routing.txt": {
-      "source_sha256": "4170e9ec64d6619c5ad6ca7dce81fd215de77ea165637cbc0fe87fc999dd460f",
-      "text": "Prepared the credential-free Apple TV Sources build verification on the existing shared Apple source dependency, without repeating unrelated native host tests. Actual TV SDK and distribution verification remain pending.",
-      "locales": {
-        "es": "Se preparó la verificación de compilación de fuentes para Apple TV sin credenciales sobre la dependencia compartida existente de Apple, sin repetir pruebas nativas de anfitrión ajenas. La validación del SDK de TV y la distribución sigue pendiente.",
-        "pt-BR": "Foi preparada a verificação de compilação de fontes da Apple TV sem credenciais sobre a dependência compartilhada existente da Apple, sem repetir testes nativos de host não relacionados. A validação do SDK de TV e da distribuição continua pendente.",
-        "fr": "La validation de compilation des sources Apple TV sans identifiants a été préparée à partir de la dépendance Apple partagée existante, sans répéter les tests natifs sans rapport. Les validations du SDK TV et de la distribution restent en attente.",
-        "zh-Hans": "已基于现有 Apple 共享音源依赖准备无需凭据的 Apple TV 音源编译验证，不重复无关的原生主机测试。实际电视 SDK 和分发验证仍未完成。"
-      }
-    },
-    "fix-sources-tv-remote-and-excerpt-labels.txt": {
-      "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
-      "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
-      "locales": {
-        "es": "La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
-        "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
-        "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
-        "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
-      }
-    },
-    "install-apple-sources-public-icu-sdk.txt": {
-      "source_sha256": "0852edea25293ea9714defc9d72c014ce2433292a118590e86edd89bd2fd76b8",
-      "text": "Prepare the Apple Sources provider with the official pinned SDK and public ICU dependencies, linking only the actual Apple platform slices. Native host, selected-transfer and privacy qualification remain pending.",
-      "locales": {
-        "es": "Preparar el proveedor de Fuentes para Apple con el SDK oficial fijado y las dependencias públicas de ICU, enlazando solo las arquitecturas reales de cada plataforma Apple. Quedan pendientes las pruebas nativas, de transferencia seleccionada y de privacidad.",
-        "pt-BR": "Preparar o provedor de Fontes para Apple com o SDK oficial fixado e as dependências públicas do ICU, vinculando apenas as arquiteturas reais de cada plataforma Apple. A qualificação nativa, de transferência selecionada e de privacidade permanece pendente.",
-        "fr": "Préparer le fournisseur Sources pour Apple avec le SDK officiel à la révision fixée et les dépendances ICU publiques, en liant uniquement les architectures réelles de chaque plateforme Apple. Les validations native, du transfert sélectionné et de confidentialité restent en attente.",
-        "zh-Hans": "使用固定版本的官方 SDK 和公共 ICU 依赖准备 Apple 来源提供程序，仅链接相应 Apple 平台的实际架构。原生环境、所选文件传输和隐私验证仍待完成。"
-      }
-    },
-    "fix-tvos-guided-executable-proof.txt": {
-      "source_sha256": "1122a6a18a463a1d6bc1a3167efe4a5e95c57ca3d555f714be6a332741675693",
-      "text": "Corrected held Apple TV guided verification to inspect the actual application executable before remote tests. Native guided and distribution acceptance remain pending.",
-      "locales": {
-        "es": "Se corrigió la verificación en espera de Apple TV para inspeccionar el ejecutable real de la aplicación antes de las pruebas con el mando. La aceptación nativa guiada y de distribución sigue pendiente.",
-        "pt-BR": "Foi corrigida a verificação pendente da Apple TV para inspecionar o executável real do aplicativo antes dos testes com o controle remoto. A aceitação nativa guiada e de distribuição continua pendente.",
-        "fr": "La vérification Apple TV en attente a été corrigée pour examiner le véritable exécutable de l’application avant les tests à la télécommande. La validation native guidée et de distribution reste en attente.",
-        "zh-Hans": "已修正待验证的 Apple TV 引导流程，在遥控器测试前检查实际应用程序可执行文件。原生引导和分发验收仍未完成。"
-      }
-    },
-    "install-apple-sources-dependency-diagnostics.txt": {
-      "source_sha256": "83e97208a4e3fe696d60d955e06c6543d38fa68b42e60c36d52889f60409b209",
-      "text": "Record the pinned Apple Sources dependency plan and bounded build diagnostics before native qualification; no provider or feature activation.",
-      "locales": {
-        "es": "Registrar el plan de dependencias fijadas y diagnósticos acotados de compilación de Sources para Apple antes de la validación nativa; sin activar el proveedor ni la función.",
-        "pt-BR": "Registrar o plano de dependências fixadas e diagnósticos limitados de compilação de Sources para Apple antes da validação nativa; sem ativar o provedor nem o recurso.",
-        "fr": "Consigner le plan des dépendances épinglées et les diagnostics de compilation limités de Sources pour Apple avant la qualification native, sans activer le fournisseur ni la fonctionnalité.",
-        "zh-Hans": "在原生验证前记录 Apple Sources 的固定依赖计划和有界构建诊断；不启用提供商或功能。"
-      }
-    },
-    "install-apple-sources-icu-host-prerequisites.txt": {
-      "source_sha256": "22b2e600410db8027a916ac9f41b17e2829ed8a381b7890571dae1853ab097a5",
-      "text": "Prepare and verify ICU host build tools required by the pinned Apple Sources SDK, retaining primary failure diagnostics; native qualification is still pending.",
-      "locales": {
-        "es": "Preparar y verificar las herramientas de compilación de ICU requeridas por el SDK fijado de Fuentes para Apple, conservando los diagnósticos principales de los fallos; la validación nativa sigue pendiente.",
-        "pt-BR": "Preparar e verificar as ferramentas de compilação do ICU exigidas pelo SDK fixado de Fontes para Apple, mantendo os diagnósticos primários de falhas; a qualificação nativa ainda está pendente.",
-        "fr": "Préparer et vérifier les outils de compilation d’ICU requis par le SDK Sources pour Apple à la révision fixée, en conservant les diagnostics principaux en cas d’échec ; la qualification native reste en attente.",
-        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 ICU 主机构建工具，保留主要失败诊断；原生验证仍待完成。"
-      }
-    },
-    "install-apple-sources-libtool-host-prerequisites.txt": {
-      "source_sha256": "f00c25ab223c6493f2c960a3ea0e3766cae958b56ce3b44959d26bd2bcaa2fbf",
-      "text": "Prepare and verify the GNU Libtool and LTDL host requirements of the pinned Apple Sources SDK, including the exact vcpkg macro check; native qualification remains pending.",
-      "locales": {
-        "es": "Preparar y verificar los requisitos de GNU Libtool y LTDL del host para el SDK fijado de Fuentes para Apple, incluida la comprobación exacta de macros de vcpkg; la validación nativa sigue pendiente.",
-        "pt-BR": "Preparar e verificar os requisitos de GNU Libtool e LTDL do host para o SDK fixado de Fontes para Apple, incluindo a verificação exata de macros do vcpkg; a qualificação nativa permanece pendente.",
-        "fr": "Préparer et vérifier les prérequis GNU Libtool et LTDL de l’hôte pour le SDK Sources pour Apple à la révision fixée, y compris la vérification exacte des macros vcpkg ; la qualification native reste en attente.",
-        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 GNU Libtool 和 LTDL 主机依赖，包括准确的 vcpkg 宏检查；原生验证仍待完成。"
-      }
-    },
     "fix-apple-queue-publication-parity.txt": {
       "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
       "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
@@ -639,6 +509,116 @@
         "pt-BR": "O planejamento de versões do instalador verifica a ancestralidade exata da mesclagem normal quando a solicitação de alteração mantém uma base de abertura anterior.",
         "fr": "La planification des versions de l’installateur vérifie l’ascendance exacte de la fusion normale lorsque la demande de modification conserve une base d’ouverture antérieure.",
         "zh-Hans": "当拉取请求保留较早的初始基线时，安装程序发布计划会验证实际正常合并的精确提交祖先关系。"
+      }
+    },
+    "fix-bounded-inapp-changelog.txt": {
+      "source_sha256": "1df7d87596b16c9ca76e27d0e34a42cf236314867c8404ad18814e8c6fc709dd",
+      "text": "The app changelog now shows the latest 100 published preview releases, with earlier release notes preserved on GitHub.",
+      "locales": {
+        "es": "El historial de cambios de la aplicación ahora muestra las últimas 100 versiones preliminares publicadas; las notas anteriores se conservan en GitHub.",
+        "pt-BR": "O histórico de alterações do aplicativo agora mostra as 100 versões de prévia publicadas mais recentes; as notas anteriores continuam no GitHub.",
+        "fr": "Le journal des modifications de l’application affiche désormais les 100 dernières préversions publiées ; les notes antérieures restent sur GitHub.",
+        "zh-Hans": "应用内更新日志现在显示最近 100 个已发布的预览版本，更早的发行说明保留在 GitHub 上。"
+      }
+    },
+    "install-desktop-parity-runtime.txt": {
+      "source_sha256": "f4cf78900c660c1a9aeb089f1c7ece7558315b075649d00c30e0933892f5d970",
+      "text": "Linux and Windows add private MEGA audio Sources, encrypted local bookmarks and portable backup, detailed guided visuals and saved appearance, accessible keyboard/fullscreen controls, localized labels, renderer readiness fixes and minimized SDK logging.",
+      "locales": {
+        "es": "Linux y Windows añaden Fuentes de audio MEGA privadas, marcadores locales cifrados y copia portátil, visualizaciones guiadas detalladas y apariencia guardada, controles accesibles por teclado y a pantalla completa, etiquetas localizadas, controles activos cuando el motor está listo y menos registros del SDK.",
+        "pt-BR": "Linux e Windows adicionam Fontes de áudio MEGA privadas, favoritos locais criptografados e backup portátil, visualizações guiadas detalhadas e aparência salva, controles acessíveis por teclado e em tela cheia, rótulos localizados, controles ativos quando o renderizador está pronto e menos registros do SDK.",
+        "fr": "Linux et Windows ajoutent les Sources audio MEGA privées, les favoris locaux chiffrés et la sauvegarde portable, les visualisations guidées détaillées et l’apparence enregistrée, des commandes accessibles au clavier et en plein écran, des libellés localisés, des commandes activées quand le moteur de rendu est prêt et moins de journaux SDK.",
+        "zh-Hans": "Linux 和 Windows 新增私有 MEGA 音频来源、加密本地书签和便携备份、详细引导式可视化及外观保存，并改善键盘和全屏无障碍控件、本地化标签、渲染器就绪及 SDK 日志最小化。"
+      }
+    },
+    "install-desktop-parity-qualification.txt": {
+      "source_sha256": "0fe58b80981b52a08028efc08b8ed21ec49f739bb054a0c4f2427f46f5a1f949",
+      "text": "Both desktop installers require exact-source native package, SDK, renderer, Sources, backup and upgrade checks. Linux also requires rollback; Windows needs same-run standard-account Setup and independent archive checks. Each platform remains independently gated.",
+      "locales": {
+        "es": "Ambos instaladores de escritorio requieren pruebas del paquete nativo, SDK, motor de renderizado, Fuentes, copia de seguridad y actualización con la fuente exacta. Linux requiere además reversión; Windows requiere Setup con cuenta estándar en la misma ejecución y verificación independiente del archivo. Cada plataforma conserva sus propias condiciones.",
+        "pt-BR": "Os dois instaladores de desktop exigem testes do pacote nativo, SDK, renderizador, Fontes, backup e atualização sobre a fonte exata. Linux exige também reversão; Windows exige Setup com conta padrão na mesma execução e verificação independente do arquivo. Cada plataforma mantém suas próprias condições.",
+        "fr": "Les deux programmes d’installation exigent des tests du paquet natif, du SDK, du moteur de rendu, des Sources, des sauvegardes et de la mise à niveau sur le code exact. Linux exige aussi un retour arrière ; Windows exige un Setup sous compte standard lors de la même exécution et une vérification indépendante de l’archive. Chaque plateforme reste soumise à ses propres contrôles.",
+        "zh-Hans": "两个桌面安装程序均须通过精确源码的原生软件包、SDK、渲染器、来源、备份及升级测试。Linux 另须通过回滚测试；Windows 须在同次运行中验证标准账户 Setup 并独立检查归档。各平台须独立通过自身验证方可发布。"
+      }
+    },
+    "feature-apple-parity-runtime.txt": {
+      "source_sha256": "33cb599e89e1711218094657b15fb9ffd4b3bc772ca119cdf12981d1bbd4f3ca",
+      "text": "Prepare iPhone, iPad and Mac Sources with pinned read-only MEGA SDK, encrypted local bookmarks, portable backup and provider metadata. Detailed guided visuals use bounded native and offline readiness; unqualified features stay disabled.",
+      "locales": {
+        "es": "Preparar Fuentes para iPhone, iPad y Mac con el SDK MEGA fijado de solo lectura, marcadores locales cifrados, copia portátil y datos del proveedor. Las visualizaciones guiadas detalladas esperan la disponibilidad nativa y sin conexión dentro de límites; las funciones aún no calificadas siguen desactivadas.",
+        "pt-BR": "Preparar Fontes para iPhone, iPad e Mac com o SDK MEGA fixado de somente leitura, favoritos locais criptografados, backup portátil e dados do provedor. As visualizações guiadas detalhadas aguardam prontidão nativa e offline dentro de limites; recursos ainda não qualificados permanecem desativados.",
+        "fr": "Préparer les Sources pour iPhone, iPad et Mac avec le SDK MEGA épinglé en lecture seule, les favoris locaux chiffrés, la sauvegarde portable et les données du fournisseur. Les visualisations guidées détaillées attendent la disponibilité native et hors ligne dans des limites définies ; les fonctions non qualifiées restent désactivées.",
+        "zh-Hans": "为 iPhone、iPad 和 Mac 准备来源功能，采用锁定的只读 MEGA SDK、加密本地书签、便携备份和提供商技术数据。详细引导式可视化采用有时限的原生及离线就绪检查；未经验证的功能保持禁用。"
+      }
+    },
+    "install-apple-parity-qualification.txt": {
+      "source_sha256": "a916b3c4948e5994e00c68fb9f9bc28da03cd00f92a648b803a042ee4576b1b8",
+      "text": "Apple Store 1.0 candidates retain Preview numbering and require exact native, SDK, privacy and guided checks, plus the same signed Mac bookmark test. App Review still needs actual device and upgrade checks. Host-tool and proof diagnostics remain in the audit.",
+      "locales": {
+        "es": "Los candidatos de Apple Store 1.0 conservan la numeración de Preview y requieren controles nativos, del SDK, de privacidad y de visualización guiada exactos, además de probar los marcadores en el mismo paquete Mac firmado. La revisión de la app aún requiere pruebas en dispositivos reales y de actualización. La auditoría conserva los diagnósticos de herramientas y pruebas.",
+        "pt-BR": "Os candidatos da Apple Store 1.0 mantêm a numeração do Preview e exigem verificações exatas nativas, do SDK, de privacidade e de visualizações guiadas, além do teste de favoritos no mesmo pacote Mac assinado. A revisão do app ainda exige testes em dispositivos reais e de atualização. A auditoria preserva os diagnósticos de ferramentas e testes.",
+        "fr": "Les versions candidates Apple Store 1.0 conservent la numérotation Preview et nécessitent des contrôles exacts du code natif, du SDK, de la confidentialité et des visualisations guidées, ainsi que le test des favoris sur le même paquet Mac signé. L’examen de l’app exige encore des tests sur appareils réels et de mise à niveau. L’audit conserve les diagnostics des outils et des preuves.",
+        "zh-Hans": "Apple Store 1.0 候选版保留 Preview 版本编号，并须通过精确的原生、SDK、隐私及引导式可视化核验，以及对同一签名 Mac 软件包的书签测试。App Review 仍需实际设备和升级检查。宿主工具和验证诊断保留在审计记录中。"
+      }
+    },
+    "install-apple-windows-parity-toolchain.txt": {
+      "source_sha256": "c02a1dded9a9d7612fe84599cef0c92a4932359726672df6d23f6e5530bf2cbe",
+      "text": "Build Windows MEGA Sources with the required Visual Studio 2022 compiler and verify the actual package on Windows Server 2025. Correct the iPhone, iPad and Mac Store preparation source checks after desktop-only packaging fixes; the independent native Apple evidence is unchanged.",
+      "locales": {
+        "es": "Compilar Fuentes MEGA para Windows con el compilador Visual Studio 2022 requerido y comprobar el paquete real en Windows Server 2025. Corregir las comprobaciones de origen para preparar las tiendas de iPhone, iPad y Mac tras los ajustes de empaquetado exclusivos de escritorio; las pruebas nativas independientes de Apple no cambian.",
+        "pt-BR": "Compilar Fontes MEGA para Windows com o compilador Visual Studio 2022 necessário e verificar o pacote real no Windows Server 2025. Corrigir as verificações de origem para preparar as lojas de iPhone, iPad e Mac após ajustes de empacotamento exclusivos de desktop; as provas nativas independentes da Apple permanecem inalteradas.",
+        "fr": "Compiler les Sources MEGA pour Windows avec le compilateur Visual Studio 2022 requis et vérifier le paquet réel sur Windows Server 2025. Corriger les contrôles de source pour préparer les boutiques iPhone, iPad et Mac après les correctifs de paquet propres aux ordinateurs ; les preuves natives indépendantes d’Apple restent inchangées.",
+        "zh-Hans": "使用所需的 Visual Studio 2022 编译器构建 Windows MEGA 来源功能，并在 Windows Server 2025 上验证实际软件包。更正仅限桌面端的打包修复后的 iPhone、iPad 和 Mac 商店准备源码检查；Apple 独立原生验证证据保持不变。"
+      }
+    },
+    "install-tvos-recording-cache-proof.txt": {
+      "source_sha256": "50e1f370a3b3f4e79a8263d10ecdf498210e7f0406528a21658bbfe21da4e2c9",
+      "text": "Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target. Native TV proof remains pending; these features are not included in the distributed Apple TV build.",
+      "locales": {
+        "es": "Se prepararon la exploración de grabaciones, las descargas verificadas, la reanudación de la caché y la reproducción sin conexión nativas de Apple TV en el destino de desarrollo. La prueba nativa de TV sigue pendiente; estas funciones no están incluidas en la versión distribuida de Apple TV.",
+        "pt-BR": "Foram preparados a navegação por gravações, os downloads verificados, a retomada do cache e a reprodução offline nativos da Apple TV no alvo de desenvolvimento. A prova nativa de TV continua pendente; essas funções não estão incluídas na versão distribuída da Apple TV.",
+        "fr": "La navigation dans les enregistrements, les téléchargements vérifiés, leur reprise et la lecture hors ligne natifs d’Apple TV ont été préparés dans la cible de développement. La validation native TV reste en attente ; ces fonctionnalités ne sont pas incluses dans la version Apple TV distribuée.",
+        "zh-Hans": "已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。原生电视验证仍未完成；这些功能未包含在已分发的 Apple TV 版本中。"
+      }
+    },
+    "fix-tvos-native-guided-compilation.txt": {
+      "source_sha256": "5ce340e628160008ac1c7aeaff7cae5ac499a8da457c3bb76f2b80438af3637b",
+      "text": "Corrected native Apple TV guided scene and download-status compilation syntax. Actual guided native and distribution verification remain pending.",
+      "locales": {
+        "es": "Se corrigió la sintaxis de compilación de las escenas guiadas y del estado de descarga nativos de Apple TV. La validación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a sintaxe de compilação das cenas guiadas e do estado de download nativos da Apple TV. A validação nativa guiada e de distribuição continua pendente.",
+        "fr": "La syntaxe de compilation des scènes guidées et de l’état de téléchargement natifs d’Apple TV a été corrigée. Les validations natives guidée et de distribution restent en attente.",
+        "zh-Hans": "已修正 Apple TV 原生引导场景及下载状态的编译语法。实际原生引导和分发验证仍未完成。"
+      }
+    },
+    "install-tvos-sources-native-preparation.txt": {
+      "source_sha256": "89e466811f4053fabed91dd798dd5cc0537c74aa79a5727f6a5a1f0eac059c15",
+      "text": "Prepared native Apple TV Quick Play, private Sources, managed audio, encrypted backups and full mixed-session export in the development target. Apple TV SDK, device and distribution verification remain pending.",
+      "locales": {
+        "es": "Se prepararon la reproducción rápida, las fuentes privadas, el audio gestionado, las copias cifradas y la exportación de sesiones mezcladas completas nativas de Apple TV en el destino de desarrollo. La validación del SDK, dispositivo y distribución sigue pendiente.",
+        "pt-BR": "Foram preparados o Quick Play, fontes privadas, áudio gerenciado, backups criptografados e exportação de sessões mixadas completas nativos da Apple TV no alvo de desenvolvimento. A validação do SDK, dispositivo e distribuição continua pendente.",
+        "fr": "La lecture rapide, les sources privées, l’audio géré, les sauvegardes chiffrées et l’exportation de sessions mixées complètes natifs d’Apple TV ont été préparés dans la cible de développement. Les validations du SDK, de l’appareil et de la distribution restent en attente.",
+        "zh-Hans": "已在开发目标中准备 Apple TV 原生快速播放、私有音源、托管音频、加密备份及完整混音会话导出。Apple TV SDK、设备和分发验证仍未完成。"
+      }
+    },
+    "install-tvos-sources-dependent-proof-routing.txt": {
+      "source_sha256": "4170e9ec64d6619c5ad6ca7dce81fd215de77ea165637cbc0fe87fc999dd460f",
+      "text": "Prepared the credential-free Apple TV Sources build verification on the existing shared Apple source dependency, without repeating unrelated native host tests. Actual TV SDK and distribution verification remain pending.",
+      "locales": {
+        "es": "Se preparó la verificación de compilación de fuentes para Apple TV sin credenciales sobre la dependencia compartida existente de Apple, sin repetir pruebas nativas de anfitrión ajenas. La validación del SDK de TV y la distribución sigue pendiente.",
+        "pt-BR": "Foi preparada a verificação de compilação de fontes da Apple TV sem credenciais sobre a dependência compartilhada existente da Apple, sem repetir testes nativos de host não relacionados. A validação do SDK de TV e da distribuição continua pendente.",
+        "fr": "La validation de compilation des sources Apple TV sans identifiants a été préparée à partir de la dépendance Apple partagée existante, sans répéter les tests natifs sans rapport. Les validations du SDK TV et de la distribution restent en attente.",
+        "zh-Hans": "已基于现有 Apple 共享音源依赖准备无需凭据的 Apple TV 音源编译验证，不重复无关的原生主机测试。实际电视 SDK 和分发验证仍未完成。"
+      }
+    },
+    "fix-tvos-guided-executable-proof.txt": {
+      "source_sha256": "1122a6a18a463a1d6bc1a3167efe4a5e95c57ca3d555f714be6a332741675693",
+      "text": "Corrected held Apple TV guided verification to inspect the actual application executable before remote tests. Native guided and distribution acceptance remain pending.",
+      "locales": {
+        "es": "Se corrigió la verificación en espera de Apple TV para inspeccionar el ejecutable real de la aplicación antes de las pruebas con el mando. La aceptación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a verificação pendente da Apple TV para inspecionar o executável real do aplicativo antes dos testes com o controle remoto. A aceitação nativa guiada e de distribuição continua pendente.",
+        "fr": "La vérification Apple TV en attente a été corrigée pour examiner le véritable exécutable de l’application avant les tests à la télécommande. La validation native guidée et de distribution reste en attente.",
+        "zh-Hans": "已修正待验证的 Apple TV 引导流程，在遥控器测试前检查实际应用程序可执行文件。原生引导和分发验收仍未完成。"
       }
     }
   }

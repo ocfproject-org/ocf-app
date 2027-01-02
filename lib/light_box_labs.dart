@@ -374,9 +374,10 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
         await _readState();
       }
     });
-    for (var i = 0; i < 70; i++) {
+    final readyWindow=GuidedNativeReadyWindow(70);
+    for (var i = 0; readyWindow.allowsAttempt(i); i++) {
       if (!mounted || generation != _generation || _fallback) return;
-      if (await _send('ready') == true) {
+      if (await readyWindow.invoke(() => _send('ready')) == true) {
         if (!mounted || generation != _generation) return;
         if (widget.designOnly) {
           await _send('pause');
@@ -1100,6 +1101,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
               flightColorName(context, _clock.flightPhase)
         : (_status?.phaseLabel ?? '');
     final header = AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(title),
         actions: [
           if (!_full)
@@ -1208,7 +1210,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                 ),
               ),
             if (!keyboard)
-              Text(
+              practiceDesktopClock(Text(
                 practiceClock(_scrubValue ?? _clock.position) +
                     ' / ' +
                     practiceClock(_clock.pacing.seconds.toDouble()) +
@@ -1217,7 +1219,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-              ),
+              )),
             if (!keyboard)
               Slider(
                 key: const Key('light-box-position'),
@@ -1255,7 +1257,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                       'Étape précédente',
                       '上一步',
                     ),
-                    icon: const Icon(Icons.skip_previous),
+                    icon: Icon(Icons.skip_previous, semanticLabel: t('Previous step', 'Paso anterior', 'Etapa anterior', 'Étape précédente', '上一步')),
                     onPressed:
                         _canControl &&
                             (_trip
@@ -1283,7 +1285,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                       'Étape suivante',
                       '下一步',
                     ),
-                    icon: const Icon(Icons.skip_next),
+                    icon: Icon(Icons.skip_next, semanticLabel: t('Next step', 'Paso siguiente', 'Próxima etapa', 'Étape suivante', '下一步')),
                     onPressed:
                         _canControl &&
                             (_trip
@@ -1301,7 +1303,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                       'Réinitialiser',
                       '重置',
                     ),
-                    icon: const Icon(Icons.restart_alt),
+                    icon: Icon(Icons.restart_alt, semanticLabel: t('Reset', 'Reiniciar', 'Reiniciar', 'Réinitialiser', '重置')),
                     onPressed: _canControl ? _reset : null,
                   ),
                 ],

@@ -1,6 +1,7 @@
 #include "my_application.h"
 #include "stall_monitor.h"
 #include "ocf_reminder_route.h"
+#include "../../native/guided_desktop/display_awake_claims.h"
 #ifdef OCF_DESKTOP_GUIDED_HOST
 #include "ocf_linux_guided_host.h"
 #endif
@@ -18,6 +19,10 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   FlMethodChannel* stall_channel;
   FlMethodChannel* locale_channel;
+  FlMethodChannel* awake_channel;
+  ocf::guided::DisplayAwakeClaims* awake_claims;
+  GtkWindow* awake_window;
+  guint awake_cookie;
 #ifdef OCF_DESKTOP_GUIDED_HOST
   FlMethodChannel* guided_channel;
 #endif
@@ -82,12 +87,54 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Session-scoped idle inhibition; never change system settings or suspend policy.
+static void sync_guided_display(MyApplication* self) {
+  if (!self->awake_claims) return;
+  auto* window = self->awake_window;
+  self->awake_claims->SetForeground(window && gtk_window_is_active(window) &&
+                                     gtk_widget_get_mapped(GTK_WIDGET(window)));
+  if (self->awake_claims->Desired()) {
+    if (!self->awake_cookie) self->awake_cookie = gtk_application_inhibit(
+        GTK_APPLICATION(self), window, GTK_APPLICATION_INHIBIT_IDLE,
+        "OCF guided visualization playback");
+  } else if (self->awake_cookie) {
+    gtk_application_uninhibit(GTK_APPLICATION(self), self->awake_cookie);
+    self->awake_cookie = 0;
+  }
+}
+static void clear_guided_display(MyApplication* self) {
+  if (self->awake_claims) self->awake_claims->Clear();
+  self->awake_window = nullptr;
+  sync_guided_display(self);
+}
+static void guided_display_claim(FlMethodChannel*, FlMethodCall* call, gpointer data) {
+  auto* self = MY_APPLICATION(data);
+  if (g_strcmp0(fl_method_call_get_name(call), "set") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);return;
+  }
+  auto* args = fl_method_call_get_args(call);
+  auto* owner = args && fl_value_get_type(args)==FL_VALUE_TYPE_MAP ? fl_value_lookup_string(args,"owner") : nullptr;
+  auto* enabled = args && fl_value_get_type(args)==FL_VALUE_TYPE_MAP ? fl_value_lookup_string(args,"enabled") : nullptr;
+  if (!owner || !enabled || fl_value_get_type(owner)!=FL_VALUE_TYPE_INT ||
+      fl_value_get_type(enabled)!=FL_VALUE_TYPE_BOOL || !self->awake_claims ||
+      !self->awake_claims->Set(fl_value_get_int(owner),fl_value_get_bool(enabled))) {
+    fl_method_call_respond_error(call,"invalid_claim","Invalid guided screen-awake claim.",nullptr,nullptr);return;
+  }
+  sync_guided_display(self);fl_method_call_respond_success(call,nullptr,nullptr);
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  clear_guided_display(self);
+  self->awake_window=window;
+  g_signal_connect(window,"notify::is-active",G_CALLBACK(+[](GObject*,GParamSpec*,gpointer p){sync_guided_display(MY_APPLICATION(p));}),self);
+  g_signal_connect(window,"map",G_CALLBACK(+[](GtkWidget*,gpointer p){sync_guided_display(MY_APPLICATION(p));}),self);
+  g_signal_connect(window,"unmap",G_CALLBACK(+[](GtkWidget*,gpointer p){sync_guided_display(MY_APPLICATION(p));}),self);
+  g_signal_connect(window,"destroy",G_CALLBACK(+[](GtkWidget* w,gpointer p){auto* a=MY_APPLICATION(p);if(a->awake_window && GTK_WIDGET(a->awake_window)==w)clear_guided_display(a);}),self);
   gtk_window_set_default_size(window, 1280, 720);
 
   // If you want to use a header bar, uncomment the following lines.
@@ -138,6 +185,10 @@ static void my_application_activate(GApplication* application) {
       "org.ocfproject.ocf/desktop-locale", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->locale_channel, locale_evidence, nullptr, nullptr);
+  g_clear_object(&self->awake_channel);
+  self->awake_channel = fl_method_channel_new(fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "org.ocfproject.ocf/guided-screen-awake",FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->awake_channel,guided_display_claim,self,nullptr);
 
 #ifdef OCF_EYES_OPEN_LINUX
   g_clear_object(&self->visualizer_channel);
@@ -198,6 +249,7 @@ static void my_application_shutdown(GApplication* application) {
 
   // Perform any actions required at application shutdown.
 
+  clear_guided_display(MY_APPLICATION(application));
   ocf_reminder_route_stop();
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
@@ -205,6 +257,9 @@ static void my_application_shutdown(GApplication* application) {
 // Implements GObject::dispose.
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
+  clear_guided_display(self);
+  g_clear_object(&self->awake_channel);
+  delete self->awake_claims;self->awake_claims=nullptr;
 #ifdef OCF_EYES_OPEN_LINUX
   g_clear_object(&self->visualizer_channel);
   g_clear_object(&self->motion_channel);
@@ -228,7 +283,7 @@ static void my_application_class_init(MyApplicationClass* klass) {
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
 }
 
-static void my_application_init(MyApplication* self) {}
+static void my_application_init(MyApplication* self) { self->awake_claims=new ocf::guided::DisplayAwakeClaims(); }
 
 MyApplication* my_application_new() {
   // Set the program name to the application ID, which helps various systems

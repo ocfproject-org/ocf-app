@@ -58,7 +58,8 @@ class OrdinaryReleaseWiringTests(unittest.TestCase):
         self.assertEqual(policy, {"schema": 1,
                                   "android_regular_locale_renderer": "es-pt-BR-fr-zh-Hans-measured-v3",
                                   "linux_renderer": "measured-v1",
-                                  "desktop_regular_locale": "es-pt-BR-fr-zh-Hans-v3"})
+                                  "desktop_regular_locale": "es-pt-BR-fr-zh-Hans-v3",
+                                  "desktop_guided": "qualified-current-package-v1"})
 
     def test_changed_workflow_shell_blocks_parse(self):
         text = proposed_workflow()
@@ -68,6 +69,9 @@ class OrdinaryReleaseWiringTests(unittest.TestCase):
             ("- name: Verify unsigned package, keep only signing inputs", "- id: upload-apk"),
         ):
             body = text.split(start, 1)[1].split(end, 1)[0].split("run: |\n", 1)[1]
+            # A successor may insert another YAML step before the old end
+            # marker. Parse the actual current step, never a later YAML body.
+            body = re.split(r"(?m)^      - ",body,maxsplit=1)[0]
             body = textwrap.dedent(body)
             # GitHub expression substitution precedes shell parsing.
             body = re.sub(r"\$\{\{.*?\}\}", "1", body)

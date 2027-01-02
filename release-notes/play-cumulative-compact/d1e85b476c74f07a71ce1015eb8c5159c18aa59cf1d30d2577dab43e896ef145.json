@@ -1,0 +1,38 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Installer planning verifies exact normal merge ancestry even if PR opening base is old.",
+        "es": "• Planificar instalador verificando ascendencia exacta de fusión normal aunque la base inicial de PR sea anterior.",
+        "fr": "• Plan installateur : vérifier l’ascendance exacte de fusion normale même si la base initiale de la PR est ancienne.",
+        "pt-BR": "• Planejar instalador verificando ancestralidade exata da mesclagem normal mesmo com base inicial da PR antiga.",
+        "zh-Hans": "• PR 初始基线较早时，安装程序计划仍核验正常合并的精确祖先关系。"
+      },
+      "id": "reviewed-alpha386-note-6",
+      "source": {
+        "en-US": "• Installer release planning verifies the exact normal merge ancestry when the pull request retains an older opening base.",
+        "es": "• La planificación de versiones del instalador verifica la ascendencia exacta de la fusión normal cuando la solicitud de cambios conserva una base de apertura anterior.",
+        "fr": "• La planification des versions de l’installateur vérifie l’ascendance exacte de la fusion normale lorsque la demande de modification conserve une base d’ouverture antérieure.",
+        "pt-BR": "• O planejamento de versões do instalador verifica a ancestralidade exata da mesclagem normal quando a solicitação de alteração mantém uma base de abertura anterior.",
+        "zh-Hans": "• 当拉取请求保留较早的初始基线时，安装程序发布计划会验证实际正常合并的精确提交祖先关系。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "d0302384abb24f2a109f7a100accfa4af1e3719cfd066a26924944384bd12e11",
+    "es": "72eb10596b1b9ec50b3123601f8e1a407667ffb1e4ca17ad33e57bc307c1f7ab",
+    "fr": "69b34faa7676b2072532fe267b2761f479c1a2a70721601c9a0c67936fae4e9b",
+    "pt-BR": "bd901c0f3d91846a1d05081e200db783496f86830412b638ce90365dc6cf4835",
+    "zh-Hans": "05b8bab75fce8e13967ddf90a388ff4588fbbc44dbcaed33f7b04094af272cef"
+  },
+  "references": [
+    {
+      "index": 6,
+      "source": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+      "source_sha256": "401514f1ce0714ee4a73463ab32bc06bb57bfb8adb911d8875c20470f57ac91a",
+      "version": "0.1.0-alpha.386"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

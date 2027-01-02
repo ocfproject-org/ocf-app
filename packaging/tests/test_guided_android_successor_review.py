@@ -759,5 +759,330 @@ class ExactHistoryMetadataCorrection(unittest.TestCase):
              patch.object(P,'observe_normal_native',return_value={'synthetic':1}),patch.object(P,'verify_normal_native_archive'):
             self.assertRaisesRegex(ValueError,'Exact current protected main CI incomplete',P.verify_successor_ci,records,provider.__getitem__)
 
+class ExactDesktopCandidate(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # The local unbound draft tests against the known corrected product as
+        # a temporary mock binding, never as active policy. Once final constants
+        # are independently filled, these tests exercise the actual final bytes.
+        if P.DESKTOP_PRODUCT is None:
+            bind=patch.multiple(P,DESKTOP_PRODUCT=P.DESKTOP_CORRECTED,
+                DESKTOP_PRODUCT_TREE=P.DESKTOP_CORRECTED_TREE,
+                DESKTOP_PRODUCT_DELTA=P.DESKTOP_CORRECTED_DELTA,
+                DESKTOP_PRODUCT_PARENT=P.DESKTOP_COMBINED,DESKTOP_PRODUCT_COUNT=121)
+            bind.start();cls.addClassCleanup(bind.stop)
+        cls.prior=P.selected(P.ROOT,P.DESKTOP_BASE)
+        cls.held=P.changed_bytes(P.ROOT,P.DESKTOP_BASE,P.DESKTOP_HELD)
+        cls.activated=P.changed_bytes(P.ROOT,P.DESKTOP_BASE,P.DESKTOP_ACTIVATED)
+        cls.activation=P.changed_bytes(P.ROOT,P.DESKTOP_HELD,P.DESKTOP_ACTIVATED)
+        cls.combined=P.changed_bytes(P.ROOT,P.DESKTOP_BASE,P.DESKTOP_COMBINED)
+        cls.corrected=P.changed_bytes(P.ROOT,P.DESKTOP_BASE,P.DESKTOP_CORRECTED)
+        cls.product=P.changed_bytes(P.ROOT,P.DESKTOP_BASE,P.DESKTOP_PRODUCT)
+        cls.parents={x:P.repair_parents(P.ROOT,x) for x in (P.DESKTOP_BASE,P.DESKTOP_HELD,
+            P.DESKTOP_ACTIVATED,P.DESKTOP_COMBINED,P.DESKTOP_CORRECTED,P.DESKTOP_PRODUCT)}
+        cls.trees={x:P.repair_tree(P.ROOT,x) for x in cls.parents}
+        cls.gates={x:P.blob(P.ROOT,P.DESKTOP_PRODUCT,x) for x in P.DESKTOP_GATES}
+
+    def setUp(self):
+        self.control,self.head,self.anchor,self.tree='1'*40,'2'*40,'3'*40,'4'*40
+        self.parents_fixture={**self.parents,self.control:[P.DESKTOP_PRODUCT],self.head:[self.control],self.anchor:[P.DESKTOP_BASE,self.head]}
+        self.trees_fixture={**self.trees,self.anchor:self.tree,self.head:self.tree,self.control:'5'*40}
+        self.control_changes={p:{'before':'a'*64,'after':'b'*64} for p in P.DESKTOP_CONTROL_PATHS}
+        self.r={'schema':1,'scope':P.DESKTOP_SCOPE,'base':P.DESKTOP_BASE,'reviewed_product':P.DESKTOP_PRODUCT,
+                'product_delta_sha256':P.DESKTOP_PRODUCT_DELTA,'reviewed_control':self.control,
+                'control_delta_sha256':P.sources_change_digest(self.control_changes),'pr':637,
+                'android_platforms':P.SOURCES_ALL,'desktop_platforms':P.DESKTOP_PLATFORMS}
+        self.product_fixture=copy.deepcopy(self.product)
+        self.gates_fixture=copy.deepcopy(self.gates)
+        self.extra_receipt_path=False;self.unsafe=False
+
+    def graph(self):
+        receipt=raw(self.r)
+        tail={P.DESKTOP_RECEIPT:{'before':None,'after':P.sha(receipt)}}
+        if self.extra_receipt_path:tail['lib/unreviewed.dart']={'before':None,'after':'c'*64}
+        def changes(repo,before,after):
+            return {(P.DESKTOP_BASE,P.DESKTOP_HELD):self.held,(P.DESKTOP_BASE,P.DESKTOP_ACTIVATED):self.activated,
+                    (P.DESKTOP_HELD,P.DESKTOP_ACTIVATED):self.activation,(P.DESKTOP_BASE,P.DESKTOP_COMBINED):self.combined,
+                    (P.DESKTOP_BASE,P.DESKTOP_CORRECTED):self.corrected,(P.DESKTOP_BASE,P.DESKTOP_PRODUCT):self.product_fixture,
+                    (P.DESKTOP_PRODUCT,self.control):self.control_changes,(self.control,self.head):tail}[before,after]
+        with patch.object(P,'repair_parents',side_effect=lambda repo,source:self.parents_fixture[source]), \
+             patch.object(P,'repair_tree',side_effect=lambda repo,source:self.trees_fixture[source]), \
+             patch.object(P,'ancestor',return_value=True),patch.object(P,'changed_bytes',side_effect=changes), \
+             patch.object(P,'command',return_value=b'100755 blob ' if self.unsafe else b'100644 blob '), \
+             patch.object(P,'blob',side_effect=lambda repo,source,path:self.gates_fixture.get(path,receipt)):
+            return P.desktop_graph(P.ROOT,self.anchor,receipt)
+
+    def test_actual_held_and_candidate_are_exact_and_unadmitted(self):
+        self.assertEqual((len(self.held),len(self.activated),len(self.activation),len(self.combined),len(self.corrected)),(152,154,6,165,121))
+        self.assertEqual(P.sources_change_digest(self.held),P.DESKTOP_HELD_DELTA)
+        self.assertEqual(P.sources_change_digest(self.activated),P.DESKTOP_ACTIVATED_DELTA)
+        self.assertEqual(P.sources_change_digest(self.activation),P.DESKTOP_ACTIVATION_DELTA)
+        self.assertEqual(P.sources_change_digest(self.combined),P.DESKTOP_COMBINED_DELTA)
+        self.assertEqual(P.sources_change_digest(self.corrected),P.DESKTOP_CORRECTED_DELTA)
+        self.assertEqual((len(self.product),P.sources_change_digest(self.product)),(P.DESKTOP_PRODUCT_COUNT,P.DESKTOP_PRODUCT_DELTA))
+        self.assertEqual(self.prior[2]['history_metadata_review']['anchor'],P.DESKTOP_BASE)
+        for source in (P.DESKTOP_HELD,P.DESKTOP_ACTIVATED,P.DESKTOP_COMBINED,P.DESKTOP_CORRECTED,P.DESKTOP_PRODUCT):
+            self.assertRaisesRegex(ValueError,'independently reviewed',P.selected,P.ROOT,source)
+        self.assertEqual(self.graph()['head'],self.head)
+
+    def test_unbound_control_and_old_activation_are_not_candidates(self):
+        for field in ('DESKTOP_PRODUCT','DESKTOP_PRODUCT_TREE','DESKTOP_PRODUCT_DELTA',
+                      'DESKTOP_PRODUCT_PARENT','DESKTOP_PRODUCT_COUNT'):
+            with patch.object(P,field,None):
+                self.assertRaisesRegex(ValueError,'Final independently reviewed desktop product is not bound',self.graph)
+        for key,val in (('reviewed_product',P.DESKTOP_ACTIVATED),('product_delta_sha256',P.DESKTOP_ACTIVATED_DELTA)):
+            original=self.r[key];self.r[key]=val
+            self.assertRaises(ValueError,self.graph);self.r[key]=original
+
+    def test_draft_only_consolidation_is_not_a_deletion_waiver(self):
+        # The draft-only 42 removals are checked by the fixed tree identities
+        # and actual-base digests, not a broadened deletion rule.
+        self.assertRaisesRegex(ValueError,'Deletion is outside the reviewed successor scope',
+            P.changed_bytes,P.ROOT,P.DESKTOP_COMBINED,P.DESKTOP_CORRECTED)
+        self.assertTrue(all(row['after'] is not None for row in self.product.values()))
+        for revision in (P.DESKTOP_HELD,P.DESKTOP_ACTIVATED,P.DESKTOP_COMBINED,P.DESKTOP_CORRECTED,P.DESKTOP_PRODUCT):
+            original=self.trees_fixture[revision];self.trees_fixture[revision]='9'*40
+            self.assertRaises(ValueError,self.graph);self.trees_fixture[revision]=original
+        for revision in (P.DESKTOP_HELD,P.DESKTOP_ACTIVATED,P.DESKTOP_COMBINED,P.DESKTOP_CORRECTED,P.DESKTOP_PRODUCT):
+            original=self.parents_fixture[revision];self.parents_fixture[revision]=['9'*40]
+            self.assertRaises(ValueError,self.graph);self.parents_fixture[revision]=original
+
+    def test_exact_graph_refuses_changes_scope_and_unmerged_topology(self):
+        self.assertEqual(self.graph()['anchor'],self.anchor)
+        for field,value in (('schema',True),('pr',636),('scope','other'),('base',P.HISTORY_MERGED),
+                            ('reviewed_product',P.DESKTOP_HELD),('product_delta_sha256','9'*64),
+                            ('control_delta_sha256','9'*64),('android_platforms',P.SOURCES_ARM64),
+                            ('desktop_platforms',['linux-x64'])):
+            prior=self.r[field];self.r[field]=value
+            self.assertRaises(ValueError,self.graph);self.r[field]=prior
+        self.parents_fixture[self.anchor]=[P.DESKTOP_BASE];self.assertRaises(ValueError,self.graph)
+        self.parents_fixture[self.anchor]=[P.DESKTOP_BASE,self.head]
+        self.parents_fixture[self.head]=[P.DESKTOP_PRODUCT];self.assertRaises(ValueError,self.graph)
+        self.parents_fixture[self.head]=[self.control]
+        self.trees_fixture[self.anchor]='9'*40;self.assertRaises(ValueError,self.graph);self.trees_fixture[self.anchor]=self.tree
+        key=next(iter(self.product_fixture));self.product_fixture[key]['after']='9'*64;self.assertRaises(ValueError,self.graph)
+        self.product_fixture=copy.deepcopy(self.product)
+        self.gates_fixture[P.DESKTOP_GATES[1]]=raw({'schema':1,'activation':'held','reviewed_feature':None})
+        self.assertRaises(ValueError,self.graph);self.gates_fixture=copy.deepcopy(self.gates)
+        self.control_changes['lib/unreviewed.dart']={'before':'a'*64,'after':'b'*64}
+        self.assertRaises(ValueError,self.graph);del self.control_changes['lib/unreviewed.dart']
+        self.unsafe=True;self.assertRaises(ValueError,self.graph);self.unsafe=False
+        self.extra_receipt_path=True;self.assertRaises(ValueError,self.graph)
+
+    def test_current_candidate_selects_fresh_native_preserves_prior_and_rejects_gate_change(self):
+        mode,marker,prior=self.prior
+        blobs={k:P.blob(P.ROOT,P.DESKTOP_BASE,k) for k in (
+             P.MARKER,P.SUCCESSOR,P.ROLLING,P.SOURCES_BOOTSTRAP,P.SOURCES_REPAIR,P.HISTORY_RECEIPT,P.HISTORY_METADATA_RECEIPT,
+             'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+             *[P.EVIDENCE+k+'.json' for k in P.requirement_set(P.parse_marker(marker))],P.PLAY_LOG_SNAPSHOT)}
+        def inspect(source,alter=False):
+            review=self.graph()
+            def read(repo,rev,name):
+                if name in self.gates:
+                    return self.gates[name] if not alter or rev==P.DESKTOP_PRODUCT else b'bad'
+                return blobs[name]
+            with patch.object(P,'command',return_value=self.anchor.encode()),patch.object(P,'ancestor',return_value=True), \
+                 patch.object(P,'desktop_graph',return_value=review),patch.object(P,'selected',return_value=(mode,marker,copy.deepcopy(prior))), \
+                 patch.object(P,'blob',side_effect=read):
+                return P.selected_desktop(P.ROOT,source,raw(self.r),0)[2]
+        rec=inspect(self.anchor)
+        self.assertEqual(rec['rolling_native'],self.anchor);self.assertEqual(rec['rolling_current'],self.anchor)
+        self.assertEqual(rec['history_metadata_review'],prior['history_metadata_review'])
+        P.require_product_candidate(self.anchor,rec)
+        self.assertRaises(ValueError,inspect,self.anchor,True)
+        rec['rolling_native']=P.DESKTOP_BASE;self.assertRaises(ValueError,P.require_product_candidate,self.anchor,rec)
+        newer='9'*40
+        with patch.object(P,'latest_native_source',return_value=newer) as native:
+            self.assertEqual(inspect(newer)['rolling_native'],newer)
+            native.assert_called_once_with(P.ROOT,self.anchor,newer,P.sources_delta)
+        with patch.object(P,'latest_native_source',side_effect=ValueError('held source')):
+            self.assertRaisesRegex(ValueError,'held source',inspect,newer)
+
+    def test_archive_requires_exact_review_and_both_candidate_capabilities(self):
+        receipt=raw(self.r);records={P.DESKTOP_RECEIPT:receipt,**self.gates}
+        with tempfile.TemporaryDirectory() as d:
+            product=Path(d)
+            for name,data in records.items():write(product,name,data)
+            with patch.object(P,'blob',side_effect=lambda repo,source,name:records.get(name)):
+                P.archive_binding(P.ROOT,self.anchor,product,P.ORDINARY,None)
+                for name,data in records.items():
+                    write(product,name,b'tampered')
+                    self.assertRaises(ValueError,P.archive_binding,P.ROOT,self.anchor,product,P.ORDINARY,None)
+                    write(product,name,data)
+                for name in P.DESKTOP_GATES:
+                    (product/name).unlink()
+                    self.assertRaises(ValueError,P.archive_binding,P.ROOT,self.anchor,product,P.ORDINARY,None)
+                    write(product,name,records[name])
+
+    def test_actual_normal_pr_and_prior_current_native_ci_remain_required(self):
+        review=self.graph()
+        provider=ExactSdkRepairReview().provider(review['pr'],P.DESKTOP_BASE,self.head,self.anchor,self.tree)
+        P.verify_repair_merge(provider.__getitem__,review['pr'],P.DESKTOP_BASE,self.head,self.anchor,self.tree)
+        for key,val in (('merged',False),('draft',True),('state','open'),('merge_commit_sha','9'*40)):
+            bad=copy.deepcopy(provider);bad['pulls/637'][key]=val
+            self.assertRaises(ValueError,P.verify_repair_merge,bad.__getitem__,review['pr'],P.DESKTOP_BASE,self.head,self.anchor,self.tree)
+        rec={k:copy.deepcopy(self.prior[2][k]) for k in ('history_metadata_review','history_control_review','sources_repair_review','sources_review','rolling_native','rolling_current')}
+        rec['desktop_review']=review;rec['rolling_current']=self.anchor
+        with patch.object(P,'verify_sources_merge'),patch.object(P,'verify_sources_repair_review'),patch.object(P,'verify_repair_merge'):
+            self.assertRaisesRegex(ValueError,'current desktop candidate native',P.verify_successor_ci,rec)
+        rec['rolling_native']=self.anchor
+        with patch.object(P,'verify_sources_merge'),patch.object(P,'verify_sources_repair_review'),patch.object(P,'verify_repair_merge'), \
+             patch.object(P,'verify_history_metadata_failure'),patch.object(P,'verify_history_recovery'), \
+             patch.object(P,'observe_rolling_ci',return_value={'synthetic':1}),patch.object(P,'observe_normal_native',return_value=None):
+            self.assertRaisesRegex(ValueError,'predecessor installed native',P.verify_successor_ci,rec)
+        # A prior witness is never a substitute for the current native witness.
+        with patch.object(P,'verify_sources_merge'),patch.object(P,'verify_sources_repair_review'),patch.object(P,'verify_repair_merge'), \
+             patch.object(P,'verify_history_metadata_failure'),patch.object(P,'verify_history_recovery'), \
+             patch.object(P,'observe_rolling_ci',return_value={'synthetic':1}), \
+             patch.object(P,'observe_normal_native',side_effect=lambda source,_: None if source==self.anchor else {'synthetic':1}), \
+             patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'Normal exact-source installed Android QA incomplete',P.verify_successor_ci,rec)
+
+
+
+class ExactAppleSuccessorTemplate(unittest.TestCase):
+    """Synthetic Git object graph only. Actual protected Apple source pins stay absent."""
+    def fixture(self,root):
+        import subprocess
+        def git(*args,input=None):return subprocess.check_output(['git','-C',str(root),*args],input=input).decode().strip()
+        git('init','-q');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid')
+        write(root,P.ROLLING_POLICY,b'prior control');write(root,P.ROLLING_TEST,b'prior tests');write(root,P.DESKTOP_RECEIPT,b'prior protected desktop receipt')
+        base=commit(root,'fixture actual prior source');base_tree=git('rev-parse',base+'^{tree}')
+        proof_parent=git('commit-tree',base_tree,'-p',base,input=b'fixture reviewed Apple proof parent\n')
+        policy={'schema':1,'routes':{}}
+        write(root,P.APPLE_SUCCESSOR_CAP,raw({'schema':1,'routes':{r:{'sources':True,'guided':True} for r in P.APPLE_SUCCESSOR_ROUTES}}))
+        for route in P.APPLE_SUCCESSOR_ROUTES:
+            pin={'sources_evidence':{}}
+            for suffix,key,target in (('-host.zip','artifact_sha256',pin),('-provider.json','provider_metadata_sha256',pin),('-sources.zip','artifact_sha256',pin['sources_evidence']),('-sources-provider.json','provider_metadata_sha256',pin['sources_evidence'])):
+                data=('synthetic '+route+suffix).encode();write(root,P.APPLE_SUCCESSOR_EVIDENCE+route+suffix,data);target[key]=P.sha(data)
+            policy['routes'][route]=pin
+        write(root,P.APPLE_SUCCESSOR_POLICY,raw(policy));write(root,'native/apple/fixture.swift',b'exact synthetic native source')
+        for path in P.APPLE_SUCCESSOR_INPUTS:
+            if not (root/path).exists():write(root,path,b'fixture helper')
+        git('add','.');product_tree=git('write-tree');product=git('commit-tree',product_tree,'-p',base,'-p',proof_parent,input=b'fixture Apple product\n');git('checkout','--detach',product);delta=P.changed_bytes(root,base,product)
+        write(root,P.ROLLING_POLICY,b'reviewed control');write(root,P.ROLLING_TEST,b'reviewed tests');control=commit(root,'fixture exact control')
+        r={'schema':1,'scope':P.APPLE_SUCCESSOR_SCOPE,'base':base,'reviewed_product':product,'product_delta_sha256':P.sources_change_digest(delta),'reviewed_control':control,
+            'control_delta_sha256':P.sources_change_digest(P.changed_bytes(root,product,control)), 'pr':639,'android_platforms':P.SOURCES_ALL,'desktop_platforms':P.DESKTOP_PLATFORMS}
+        receipt=raw(r);write(root,P.APPLE_SUCCESSOR_RECEIPT,receipt);head=commit(root,'fixture receipt only');tree=git('rev-parse',head+'^{tree}')
+        anchor=git('commit-tree',tree,'-p',base,'-p',head,input=b'fixture ordinary merge\n')
+        pins={'APPLE_SUCCESSOR_BASE':base,'APPLE_SUCCESSOR_BASE_TREE':base_tree,'APPLE_SUCCESSOR_PRODUCT':product,'APPLE_SUCCESSOR_PRODUCT_TREE':product_tree,'APPLE_SUCCESSOR_PRODUCT_DELTA':r['product_delta_sha256'],'APPLE_SUCCESSOR_PRODUCT_COUNT':len(delta),'APPLE_SUCCESSOR_PROOF_PARENT':proof_parent,'APPLE_SUCCESSOR_PROOF_TREE':base_tree}
+        return git,base,product,control,head,anchor,receipt,r,pins
+
+    def test_inactive_and_actual_normal_graph_required(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);git,base,product,control,head,anchor,receipt,r,pins=self.fixture(root)
+            with patch.object(P,'APPLE_SUCCESSOR_BASE',None):
+                self.assertRaisesRegex(ValueError,'not bound',P.apple_successor_graph,root,anchor,receipt)
+            with patch.multiple(P,**pins):
+                actual=P.apple_successor_graph(root,anchor,receipt);self.assertEqual(actual['head'],head)
+                self.assertRaises(ValueError,P.apple_successor_graph,root,head,receipt)
+                bad={**r,'product_delta_sha256':'9'*64};self.assertRaises(ValueError,P.apple_successor_graph,root,anchor,raw(bad))
+                bad={**r,'reviewed_control':product};self.assertRaises(ValueError,P.apple_successor_graph,root,anchor,raw(bad))
+                bad={**r,'control_delta_sha256':'9'*64};self.assertRaises(ValueError,P.apple_successor_graph,root,anchor,raw(bad))
+                with patch.object(P,'APPLE_SUCCESSOR_PRODUCT_TREE','9'*40):self.assertRaises(ValueError,P.apple_successor_graph,root,anchor,receipt)
+                with patch.object(P,'APPLE_SUCCESSOR_PROOF_PARENT',base):self.assertRaises(ValueError,P.apple_successor_graph,root,anchor,receipt)
+                with patch.object(P,'selected',return_value=(P.PENDING,b'fixture marker',{'desktop_review':{'pr':637},'rolling_current':base,'rolling_native':base})):
+                    self.assertRaisesRegex(ValueError,'prior reviewed desktop',P.selected_apple_successor,root,anchor,receipt,0)
+                with patch.object(P,'selected',side_effect=lambda *a:(P.PENDING,b'fixture marker',{'desktop_review':{'pr':638},'rolling_current':base,'rolling_native':base})),patch.object(P,'parse_marker',return_value={}),patch.object(P,'requirement_set',return_value=[]):
+                    mode,marker,records=P.selected_apple_successor(root,anchor,receipt,0)
+                    self.assertEqual(mode,P.PENDING);self.assertEqual(records['rolling_native'],anchor);self.assertEqual(records['rolling_current'],anchor);self.assertEqual(records['apple_successor_review']['prior_native'],base)
+                    git('checkout','--detach',anchor);write(root,P.DESKTOP_RECEIPT,b'wrong prior receipt');bad=commit(root,'altered prior desktop binding')
+                    self.assertRaisesRegex(ValueError,'Prior reviewed candidate',P.selected_apple_successor,root,bad,receipt,0)
+                self.assertFalse(P.sources_delta(['native/apple/fixture.swift']))
+
+    def test_actual_prior_and_current_native_are_not_interchangeable(self):
+        base='a'*40;prior='b'*40;current='c'*40
+        r={'pr':639,'head':'d'*40,'anchor':current,'tree':'e'*40,'prior_native':prior}
+        desktop={'pr':638,'head':'f'*40,'anchor':base,'tree':'a'*40}
+        records={'desktop_review':desktop,'apple_successor_review':r,'history_metadata_review':{'anchor':P.DESKTOP_BASE},'rolling_native':prior,'rolling_current':current}
+        with patch.object(P,'APPLE_SUCCESSOR_BASE',base),patch.object(P,'verify_repair_merge'),patch.object(P,'observe_rolling_ci',return_value={'fixture':1}),patch.object(P,'observe_normal_native',return_value={'fixture':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'current Apple successor',P.verify_successor_ci,records)
+        records['rolling_native']=current
+        with patch.object(P,'APPLE_SUCCESSOR_BASE',base),patch.object(P,'verify_repair_merge'),patch.object(P,'observe_rolling_ci',return_value={'fixture':1}),patch.object(P,'observe_normal_native',side_effect=lambda source,_:None if source==prior else {'fixture':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'Apple successor predecessor installed native',P.verify_successor_ci,records)
+
+
+class ExactAppleProjectionRefresh(unittest.TestCase):
+    """Synthetic normal protected merge only; neither signing nor Store admission."""
+    def fixture(self,root):
+        import subprocess
+        def git(*args,input=None):return subprocess.check_output(['git','-C',str(root),*args],input=input).decode().strip()
+        git('init','-q');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid')
+        for path in P.APPLE_SUCCESSOR_INPUTS:
+            if path!=P.APPLE_SUCCESSOR_POLICY:write(root,path,b'unchanged independent reviewed proof input')
+        write(root,P.ROLLING_POLICY,b'prior control');write(root,P.ROLLING_TEST,b'prior tests');write(root,P.APPLE_SUCCESSOR_RECEIPT,b'prior Apple review')
+        write(root,'lib/fixture.dart',b'exact application-facing source');write(root,'ios/App.swift',b'ios source');write(root,'macos/App.swift',b'mac source')
+        old={r:'a'*64 if i==0 else 'b'*64 for i,r in enumerate(P.APPLE_PROJECTION_PLATFORMS)}
+        policy={'schema':1,'routes':{route:{'product_projection_sha256':digest,'host_source':'c'*40,'sources_evidence':{'artifact_sha256':'d'*64}} for route,digest in old.items()}}
+        write(root,P.APPLE_SUCCESSOR_POLICY,raw(policy));base=commit(root,'prior Apple parity product')
+        values={route:P.sha(P.command(root,'ls-tree','-r','-z',base,'--',*P.APPLE_PROJECTION_PATHS,platform)) for route,platform in P.APPLE_PROJECTION_PLATFORMS.items()}
+        for route in values:policy['routes'][route]['product_projection_sha256']=values[route]
+        write(root,P.APPLE_SUCCESSOR_POLICY,raw(policy))
+        for path in P.APPLE_PROJECTION_PRODUCT_PATHS-{P.APPLE_SUCCESSOR_POLICY}:write(root,path,b'exact note metadata')
+        product=commit(root,'only two pins and reviewed release note metadata');delta=P.changed_bytes(root,base,product)
+        write(root,P.ROLLING_POLICY,b'exact reviewed control');write(root,P.ROLLING_TEST,b'exact reviewed tests');control=commit(root,'exact receipt control')
+        r={'schema':1,'scope':P.APPLE_PROJECTION_SCOPE,'base':base,'reviewed_product':product,'product_delta_sha256':P.sources_change_digest(delta),
+            'reviewed_control':control,'control_delta_sha256':P.sources_change_digest(P.changed_bytes(root,product,control)),'pr':641,'android_platforms':P.SOURCES_ALL,'desktop_platforms':P.DESKTOP_PLATFORMS}
+        receipt=raw(r);write(root,P.APPLE_PROJECTION_RECEIPT,receipt);head=commit(root,'receipt-only head');tree=git('rev-parse',head+'^{tree}')
+        anchor=git('commit-tree',tree,'-p',base,'-p',head,input=b'normal fixture merge\n')
+        pins={'APPLE_PROJECTION_BASE':base,'APPLE_PROJECTION_BASE_TREE':git('rev-parse',base+'^{tree}'),'APPLE_PROJECTION_PRODUCT':product,'APPLE_PROJECTION_PRODUCT_TREE':git('rev-parse',product+'^{tree}'),'APPLE_PROJECTION_PRODUCT_DELTA':r['product_delta_sha256'],'APPLE_PROJECTION_OLD':old,'APPLE_PROJECTION_NEW':values}
+        return git,base,product,control,head,anchor,receipt,r,pins
+
+    def test_actual_projection_domain_and_exact_semantic_repin(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('ordinary_candidate_projection_review',P.ROOT/'packaging/apple/ordinary-guided-store-candidate.py')
+        helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
+        self.assertEqual(P.APPLE_PROJECTION_PATHS,helper.PROJECTION)
+        self.assertEqual(P.APPLE_PROJECTION_PLATFORMS,helper.ROUTES)
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);git,base,product,control,head,anchor,receipt,r,pins=self.fixture(root)
+            with patch.multiple(P,**pins):
+                P.apple_projection_policy(root,base,product)
+                git('checkout','--detach',product)
+                policy=P.decode(P.blob(root,product,P.APPLE_SUCCESSOR_POLICY));policy['routes']['ios-testflight']['host_source']='e'*40
+                write(root,P.APPLE_SUCCESSOR_POLICY,raw(policy));bad=commit(root,'mutate old runtime proof identity')
+                self.assertRaisesRegex(ValueError,'more than the two',P.apple_projection_policy,root,base,bad)
+                git('checkout','--detach',product);write(root,'lib/fixture.dart',b'changed product code');bad=commit(root,'changed application bytes')
+                self.assertRaisesRegex(ValueError,'actual reviewed product tree',P.apple_projection_policy,root,base,bad)
+                git('checkout','--detach',product);write(root,P.APPLE_SUCCESSOR_EVIDENCE+'ios-testflight-host.zip',b'changed evidence');bad=commit(root,'changed runtime archive')
+                self.assertRaisesRegex(ValueError,'source/evidence input changed',P.apple_projection_policy,root,base,bad)
+
+    def test_exact_refresh_parent_graph_and_prior_receipts(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);git,base,product,control,head,anchor,receipt,r,pins=self.fixture(root)
+            with patch.multiple(P,**pins):
+                self.assertEqual(P.apple_projection_graph(root,anchor,receipt)['head'],head)
+                self.assertRaises(ValueError,P.apple_projection_graph,root,head,receipt)
+                for bad in ({**r,'product_delta_sha256':'9'*64},{**r,'reviewed_control':product},{**r,'control_delta_sha256':'9'*64},{**r,'pr':640}):
+                    self.assertRaises(ValueError,P.apple_projection_graph,root,anchor,raw(bad))
+                with patch.object(P,'APPLE_PROJECTION_PRODUCT_TREE','9'*40):self.assertRaises(ValueError,P.apple_projection_graph,root,anchor,receipt)
+                prior={'apple_successor_review':{'pr':640,'anchor':base},'rolling_current':base,'rolling_native':base}
+                with patch.object(P,'selected',return_value=(P.PENDING,b'fixture marker',{**prior,'rolling_native':'e'*40})):
+                    self.assertRaisesRegex(ValueError,'prior reviewed Apple',P.selected_apple_projection,root,anchor,receipt,0)
+                with patch.object(P,'selected',side_effect=lambda *a:(P.PENDING,b'fixture marker',dict(prior))),patch.object(P,'parse_marker',return_value={}),patch.object(P,'requirement_set',return_value=[]):
+                    mode,marker,rec=P.selected_apple_projection(root,anchor,receipt,0)
+                    self.assertEqual((mode,marker),(P.PENDING,b'fixture marker'))
+                    self.assertEqual(rec['rolling_native'],anchor);self.assertEqual(rec['rolling_current'],anchor);self.assertEqual(rec['apple_projection_review']['prior_native'],base)
+                    self.assertEqual(rec['apple_successor_review'],prior['apple_successor_review'])
+                    git('checkout','--detach',anchor);write(root,P.APPLE_SUCCESSOR_RECEIPT,b'wrong historical receipt');bad=commit(root,'tamper exact prior Apple review')
+                    self.assertRaisesRegex(ValueError,'Prior reviewed candidate',P.selected_apple_projection,root,bad,receipt,0)
+                self.assertFalse(P.sources_delta([P.APPLE_SUCCESSOR_POLICY]))
+
+    def test_projection_refresh_requires_predecessor_and_new_current_native(self):
+        base='a'*40;current='b'*40
+        refresh={'pr':641,'head':'c'*40,'anchor':current,'tree':'d'*40,'prior_native':base}
+        # The other prior-review fields are retained by exact source selection.
+        rec={'apple_successor_review':{'pr':640,'anchor':base,'head':'e'*40,'tree':'f'*40,'prior_native':'1'*40},'apple_projection_review':refresh,
+             'desktop_review':{'pr':638,'head':'2'*40,'anchor':'3'*40,'tree':'4'*40},'history_metadata_review':{'pr':637,'head':'5'*40,'anchor':P.DESKTOP_BASE,'tree':'6'*40},
+             'history_control_review':{'head':'7'*40,'anchor':P.HISTORY_MERGED,'tree':'8'*40,'scope':P.HISTORY_SCOPE},
+             'sources_repair_review':{'anchor':P.HISTORY_BASE},'sources_review':{'anchor':P.REPAIR_PRIOR,'expected_platforms':P.SOURCES_ALL},
+             'rolling_native':base,'rolling_current':current}
+        with patch.object(P,'APPLE_PROJECTION_BASE',base),patch.object(P,'verify_repair_merge'),patch.object(P,'verify_history_metadata_failure'),patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',return_value={'fixture':1}),patch.object(P,'observe_normal_native',return_value={'fixture':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'current Apple projection',P.verify_successor_ci,rec)
+        rec['rolling_native']=current
+        with patch.object(P,'APPLE_PROJECTION_BASE',base),patch.object(P,'verify_repair_merge'),patch.object(P,'verify_history_metadata_failure'),patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',return_value={'fixture':1}),patch.object(P,'observe_normal_native',side_effect=lambda source,_:None if source==base else {'fixture':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'Apple projection predecessor installed native',P.verify_successor_ci,rec)
+        with patch.object(P,'APPLE_PROJECTION_BASE',base),patch.object(P,'verify_repair_merge'),patch.object(P,'verify_history_metadata_failure'),patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',return_value={'fixture':1}),patch.object(P,'observe_normal_native',side_effect=lambda source,_:None if source==current else {'fixture':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'Normal exact-source installed Android QA incomplete',P.verify_successor_ci,rec)
 
 if __name__=='__main__':unittest.main()

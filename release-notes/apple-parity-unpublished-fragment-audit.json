@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "purpose": "Preserve all exact unpublished Apple-only original fragment/locale bytes and the shared Linux audio fixture detail; no prior published history changed, feature or Store activation claimed.",
+  "source_read": "59b11f06d05cac251ec03c8e9adf45f4476dd1b3",
+  "desktop_parent": "ed72fb4829d818a161d3ec3ecd7953b046719439",
+  "base": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+  "fragments": [
+    {
+      "original_filename": "feature-apple-audio-sources-native-provider.txt",
+      "original_file_text": "Prepare private audio Sources on iPhone, iPad and Mac with the native MEGA folder provider, encrypted local bookmarks and portable backup; actual device qualification is required before release.\n",
+      "source_sha256": "0a889b10db5f7a67205ff9440e89e869d139c405231b76501acfde2ed7f463f2",
+      "text": "Prepare private audio Sources on iPhone, iPad and Mac with the native MEGA folder provider, encrypted local bookmarks and portable backup; actual device qualification is required before release.",
+      "locales": {
+        "es": "Preparación de Fuentes de audio privadas en iPhone, iPad y Mac con el proveedor nativo de carpetas MEGA, marcadores locales cifrados y copia de seguridad portátil; se requiere la validación en dispositivos antes del lanzamiento.",
+        "pt-BR": "Preparação de Fontes de áudio privadas no iPhone, iPad e Mac com o provedor nativo de pastas MEGA, marcadores locais criptografados e backup portátil; é necessária a validação em dispositivos antes do lançamento.",
+        "fr": "Préparation des sources audio privées sur iPhone, iPad et Mac avec le fournisseur natif de dossiers MEGA, des favoris locaux chiffrés et une sauvegarde portable ; une validation sur appareils est requise avant la publication.",
+        "zh-Hans": "为 iPhone、iPad 和 Mac 准备私有音频来源，使用原生 MEGA 文件夹提供程序、本地加密书签和可移植备份；发布前须通过实际设备验证。"
+      },
+      "group": "runtime",
+      "locale_text_sha256": {
+        "es": "24fcd142603f68b80378381d4cfd3ef151d2742f15b064aecaa3d2e615c7ca09",
+        "pt-BR": "849933d73d2153e600ddea67db395c2772e61b14188892f6d48c86b41076fcde",
+        "fr": "3e99370ff12e68e8c3b63ca4a81b051a138c5dea0f2f054338bf132b5248d3aa",
+        "zh-Hans": "4eb1577ded08de419533447ab571ad66a35d382d140938380bd71cc59cef590a"
+      }
+    },
+    {
+      "original_filename": "fix-apple-native-store-marketing-version.txt",
+      "original_file_text": "Preserve the exact Apple native locale binding when building for App Store version 1.0, while retaining the in-app Preview version and existing internal behavior.\n",
+      "source_sha256": "648f7800b485275c3103d4bd7a46cd9ff71b1077cedb0feb4b8939cfe06f525c",
+      "text": "Preserve the exact Apple native locale binding when building for App Store version 1.0, while retaining the in-app Preview version and existing internal behavior.",
+      "locales": {
+        "es": "Conservar la vinculación exacta de idioma nativo de Apple al compilar para la versión 1.0 de App Store, manteniendo la versión Preview dentro de la aplicación y el comportamiento interno existente.",
+        "pt-BR": "Preservar a vinculação exata do idioma nativo da Apple ao compilar para a versão 1.0 da App Store, mantendo a versão Preview no aplicativo e o comportamento interno existente.",
+        "fr": "Préserver la liaison exacte des langues natives Apple lors de la compilation pour la version 1.0 de l’App Store, tout en conservant la version Preview dans l’application et le comportement interne existant.",
+        "zh-Hans": "为 App Store 1.0 版构建时保留 Apple 原生语言资源的精确绑定，同时保留应用内的 Preview 版本和现有内部行为。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "e5a48fe8c441d34a1864e524b8471d45f3b7dcaec2ef046280ae6e87a663aa08",
+        "pt-BR": "333230ff0f461862aee608e9951301763610001996a62f425891198d69246f08",
+        "fr": "683afe25b33187a8f1a9022e955099bf37fc0597180540dd06dc9e748ea0bad0",
+        "zh-Hans": "f077f74932d071862bb34bb3dcdacf5e503668c94ea14b6d9dad34ab4e5f3507"
+      }
+    },
+    {
+      "original_filename": "fix-held-apple-guided-native-presentation.txt",
+      "original_file_text": "Correct native iOS and macOS guided visualization startup to wait for the attached, laid-out view and offline rules before loading the scene, with bounded readiness checks.\n",
+      "source_sha256": "65b0c7e1699b3b793a5fec7a70ca940de9e975c3130b86344d49b404f3172182",
+      "text": "Correct native iOS and macOS guided visualization startup to wait for the attached, laid-out view and offline rules before loading the scene, with bounded readiness checks.",
+      "locales": {
+        "es": "Corregir el inicio de la visualización guiada nativa en iOS y macOS para esperar a que la vista esté conectada y dimensionada y las reglas sin conexión estén instaladas antes de cargar la escena, con comprobaciones de disponibilidad acotadas.",
+        "pt-BR": "Corrigir a inicialização da visualização guiada nativa no iOS e macOS para aguardar a exibição da tela com dimensões válidas e as regras de uso offline antes de carregar a cena, com verificações de disponibilidade limitadas.",
+        "fr": "Corriger le démarrage de la visualisation guidée native sur iOS et macOS pour attendre que la vue soit attachée et mise en page et que les règles hors ligne soient installées avant de charger la scène, avec des vérifications de disponibilité bornées.",
+        "zh-Hans": "修正 iOS 和 macOS 原生引导可视化的启动流程，在加载场景前等待视图连接并完成布局，同时安装离线规则，并在有限时间内检查就绪状态。"
+      },
+      "group": "runtime",
+      "locale_text_sha256": {
+        "es": "d9111b07301a3bbdd985b475d72a4893f48f0c6ae274c7409dad851557748d71",
+        "pt-BR": "7237b6f598716830d3dac350e440eec761d366547daeb3e577e69cd129f1343f",
+        "fr": "000cee3d0bea41921b926aa6b214d32d5a15acff572e68e152248ccaaf47f0d9",
+        "zh-Hans": "8afb2caca6531b95402f059edc3f2ed3faaa9984c8a791f6418fa20133df131b"
+      }
+    },
+    {
+      "original_filename": "fix-held-apple-guided-practice-selection.txt",
+      "original_file_text": "Correct the Apple guided visual proof to select a practice before checking real playback controls, and stabilize the private Linux audio monitor used for installed-package checks.\n",
+      "text": "Correct the Apple guided visual proof to select a practice before checking real playback controls, and stabilize the private Linux audio monitor used for installed-package checks.",
+      "source_sha256": "ee58ba075b3c2b3b194bc7100e2a4e1f050b125d739dbeba1d327ae6e85566b1",
+      "locales": {
+        "es": "Corregir la prueba de visualización guiada de Apple para seleccionar una práctica antes de comprobar los controles reales de reproducción y estabilizar el monitor de audio privado de Linux utilizado para verificar los paquetes instalados.",
+        "pt-BR": "Corrigir a verificação de visualização guiada da Apple para selecionar uma prática antes de testar os controles reais de reprodução e estabilizar o monitor de áudio privado do Linux usado na verificação de pacotes instalados.",
+        "fr": "Corriger la vérification de visualisation guidée Apple pour sélectionner une pratique avant de contrôler les véritables commandes de lecture, et stabiliser le moniteur audio privé Linux utilisé pour vérifier les paquets installés.",
+        "zh-Hans": "修正 Apple 引导可视化验证流程，在检查实际播放控件之前选择练习，并稳定用于已安装软件包验证的 Linux 私有音频监测器。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "3551271faba24ec9d575aa4bec350bbad76baa4e3c770be86ea72be714d41a6c",
+        "pt-BR": "3cbc51eb788c3f07ce139c7c6026e447600ecfeb169b151c742e738f69b74e58",
+        "fr": "6c7d2289dab559ff7bbf28098cc95296ca89c0c430494e305f53ea90a0e774db",
+        "zh-Hans": "9d8ad28ab810ce5081a02ab2c31692ff37847c62ea84484f72b89fd12cfb5aad"
+      }
+    },
+    {
+      "original_filename": "fix-held-apple-guided-save-selector.txt",
+      "original_file_text": "Correct the held Apple guided visualization proof so it checks the real enabled Save appearance button instead of the tooltip wrapper.\n",
+      "text": "Correct the held Apple guided visualization proof so it checks the real enabled Save appearance button instead of the tooltip wrapper.",
+      "source_sha256": "bc292a678e6f7e0e2aa90b1e28842a5cea81b84cdc17c03303df89f4a1d167d9",
+      "locales": {
+        "es": "Corregir la prueba de visualización guiada de Apple para comprobar el botón Guardar apariencia habilitado y no el contenedor de información sobre herramientas.",
+        "pt-BR": "Corrigir a verificação da visualização guiada da Apple para testar o botão Salvar aparência habilitado, em vez do contêiner da dica.",
+        "fr": "Corriger la vérification de visualisation guidée Apple pour contrôler le bouton Enregistrer l’apparence activé plutôt que le conteneur de l’infobulle.",
+        "zh-Hans": "修正暂缓的 Apple 引导可视化验证，检查实际已启用的保存外观按钮而不是工具提示容器。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "8e9e22b94e24eb3346d8510ac1ed81927af637db3fada9d13ebd0ec9ee5c3b40",
+        "pt-BR": "3006c66e0085ed0e6822819dfd0efabe3b9ab506daf622086a48155e975c931d",
+        "fr": "1e2425cbc95c91662c5cf7c5f06cb73f7a20308ccd9378060afc210775dec4aa",
+        "zh-Hans": "fc408ccdbd48567fcd5cabd2c4dc0cb6d22664eb86f6dabf96357fce2fc2ffe2"
+      }
+    },
+    {
+      "original_filename": "install-apple-guided-native-proof.txt",
+      "original_file_text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.\n",
+      "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
+      "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",
+      "locales": {
+        "es": "Actualiza la verificación de la visualización guiada en iOS y macOS para utilizar un enrutamiento de pruebas coherente con el código fuente exacto; no incluye la distribución de la app ni en las tiendas.",
+        "pt-BR": "Atualiza a verificação da visualização guiada no iOS e macOS para usar um roteamento de testes consistente com o código-fonte exato; não inclui distribuição do app nem nas lojas.",
+        "fr": "Actualise la vérification de la visualisation guidée sur iOS et macOS avec un routage des tests cohérent sur la source exacte, sans déploiement de l’application ni sur les boutiques.",
+        "zh-Hans": "更新 iOS 和 macOS 引导可视化的验证流程，统一使用精确源码的测试路由；不包含应用或商店发布。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "660169a50b34f8b61103ed2feca6fdca4cc87ac974e38a8d69bce8647fa50f3e",
+        "pt-BR": "aacf1d0df1b49bb030acf83f8fdc561510ded4ba86407d88d1161cb32d3d2379",
+        "fr": "0028426fed2b012d3243ffdc2dcdd94d10822d770a0b5683bd41b298f3e019f1",
+        "zh-Hans": "d4ee6150d9fdeeaaa874092ccc5752bc0d3596799fa7edcce92a48824d6ce947"
+      }
+    },
+    {
+      "original_filename": "install-apple-source-guided-delivery-plumbing.txt",
+      "original_file_text": "Apple Store builds bind Sources and guided visualization preparation to the exact reviewed product, keeping unqualified features disabled.\n",
+      "source_sha256": "44167430f4316856db21d85ddc8500b0d24540878b78e01769b3931ce251a4a6",
+      "text": "Apple Store builds bind Sources and guided visualization preparation to the exact reviewed product, keeping unqualified features disabled.",
+      "locales": {
+        "es": "Las compilaciones de App Store vinculan la preparación de Fuentes y visualización guiada al producto exacto revisado y mantienen desactivadas las funciones no verificadas.",
+        "pt-BR": "As compilações da App Store vinculam a preparação de Fontes e visualização guiada ao produto exato revisado e mantêm desativados os recursos não qualificados.",
+        "fr": "Les versions App Store lient la préparation des Sources et de la visualisation guidée au produit exact vérifié et laissent les fonctions non qualifiées désactivées.",
+        "zh-Hans": "App Store 构建将音频来源和引导可视化的准备绑定到确切审核的产品，未通过验证的功能保持禁用。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "7dc7723d572e61ced55ff7cba749d347cabfa1c10b7b9530b62a0377a798e319",
+        "pt-BR": "5449befe1c0f74c4a51d81cadb6e0d315e14d6439028e3ed17246acfc6294d46",
+        "fr": "c38881d4cab62035fc63abd792a0db7818b32fc0eb61bf59df0484cc9ab24d2d",
+        "zh-Hans": "7657e035a8e14d49ec7aa80ade1a98c84c6cf39e72f7abd12d6ac69c165c9c02"
+      }
+    },
+    {
+      "original_filename": "install-apple-sources-dependency-diagnostics.txt",
+      "original_file_text": "Record the pinned Apple Sources dependency plan and bounded build diagnostics before native qualification; no provider or feature activation.\n",
+      "source_sha256": "83e97208a4e3fe696d60d955e06c6543d38fa68b42e60c36d52889f60409b209",
+      "text": "Record the pinned Apple Sources dependency plan and bounded build diagnostics before native qualification; no provider or feature activation.",
+      "locales": {
+        "es": "Registrar el plan de dependencias fijadas y diagnósticos acotados de compilación de Sources para Apple antes de la validación nativa; sin activar el proveedor ni la función.",
+        "pt-BR": "Registrar o plano de dependências fixadas e diagnósticos limitados de compilação de Sources para Apple antes da validação nativa; sem ativar o provedor nem o recurso.",
+        "fr": "Consigner le plan des dépendances épinglées et les diagnostics de compilation limités de Sources pour Apple avant la qualification native, sans activer le fournisseur ni la fonctionnalité.",
+        "zh-Hans": "在原生验证前记录 Apple Sources 的固定依赖计划和有界构建诊断；不启用提供商或功能。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "a466f16c8fa3f3897c9ad3bc1d57415f99b9f1f1f428f35fc9bc865bd7c2bf23",
+        "pt-BR": "607abf6c3712aa28db4e5ec34df51e8120e883b0e9f018ae7c44f2514feba273",
+        "fr": "d4203f34f93dfb1b8d07b82411defc4cdcd9607e3a9282f0300d57e88132e108",
+        "zh-Hans": "fc730f63f9233b52ef4464c4231db9ab061744356d895ec526947f697306c309"
+      }
+    },
+    {
+      "original_filename": "install-apple-sources-icu-host-prerequisites.txt",
+      "original_file_text": "Prepare and verify ICU host build tools required by the pinned Apple Sources SDK, retaining primary failure diagnostics; native qualification is still pending.\n",
+      "source_sha256": "22b2e600410db8027a916ac9f41b17e2829ed8a381b7890571dae1853ab097a5",
+      "text": "Prepare and verify ICU host build tools required by the pinned Apple Sources SDK, retaining primary failure diagnostics; native qualification is still pending.",
+      "locales": {
+        "es": "Preparar y verificar las herramientas de compilación de ICU requeridas por el SDK fijado de Fuentes para Apple, conservando los diagnósticos principales de los fallos; la validación nativa sigue pendiente.",
+        "pt-BR": "Preparar e verificar as ferramentas de compilação do ICU exigidas pelo SDK fixado de Fontes para Apple, mantendo os diagnósticos primários de falhas; a qualificação nativa ainda está pendente.",
+        "fr": "Préparer et vérifier les outils de compilation d’ICU requis par le SDK Sources pour Apple à la révision fixée, en conservant les diagnostics principaux en cas d’échec ; la qualification native reste en attente.",
+        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 ICU 主机构建工具，保留主要失败诊断；原生验证仍待完成。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "59937891ed7521459d460789b4d232745e297316bcd0dd72542b23d67418f78e",
+        "pt-BR": "3eed2d224a540d5503103036fea860ccf10a9f8632b669d92e4adc6ecf935cd1",
+        "fr": "fdde062298350e0b3baac32bf9bdfbf1c2bf55b10ff7c1128e22357ffb00b3b3",
+        "zh-Hans": "51be01ab8bcc0f2222df6555f33f2845a771febf918eac2b4776c7346025dde9"
+      }
+    },
+    {
+      "original_filename": "install-apple-sources-libtool-host-prerequisites.txt",
+      "original_file_text": "Prepare and verify the GNU Libtool and LTDL host requirements of the pinned Apple Sources SDK, including the exact vcpkg macro check; native qualification remains pending.\n",
+      "source_sha256": "f00c25ab223c6493f2c960a3ea0e3766cae958b56ce3b44959d26bd2bcaa2fbf",
+      "text": "Prepare and verify the GNU Libtool and LTDL host requirements of the pinned Apple Sources SDK, including the exact vcpkg macro check; native qualification remains pending.",
+      "locales": {
+        "es": "Preparar y verificar los requisitos de GNU Libtool y LTDL del host para el SDK fijado de Fuentes para Apple, incluida la comprobación exacta de macros de vcpkg; la validación nativa sigue pendiente.",
+        "pt-BR": "Preparar e verificar os requisitos de GNU Libtool e LTDL do host para o SDK fixado de Fontes para Apple, incluindo a verificação exata de macros do vcpkg; a qualificação nativa permanece pendente.",
+        "fr": "Préparer et vérifier les prérequis GNU Libtool et LTDL de l’hôte pour le SDK Sources pour Apple à la révision fixée, y compris la vérification exacte des macros vcpkg ; la qualification native reste en attente.",
+        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 GNU Libtool 和 LTDL 主机依赖，包括准确的 vcpkg 宏检查；原生验证仍待完成。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "8415f9e333f42b626038ef114b0614b9de059bcc774de46aa476024f69846c5f",
+        "pt-BR": "e40bb0c9880f26666090308e0fad905bd35b9b3d7b828463c137f20d6dd22816",
+        "fr": "05a562685e4894b910ba96bdd5922bb9ace228c6ad94c65d04d18e4fa2502a16",
+        "zh-Hans": "1b282b9d91e8585a005682c6f469491dc17cbbe797c7983fafb48a63ae90fd3b"
+      }
+    },
+    {
+      "original_filename": "install-apple-sources-native-host-qualification.txt",
+      "original_file_text": "Confine the Apple MEGA SDK package to its dedicated native Sources directory and document the shared picker; Apple native host and selected-transfer qualification remain pending.\n",
+      "source_sha256": "2c55967e341891051ce846057669eb4d416fe5f5b2659b3a6d1edb83286dbe32",
+      "text": "Confine the Apple MEGA SDK package to its dedicated native Sources directory and document the shared picker; Apple native host and selected-transfer qualification remain pending.",
+      "locales": {
+        "es": "Limitar el paquete del SDK de MEGA para Apple a su directorio nativo específico de Fuentes y documentar el selector compartido; quedan pendientes las pruebas nativas de Apple y de transferencia seleccionada.",
+        "pt-BR": "Restringir o pacote do SDK MEGA para Apple ao diretório nativo específico de Fontes e documentar o seletor compartilhado; a qualificação nativa da Apple e da transferência selecionada continua pendente.",
+        "fr": "Limiter le package du SDK MEGA pour Apple à son répertoire natif dédié aux Sources et documenter le sélecteur partagé ; la qualification du système Apple et du transfert sélectionné reste en attente.",
+        "zh-Hans": "将 Apple MEGA SDK 软件包限定在专用原生来源目录中，并记录共用选择器；Apple 原生环境和所选文件传输的验证仍待完成。"
+      },
+      "group": "qualification",
+      "locale_text_sha256": {
+        "es": "bd8383f4a580cc3a85fdc4f0ddd53b651e62775ec9721ba7a4087898ca783bbf",
+        "pt-BR": "18b0e97a67d16b6a2c0c2ca2a3ad3b3bc04d1da11dd5fc4b482eaf230f62da1e",
+        "fr": "0e750355c8f921b2ad6eecbce95886c2528b83bcb2a575f550b41ee44f5ec968",
+        "zh-Hans": "511cdbbf334ee40db0ceb668033654e0fd6318cdc1d7a6e452c50e998e907175"
+      }
+    },
+    {
+      "original_filename": "install-apple-sources-public-icu-sdk.txt",
+      "original_file_text": "Prepare the Apple Sources provider with the official pinned SDK and public ICU dependencies, linking only the actual Apple platform slices. Native host, selected-transfer and privacy qualification remain pending.\n",
+      "source_sha256": "0852edea25293ea9714defc9d72c014ce2433292a118590e86edd89bd2fd76b8",
+      "text": "Prepare the Apple Sources provider with the official pinned SDK and public ICU dependencies, linking only the actual Apple platform slices. Native host, selected-transfer and privacy qualification remain pending.",
+      "locales": {
+        "es": "Preparar el proveedor de Fuentes para Apple con el SDK oficial fijado y las dependencias públicas de ICU, enlazando solo las arquitecturas reales de cada plataforma Apple. Quedan pendientes las pruebas nativas, de transferencia seleccionada y de privacidad.",
+        "pt-BR": "Preparar o provedor de Fontes para Apple com o SDK oficial fixado e as dependências públicas do ICU, vinculando apenas as arquiteturas reais de cada plataforma Apple. A qualificação nativa, de transferência selecionada e de privacidade permanece pendente.",
+        "fr": "Préparer le fournisseur Sources pour Apple avec le SDK officiel à la révision fixée et les dépendances ICU publiques, en liant uniquement les architectures réelles de chaque plateforme Apple. Les validations native, du transfert sélectionné et de confidentialité restent en attente.",
+        "zh-Hans": "使用固定版本的官方 SDK 和公共 ICU 依赖准备 Apple 来源提供程序，仅链接相应 Apple 平台的实际架构。原生环境、所选文件传输和隐私验证仍待完成。"
+      },
+      "group": "runtime",
+      "locale_text_sha256": {
+        "es": "b91e8fd5d9100f5b4c89f9484f79bd6dc81e7e68fdc9ea42364f2520a820929d",
+        "pt-BR": "68ee15107b61173f2c5f198cef4e8c90f34afcc8f41138b3d961c8700d54485a",
+        "fr": "ff9917425d9d881595f14b5c84ade2bb82651eb45a412f70f97aa948f40de0fa",
+        "zh-Hans": "24e517e4b0e08b8ab98fea038864a07d0273ea6ce05718cb53ce352f6e2875d1"
+      }
+    },
+    {
+      "original_filename": "install-apple-sources-readonly-sdk-stage.txt",
+      "original_file_text": "The Apple Sources candidate stages the pinned MEGA read-only SDK with experimental uploads disabled and explains provider connection metadata before browsing. Native and privacy qualification remain pending.\n",
+      "source_sha256": "060e12959e8605711ec79f23a9a9b77431aa52687c2c4820a6df6070719c907e",
+      "text": "The Apple Sources candidate stages the pinned MEGA read-only SDK with experimental uploads disabled and explains provider connection metadata before browsing. Native and privacy qualification remain pending.",
+      "locales": {
+        "es": "La versión candidata de Fuentes para Apple prepara el SDK de MEGA de solo lectura fijado, con las subidas experimentales desactivadas, y explica los metadatos de conexión del proveedor antes de explorar. Quedan pendientes las pruebas nativas y de privacidad.",
+        "pt-BR": "A versão candidata de Fontes para Apple prepara o SDK MEGA de somente leitura fixado, com uploads experimentais desativados, e explica os metadados de conexão do provedor antes da navegação. A qualificação nativa e de privacidade continua pendente.",
+        "fr": "La version candidate des Sources pour Apple prépare le SDK MEGA en lecture seule à la révision fixée, désactive les envois expérimentaux et explique les métadonnées de connexion du fournisseur avant la navigation. Les validations native et de confidentialité restent en attente.",
+        "zh-Hans": "Apple 来源候选版本使用固定的 MEGA 只读 SDK，禁用实验性上传，并在浏览前说明提供方连接元数据。原生和隐私验证仍待完成。"
+      },
+      "group": "runtime",
+      "locale_text_sha256": {
+        "es": "cce52d44d9a4b884ae709875395b0cd1af1686c3a61459674462cd78f23e91f9",
+        "pt-BR": "92613eed61254bdc4723d30ff24d12f3a066c8f1bc70b1c601ce9fd621fd6363",
+        "fr": "3d0ecee845044bec4cdc4a7ffd01e8e8c97a0fce862ff513ab69c3d2a529233e",
+        "zh-Hans": "c985f00d72487c61a733fa617937583f3d4d91d957d79d0040ace76aa71989d7"
+      }
+    }
+  ],
+  "source_group_mapping": {
+    "runtime": "feature-apple-parity-runtime.txt",
+    "qualification": "install-apple-parity-qualification.txt"
+  },
+  "replacement_review_records": {
+    "feature-apple-parity-runtime.txt": {
+      "source_sha256": "33cb599e89e1711218094657b15fb9ffd4b3bc772ca119cdf12981d1bbd4f3ca",
+      "text": "Prepare iPhone, iPad and Mac Sources with pinned read-only MEGA SDK, encrypted local bookmarks, portable backup and provider metadata. Detailed guided visuals use bounded native and offline readiness; unqualified features stay disabled.",
+      "locales": {
+        "es": "Preparar Fuentes para iPhone, iPad y Mac con el SDK MEGA fijado de solo lectura, marcadores locales cifrados, copia portátil y datos del proveedor. Las visualizaciones guiadas detalladas esperan la disponibilidad nativa y sin conexión dentro de límites; las funciones aún no calificadas siguen desactivadas.",
+        "pt-BR": "Preparar Fontes para iPhone, iPad e Mac com o SDK MEGA fixado de somente leitura, favoritos locais criptografados, backup portátil e dados do provedor. As visualizações guiadas detalhadas aguardam prontidão nativa e offline dentro de limites; recursos ainda não qualificados permanecem desativados.",
+        "fr": "Préparer les Sources pour iPhone, iPad et Mac avec le SDK MEGA épinglé en lecture seule, les favoris locaux chiffrés, la sauvegarde portable et les données du fournisseur. Les visualisations guidées détaillées attendent la disponibilité native et hors ligne dans des limites définies ; les fonctions non qualifiées restent désactivées.",
+        "zh-Hans": "为 iPhone、iPad 和 Mac 准备来源功能，采用锁定的只读 MEGA SDK、加密本地书签、便携备份和提供商技术数据。详细引导式可视化采用有时限的原生及离线就绪检查；未经验证的功能保持禁用。"
+      }
+    },
+    "install-apple-parity-qualification.txt": {
+      "source_sha256": "a916b3c4948e5994e00c68fb9f9bc28da03cd00f92a648b803a042ee4576b1b8",
+      "text": "Apple Store 1.0 candidates retain Preview numbering and require exact native, SDK, privacy and guided checks, plus the same signed Mac bookmark test. App Review still needs actual device and upgrade checks. Host-tool and proof diagnostics remain in the audit.",
+      "locales": {
+        "es": "Los candidatos de Apple Store 1.0 conservan la numeración de Preview y requieren controles nativos, del SDK, de privacidad y de visualización guiada exactos, además de probar los marcadores en el mismo paquete Mac firmado. La revisión de la app aún requiere pruebas en dispositivos reales y de actualización. La auditoría conserva los diagnósticos de herramientas y pruebas.",
+        "pt-BR": "Os candidatos da Apple Store 1.0 mantêm a numeração do Preview e exigem verificações exatas nativas, do SDK, de privacidade e de visualizações guiadas, além do teste de favoritos no mesmo pacote Mac assinado. A revisão do app ainda exige testes em dispositivos reais e de atualização. A auditoria preserva os diagnósticos de ferramentas e testes.",
+        "fr": "Les versions candidates Apple Store 1.0 conservent la numérotation Preview et nécessitent des contrôles exacts du code natif, du SDK, de la confidentialité et des visualisations guidées, ainsi que le test des favoris sur le même paquet Mac signé. L’examen de l’app exige encore des tests sur appareils réels et de mise à niveau. L’audit conserve les diagnostics des outils et des preuves.",
+        "zh-Hans": "Apple Store 1.0 候选版保留 Preview 版本编号，并须通过精确的原生、SDK、隐私及引导式可视化核验，以及对同一签名 Mac 软件包的书签测试。App Review 仍需实际设备和升级检查。宿主工具和验证诊断保留在审计记录中。"
+      }
+    }
+  },
+  "digest_definition": "source_sha256 binds exact UTF-8 original_file_text including LF; locale_text_sha256 binds exact UTF-8 locale value without terminal LF.",
+  "shared_detail": "The original practice-selection proof note also mentions a Linux private audio monitor used only for installed package checks. That shared QA detail remains verbatim in this audit and the actual source change; neither replacement claims a new Android/Linux feature."
+}

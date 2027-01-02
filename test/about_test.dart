@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/about.dart';
+import 'package:ocf_preview/app_changelog_page.dart';
 import 'package:ocf_preview/app_identity.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/project_links.dart';
@@ -119,16 +120,30 @@ void main() {
         expect(target.hitTestable(), findsOneWidget);
       }
 
-      await scrollTo(find.text('Older releases'));
       await scrollTo(installed);
       expect(find.text('Installed version'), findsOneWidget);
-      final older = find.text('0.1.0-alpha.95 — private preview · 2026-12-06');
+      await scrollTo(
+        find.textContaining('Record reusable voice prompts', findRichText: true),
+      );
+      await scrollTo(find.text('Older releases'));
+      await scrollTo(find.text('Older releases · GitHub'));
+      // The installed private release remains available offline; unrelated
+      // private releases are not part of the public-history window.
+      final public = publicReleaseHistoryWindow(
+        parseReleaseNotes(File('CHANGELOG.md').readAsStringSync()),
+      ).notes;
+      expect(public.any((note) => note.version == '0.1.0-alpha.95'), isFalse);
+      // Choose a real older published chapter beyond the separate recent
+      // changes entry, then verify its actual content at large text.
+      final olderNote = public.skip(2).firstWhere(
+        (note) => note.blocks.any((block) => block.startsWith('• ')),
+      );
+      final older = find.text(olderNote.title);
       await scrollTo(older);
       await tester.tap(older);
       await tester.pumpAndSettle();
-      await scrollTo(
-        find.textContaining('Hear bedtime tones', findRichText: true),
-      );
+      final bullet = olderNote.blocks.firstWhere((b) => b.startsWith('• '));
+      await scrollTo(find.text(bullet.replaceAll('**', ''), findRichText: true));
       expect(tester.takeException(), isNull);
       await tester.pageBack();
       await tester.pumpAndSettle();

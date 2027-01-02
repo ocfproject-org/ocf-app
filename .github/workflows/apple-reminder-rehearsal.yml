@@ -66,9 +66,18 @@ jobs:
         if: matrix.platform == 'ios'
         run: |
           set -euo pipefail
-          flutter build ios --debug --simulator --no-codesign --no-pub
+          # The staged SDK contains the host simulator slice. Flutter's generic
+          # build destination can link an additional simulator architecture.
+          # Select the same actual device route used by the installed host test.
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          FLUTTER_DEVICE_ID="$udid" flutter build ios --debug --simulator --no-codesign --no-pub
           app=build/ios/iphonesimulator/Runner.app
           test -f "$app/Runner"
+          if [[ -f native/audio_sources/staged-mega-sdk/receipt.json ]]; then
+            test "$(xcrun lipo -archs "$app/Runner")" = "$(uname -m)"
+            xcrun nm -gU "$app/Runner" > "$RUNNER_TEMP/ocf-reminder-ios-defined-symbols.txt"
+            grep -F 'OBJC_CLASS_$_OCFSourceTransport' "$RUNNER_TEMP/ocf-reminder-ios-defined-symbols.txt"
+          fi
           for tone in ocf_soft_chime ocf_soft_bell; do
             cmp "android/app/src/main/res/raw/$tone.wav" "$app/$tone.wav"
           done

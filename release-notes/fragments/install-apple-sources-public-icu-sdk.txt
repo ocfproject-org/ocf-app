@@ -1,1 +1,0 @@
-Prepare the Apple Sources provider with the official pinned SDK and public ICU dependencies, linking only the actual Apple platform slices. Native host, selected-transfer and privacy qualification remain pending.

@@ -1,0 +1,1 @@
+Linux and Windows add private MEGA audio Sources, encrypted local bookmarks and portable backup, detailed guided visuals and saved appearance, accessible keyboard/fullscreen controls, localized labels, renderer readiness fixes and minimized SDK logging.

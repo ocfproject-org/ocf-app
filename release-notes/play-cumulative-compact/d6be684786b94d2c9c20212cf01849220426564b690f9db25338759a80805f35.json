@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "fix-bounded-inapp-changelog.txt",
+    "source_sha256": "1df7d87596b16c9ca76e27d0e34a42cf236314867c8404ad18814e8c6fc709dd"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• App changelog shows the latest 100 published preview releases, with earlier release notes preserved on GitHub.",
+        "es": "• El historial de cambios de la aplicación ahora muestra las últimas 100 versiones preliminares publicadas; las notas anteriores se conservan en GitHub.",
+        "fr": "• Le journal des modifications de l’application affiche désormais les 100 dernières préversions publiées ; les notes antérieures restent sur GitHub.",
+        "pt-BR": "• O histórico de alterações do aplicativo agora mostra as 100 versões de prévia publicadas mais recentes; as notas anteriores continuam no GitHub.",
+        "zh-Hans": "• 应用内更新日志现在显示最近 100 个已发布的预览版本，更早的发行说明保留在 GitHub 上。"
+      },
+      "id": "authored-current-fragment",
+      "source": {
+        "en-US": "• The app changelog now shows the latest 100 published preview releases, with earlier release notes preserved on GitHub.",
+        "es": "• El historial de cambios de la aplicación ahora muestra las últimas 100 versiones preliminares publicadas; las notas anteriores se conservan en GitHub.",
+        "fr": "• Le journal des modifications de l’application affiche désormais les 100 dernières préversions publiées ; les notes antérieures restent sur GitHub.",
+        "pt-BR": "• O histórico de alterações do aplicativo agora mostra as 100 versões de prévia publicadas mais recentes; as notas anteriores continuam no GitHub.",
+        "zh-Hans": "• 应用内更新日志现在显示最近 100 个已发布的预览版本，更早的发行说明保留在 GitHub 上。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "02b23e361d488e0785614e97e243ad342064761684f870937c4c0d3203dd37c3",
+    "es": "09c6f5234d2abaa863ae9895f0328abe967c5e9eca1ab0b210ed416fe652c74b",
+    "fr": "484de7741025c3c316b9c20d6284b3f37e73569bacadac52a18e5c1f04937d91",
+    "pt-BR": "43bada6c663e93fe2564f22626b0e24b2458698a60ec2a8659ade2a0e4a938ae",
+    "zh-Hans": "34945c7b8b0e3b18b8a522cd304857fc68c0675084e9d2f9761d55e52da977dd"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

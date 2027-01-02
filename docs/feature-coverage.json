@@ -389,7 +389,7 @@
     ],
     "capture": "Actual Flutter source widget from the Sources implementation, 490 × 950, synthetic in-memory nested folder and selectable file, no download. Not installed-device evidence. Reproduce with test/audio_sources/source_documentation_capture_test.dart."
   },
-  "feature-apple-audio-sources-native-provider.txt": {
+  "feature-apple-parity-runtime.txt": {
     "name": "Personal audio Sources",
     "help_id": "app-library",
     "screenshots": [

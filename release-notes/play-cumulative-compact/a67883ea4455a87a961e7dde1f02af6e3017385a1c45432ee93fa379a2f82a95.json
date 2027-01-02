@@ -1,0 +1,38 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Installer changelog keeps up to 1,000 verified public chapters within existing snapshot limits; no old notes drop or rewrite.",
+        "es": "• Historial del instalador: hasta 1.000 capítulos públicos verificados dentro de límites existentes, sin borrar ni reescribir notas previas.",
+        "fr": "• Journal installateur : jusqu’à 1 000 chapitres publics vérifiés dans les limites existantes, sans supprimer ni réécrire les notes anciennes.",
+        "pt-BR": "• Histórico do instalador: até 1.000 capítulos públicos verificados nos limites existentes, sem excluir nem reescrever notas antigas.",
+        "zh-Hans": "• 安装程序日志在现有快照限额内保留最多 1,000 个已验证公开章节，不删改旧说明。"
+      },
+      "id": "reviewed-alpha386-note-5",
+      "source": {
+        "en-US": "• Installer changelog preparation preserves up to 1,000 verified public release chapters within existing snapshot limits, without dropping or rewriting older notes.",
+        "es": "• La preparación del historial de cambios del instalador conserva hasta 1.000 capítulos de versiones públicas verificadas dentro de los límites existentes, sin eliminar ni reescribir las notas anteriores.",
+        "fr": "• La préparation du journal des modifications de l’installateur conserve jusqu’à 1 000 chapitres de versions publiques vérifiées dans les limites existantes, sans supprimer ni réécrire les anciennes notes.",
+        "pt-BR": "• A preparação do histórico de alterações do instalador preserva até 1.000 capítulos de versões públicas verificadas dentro dos limites existentes, sem excluir ou reescrever notas anteriores.",
+        "zh-Hans": "• 安装程序的更新日志准备过程在现有快照限制内保留最多 1,000 个已验证的公开版本章节，不删除或改写旧版说明。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "7db7ebd315e6ef7190d29284da7ba68c3719ff990d74d9407ae8d6455a84b85c",
+    "es": "25748c4abb3cca04b801c199ac70986bfbf939e8a1e37db6732ce4d92fa9f601",
+    "fr": "3435f86db6a1bcfb5430537cf9affc6a2bf95a8b10410268bb78c174c57ed9c3",
+    "pt-BR": "3638a95a12655404f8f3cf8625a8daab55aac9b35d62cc4095bcd5dca2f65778",
+    "zh-Hans": "b785b35d32a7b904fb8d10c0eff53d73f39b005392f1b757ff1972485690ecc6"
+  },
+  "references": [
+    {
+      "index": 5,
+      "source": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+      "source_sha256": "401514f1ce0714ee4a73463ab32bc06bb57bfb8adb911d8875c20470f57ac91a",
+      "version": "0.1.0-alpha.386"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

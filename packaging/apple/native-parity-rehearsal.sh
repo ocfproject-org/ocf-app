@@ -92,10 +92,10 @@ if [[ "$PLATFORM" == ios ]]; then
   verify "$channel" "$app" "$app/Info.plist" "$app/Frameworks/App.framework/flutter_assets" "$app"
   channel=apple-ios-preview
   prepare "$channel" "$tmp/preview"
-  flutter build ios --debug --simulator --no-codesign "${common[@]}" --dart-define=OCF_APPLE_LOCALE_PREVIEW=true
+  udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+  FLUTTER_DEVICE_ID="$udid" flutter build ios --debug --simulator --no-codesign "${common[@]}" --dart-define=OCF_APPLE_LOCALE_PREVIEW=true
   app="$PWD/build/ios/iphonesimulator/Runner.app"
   verify "$channel" "$app" "$app/Info.plist" "$app/Frameworks/App.framework/flutter_assets" "$app"
-  udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b
   xcrun simctl install "$udid" "$app"

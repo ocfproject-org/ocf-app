@@ -1,1 +1,0 @@
-Prepare and verify ICU host build tools required by the pinned Apple Sources SDK, retaining primary failure diagnostics; native qualification is still pending.

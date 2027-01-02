@@ -61,6 +61,20 @@ class AppleSourcesScope(unittest.TestCase):
             link.write_text(shlex.join(line+['/usr/local/lib/libnotowned.a']))
             self.assertNotEqual(subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE).returncode,0)
 
+    def test_host_only_sdk_simulator_build_targets_concrete_device(self):
+        reminder=(ROOT/'.github/workflows/apple-reminder-rehearsal.yml').read_text()
+        preview=(ROOT/'.github/workflows/apple-unsigned-preview.yml').read_text()
+        parity=(ROOT/'packaging/apple/native-parity-rehearsal.sh').read_text()
+        for source,count in ((reminder,1),(preview,2),(parity,1)):
+            lines=[line for line in source.splitlines() if 'flutter build ios --debug --simulator' in line]
+            self.assertEqual(len(lines),count)
+            self.assertTrue(all('FLUTTER_DEVICE_ID="$udid"' in line for line in lines))
+            self.assertIn('python3 packaging/select-apple-simulator.py',source)
+        self.assertIn('xcrun lipo -archs "$app/Runner"',reminder)
+        self.assertIn('OBJC_CLASS_$_OCFSourceTransport',reminder)
+        self.assertIn('flutter build ios --release --no-codesign',preview)
+        self.assertIn('flutter build ios --release --no-codesign',parity)
+
     def test_host_route_is_credential_free_and_normal_stacked_path(self):
         workflow=(ROOT/'.github/workflows/apple-sources-native-qualification.yml').read_text()
         self.assertIn('branches: [main, supervisor/audio-sources-arm64-public-20270101]',workflow)

@@ -1,1 +1,0 @@
-Record the pinned Apple Sources dependency plan and bounded build diagnostics before native qualification; no provider or feature activation.

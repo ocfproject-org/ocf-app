@@ -1,0 +1,67 @@
+{
+  "archive_bytes": 8769233,
+  "archive_hashes_verified": true,
+  "archive_sha256_expected": "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74",
+  "catalog": "https://api.nuget.org/v3/catalog0/data/2024.11.18.06.53.26/microsoft.web.webview2.1.0.2903.40.json",
+  "distribution_authorized": false,
+  "native_build": false,
+  "nuget_authenticode_microsoft_valid": true,
+  "nuget_config_sha256": "37dc13a58960ce2739ba7a4fd8eea91a301e3f2c078827c9f608bfa0020e4b41",
+  "nuget_diagnostic_codes": [],
+  "nuget_executable_sha256": "9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7",
+  "nuget_exit_code": 0,
+  "nuget_fixed_signer_config_verified": true,
+  "nuget_log_sha256": "890b7a73ae8cba3c6dd2919e3d1aa3f35763ec8d87859b0152dc429f7ec86ded",
+  "nuget_version": "8.0.1.101",
+  "official_catalog_sha512_expected": "pDLSrpyma3xyOGXlw3Aowy7XceBdeJbukZzKLVdPCFvyfnn8PrCLylMn6c456ja0TcOOal8IdQCVONDRU2OGkw==",
+  "package": "Microsoft.Web.WebView2",
+  "passed": true,
+  "product_route_enabled": false,
+  "schema": 1,
+  "signer_and_timestamp_chains": {
+    "author": {
+      "chain_sha256": [
+        "566a31882be208be4422f7cfd66ed09f5d4524a5994f50ccc8b05ec0528c1353",
+        "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+        "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988"
+      ],
+      "signer_sha256": "566a31882be208be4422f7cfd66ed09f5d4524a5994f50ccc8b05ec0528c1353",
+      "timestamp_chain_sha256": [
+        "76769fa8f2632f1f430b3a2330aed65675fed773db05d665b9059398438f9adb",
+        "281734d4592d1291d27190709cb510b07e22c405d5e0d6119b70e73589f98acf",
+        "33846b545a49c9be4903c60e01713c1bd4e4ef31ea65cd95d69e62794f30b941",
+        "3e9099b5015e8f486c00bcea9d111ee721faba355a89bcf1df69561e3dc6325c"
+      ],
+      "timestamp_reported": "11/10/2024 09:00:33"
+    },
+    "repository": {
+      "chain_sha256": [
+        "1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d",
+        "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+        "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988"
+      ],
+      "signer_sha256": "1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d",
+      "timestamp_chain_sha256": [
+        "76769fa8f2632f1f430b3a2330aed65675fed773db05d665b9059398438f9adb",
+        "281734d4592d1291d27190709cb510b07e22c405d5e0d6119b70e73589f98acf",
+        "33846b545a49c9be4903c60e01713c1bd4e4ef31ea65cd95d69e62794f30b941",
+        "3e9099b5015e8f486c00bcea9d111ee721faba355a89bcf1df69561e3dc6325c"
+      ],
+      "timestamp_reported": "11/18/2024 06:50:52"
+    }
+  },
+  "source": "ab3f82efc537b4f54e2fe35d2ce1f5d12ab98f81",
+  "source_pin_authorized": false,
+  "verifier_authenticode_certificate_sha256": "c30b441672c82883d92eddac6d24cb57e9960bda4486c7fb5865e74157f35850",
+  "verifier_authenticode_status": "Valid",
+  "verifier_candidate_sha256": "9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7",
+  "verifier_candidate_version": "8.0.1.101",
+  "verifier_location_class": "runner-chocolatey-package-payload",
+  "verifier_microsoft_authenticode_signer": true,
+  "verifier_microsoft_company_metadata": true,
+  "verifier_nuget_product_metadata": true,
+  "verifier_preflight_status": "trusted-preinstalled-verifier-verified",
+  "verifier_probe_host": "runner-preinstalled-powershell7",
+  "verifier_probe_startup_verified": true,
+  "version": "1.0.2903.40"
+}

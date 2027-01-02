@@ -693,8 +693,355 @@ def selected_history_metadata(repo,source,raw,_depth):
     return mode,marker,records
 
 
+# Exact independently reviewed combined desktop product. This route selects a
+# protected candidate only; current package, native Sources/guided and
+# standard-account Windows Setup gates remain in the normal release workflow.
+# No active review receipt is created by this control implementation.
+DESKTOP_RECEIPT='packaging/guided-android-reviewed-current-desktop-parity.json'
+DESKTOP_SCOPE='exact-reviewed-current-desktop-parity-candidate'
+DESKTOP_BASE='b6eaf9cfc450e9956918d0f54474f368533e62d5'
+DESKTOP_BASE_TREE='051f55dede58b0c84ec78c8051133d798a5c1f68'
+DESKTOP_HELD='82f4ce654cf655eeeb67db1153507a66f4ea7529'
+DESKTOP_HELD_TREE='635f1bc0c21c1c07ba5080732e7171c0825ec720'
+DESKTOP_HELD_DELTA='db8025e2b27c64a95e1b571c4c76f82d42b75983b1ee76ca9c18abc74e54fe4a'
+# Historical held activation remains separately verified; it is not the
+# final candidate, and its digest cannot authorize the subsequent product.
+DESKTOP_ACTIVATED='6789ae6ec45ceae665409d1bd3ee3a250aae297b'
+DESKTOP_ACTIVATED_TREE='4082bbb68830829f8db77417b67fdde8f5c18899'
+DESKTOP_ACTIVATED_DELTA='d623fe36ff4e51e9cd8a477de558493b4efdbc27d1fa5cc94250b7b5c7fd34b1'
+DESKTOP_ACTIVATION_DELTA='48ca0c7f32d88f5cadd691f7f46ed28e179616fecc0fbf7bc1b9d06410cc20ff'
+DESKTOP_COMBINED='a0b464287e6cd9bbb6c7cf1a732d8eded86dbe4a'
+DESKTOP_COMBINED_TREE='db645f684e17fb4d4d1026c6e244b9ab0015d4c4'
+DESKTOP_COMBINED_DELTA='4eb87dfbca59eb4e422982a006922630d67519f4741b50c238d4a161c5103558'
+DESKTOP_CORRECTED='ed72fb4829d818a161d3ec3ecd7953b046719439'
+DESKTOP_CORRECTED_TREE='adf23ed1851acd8a77da2dc1d0af5498d1bae2a7'
+DESKTOP_CORRECTED_DELTA='0e81bc8adc1af0d588c3fddbc60a3ea622a59f8a6faea38a0bc19e8142a7d232'
+# Explicitly unbound local draft: replace all five values only after the exact
+# final product (including Play note inputs) is independently reviewed. Never
+# derive policy constants from a supplied receipt, arbitrary descendant or old
+# activation evidence. Until bound, desktop_graph refuses ALL receipts.
+DESKTOP_PRODUCT='52789b2d4b2b05a58c00dd558a6c0a09f0c6b12d'
+DESKTOP_PRODUCT_TREE='d811ad3510e89331b3f0fb07de3b1b95191a8e1f'
+DESKTOP_PRODUCT_DELTA='0e307e9754a8a6b04af8753008d3bc42f64925942b43930510c6a6f47fe979fd'
+DESKTOP_PRODUCT_PARENT='7f390d387c89c42503dde8c8729323af0b9bf7e5'
+DESKTOP_PRODUCT_COUNT=143
+DESKTOP_SOURCE_FEATURE='24597ff56a4cb3cb17e3d3ea90300f9e1fffff2a'
+DESKTOP_GATES=('packaging/ordinary-release-capabilities.json','packaging/desktop-sources-ordinary-review.json')
+DESKTOP_CONTROL_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST})
+DESKTOP_PLATFORMS=['linux-x64','windows-x64']
+
+
+def desktop_graph(repo,anchor,raw):
+    require(all(isinstance(v,str) and SHA.fullmatch(v) for v in
+                (DESKTOP_PRODUCT,DESKTOP_PRODUCT_TREE,DESKTOP_PRODUCT_PARENT)) and
+            digest(DESKTOP_PRODUCT_DELTA) and type(DESKTOP_PRODUCT_COUNT) is int and
+            1<=DESKTOP_PRODUCT_COUNT<=600,
+            'Final independently reviewed desktop product is not bound')
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256',
+            'reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+            type(r['schema']) is int and r['schema']==1 and r['scope']==DESKTOP_SCOPE and
+            r['base']==DESKTOP_BASE and r['reviewed_product']==DESKTOP_PRODUCT and
+            r['product_delta_sha256']==DESKTOP_PRODUCT_DELTA and type(r['pr']) is int and r['pr']>636 and
+            r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+            isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+            'Invalid independently reviewed combined desktop candidate receipt')
+    require(repair_tree(repo,DESKTOP_BASE)==DESKTOP_BASE_TREE and repair_tree(repo,DESKTOP_HELD)==DESKTOP_HELD_TREE and
+            repair_parents(repo,DESKTOP_HELD)==[DESKTOP_BASE,'7f6f81d4fe38433485ca94145066557d8b846741'] and
+            repair_tree(repo,DESKTOP_ACTIVATED)==DESKTOP_ACTIVATED_TREE and repair_parents(repo,DESKTOP_ACTIVATED)==[DESKTOP_HELD] and
+            repair_tree(repo,DESKTOP_COMBINED)==DESKTOP_COMBINED_TREE and repair_parents(repo,DESKTOP_COMBINED)==[DESKTOP_ACTIVATED] and
+            repair_tree(repo,DESKTOP_CORRECTED)==DESKTOP_CORRECTED_TREE and repair_parents(repo,DESKTOP_CORRECTED)==[DESKTOP_COMBINED] and
+            ancestor(repo,DESKTOP_SOURCE_FEATURE,DESKTOP_ACTIVATED) and
+            repair_tree(repo,DESKTOP_PRODUCT)==DESKTOP_PRODUCT_TREE and repair_parents(repo,DESKTOP_PRODUCT)==[DESKTOP_PRODUCT_PARENT] and
+            (DESKTOP_PRODUCT==DESKTOP_CORRECTED or ancestor(repo,DESKTOP_CORRECTED,DESKTOP_PRODUCT)),
+            'Known exact desktop candidate ancestry/tree differs')
+    held=changed_bytes(repo,DESKTOP_BASE,DESKTOP_HELD)
+    activated=changed_bytes(repo,DESKTOP_BASE,DESKTOP_ACTIVATED)
+    activation=changed_bytes(repo,DESKTOP_HELD,DESKTOP_ACTIVATED)
+    # Final comparisons always start at the actual main base. The 42 discarded
+    # unpublished branch-only notes had never existed on that base; their removal
+    # cannot justify a deletion exception in changed_bytes or weaker admission.
+    combined=changed_bytes(repo,DESKTOP_BASE,DESKTOP_COMBINED)
+    corrected=changed_bytes(repo,DESKTOP_BASE,DESKTOP_CORRECTED)
+    product=changed_bytes(repo,DESKTOP_BASE,DESKTOP_PRODUCT)
+    require(len(held)==152 and sources_change_digest(held)==DESKTOP_HELD_DELTA and
+            len(activated)==154 and sources_change_digest(activated)==DESKTOP_ACTIVATED_DELTA and
+            set(activation)==set(DESKTOP_GATES)|{'release-notes/fragments/install-prepare-current-desktop-parity-candidate.txt',
+                'release-notes/localized-fragments.json','packaging/tests/test_desktop_sources_ordinary_release.py',
+                'packaging/tests/test_ordinary_release_wiring.py'} and sources_change_digest(activation)==DESKTOP_ACTIVATION_DELTA and
+            len(combined)==165 and sources_change_digest(combined)==DESKTOP_COMBINED_DELTA and
+            len(corrected)==121 and sources_change_digest(corrected)==DESKTOP_CORRECTED_DELTA and
+            len(product)==DESKTOP_PRODUCT_COUNT and sources_change_digest(product)==DESKTOP_PRODUCT_DELTA,
+            'Exact independently reviewed desktop product bytes differ')
+    require(decode(blob(repo,DESKTOP_PRODUCT,DESKTOP_GATES[0])).get('desktop_guided')=='qualified-current-package-v1' and
+            decode(blob(repo,DESKTOP_PRODUCT,DESKTOP_GATES[1]))=={'schema':1,'activation':'reviewed-ordinary','reviewed_feature':DESKTOP_SOURCE_FEATURE},
+            'Exact ordinary desktop candidate capabilities differ')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==DESKTOP_BASE,'Exact desktop candidate normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[DESKTOP_PRODUCT] and repair_parents(repo,head)==[control] and
+            repair_tree(repo,anchor)==repair_tree(repo,head),'Exact desktop candidate normal merge topology differs')
+    changes=changed_bytes(repo,DESKTOP_PRODUCT,control)
+    require(set(changes)==DESKTOP_CONTROL_PATHS and all(v['before'] and v['after'] and v['before']!=v['after'] for v in changes.values()) and
+            sources_change_digest(changes)==r['control_delta_sha256'],'Unreviewed exact desktop control bytes')
+    for path in DESKTOP_CONTROL_PATHS|{DESKTOP_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe desktop review source mode: '+path)
+    require(changed_bytes(repo,control,head)=={DESKTOP_RECEIPT:{'before':None,'after':sha(raw)}} and
+            blob(repo,head,DESKTOP_RECEIPT)==blob(repo,anchor,DESKTOP_RECEIPT)==raw,'Exact desktop receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_desktop(repo,source,raw,_depth):
+    require(_depth<32,'Desktop review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',DESKTOP_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Exact desktop candidate anchor missing')
+    r=desktop_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,DESKTOP_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('rolling_native')==DESKTOP_BASE and
+            records.get('rolling_current')==DESKTOP_BASE and records.get('history_metadata_review',{}).get('anchor')==DESKTOP_BASE and
+            records.get('sources_review',{}).get('expected_platforms')==SOURCES_ALL,
+            'Prior exact history/current all-six Sources candidate admission required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+                 'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+                 *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,DESKTOP_BASE,name),'Prior reviewed candidate qualification differs: '+name)
+    for name in DESKTOP_GATES:
+        require(blob(repo,source,name)==blob(repo,DESKTOP_PRODUCT,name),'Exact reviewed desktop capabilities differ: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['desktop_review']=r
+    return mode,marker,records
+
+
+# Exact Apple successor control: reviewed current desktop main, Apple proof
+# ancestry, the two desktop release fixes and full compact note inputs.
+# Never infer pins from a receipt or draft.
+APPLE_SUCCESSOR_RECEIPT='packaging/guided-android-reviewed-current-apple-successor.json'
+APPLE_SUCCESSOR_SCOPE='exact-reviewed-current-apple-successor-candidate'
+APPLE_SUCCESSOR_BASE='c196a0cd824bceceed1872aa8ab0c38f73a20029'
+APPLE_SUCCESSOR_BASE_TREE='c006556af9c40990d5ebe90f07c009acefe52076'
+APPLE_SUCCESSOR_PRODUCT='3308e314d3e9d14162db384b3942e98bd36197c9'
+APPLE_SUCCESSOR_PRODUCT_TREE='f5d43a0df31b6f1520375655557f6847e98e3dd0'
+APPLE_SUCCESSOR_PRODUCT_DELTA='fe46ead8f18a2054387d1111d6e9c54525f835ce71655fa98c68fdb88538d5b3'
+APPLE_SUCCESSOR_PRODUCT_COUNT=118
+# Preserve only the actual original Apple proof source ancestry, not the
+# superseded desktop #637 draft or its proposed control receipt.
+APPLE_SUCCESSOR_PROOF_PARENT='59b11f06d05cac251ec03c8e9adf45f4476dd1b3'
+APPLE_SUCCESSOR_PROOF_TREE='6db79c7d556c6e6c5383596dfa96b97fce096cce'
+APPLE_SUCCESSOR_DESKTOP_PR=638
+APPLE_SUCCESSOR_CONTROL_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST})
+APPLE_SUCCESSOR_CAP='packaging/apple/production-feature-capabilities.json'
+APPLE_SUCCESSOR_POLICY='packaging/apple/ordinary-guided-store-candidate-policy.json'
+APPLE_SUCCESSOR_ROUTES=('ios-testflight','macos-store')
+APPLE_SUCCESSOR_EVIDENCE='packaging/evidence/ordinary-apple-guided/'
+APPLE_SUCCESSOR_INPUTS=(APPLE_SUCCESSOR_CAP,APPLE_SUCCESSOR_POLICY,
+    'packaging/apple/ordinary-guided-store-candidate.py','packaging/apple/ordinary-apple-sources-proof.py',
+    *[APPLE_SUCCESSOR_EVIDENCE+route+suffix for route in APPLE_SUCCESSOR_ROUTES
+      for suffix in ('-host.zip','-provider.json','-sources.zip','-sources-provider.json')])
+
+
+def apple_successor_graph(repo,anchor,raw):
+    require(all(isinstance(v,str) and SHA.fullmatch(v) for v in
+        (APPLE_SUCCESSOR_BASE,APPLE_SUCCESSOR_BASE_TREE,APPLE_SUCCESSOR_PRODUCT,APPLE_SUCCESSOR_PRODUCT_TREE)) and
+        digest(APPLE_SUCCESSOR_PRODUCT_DELTA) and type(APPLE_SUCCESSOR_PRODUCT_COUNT) is int and
+        1<=APPLE_SUCCESSOR_PRODUCT_COUNT<=600,'Final independently reviewed Apple successor source is not bound')
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256',
+        'reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+        type(r['schema']) is int and r['schema']==1 and r['scope']==APPLE_SUCCESSOR_SCOPE and
+        r['base']==APPLE_SUCCESSOR_BASE and r['reviewed_product']==APPLE_SUCCESSOR_PRODUCT and
+        r['product_delta_sha256']==APPLE_SUCCESSOR_PRODUCT_DELTA and type(r['pr']) is int and r['pr']>APPLE_SUCCESSOR_DESKTOP_PR and
+        r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        'Invalid independently reviewed Apple successor receipt')
+    require(repair_tree(repo,APPLE_SUCCESSOR_BASE)==APPLE_SUCCESSOR_BASE_TREE and
+        repair_tree(repo,APPLE_SUCCESSOR_PRODUCT)==APPLE_SUCCESSOR_PRODUCT_TREE and
+        repair_tree(repo,APPLE_SUCCESSOR_PROOF_PARENT)==APPLE_SUCCESSOR_PROOF_TREE and
+        repair_parents(repo,APPLE_SUCCESSOR_PRODUCT)==[APPLE_SUCCESSOR_BASE,APPLE_SUCCESSOR_PROOF_PARENT],
+        'Exact Apple successor product ancestry or tree differs')
+    delta=changed_bytes(repo,APPLE_SUCCESSOR_BASE,APPLE_SUCCESSOR_PRODUCT)
+    require(len(delta)==APPLE_SUCCESSOR_PRODUCT_COUNT and sources_change_digest(delta)==APPLE_SUCCESSOR_PRODUCT_DELTA,
+        'Exact independently reviewed Apple successor product bytes differ')
+    require(decode(blob(repo,APPLE_SUCCESSOR_PRODUCT,APPLE_SUCCESSOR_CAP))=={'schema':1,'routes':{k:{'sources':True,'guided':True} for k in APPLE_SUCCESSOR_ROUTES}},
+        'Exact independently reviewed Apple parity candidates differ')
+    policy=decode(blob(repo,APPLE_SUCCESSOR_PRODUCT,APPLE_SUCCESSOR_POLICY))
+    require(type(policy) is dict and set(policy)=={'schema','routes'} and type(policy['schema']) is int and policy['schema']==1 and
+        set(policy['routes'])==set(APPLE_SUCCESSOR_ROUTES),'Exact reviewed ordinary Apple candidate policy differs')
+    for route in APPLE_SUCCESSOR_ROUTES:
+        pin=policy['routes'][route];require(type(pin) is dict and type(pin.get('sources_evidence')) is dict,'Missing reviewed Apple proof pin')
+        for suffix,h in (('-host.zip',pin.get('artifact_sha256')),('-provider.json',pin.get('provider_metadata_sha256')),
+            ('-sources.zip',pin['sources_evidence'].get('artifact_sha256')),('-sources-provider.json',pin['sources_evidence'].get('provider_metadata_sha256'))):
+            value=blob(repo,APPLE_SUCCESSOR_PRODUCT,APPLE_SUCCESSOR_EVIDENCE+route+suffix)
+            require(value is not None and digest(h) and sha(value)==h,'Exact retained reviewed Apple proof archive differs')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==APPLE_SUCCESSOR_BASE,'Exact Apple candidate normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[APPLE_SUCCESSOR_PRODUCT] and repair_parents(repo,head)==[control] and
+        repair_tree(repo,anchor)==repair_tree(repo,head),'Exact Apple candidate normal merge topology differs')
+    control_delta=changed_bytes(repo,APPLE_SUCCESSOR_PRODUCT,control)
+    require(set(control_delta)==APPLE_SUCCESSOR_CONTROL_PATHS and all(v['before'] and v['after'] and v['before']!=v['after'] for v in control_delta.values()) and
+        sources_change_digest(control_delta)==r['control_delta_sha256'],'Unreviewed exact Apple successor control bytes')
+    for path in APPLE_SUCCESSOR_CONTROL_PATHS|{APPLE_SUCCESSOR_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Apple successor review source mode: '+path)
+    require(changed_bytes(repo,control,head)=={APPLE_SUCCESSOR_RECEIPT:{'before':None,'after':sha(raw)}} and
+        blob(repo,head,APPLE_SUCCESSOR_RECEIPT)==blob(repo,anchor,APPLE_SUCCESSOR_RECEIPT)==raw,'Exact Apple successor receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_apple_successor(repo,source,raw,_depth):
+    require(_depth<32,'Apple successor review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',APPLE_SUCCESSOR_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Exact Apple successor anchor missing')
+    r=apple_successor_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,APPLE_SUCCESSOR_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('desktop_review',{}).get('pr')==APPLE_SUCCESSOR_DESKTOP_PR and
+        records.get('rolling_current')==APPLE_SUCCESSOR_BASE and records.get('rolling_native') is not None,
+        'Actual prior reviewed desktop/Play admission required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+        DESKTOP_RECEIPT,*DESKTOP_GATES,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+        *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,APPLE_SUCCESSOR_BASE,name),'Prior reviewed candidate qualification differs: '+name)
+    for name in APPLE_SUCCESSOR_INPUTS:
+        require(blob(repo,source,name)==blob(repo,APPLE_SUCCESSOR_PRODUCT,name),'Exact reviewed Apple successor input differs: '+name)
+    prior_native=records['rolling_native']
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['apple_successor_review']={**r,'prior_native':prior_native}
+    return mode,marker,records
+
+
+
+# Exact reviewed Apple projection and Windows toolchain correction after #640. The Apple-facing
+# product bytes and all original runtime evidence are retained; the whole
+# application projection also covers two independently reviewed desktop-only
+# build wrappers, so the immutable published product must carry fresh pins.
+# The Windows release-only toolchain split and its exact note review are
+# outside this Apple product-tree domain, but are separately byte-bound.
+# Neither this receipt nor its hashes authorizes signing or provider action.
+APPLE_PROJECTION_RECEIPT='packaging/guided-android-reviewed-apple-projection-refresh.json'
+APPLE_PROJECTION_SCOPE='exact-reviewed-apple-projection-refresh-candidate'
+APPLE_PROJECTION_BASE='a2717347be39e84ebc54de4d9435904458bce960'
+APPLE_PROJECTION_BASE_TREE='636897c49d7fb991ac9e0c0478d96d4dc9634e44'
+APPLE_PROJECTION_PRODUCT='1df5a83ee78e9eeb15656529bae1f806143b6c85'
+APPLE_PROJECTION_PRODUCT_TREE='c55c04786bf024e3221a193210926782df6220ac'
+APPLE_PROJECTION_PRODUCT_DELTA='fad92834b6c529423da25f943245b38eedbff03e76826feddf4609806967a1ea'
+APPLE_PROJECTION_PREVIOUS_PR=640
+APPLE_PROJECTION_PRODUCT_PATHS=frozenset({APPLE_SUCCESSOR_POLICY,
+    '.github/workflows/app-release-candidates.yml',
+    'packaging/windows-sources-sdk-artifact.py',
+    'packaging/tests/test_windows_sources_sdk_artifact.py',
+    'packaging/tests/test_desktop_sources_ordinary_release.py',
+    'release-notes/fragments/install-apple-windows-parity-toolchain.txt',
+    'release-notes/localized-fragments.json',
+    'release-notes/play-cumulative-compact/afaa51bca5ffc0a0344d46b6fb54d7bf68f48dad0ebff5be06ad04fd3c0b17a4.json',
+    'release-notes/play-cumulative-compound/c491b395362cf7c892f0a75db2e1bec81920d8544f59ffd6bb375cf0b65968e8.json'})
+APPLE_PROJECTION_CONTROL_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST})
+# Exactly the ordinary Apple source-projection domain. Do not exclude the
+# desktop-only wrappers or derive an expected digest from a receipt.
+APPLE_PROJECTION_PATHS=('lib','native','pubspec.yaml','pubspec.lock','docs/third-party',
+    'android/app/src/stillwater/assets','packaging/audio-sources',
+    'packaging/prepare-apple-guided-visual.py','packaging/check-guided-release-content.py',
+    'packaging/apple/guided-delivery-admission.py','packaging/apple/production-feature-plumbing.py',
+    'packaging/apple/ordinary-guided-store-candidate.py','packaging/apple/ordinary-apple-sources-proof.py',
+    APPLE_SUCCESSOR_CAP,'packaging/apple/prepare-production.py','packaging/apple/signed-mac-sources-ui',
+    'packaging/apple/signing.sh','packaging/apple/mac-app-store-signing-core-v2.sh')
+APPLE_PROJECTION_PLATFORMS={'ios-testflight':'ios','macos-store':'macos'}
+APPLE_PROJECTION_OLD={'ios-testflight':'456a229aaaae55d5fc02b2087a71e6b6488cc36d1de1f4431cbb3f952aaaacb5',
+    'macos-store':'858fc875656c6ddd521f315e4824884cc61ce1ff045952fad14ab4f0655f3274'}
+APPLE_PROJECTION_NEW={'ios-testflight':'0e4c5a71a4cb49204ad4a3c555b1675a97b59f96c4b450effbf09eaa2e585090',
+    'macos-store':'eec60fb542e1cc33385cd9cbde1c160d208b61f51319dd52b83eaa698000d08a'}
+
+
+def apple_projection_policy(repo,base,product):
+    previous=decode(blob(repo,base,APPLE_SUCCESSOR_POLICY))
+    corrected=decode(blob(repo,product,APPLE_SUCCESSOR_POLICY))
+    require(type(previous) is dict and set(previous)=={'schema','routes'} and
+        type(previous['schema']) is int and previous['schema']==1 and set(previous['routes'])==set(APPLE_PROJECTION_PLATFORMS),
+        'Exact prior Apple candidate policy differs')
+    for route,platform in APPLE_PROJECTION_PLATFORMS.items():
+        prior=previous['routes'][route]
+        require(type(prior) is dict and prior.get('product_projection_sha256')==APPLE_PROJECTION_OLD[route],
+            'Prior reviewed Apple projection pin differs')
+        old_tree=command(repo,'ls-tree','-r','-z',base,'--',*APPLE_PROJECTION_PATHS,platform)
+        new_tree=command(repo,'ls-tree','-r','-z',product,'--',*APPLE_PROJECTION_PATHS,platform)
+        require(bool(old_tree) and new_tree==old_tree and sha(new_tree)==APPLE_PROJECTION_NEW[route],
+            'Apple projection refresh differs from actual reviewed product tree')
+        prior['product_projection_sha256']=APPLE_PROJECTION_NEW[route]
+    require(corrected==previous,'Apple projection refresh changes more than the two reviewed hashes')
+    for name in APPLE_SUCCESSOR_INPUTS:
+        if name!=APPLE_SUCCESSOR_POLICY:
+            require(blob(repo,product,name)==blob(repo,base,name),'Apple source/evidence input changed: '+name)
+
+
+def apple_projection_graph(repo,anchor,raw):
+    require(all(isinstance(v,str) and SHA.fullmatch(v) for v in
+        (APPLE_PROJECTION_BASE,APPLE_PROJECTION_BASE_TREE,APPLE_PROJECTION_PRODUCT,APPLE_PROJECTION_PRODUCT_TREE)) and
+        digest(APPLE_PROJECTION_PRODUCT_DELTA),'Final independently reviewed Apple projection product is not bound')
+    r=decode(raw)
+    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256',
+        'reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+        type(r['schema']) is int and r['schema']==1 and r['scope']==APPLE_PROJECTION_SCOPE and
+        r['base']==APPLE_PROJECTION_BASE and r['reviewed_product']==APPLE_PROJECTION_PRODUCT and
+        r['product_delta_sha256']==APPLE_PROJECTION_PRODUCT_DELTA and type(r['pr']) is int and r['pr']>APPLE_PROJECTION_PREVIOUS_PR and
+        r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        'Invalid independently reviewed Apple projection receipt')
+    require(repair_tree(repo,APPLE_PROJECTION_BASE)==APPLE_PROJECTION_BASE_TREE and
+        repair_tree(repo,APPLE_PROJECTION_PRODUCT)==APPLE_PROJECTION_PRODUCT_TREE and
+        repair_parents(repo,APPLE_PROJECTION_PRODUCT)==[APPLE_PROJECTION_BASE],
+        'Exact Apple projection product ancestry or tree differs')
+    delta=changed_bytes(repo,APPLE_PROJECTION_BASE,APPLE_PROJECTION_PRODUCT)
+    require(set(delta)==APPLE_PROJECTION_PRODUCT_PATHS and sources_change_digest(delta)==APPLE_PROJECTION_PRODUCT_DELTA,
+        'Exact independently reviewed Apple projection product bytes differ')
+    apple_projection_policy(repo,APPLE_PROJECTION_BASE,APPLE_PROJECTION_PRODUCT)
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==APPLE_PROJECTION_BASE,'Exact Apple projection normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[APPLE_PROJECTION_PRODUCT] and repair_parents(repo,head)==[control] and
+        repair_tree(repo,anchor)==repair_tree(repo,head),'Exact Apple projection normal merge topology differs')
+    control_delta=changed_bytes(repo,APPLE_PROJECTION_PRODUCT,control)
+    require(set(control_delta)==APPLE_PROJECTION_CONTROL_PATHS and all(v['before'] and v['after'] and v['before']!=v['after'] for v in control_delta.values()) and
+        sources_change_digest(control_delta)==r['control_delta_sha256'],'Unreviewed exact Apple projection control bytes')
+    for path in APPLE_PROJECTION_PRODUCT_PATHS|APPLE_PROJECTION_CONTROL_PATHS|{APPLE_PROJECTION_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Apple projection source mode: '+path)
+    require(changed_bytes(repo,control,head)=={APPLE_PROJECTION_RECEIPT:{'before':None,'after':sha(raw)}} and
+        blob(repo,head,APPLE_PROJECTION_RECEIPT)==blob(repo,anchor,APPLE_PROJECTION_RECEIPT)==raw,'Exact Apple projection receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_apple_projection(repo,source,raw,_depth):
+    require(_depth<32,'Apple projection review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',APPLE_PROJECTION_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Exact Apple projection anchor missing')
+    r=apple_projection_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,APPLE_PROJECTION_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('apple_successor_review',{}).get('pr')==APPLE_PROJECTION_PREVIOUS_PR and
+        records.get('apple_successor_review',{}).get('anchor')==APPLE_PROJECTION_BASE and
+        records.get('rolling_current')==APPLE_PROJECTION_BASE and records.get('rolling_native')==APPLE_PROJECTION_BASE,
+        'Actual prior reviewed Apple candidate admission required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+        DESKTOP_RECEIPT,APPLE_SUCCESSOR_RECEIPT,*DESKTOP_GATES,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+        *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,APPLE_PROJECTION_BASE,name),'Prior reviewed candidate qualification differs: '+name)
+    for name in APPLE_SUCCESSOR_INPUTS:
+        require(blob(repo,source,name)==blob(repo,APPLE_PROJECTION_PRODUCT,name),'Exact reviewed Apple projection input differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['apple_projection_review']={**r,'prior_native':APPLE_PROJECTION_BASE}
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    apple_projection=blob(repo,source,APPLE_PROJECTION_RECEIPT)
+    if apple_projection is not None:return selected_apple_projection(repo,source,apple_projection,_depth)
+    apple_successor=blob(repo,source,APPLE_SUCCESSOR_RECEIPT)
+    if apple_successor is not None:return selected_apple_successor(repo,source,apple_successor,_depth)
+    desktop=blob(repo,source,DESKTOP_RECEIPT)
+    if desktop is not None:return selected_desktop(repo,source,desktop,_depth)
     history=blob(repo,source,HISTORY_RECEIPT)
     if history is not None:
         metadata=blob(repo,source,HISTORY_METADATA_RECEIPT)
@@ -973,6 +1320,48 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
                 'Exact prior all-six Sources repair review required')
         require(records.get('rolling_native') is not None and records.get('rolling_current') is not None,
                 'Exact current protected repair CI and installed native proof required')
+    if 'desktop_review' in records:
+        r=records['desktop_review']
+        verify_repair_merge(read,r['pr'],DESKTOP_BASE,r['head'],r['anchor'],r['tree'])
+        require(records.get('history_metadata_review',{}).get('anchor')==DESKTOP_BASE and
+                records.get('rolling_native') not in (None,DESKTOP_BASE) and
+                records.get('rolling_current') not in (None,DESKTOP_BASE),
+                'Exact current desktop candidate native and protected-main CI required')
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            if observe_rolling_ci(DESKTOP_BASE,read) is not None:break
+            require(wait and monotonic()<deadline,'Prior exact desktop predecessor CI incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+        metadata=observe_normal_native(DESKTOP_BASE,read)
+        require(metadata is not None,'Prior exact desktop predecessor installed native QA incomplete')
+        verify_normal_native_archive(DESKTOP_BASE,metadata)
+    if 'apple_successor_review' in records:
+        r=records['apple_successor_review']
+        verify_repair_merge(read,r['pr'],APPLE_SUCCESSOR_BASE,r['head'],r['anchor'],r['tree'])
+        require(records.get('desktop_review',{}).get('pr')==APPLE_SUCCESSOR_DESKTOP_PR and records.get('rolling_native') not in (None,r['prior_native']) and
+            records.get('rolling_current') not in (None,APPLE_SUCCESSOR_BASE),'Exact current Apple successor Android native and protected-main CI required')
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            if observe_rolling_ci(APPLE_SUCCESSOR_BASE,read) is not None:break
+            require(wait and monotonic()<deadline,'Prior exact Apple successor predecessor CI incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+        metadata=observe_normal_native(r['prior_native'],read)
+        require(metadata is not None,'Prior exact Apple successor predecessor installed native QA incomplete')
+        verify_normal_native_archive(r['prior_native'],metadata)
+    if 'apple_projection_review' in records:
+        r=records['apple_projection_review']
+        verify_repair_merge(read,r['pr'],APPLE_PROJECTION_BASE,r['head'],r['anchor'],r['tree'])
+        require(records.get('apple_successor_review',{}).get('anchor')==APPLE_PROJECTION_BASE and
+            r['prior_native']==APPLE_PROJECTION_BASE and records.get('rolling_native') not in (None,APPLE_PROJECTION_BASE) and
+            records.get('rolling_current') not in (None,APPLE_PROJECTION_BASE),'Exact current Apple projection Android native and protected-main CI required')
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            if observe_rolling_ci(APPLE_PROJECTION_BASE,read) is not None:break
+            require(wait and monotonic()<deadline,'Prior exact Apple projection predecessor CI incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+        metadata=observe_normal_native(APPLE_PROJECTION_BASE,read)
+        require(metadata is not None,'Prior exact Apple projection predecessor installed native QA incomplete')
+        verify_normal_native_archive(APPLE_PROJECTION_BASE,metadata)
     if 'history_metadata_review' in records:
         r=records['history_metadata_review']
         verify_repair_merge(read,r['pr'],HISTORY_MERGED,r['head'],r['anchor'],r['tree'])
@@ -1162,6 +1551,25 @@ def archive_binding(repo,source,product,mode,marker):
     metadata=blob(repo,source,HISTORY_METADATA_RECEIPT); mp=product/HISTORY_METADATA_RECEIPT
     require(not mp.is_symlink() and ((metadata is None and not mp.exists()) or
             (mp.is_file() and mp.read_bytes()==metadata)),'Product archive history metadata review differs')
+    desktop=blob(repo,source,DESKTOP_RECEIPT); dp=product/DESKTOP_RECEIPT
+    require(not dp.is_symlink() and ((desktop is None and not dp.exists()) or
+            (dp.is_file() and dp.read_bytes()==desktop)),'Product archive desktop candidate review differs')
+    if desktop is not None:
+        for name in DESKTOP_GATES:
+            dp=product/name
+            require(dp.is_file() and not dp.is_symlink() and dp.read_bytes()==blob(repo,source,name),
+                    'Product archive desktop candidate capability differs: '+name)
+    apple_successor=blob(repo,source,APPLE_SUCCESSOR_RECEIPT); ap=product/APPLE_SUCCESSOR_RECEIPT
+    require(not ap.is_symlink() and ((apple_successor is None and not ap.exists()) or
+        (ap.is_file() and ap.read_bytes()==apple_successor)),'Product archive Apple successor review differs')
+    if apple_successor is not None:
+        for name in APPLE_SUCCESSOR_INPUTS:
+            ap=product/name
+            require(ap.is_file() and not ap.is_symlink() and ap.read_bytes()==blob(repo,source,name),
+                'Product archive exact reviewed Apple successor input differs: '+name)
+    apple_projection=blob(repo,source,APPLE_PROJECTION_RECEIPT); ap=product/APPLE_PROJECTION_RECEIPT
+    require(not ap.is_symlink() and ((apple_projection is None and not ap.exists()) or
+        (ap.is_file() and ap.read_bytes()==apple_projection)),'Product archive Apple projection refresh review differs')
     repair=blob(repo,source,SOURCES_REPAIR); pp=product/SOURCES_REPAIR
     require(not pp.is_symlink() and ((repair is None and not pp.exists()) or
             (pp.is_file() and pp.read_bytes()==repair)),'Product archive repair review differs')
@@ -1199,6 +1607,12 @@ def require_product_candidate(source,records):
     metadata=records.get('history_metadata_review',{})
     require(metadata.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact metadata correction requires new candidate native qualification')
+    desktop=records.get('desktop_review',{})
+    require(desktop.get('anchor')!=source or records.get('rolling_native')==source,
+            'Exact desktop candidate requires new native qualification')
+    projection=records.get('apple_projection_review',{})
+    require(projection.get('anchor')!=source or records.get('rolling_native')==source,
+            'Exact Apple projection refresh requires new native qualification')
 
 
 def stage(repo,source,product,channel):

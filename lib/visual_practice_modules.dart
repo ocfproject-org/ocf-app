@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'guided_native_viewport.dart';
+import 'desktop_guided_viewport.dart' show desktopGuidedHostProof, desktopGuidedHostProduction;
 
 import 'lightweight_art.dart';
 import 'portable_store_access.dart';
@@ -670,6 +672,22 @@ class _ModuleCopy {
   );
 }
 
+// Windows Flutter AXTree rejected orphaned semantics updates immediately
+// during the real transition from the visual-practice menu to Energy Bar.
+// Keep Material routing/focus/back semantics, but switch these routes as a
+// single frame on Windows instead of overlapping animated page snapshots.
+// Other platforms retain the existing Material transitions.
+class _VisualPracticeRoute extends MaterialPageRoute<void> {
+  _VisualPracticeRoute({required super.builder, required super.settings})
+      : _immediate = defaultTargetPlatform == TargetPlatform.windows,
+        super(allowSnapshotting: defaultTargetPlatform != TargetPlatform.windows);
+  final bool _immediate;
+  @override
+  Duration get transitionDuration => _immediate ? Duration.zero : super.transitionDuration;
+  @override
+  Duration get reverseTransitionDuration => _immediate ? Duration.zero : super.reverseTransitionDuration;
+}
+
 class VisualPracticeModulesHome extends StatelessWidget {
   const VisualPracticeModulesHome({
     super.key,
@@ -683,16 +701,25 @@ class VisualPracticeModulesHome extends StatelessWidget {
     final base = VisualPracticeCopy.of(context), c = _ModuleCopy(base);
     final store = LocalModulePreferences(root);
     void open(String route, Widget page) {
+      // Fixed diagnostic for the isolated Windows native proof only. It
+      // distinguishes an actual Flutter callback from a native input that
+      // reached the window but did not select this route. It records no data.
+      final observeEnergyBar = desktopGuidedHostProof && !desktopGuidedHostProduction &&
+          Platform.isWindows && route == 'play/visual-practice-labs/energy-bar-tool';
+      if (observeEnergyBar) debugPrint('OCF_GUIDED_ROUTE energy-bar requested');
       Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
+        _VisualPracticeRoute(
           settings: RouteSettings(name: route),
-          builder: (_) => page,
+          builder: (_) {
+            if (observeEnergyBar) debugPrint('OCF_GUIDED_ROUTE energy-bar built');
+            return page;
+          },
         ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(base.title)),
+      appBar: AppBar(leading: practiceDesktopLeading(context), title: Text(base.title)),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -858,6 +885,7 @@ class LightweightVisualPracticeHome extends StatelessWidget {
     );
     return Scaffold(
       appBar: AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(
           base.t(
             'Lightweight views',
@@ -1141,6 +1169,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
       fullscreen: _full,
       onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(c.box),
         actions: [
           if (!_full) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
@@ -1240,9 +1269,14 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                         onPressed: _configurable ? () {
                           _cycle.stop();
                           setState(() => _running = false);
-                          Navigator.of(context).push<void>(MaterialPageRoute<void>(
+                          final observeBox = desktopGuidedHostProof && !desktopGuidedHostProduction && Platform.isWindows;
+                          if (observeBox) debugPrint('OCF_GUIDED_ROUTE box-3d requested');
+                          Navigator.of(context).push<void>(_VisualPracticeRoute(
                             settings: const RouteSettings(name:'play/visual-practice-labs/box-3d'),
-                            builder:widget.advancedBuilder!,
+                            builder: (context) {
+                              if (observeBox) debugPrint('OCF_GUIDED_ROUTE box-3d built');
+                              return widget.advancedBuilder!(context);
+                            },
                           ));
                         } : null,
                         icon: const Icon(Icons.view_in_ar),
@@ -1513,6 +1547,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       fullscreen: _full,
       onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
+        leading: practiceDesktopLeading(context),
         title: Text(c.rebal),
         actions: [
           if (!_full) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),

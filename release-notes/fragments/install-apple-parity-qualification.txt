@@ -1,0 +1,1 @@
+Apple Store 1.0 candidates retain Preview numbering and require exact native, SDK, privacy and guided checks, plus the same signed Mac bookmark test. App Review still needs actual device and upgrade checks. Host-tool and proof diagnostics remain in the audit.
