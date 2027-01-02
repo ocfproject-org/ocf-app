@@ -1,0 +1,42 @@
+{
+  "authored_fragment": {
+    "name": "fix-guided-release-successor-qualification.txt",
+    "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Verified Preview/closed-test updates resume normal checks; tested TV fixes unblocked.",
+        "es": "• Actualiz. Preview/pruebas cerradas verificadas: controles normales; mejoras TV probadas desbloqueadas.",
+        "fr": "• Mises à jour Preview/test fermé vérifiées : contrôles normaux, correctifs TV testés débloqués.",
+        "pt-BR": "• Atualiz. Preview/testes fechados verificadas: checagens normais; correções TV testadas desbloqueadas.",
+        "zh-Hans": "• 经验证的 Preview/封测更新恢复常规检查，已测试的电视修复不再受阻。"
+      },
+      "id": "reviewed-android-claim-6",
+      "source": {
+        "en-US": "• Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+        "es": "• Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "fr": "• Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "pt-BR": "• As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+        "zh-Hans": "• 经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "7f35f1bbf8fa8e11af378cf717a8e80ca6e97ac5e9ce8b45155b4714e69e24a6",
+    "es": "28e432fdbbfb796955758873ea7aeb998de1c7a98cf37a261f04c1aafc2b4244",
+    "fr": "a2ab863f3fd774ccda91090381a19cd60dd66174771c4126519349877a52b8f2",
+    "pt-BR": "20e3d5f8b097acf0da94ea4d3c59ef4bf1ea7425a92c4627f6ede412d7e11efd",
+    "zh-Hans": "d62f47ecd91a1ad7291f91b3f7083b3fe9150371a3c7e6be960eec2dc2fb3452"
+  },
+  "references": [
+    {
+      "index": 6,
+      "source": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+      "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+      "version": "0.1.0-alpha.379"
+    }
+  ],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

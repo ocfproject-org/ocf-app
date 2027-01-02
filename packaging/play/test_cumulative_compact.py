@@ -185,6 +185,20 @@ class CompleteCompactProjectionTests(unittest.TestCase):
         with self.assertRaisesRegex(Hold,"Missing or unsafe"):
             self.plan(self.loader)
 
+    def test_one_admission_reports_all_missing_exact_manifests_before_receipt(self):
+        self.c={"build":324,"version":"0.1.0-alpha.324"}
+        expected=[]
+        for n, text in ((323,"• First unreviewed feature."),(324,"• Second unreviewed feature.")):
+            version=f"0.1.0-alpha.{n}"
+            blocks=["Test release.","New features",text]
+            self.add(version,"f"*40,blocks,{lang:blocks for lang in self.packs})
+            expected.append((manifest_path({lang:text for lang in a.LOCALES}),version+":2"))
+        with self.assertRaisesRegex(Hold,"Pre-allocation cumulative note review needed") as caught:
+            self.plan(self.loader)
+        for path, occurrence in expected:
+            self.assertIn(path,str(caught.exception))
+            self.assertIn(occurrence,str(caught.exception))
+
     def test_identical_unknown_future_occurrence_needs_exact_reviewed_reference(self):
         # Exact same full locale bullet remains deduped, but a new selected
         # or duplicate occurrence cannot substitute an unreviewed source ref.

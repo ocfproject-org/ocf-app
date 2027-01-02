@@ -130,12 +130,21 @@ def validate(raw, refs, values, *, authored_proof=None):
     return notes, projection
 
 
+class MissingReviewedCompact(Hold):
+    """No usable manifest in the exact product/control pair; safe review path only."""
+    def __init__(self, relative, refs):
+        self.relative = relative
+        self.occurrences = [str(ref["version"]) + ":" + str(ref["index"]) for ref in refs]
+        super().__init__("Missing or unsafe exact reviewed compact cumulative manifest: " + relative
+                         + " (" + ", ".join(self.occurrences) + ")")
+
+
 def read_reviewed(product, control, refs, values, *, regular_read, authored_proof=None):
     relative = manifest_path(values)
     try:
         raw = regular_read(product, relative, MAX_MANIFEST)
         authoritative = regular_read(control, relative, MAX_MANIFEST)
     except (OSError, ValueError) as error:
-        raise Hold("Missing or unsafe exact reviewed compact cumulative manifest") from error
+        raise MissingReviewedCompact(relative, refs) from error
     require(raw == authoritative, "Compact cumulative product and control manifests differ")
     return validate(raw, refs, values, authored_proof=authored_proof)

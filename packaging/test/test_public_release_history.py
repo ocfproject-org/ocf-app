@@ -6,6 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from desktop_promotion import ownership_marker
@@ -101,7 +102,56 @@ class PublicHistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid historical release version"):
             insert_public_history(chapter.markdown, chapter.version, [chapter])
 
-    def test_real_maintenance_render_and_receipt_round_trip(self):
+    def generated_history(self, count):
+        rows, refs = [], {}
+        for i in range(1, count + 1):
+            tag = f"v0.1.0-alpha.{i}"
+            sha = f"{i:040x}"
+            notes = NOTES.replace(TAG[1:], tag[1:]).replace(SOURCE, sha)
+            rows.append(release(notes, tag, sha))
+            refs[tag] = sha
+        return rows, refs
+
+    def test_verified_history_preserves_every_chapter_beyond_200(self):
+        for count in (200, 201):
+            rows, refs = self.generated_history(count)
+            entries = older_public_history("0.1.0-alpha.2000", rows, refs, refs.values())
+            expected = [verified_entry(row, refs[row["tag_name"]]) for row in reversed(rows)]
+            self.assertEqual(entries, expected)
+            base = "## 0.1.0-alpha.2000 — public prerelease\n\n- Current.\n"
+            result = insert_public_history(base, "0.1.0-alpha.2000", entries)
+            self.assertEqual(result, base + "\n" + "\n".join(e.markdown + "\n" for e in expected))
+            self.assertEqual(insert_public_history(result, "0.1.0-alpha.2000", entries), result)
+
+    def test_count_and_invalid_custom_limits_fail_closed(self):
+        rows, refs = self.generated_history(1001)
+        for limit in (True, 0, -1, 1001, 1.0):
+            with self.assertRaisesRegex(ValueError, "Invalid.*limit"):
+                older_public_history("0.1.0-alpha.2000", [], {}, [], limit=limit)
+        with self.assertRaisesRegex(ValueError, "oversized"):
+            older_public_history("0.1.0-alpha.2000", rows, refs, refs.values())
+        self.assertEqual(len(older_public_history("0.1.0-alpha.2000", rows[:-1], refs, refs.values())), 1000)
+
+    def test_exact_aggregate_utf8_byte_budgets_and_oversized_body(self):
+        rows, refs = self.generated_history(2)
+        chapter_bytes = sum(len(verified_entry(row, refs[row["tag_name"]]).markdown.encode()) for row in rows)
+        body_bytes = sum(len(row["body"].encode()) for row in rows)
+        for constant, total in (("MAX_BUNDLED_BYTES", chapter_bytes), ("MAX_VERIFIED_HISTORY_BODY_BYTES", body_bytes)):
+            with patch("public_release_history." + constant, total):
+                self.assertEqual(len(older_public_history("0.1.0-alpha.2000", rows, refs, refs.values())), 2)
+            with patch("public_release_history." + constant, total - 1), self.assertRaisesRegex(ValueError, "byte budget"):
+                older_public_history("0.1.0-alpha.2000", rows, refs, refs.values())
+        with self.assertRaisesRegex(ValueError, "Not a published"):
+            verified_entry(dict(release(), body=release()["body"] + "é" * (1024 * 1024)), SOURCE)
+        entries = older_public_history("0.1.0-alpha.2000", rows, refs, refs.values())
+        base = "## 0.1.0-alpha.2000 — public prerelease\n\n- Current.\n"
+        expected = insert_public_history(base, "0.1.0-alpha.2000", entries)
+        with patch("public_release_history.MAX_BUNDLED_BYTES", len(expected.encode())):
+            self.assertEqual(insert_public_history(base, "0.1.0-alpha.2000", entries), expected)
+        with patch("public_release_history.MAX_BUNDLED_BYTES", len(expected.encode()) - 1), self.assertRaisesRegex(ValueError, "byte budget"):
+            insert_public_history(base, "0.1.0-alpha.2000", entries)
+
+
         renderer = import_module("render-github-prerelease-notes")
         with TemporaryDirectory() as tmp:
             repo = Path(tmp)

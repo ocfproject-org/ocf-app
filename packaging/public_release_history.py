@@ -5,8 +5,13 @@ import hashlib
 from importlib import import_module
 import re
 
+from bundled_history_snapshot import MAX_BUNDLED_BYTES
 from desktop_promotion import ownership_marker
 from release_plan_receipt import LINE, PREFIX
+
+MAX_VERIFIED_PUBLIC_CHAPTERS = 1000
+MAX_RELEASE_BODY_BYTES = 1024 * 1024
+MAX_VERIFIED_HISTORY_BODY_BYTES = 128 * 1024 * 1024
 
 GROUP_HEADINGS = {f"## {title}" for title in import_module("render-github-prerelease-notes").GROUPS.values()}
 
@@ -28,7 +33,8 @@ def verified_entry(release, exact_tag_commit):
     body = release.get("body")
     if (release.get("draft") is not False or release.get("prerelease") is not True
             or not release.get("published_at") or not isinstance(body, str)
-            or not 0 < len(body.encode("utf-8")) <= 1024 * 1024):
+            or not 0 < len(body) <= MAX_RELEASE_BODY_BYTES
+            or not 0 < len(body.encode("utf-8")) <= MAX_RELEASE_BODY_BYTES):
         raise ValueError("Not a published App preview")
     lines = body.splitlines()
     marker_lines = [line for line in lines if line.startswith(PREFIX)]
@@ -67,7 +73,7 @@ def verified_entry(release, exact_tag_commit):
                               f"## {version} — public prerelease\n\n{bundled}\n")
 
 
-def older_public_history(version, published, tag_commits, first_parents, limit=200):
+def older_public_history(version, published, tag_commits, first_parents, limit=MAX_VERIFIED_PUBLIC_CHAPTERS):
     """Return every verified earlier public alpha on the build's first-parent line.
 
     Baseline pointers define the notes *within* each entry, not which earlier
@@ -76,7 +82,10 @@ def older_public_history(version, published, tag_commits, first_parents, limit=2
     alpha = re.fullmatch(r"0[.]1[.]0-alpha[.]([1-9][0-9]{0,8})", version)
     if alpha is None:
         raise ValueError("Invalid candidate alpha")
+    if type(limit) is not int or not 1 <= limit <= MAX_VERIFIED_PUBLIC_CHAPTERS:
+        raise ValueError("Invalid verified public history chapter limit")
     maximum = int(alpha[1])
+    body_bytes = chapter_bytes = 0
     parents = set(first_parents)
     entries = {}
     sources = set()
@@ -89,12 +98,18 @@ def older_public_history(version, published, tag_commits, first_parents, limit=2
         if not match or int(match[1]) >= maximum or source not in parents:
             continue
         body = row.get("body") or ""
+        if not isinstance(body, str):
+            raise ValueError("Invalid public release body")
         if PREFIX not in body and ownership_marker(source) not in body:
             # Legacy manual public releases are covered by tracked history.
             continue
         entry = verified_entry(row, source)
         if entry.version in entries or source in sources or len(entries) >= limit:
             raise ValueError("Duplicate or oversized verified public history")
+        body_bytes += len(body.encode("utf-8"))
+        chapter_bytes += len(entry.markdown.encode("utf-8"))
+        if body_bytes > MAX_VERIFIED_HISTORY_BODY_BYTES or chapter_bytes > MAX_BUNDLED_BYTES:
+            raise ValueError("Verified public history exceeds byte budget")
         entries[entry.version] = entry
         sources.add(source)
     return sorted(entries.values(), key=lambda row: int(row.version.rsplit(".", 1)[1]), reverse=True)
@@ -104,13 +119,20 @@ def insert_public_history(bundled, version, entries):
     """Add absent frozen public chapters without changing existing text."""
     alpha = re.compile(r"0[.]1[.]0-alpha[.]([1-9][0-9]{0,8})")
     heading = re.compile(r"(?m)^## (0[.]1[.]0-alpha[.]([1-9][0-9]{0,8}))(?=\s|$)")
+    if len(bundled) > MAX_BUNDLED_BYTES or len(bundled.encode("utf-8")) > MAX_BUNDLED_BYTES:
+        raise ValueError("Bundled public history exceeds byte budget")
     current = alpha.fullmatch(version)
     present = [match[1] for match in heading.finditer(bundled)]
     if not current or present.count(version) != 1:
         raise ValueError("Missing unique bundled release chapter")
     maximum = int(current[1])
     additions = {}
+    chapter_bytes = 0
     for entry in entries:
+        if len(additions) >= MAX_VERIFIED_PUBLIC_CHAPTERS:
+            raise ValueError("Oversized historical release chapter count")
+        if len(entry.markdown) > MAX_BUNDLED_BYTES:
+            raise ValueError("Historical release chapter exceeds byte budget")
         prior = alpha.fullmatch(entry.version)
         if not prior or not 0 < int(prior[1]) < maximum:
             raise ValueError("Invalid historical release version")
@@ -121,6 +143,9 @@ def insert_public_history(bundled, version, entries):
         if number in additions:
             raise ValueError("Duplicate historical release chapter")
         additions[number] = entry.markdown.rstrip("\n") + "\n\n"
+        chapter_bytes += len(additions[number].encode("utf-8"))
+        if chapter_bytes > MAX_BUNDLED_BYTES:
+            raise ValueError("Historical release chapters exceed byte budget")
     existing_numbers = {int(match[2]) for match in heading.finditer(bundled)}
     for number in sorted(additions.keys() - existing_numbers, reverse=True):
         older = next((match for match in heading.finditer(bundled) if int(match[2]) < number), None)
@@ -128,4 +153,6 @@ def insert_public_history(bundled, version, entries):
             bundled += ("\n" if bundled.endswith("\n") else "\n\n") + additions[number]
         else:
             bundled = bundled[:older.start()] + additions[number] + bundled[older.start():]
+        if len(bundled.encode("utf-8")) > MAX_BUNDLED_BYTES:
+            raise ValueError("Bundled public history exceeds byte budget")
     return bundled

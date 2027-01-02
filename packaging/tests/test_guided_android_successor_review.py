@@ -419,4 +419,211 @@ class ExactSdkRepairReview(unittest.TestCase):
             self.assertRaises(ValueError,P.verify_sources_package,root,apk,platforms,'play',None)
 
 
+class ExactPlayHistoryControl(unittest.TestCase):
+    """Actual known objects plus synthetic future topology; no active receipt."""
+    def setUp(self):
+        self.control,self.head,self.anchor,self.tree=('1'*40,'2'*40,'3'*40,'4'*40)
+        self.parents={self.control:[P.HISTORY_UNION],self.head:[self.control],self.anchor:[P.HISTORY_BASE,self.head]}
+        self.tree_map={self.control:'5'*40,self.head:self.tree,self.anchor:self.tree}
+        self.objects={};self.modes={}
+        self.data={p:b'synthetic reviewed '+p.encode() for p in P.HISTORY_CONTROL_PATHS}
+        self.old=P.blob(P.ROOT,P.HISTORY_BASE,P.SOURCES_REPAIR)
+        self.r={'schema':1,'scope':P.HISTORY_SCOPE,'base':P.HISTORY_BASE,'union':P.HISTORY_UNION,
+                'union_tree':P.HISTORY_UNION_TREE,'union_delta_sha256':P.HISTORY_UNION_DELTA,
+                'prior_repair_sha256':P.HISTORY_PRIOR_RECEIPT,'pr':P.HISTORY_PR,'platforms':P.SOURCES_ALL,
+                'reviewed_control':self.control,'control_delta_sha256':P.sources_change_digest({
+                    p:{'before':P.sha(P.blob(P.ROOT,P.HISTORY_UNION,p)),'after':P.sha(v)} for p,v in self.data.items()})}
+        self.paths={(P.HISTORY_UNION,self.control):set(self.data),(self.control,self.head):{P.HISTORY_RECEIPT}}
+        self.anchor_old=self.old
+
+    def git(self,*args):
+        action=args[0]
+        if action=='rev-list' and args[-1] in self.parents:
+            rev=args[-1];return (' '.join([rev,*self.parents[rev]])+'\n').encode()
+        if action=='rev-parse' and args[1].removesuffix('^{tree}') in self.tree_map:
+            return self.tree_map[args[1].removesuffix('^{tree}')].encode()
+        if action=='diff' and tuple(args[-2:]) in self.paths:
+            return ('\0'.join(sorted(self.paths[tuple(args[-2:])]))+'\0').encode()
+        if action=='show' and args[-1]==self.anchor+':'+P.HISTORY_RECEIPT:return raw(self.r)
+        if action=='ls-tree' and args[2] in self.parents:
+            _,_,rev,_,path=args
+            if path==P.HISTORY_RECEIPT:value=None if rev==self.control else raw(self.r)
+            elif path==P.SOURCES_REPAIR:value=self.anchor_old if rev==self.anchor else self.old
+            else:value=self.data.get(path,b'synthetic extra control')
+            if value is None:return b''
+            obj=P.sha(value)[:40];self.objects[obj]=value
+            return (self.modes.get((rev,path),'100644')+' blob '+obj+'\t'+path+'\0').encode()
+        if action=='cat-file' and args[-1] in self.objects:return self.objects[args[-1]]
+        return P.command(P.ROOT,*args)
+
+    def graph(self):
+        return P.history_control_graph(self.git,self.anchor,raw(self.r))
+
+    def test_exact_known_union_and_synthetic_future_graph(self):
+        self.assertEqual(self.graph()['anchor'],self.anchor)
+        self.assertEqual(self.graph()['head'],self.head)
+        self.assertEqual(P.selected(P.ROOT,P.HISTORY_BASE)[2]['rolling_native'],P.HISTORY_BASE)
+        self.assertRaisesRegex(ValueError,'independently reviewed',P.selected,P.ROOT,P.HISTORY_UNION)
+        import importlib
+        classifier=importlib.import_module('sync-repository-changelog')
+        self.assertTrue(classifier.is_exact_reviewed_play_history_control(self.git,P.HISTORY_BASE,self.anchor))
+        self.assertFalse(classifier.is_exact_reviewed_play_history_control(self.git,P.HISTORY_UNION,self.anchor))
+        self.assertFalse(classifier.is_exact_reviewed_play_history_control(self.git,P.HISTORY_BASE,P.HISTORY_UNION))
+
+    def test_extra_path_wrong_mode_digest_prior_repair_and_merge_rejected(self):
+        self.paths[(P.HISTORY_UNION,self.control)].add('lib/unreviewed.dart')
+        self.assertRaises(ValueError,self.graph)
+        self.paths[(P.HISTORY_UNION,self.control)].remove('lib/unreviewed.dart')
+        path=next(iter(self.data))
+        self.modes[(self.control,path)]='100755'
+        self.assertRaises(ValueError,self.graph)
+        self.modes.clear()
+        original=self.data[path];self.data[path]=b'wrong bytes'
+        self.assertRaises(ValueError,self.graph)
+        self.data[path]=original
+        self.anchor_old=b'altered repair'
+        self.assertRaises(ValueError,self.graph)
+        self.anchor_old=self.old
+        self.parents[self.anchor]=[P.HISTORY_UNION,self.head]
+        self.assertRaises(ValueError,self.graph)
+        self.parents[self.anchor]=[P.HISTORY_BASE,self.head]
+        self.paths[(self.control,self.head)].add('lib/unreviewed.dart')
+        self.assertRaises(ValueError,self.graph)
+        self.paths[(self.control,self.head)].remove('lib/unreviewed.dart')
+        self.r['pr']=634
+        self.assertRaises(ValueError,self.graph)
+
+    def test_source_preserves_previous_native_but_future_product_requires_original_gate(self):
+        prior_mode,prior_marker,prior_records=P.selected(P.ROOT,P.HISTORY_BASE)
+        prior_blobs={k:P.blob(P.ROOT,P.HISTORY_BASE,k) for k in (
+            P.MARKER,P.SUCCESSOR,P.ROLLING,P.SOURCES_BOOTSTRAP,P.SOURCES_REPAIR,
+            'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+            *[P.EVIDENCE+k+'.json' for k in P.requirement_set(P.parse_marker(prior_marker))],P.PLAY_LOG_SNAPSHOT)}
+        def inspect(source):
+            graph=self.graph()
+            with patch.object(P,'command',return_value=self.anchor.encode()),patch.object(P,'ancestor',return_value=True), \
+                 patch.object(P,'history_control_graph',return_value=graph),patch.object(P,'selected',return_value=(prior_mode,prior_marker,copy.deepcopy(prior_records))), \
+                 patch.object(P,'blob',side_effect=lambda *a: prior_blobs[a[-1]]):
+                return P.selected_history_control(P.ROOT,source,raw(self.r),0)
+        result=inspect(self.anchor)[2]
+        self.assertEqual(result['rolling_native'],P.HISTORY_BASE)
+        self.assertEqual(result['rolling_current'],self.anchor)
+        self.assertRaisesRegex(ValueError,'not a product release candidate',P.require_product_candidate,self.anchor,result)
+        P.require_product_candidate('9'*40,result)
+        self.assertEqual(result['sources_repair_review'],prior_records['sources_repair_review'])
+        next_product='9'*40
+        with patch.object(P,'latest_native_source',return_value=next_product) as original:
+            self.assertEqual(inspect(next_product)[2]['rolling_native'],next_product)
+            original.assert_called_once_with(P.ROOT,self.anchor,next_product,P.sources_delta)
+        with patch.object(P,'latest_native_source',side_effect=ValueError('independently reviewed')):
+            self.assertRaisesRegex(ValueError,'independently reviewed',inspect,next_product)
+        self.assertFalse(P.sources_delta({'android/app/build.gradle'}))
+
+    def test_actual_pr_and_each_prior_current_proof_required(self):
+        review=self.graph()
+        provider=ExactSdkRepairReview().provider(P.HISTORY_PR,P.HISTORY_BASE,self.head,self.anchor,self.tree)
+        P.verify_repair_merge(provider.__getitem__,P.HISTORY_PR,P.HISTORY_BASE,self.head,self.anchor,self.tree)
+        for key,field,value in (('pulls/633','draft',True),('pulls/633','number',632),
+                                ('git/commits/'+self.anchor,'parents',[{'sha':self.head}]),('git/commits/'+self.head,'tree',{'sha':'9'*40})):
+            bad=copy.deepcopy(provider);bad[key][field]=value
+            self.assertRaises(ValueError,P.verify_repair_merge,bad.__getitem__,P.HISTORY_PR,P.HISTORY_BASE,self.head,self.anchor,self.tree)
+        records={'history_control_review':review,'sources_repair_review':{'anchor':P.HISTORY_BASE},
+                 'sources_review':{'anchor':P.REPAIR_PRIOR,'expected_platforms':P.SOURCES_ALL},
+                 'rolling_native':P.HISTORY_BASE,'rolling_current':self.anchor}
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',return_value=None):
+            self.assertRaisesRegex(ValueError,'Prior exact history CI incomplete',P.verify_successor_ci,records,provider.__getitem__)
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',return_value={'synthetic':1}),patch.object(P,'observe_normal_native',return_value=None):
+            self.assertRaisesRegex(ValueError,'installed Android QA incomplete',P.verify_successor_ci,records,provider.__getitem__)
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',side_effect=lambda source,_: {'synthetic':1} if source==P.HISTORY_BASE else None),patch.object(P,'observe_normal_native',return_value={'synthetic':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'current protected main CI incomplete',P.verify_successor_ci,records,provider.__getitem__)
+        records['rolling_native']='9'*40
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',return_value={'synthetic':1}),patch.object(P,'observe_normal_native',return_value=None):
+            self.assertRaisesRegex(ValueError,'Prior exact history installed native QA incomplete',P.verify_successor_ci,records,provider.__getitem__)
+
+
+    def test_archive_history_receipt_and_future_current_policy_remain_exact(self):
+        with tempfile.TemporaryDirectory() as d:
+            product=Path(d);receipt=raw(self.r)
+            def blob(_repo,_src,path):return receipt if path==P.HISTORY_RECEIPT else None
+            with patch.object(P,'blob',side_effect=blob):
+                self.assertRaisesRegex(ValueError,'history control review differs',P.archive_binding,P.ROOT,self.anchor,product,P.ORDINARY,None)
+                write(product,P.HISTORY_RECEIPT,receipt)
+                P.archive_binding(P.ROOT,self.anchor,product,P.ORDINARY,None)
+                write(product,P.HISTORY_RECEIPT,b'altered')
+                self.assertRaisesRegex(ValueError,'history control review differs',P.archive_binding,P.ROOT,self.anchor,product,P.ORDINARY,None)
+        import importlib
+        checker=importlib.import_module('sync-repository-changelog')
+        self.paths[(P.HISTORY_UNION,self.control)].add('lib/unreviewed.dart')
+        self.assertFalse(checker.is_exact_reviewed_play_history_control(self.git,P.HISTORY_BASE,self.anchor))
+
+
+    def test_recovery_uses_normal_fresh_native_route_and_not_no_release(self):
+        self.r['scope']=P.HISTORY_RECOVERY_SCOPE
+        review=self.graph()
+        prior_mode,marker,prior=P.selected(P.ROOT,P.HISTORY_BASE)
+        prior_blobs={k:P.blob(P.ROOT,P.HISTORY_BASE,k) for k in (
+            P.MARKER,P.SUCCESSOR,P.ROLLING,P.SOURCES_BOOTSTRAP,P.SOURCES_REPAIR,
+            'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+            *[P.EVIDENCE+k+'.json' for k in P.requirement_set(P.parse_marker(marker))],P.PLAY_LOG_SNAPSHOT)}
+        with patch.object(P,'command',return_value=self.anchor.encode()),patch.object(P,'ancestor',return_value=True), \
+             patch.object(P,'history_control_graph',return_value=review),patch.object(P,'selected',return_value=(prior_mode,marker,copy.deepcopy(prior))), \
+             patch.object(P,'blob',side_effect=lambda *a:prior_blobs[a[-1]]):
+            records=P.selected_history_control(P.ROOT,self.anchor,raw(self.r),0)[2]
+        self.assertEqual(records['rolling_native'],self.anchor)
+        self.assertEqual(records['rolling_current'],self.anchor)
+        P.require_product_candidate(self.anchor,records)
+        wrong=copy.deepcopy(records);wrong['rolling_native']=P.HISTORY_BASE
+        self.assertRaises(ValueError,P.require_product_candidate,self.anchor,wrong)
+        import importlib
+        classifier=importlib.import_module('sync-repository-changelog')
+        self.assertFalse(classifier.is_exact_reviewed_play_history_control(self.git,P.HISTORY_BASE,self.anchor))
+
+    def recovery_provider(self):
+        prefix=f'actions/runs/{P.HISTORY_RECOVERY_RUN}/attempts/1';repo={'full_name':P.REPO}
+        jobs=[{'id':i,'run_id':P.HISTORY_RECOVERY_RUN,'run_attempt':1,'head_sha':P.HISTORY_BASE,
+               'status':'completed','name':name,'conclusion':result} for i,(name,result) in P.HISTORY_RECOVERY_JOBS.items()]
+        return {prefix:{'id':P.HISTORY_RECOVERY_RUN,'run_attempt':1,'path':'.github/workflows/app-release-candidates.yml',
+                        'event':'push','head_branch':'main','head_sha':P.HISTORY_BASE,'status':'completed',
+                        'conclusion':'failure','repository':repo,'head_repository':repo},
+                prefix+'/jobs?per_page=100':{'total_count':len(jobs),'jobs':jobs},
+                f'actions/runs/{P.HISTORY_RECOVERY_RUN}/artifacts?per_page=100':{'total_count':0,'artifacts':[]},
+                'git/ref/tags/'+P.HISTORY_RECOVERY_TAG:{'ref':'refs/tags/'+P.HISTORY_RECOVERY_TAG,
+                    'object':{'sha':P.HISTORY_BASE,'type':'commit'}}}
+
+    def test_recovery_requires_actual_exact_failed_freeze_and_untouched_tag(self):
+        provider=self.recovery_provider();P.verify_history_recovery(provider.__getitem__)
+        prefix=f'actions/runs/{P.HISTORY_RECOVERY_RUN}/attempts/1'
+        for key,field,value in ((prefix,'conclusion','success'),(prefix,'head_sha','9'*40),
+                 (prefix+'/jobs?per_page=100','total_count',1),
+                 (f'actions/runs/{P.HISTORY_RECOVERY_RUN}/artifacts?per_page=100','artifacts',[{'id':9}]),
+                 ('git/ref/tags/'+P.HISTORY_RECOVERY_TAG,'object',{'sha':'9'*40,'type':'commit'})):
+            bad=copy.deepcopy(provider);bad[key][field]=value
+            self.assertRaises(ValueError,P.verify_history_recovery,bad.__getitem__)
+        bad=copy.deepcopy(provider);jobs=bad[prefix+'/jobs?per_page=100']['jobs']
+        next(j for j in jobs if j['id']==164813540387)['conclusion']='success'
+        self.assertRaises(ValueError,P.verify_history_recovery,bad.__getitem__)
+        bad=copy.deepcopy(provider);jobs=bad[prefix+'/jobs?per_page=100']['jobs']
+        next(j for j in jobs if j['id']==164813719560)['conclusion']='success'
+        self.assertRaises(ValueError,P.verify_history_recovery,bad.__getitem__)
+
+    def test_recovery_cannot_reuse_prior_native_or_omit_actual_new_native_and_ci(self):
+        self.r['scope']=P.HISTORY_RECOVERY_SCOPE;review=self.graph()
+        provider=self.recovery_provider()
+        provider.update(ExactSdkRepairReview().provider(P.HISTORY_PR,P.HISTORY_BASE,self.head,self.anchor,self.tree))
+        records={'history_control_review':review,'sources_repair_review':{'anchor':P.HISTORY_BASE},
+                 'sources_review':{'anchor':P.REPAIR_PRIOR,'expected_platforms':P.SOURCES_ALL},
+                 'rolling_native':P.HISTORY_BASE,'rolling_current':self.anchor}
+        with patch.object(P,'verify_sources_repair_review'):
+            self.assertRaisesRegex(ValueError,'Fresh recovery requires new exact-source native QA',
+                                   P.verify_successor_ci,records,provider.__getitem__)
+        records['rolling_native']=self.anchor
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',return_value={'synthetic':1}), \
+             patch.object(P,'observe_normal_native',side_effect=lambda source,_:{'synthetic':1} if source==P.HISTORY_BASE else None), \
+             patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'installed Android QA incomplete',P.verify_successor_ci,records,provider.__getitem__)
+        with patch.object(P,'verify_sources_repair_review'),patch.object(P,'observe_rolling_ci',side_effect=lambda source,_:{'synthetic':1} if source==P.HISTORY_BASE else None), \
+             patch.object(P,'observe_normal_native',return_value={'synthetic':1}),patch.object(P,'verify_normal_native_archive'):
+            self.assertRaisesRegex(ValueError,'current protected main CI incomplete',P.verify_successor_ci,records,provider.__getitem__)
+
+
 if __name__=='__main__':unittest.main()

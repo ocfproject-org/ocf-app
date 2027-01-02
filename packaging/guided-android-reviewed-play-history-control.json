@@ -1,0 +1,20 @@
+{
+  "base": "ff7156bad23fd247c2536ab3e828e9367910f77b",
+  "control_delta_sha256": "398f69291df21c3de504c38992bfcdd4028910ed11fcbf48212526bcfe41a918",
+  "platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "pr": 633,
+  "prior_repair_sha256": "c4b418c3f47375a8bb94dd19d9e9e24d825fc5ad9b634e2528dbd40ebc51a4d3",
+  "reviewed_control": "32697d1ef85b40019cf66583f80eb22c4727e6d1",
+  "schema": 1,
+  "scope": "exact-reviewed-384-public-history-freeze-recovery",
+  "union": "17340c43e64c03af61fa03f841fab94b895f42fc",
+  "union_delta_sha256": "ced13172f5f06b4d22b725e17452a2ee4e35c4bda42db76c8f3ac86e83b115cc",
+  "union_tree": "b7af9360db8b42bd5377ad29777844e94255c854"
+}
