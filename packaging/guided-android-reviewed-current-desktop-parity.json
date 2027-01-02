@@ -1,0 +1,22 @@
+{
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "base": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+  "control_delta_sha256": "19721797b33103c98a5f14cd9fd6ff10dd19ad07e03fc088abb608ccb9bd94d7",
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ],
+  "pr": 637,
+  "product_delta_sha256": "3dfcc995d94ab71fedbbea46770f235297a524d12c9dd4e40fbd3ff9ea0f274a",
+  "reviewed_control": "b2288f6fe9541759e0203e068bc7377aae775a0b",
+  "reviewed_product": "7f390d387c89c42503dde8c8729323af0b9bf7e5",
+  "schema": 1,
+  "scope": "exact-reviewed-current-desktop-parity-candidate"
+}
