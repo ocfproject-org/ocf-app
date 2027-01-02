@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import copy
+import hashlib
 import json
 from types import SimpleNamespace
 import importlib
@@ -52,6 +53,43 @@ class Tests(unittest.TestCase):
     def test_original_preview_jobs_succeed_even_if_unrelated_job_failed(self):
         jobs,artifacts,_,_=self.records()
         self.assertEqual(len(jobs),5);self.assertEqual(set(artifacts),set(P.ARCHES))
+    def test_pinned_empty_draft_requires_exact_id_body_and_original_jobs(self):
+        body='frozen fixture'; pin=hashlib.sha256(body.encode()).hexdigest()
+        draft={**self.rows[f'releases/tags/{TAG}'],'draft':True,'published_at':None,'body':body}
+        self.rows['releases/1']=draft
+        def selected(**kwargs):
+            return P.records(TAG,SOURCE,RUN,read=self.rows.__getitem__,
+                             frozen_release_id=1,frozen_body_sha256=pin,**kwargs)
+        jobs,artifacts,_,receipt=selected()
+        self.assertEqual(len(jobs),5);self.assertEqual(set(artifacts),set(P.ARCHES))
+        self.assertIs(receipt['draft'],True)
+        for field,value in [('id',2),('tag_name','v0.1.0-alpha.311'),('target_commitish','b'*40),
+                            ('draft',False),('prerelease',False),('published_at','now'),
+                            ('assets',[{'name':'unexpected'}]),('body','different')]:
+            with self.subTest(field=field):
+                self.rows['releases/1']={**draft,field:value}
+                with self.assertRaises(ValueError):selected()
+        self.rows['releases/1']=draft
+        self.rows[f'actions/runs/{RUN}/attempts/1/jobs?per_page=100']['jobs'][-1]['conclusion']='failure'
+        with self.assertRaises(ValueError):selected()
+
+    def test_draft_retry_accepts_only_matching_verified_existing_assets(self):
+        body='fixture';pin=hashlib.sha256(body.encode()).hexdigest();digest='sha256:'+'a'*64
+        self.rows['releases/1']={**self.rows[f'releases/tags/{TAG}'],'draft':True,'published_at':None,'body':body,
+                                'assets':[{'name':'verified.apk','state':'uploaded','digest':digest}]}
+        def select(expected):
+            return P.records(TAG,SOURCE,RUN,read=self.rows.__getitem__,frozen_release_id=1,
+                             frozen_body_sha256=pin,verified_existing_assets=expected)
+        self.assertEqual(select({'verified.apk':digest})[-1]['assets'][0]['digest'],digest)
+        for expected in (None,{}, {'verified.apk':'sha256:'+'b'*64}):
+            with self.subTest(expected=expected),self.assertRaises(ValueError):select(expected)
+
+    def test_incomplete_or_malformed_frozen_draft_pin_holds(self):
+        for release_id,digest in ((1,None),(None,'a'*64),(0,'a'*64),(True,'a'*64),(1,'bad')):
+            with self.subTest(release_id=release_id,digest=digest),self.assertRaises(ValueError):
+                P.frozen_draft_identity(release_id,digest)
+        self.assertFalse(P.frozen_draft_identity(None,None))
+
     def test_wrong_run_or_job_retries_hold(self):
         key=f'actions/runs/{RUN}/attempts/1'
         for field,value in [('run_attempt',2),('head_sha','b'*40),('workflow_id',7),('event','workflow_dispatch'),('head_branch','other')]:

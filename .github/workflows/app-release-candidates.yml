@@ -475,7 +475,13 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ocf-linux-failed-diagnostic-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ocf-linux/ocf-preview_${{ needs.plan.outputs.version }}_linux_amd64.deb
+          path: |
+            ${{ runner.temp }}/ocf-linux/ocf-preview_${{ needs.plan.outputs.version }}_linux_amd64.deb
+            ${{ runner.temp }}/ocf-held-guided-package-linux/ocf-held-guided_${{ needs.plan.outputs.version }}_linux_amd64.deb
+            ${{ runner.temp }}/ocf-held-guided-package-linux/package-build-result.json
+            ${{ runner.temp }}/ocf-held-guided-package-linux/build-review.json
+            ${{ runner.temp }}/ocf-held-guided-package-linux/package-runtime-result.json
+            ${{ runner.temp }}/ocf-held-guided-package-linux/rollback-result.json
           if-no-files-found: warn
           retention-days: 2
       - name: Remove optional renderer build scratch
@@ -565,6 +571,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.preview-only != 'true' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      audio-runtime-pending: ${{ steps.windows-package-build.outputs.audio-runtime-pending }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
       sources-proof-id: ${{ steps.sources-proof.outputs.artifact-id }}
       sources-proof-digest: ${{ steps.sources-proof.outputs.artifact-digest }}
@@ -713,6 +720,29 @@ jobs:
               # This output is never consumed by the publisher or ordinary package admission.
               'held-built=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
               & packaging/test/windows-guided-held-package-ui.ps1
+              if($LASTEXITCODE -eq 3){
+                # Exact zero render endpoints, not an audio pass. Keep the
+                # real package and visual evidence; run other non-audio UI
+                # checks on the held bytes and do not emit a promotion candidate.
+                $pending=Get-Content -LiteralPath (Join-Path $held 'package-visual-runtime-pending-audio.json') -Raw | ConvertFrom-Json
+                if($pending.source -cne $env:SOURCE -or $pending.actualVisualRuntimeVerified -ne $true -or $pending.passed -ne $false -or $pending.audioEndpointStatus -cne 'unavailable' -or $null -ne $pending.silentVisualMonitor -or $pending.distributionAuthorized -ne $false){throw 'Invalid pending audio qualification'}
+                if('${{ steps.sources-mode.outputs.enabled }}' -ceq '1'){
+                  $root=Join-Path $env:RUNNER_TEMP 'ocf-ordinary-desktop-mega/build-work'
+                  $package=Join-Path $held "ocf-held-guided_$($env:VERSION)_windows-x64.zip"
+                  $extract=Join-Path $root 'ordinary-extracted'
+                  Expand-Archive -LiteralPath $package -DestinationPath $extract
+                  if((Get-FileHash (Join-Path $extract 'ocf_desktop_audio_sources.dll')).Hash -cne (Get-FileHash (Join-Path $env:OCF_DESKTOP_SOURCES_BUNDLE 'ocf_desktop_audio_sources.dll')).Hash){throw 'Exact packaged Sources DLL differs'}
+                  & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-installed-sources-test.ps1 -App (Join-Path $extract 'ocf_preview.exe') | Tee-Object -FilePath (Join-Path $root 'ui-proof.log')
+                  if($LASTEXITCODE -ne 0){throw 'Actual packaged Sources UI proof failed'}
+                  python packaging/audio-sources/ordinary-desktop-sources.py record --source $env:SOURCE --platform windows --version $env:VERSION --run $env:GITHUB_RUN_ID --attempt $env:GITHUB_RUN_ATTEMPT --package $package --bridge $env:OCF_DESKTOP_SOURCES_BUNDLE --native (Join-Path $root 'native-runtime-proof.json') --ui (Join-Path $root 'ui-proof.log') --proof (Join-Path $root 'ordinary-sources-proof.json')
+                  if($LASTEXITCODE -ne 0){throw 'Same-run packaged Sources proof failed'}
+                }
+                git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
+                if($LASTEXITCODE -ne 0){throw 'The build modified checked-in inputs.'}
+                'audio-runtime-pending=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+                Write-Host 'Windows package built and visual UI verified; real audio endpoint qualification awaits an audio-capable host.'
+                exit 0
+              }
               if($LASTEXITCODE -ne 0){throw 'Actual ordinary guided runtime failed'}
               New-Item -ItemType Directory -Path $out|Out-Null
               python packaging/collect-ordinary-guided-candidate.py windows $env:SOURCE $env:VERSION $out
@@ -742,7 +772,7 @@ jobs:
             if($LASTEXITCODE -ne 0){throw 'Same-run packaged Sources proof failed'}
           }
       - name: Retain non-publishable Windows guided candidate after runtime failure
-        if: failure() && steps.windows-package-build.outputs.held-built == 'true'
+        if: (failure() || steps.windows-package-build.outputs.audio-runtime-pending == 'true') && steps.windows-package-build.outputs.held-built == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ocf-held-windows-diagnostic-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -752,9 +782,15 @@ jobs:
             ${{ runner.temp }}/ocf-held-guided-package-windows/package-build-result.json
             ${{ runner.temp }}/ocf-held-guided-package-windows/build-review.json
             ${{ runner.temp }}/ocf-held-guided-package-windows/dependency-receipt
+            ${{ runner.temp }}/ocf-held-guided-package-windows/setup-install-result.json
+            ${{ runner.temp }}/ocf-held-guided-package-windows/package-runtime-result.json
+            ${{ runner.temp }}/ocf-held-guided-package-windows/package-visual-runtime-pending-audio.json
+            ${{ runner.temp }}/ocf-ordinary-desktop-mega/build-work/ordinary-sources-proof.json
+            ${{ runner.temp }}/ocf-held-guided-installed-ui/ordinary-ui-result.json
           if-no-files-found: error
           retention-days: 3
       - id: upload
+        if: steps.windows-package-build.outputs.audio-runtime-pending != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ocf-windows-x64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -766,7 +802,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - id: sources-proof
-        if: steps.sources-mode.outputs.enabled == '1'
+        if: steps.sources-mode.outputs.enabled == '1' && steps.windows-package-build.outputs.audio-runtime-pending != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ocf-desktop-sources-windows-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -1188,7 +1224,7 @@ jobs:
   verify-desktop:
     name: Verify hosted desktop packages for promotion
     needs: [plan, freeze-plan, rehearsal-notes, linux, windows]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.linux.result == 'success' || needs.windows.result == 'success') }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.linux.result == 'success' || (needs.windows.result == 'success' && needs.windows.outputs.audio-runtime-pending != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -1225,7 +1261,7 @@ jobs:
           LINUX_RESULT: ${{ needs.linux.result }}
           LINUX_ID: ${{ needs.linux.outputs.artifact-id }}
           LINUX_DIGEST: ${{ needs.linux.outputs.artifact-digest }}
-          WINDOWS_RESULT: ${{ needs.windows.result }}
+          WINDOWS_RESULT: ${{ needs.windows.outputs.audio-runtime-pending == 'true' && 'skipped' || needs.windows.result }}
           WINDOWS_ID: ${{ needs.windows.outputs.artifact-id }}
           WINDOWS_DIGEST: ${{ needs.windows.outputs.artifact-digest }}
           LINUX_SOURCES_ID: ${{ needs.linux.outputs.sources-proof-id }}

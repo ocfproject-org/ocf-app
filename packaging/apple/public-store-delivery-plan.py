@@ -59,6 +59,16 @@ def verified_origin(run_id, control, read, git):
     if not tags and (not h or len(h)==1 and h[0].get('conclusion')=='skipped'):
         return None
     require(len(tags)==1,'Ordinary published release proof missing')
+    # A locally verified Android-only draft publication has no desktop
+    # publisher job. Share the same exact origin/receipt checks as Play and
+    # changelog; do not turn a missing desktop installer into an Apple hold.
+    import partial_release_origin as partial
+    release=read('releases/tags/'+tags[0])
+    if any(a.get('name')==partial.INDEPENDENT_RECEIPT for a in release.get('assets',[])):
+        tag,checked,_=partial.verify_partial(run_id,source,control,row,
+            read=lambda path,pages=False:[read(path)] if pages else read(path),git=git,lane='changelog')
+        require(checked.get('id')==release.get('id') and checked.get('body')==release.get('body'),'Independent release readback changed')
+        return {'origin_run':run_id,'source':source,'tag':tag,'build':int(ALPHA.fullmatch(tag)[1]),'release_id':checked['id']}
     for name in ORIGIN_REQUIRED_JOBS:
         matched=[j for j in rows if j.get('name')==name]
         require(len(matched)==1 and matched[0].get('status')=='completed'

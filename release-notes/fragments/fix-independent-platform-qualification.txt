@@ -1,0 +1,1 @@
+Keep Android release preparation independent of desktop availability, retain failed desktop diagnostics, and separate Windows audio-capable qualification from headless packaging.

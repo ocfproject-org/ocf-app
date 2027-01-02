@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "fix-independent-platform-qualification.txt",
+    "source_sha256": "6c762a5bf6f806af7cd4edf7c0f2bd396f2f69b75437e6da1e178a29e22d9f3d"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Independent Android delivery prep; desktop diagnostics retained; separate Windows audio QA.",
+        "es": "• Preparación Android independiente; diagnósticos de escritorio; QA de audio Windows aparte.",
+        "fr": "• Préparation Android indépendante ; diagnostics ordinateur ; QA audio Windows à part.",
+        "pt-BR": "• Preparação Android independente; diagnósticos desktop; QA de áudio Windows separado.",
+        "zh-Hans": "• Android 独立发布准备；保留桌面诊断；Windows 音频 QA 分离。"
+      },
+      "id": "independent-platform-qualification",
+      "source": {
+        "en-US": "• Keep Android release preparation independent of desktop availability, retain failed desktop diagnostics, and separate Windows audio-capable qualification from headless packaging.",
+        "es": "• Independiza la preparación de versiones de Android de la disponibilidad de escritorio, conserva los diagnósticos de fallos de escritorio y separa la cualificación de audio de Windows del empaquetado sin dispositivo de audio.",
+        "fr": "• Rend la préparation des versions Android indépendante de la disponibilité des ordinateurs, conserve les diagnostics des échecs sur ordinateur et sépare la qualification audio de Windows de la création de paquets sans périphérique audio.",
+        "pt-BR": "• Torna a preparação de versões do Android independente da disponibilidade do desktop, preserva os diagnósticos de falhas do desktop e separa a qualificação de áudio do Windows do empacotamento sem dispositivo de áudio.",
+        "zh-Hans": "• 将 Android 发布准备与桌面平台可用性分离，保留桌面失败诊断，并将 Windows 音频设备资格验证与无音频设备的打包过程分离。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "b78d112e0aad6190f1ab07cfb71772d31ed777bb2ea19e7f267185ea97755768",
+    "es": "6f91d7c4e4091ec47bfe8f13f5d050fc0264e6ff677ce0a30a2c809d1bdd1dd4",
+    "fr": "9a1252e542a8ba277246f8bbadf4a39816f3003b8f70c85d255fcff85cef9e0c",
+    "pt-BR": "f3cc364932fc6539e505202cab7d9c860bd0b45fe5fbfcdf5d1c7976b681a2e8",
+    "zh-Hans": "0fc674406644b1f5bf147d15c17bcbdf8ba401a2ab8ed049760b550f97fc0f38"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
