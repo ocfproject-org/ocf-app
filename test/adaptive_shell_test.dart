@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:ui' show SemanticsAction, Tristate;
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,44 @@ import 'package:ocf_preview/adaptive_shell.dart';
 import 'package:ocf_preview/mini_player.dart';
 
 void main() {
+  testWidgets('desktop rail destination is an enabled real semantic action', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1080, 890));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final (platform, size) in [
+      (TargetPlatform.linux, const Size(1080, 890)),
+      (TargetPlatform.windows, const Size(1080, 890)),
+      (TargetPlatform.linux, const Size(380, 720)),
+      (TargetPlatform.windows, const Size(380, 720)),
+    ]) {
+      await tester.binding.setSurfaceSize(size);
+      debugDefaultTargetPlatformOverride = platform;
+      final semantics = tester.ensureSemantics();
+      try {
+        var selected = 0;
+        await tester.pumpWidget(MaterialApp(home: StatefulBuilder(builder: (_, setState) => Scaffold(
+          body: AdaptiveShell(selectedIndex: selected, onSelected: (index) => setState(() => selected = index),
+            transport: const SizedBox.shrink(), content: Text('Selected tab $selected')),
+        ))));
+        await tester.pump();
+        final node = tester.getSemantics(find.text('Library'));
+        final data = node.getSemanticsData();
+        expect(data.flagsCollection.isEnabled, isNot(Tristate.none));
+        expect(data.flagsCollection.isEnabled, Tristate.isTrue);
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        await tester.pump();
+        expect(selected, 1);
+        expect(find.text('Selected tab 1'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      } finally {
+        semantics.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
+  });
+
   testWidgets('desktop Tab traverses the rail before its page content', (
     tester,
   ) async {

@@ -1,0 +1,1 @@
+Use the existing pinned locale projector dependencies when building held Linux and Windows guided installers, so qualification checks the real localized package.

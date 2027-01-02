@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Synthetic package/proof contract tests; no provider or release authorization."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+M = runpy.run_path(str(Path(__file__).resolve().parents[1] / "audio-sources/ordinary-desktop-sources.py"))
+ROOT = M["ROOT"]
+SRC = "a" * 40
+VER = "0.1.0-alpha.999"
+RUN = "123"
+ATTEMPT = "2"
+
+
+class OrdinarySourcesTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name)
+
+    def bridge(self, platform):
+        lib = b"native synthetic bridge"
+        notices = {"mega-sdk-license.txt": b"synthetic upstream notice",
+                   "vcpkg/icu.txt": b"synthetic dependency notice"}
+        target = M["TARGETS"][platform]
+        return {"schema": 1, "provider": "mega", "app_source": SRC,
+                "source_files": {f.relative_to(ROOT).as_posix(): M["digest"](f) for f in
+                                 sorted((ROOT / "native/audio_sources").iterdir())
+                                 if f.is_file() and f.suffix in (".h", ".cpp", ".txt")},
+                **M["PINNED"]["PINS"], "target": target, "library": M["PINNED"]["LIB"][target],
+                "sha256": hashlib.sha256(lib).hexdigest(),
+                "notices": {k: hashlib.sha256(v).hexdigest() for k, v in notices.items()}}, lib, notices
+
+    def fixture(self, platform="windows", mutate=None):
+        bridge, lib, notices = self.bridge(platform)
+        base = "usr/lib/ocf-preview/" if platform == "linux" else ""
+        prefix = base + "data/ocf_audio_sources_notices/"
+        files = {base + ("lib/" if platform == "linux" else "") + bridge["library"]: lib,
+                 prefix + "bridge-receipt.json": M["canonical"](bridge),
+                 **{prefix + k: v for k, v in notices.items()}}
+        if mutate:
+            mutate(files)
+        package = self.path / ("candidate.deb" if platform == "linux" else "candidate.zip")
+        if platform == "windows":
+            with ZipFile(package, "w") as z:
+                for key, val in files.items():
+                    z.writestr(key, val)
+        else:
+            root = self.path / "deb"
+            (root / "DEBIAN").mkdir(parents=True)
+            (root / "DEBIAN/control").write_text("Package: test-sources\nVersion: 1\nArchitecture: amd64\nMaintainer: test <test@example.invalid>\nDescription: synthetic package\n")
+            for key, val in files.items():
+                path = root / key
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(val)
+            subprocess.run(["dpkg-deb", "--build", str(root), str(package)], check=True, stdout=subprocess.DEVNULL)
+        proof = {**M["identity"](SRC, platform, VER, RUN, ATTEMPT),
+                 "package_sha256": M["digest"](package), "bridge": bridge,
+                 "native": M["NATIVE"], "ui": M["UI"][platform]}
+        return package, proof
+
+    def verify(self, package, proof, platform="windows"):
+        M["verify"](package, proof, SRC, platform, VER, RUN, ATTEMPT)
+
+    def test_held_default_and_historical(self):
+        self.assertFalse(M["enabled"]())
+        self.assertFalse(M["enabled"](self.path / "absent"))
+
+    def test_bad_activation_rejected(self):
+        p = self.path / "gate.json"
+        for value in ({"schema": 1, "activation": "held", "reviewed_feature": SRC},
+                      {"schema": 1, "activation": "reviewed-ordinary", "reviewed_feature": SRC},
+                      {"schema": 1, "activation": "unknown", "reviewed_feature": None}):
+            p.write_text(json.dumps(value))
+            with self.assertRaises(ValueError):
+                M["enabled"](p)
+
+    def test_exact_windows_package(self):
+        self.verify(*self.fixture())
+
+    @unittest.skipUnless(shutil.which("dpkg-deb"), "Linux package tooling")
+    def test_exact_debian_package(self):
+        self.verify(*self.fixture("linux"), platform="linux")
+
+    def test_wrong_identity_and_missing_runtime(self):
+        package, proof = self.fixture()
+        for field, wrong in (("source", "b" * 40), ("version", "0.1.0-alpha.998"),
+                             ("run", "124"), ("attempt", "1"), ("platform", "linux"),
+                             ("package_sha256", "0" * 64), ("native", {}), ("ui", {})):
+            invalid = {**proof, field: wrong}
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.verify(package, invalid)
+
+    def test_provider_transfer_not_claimed(self):
+        package, proof = self.fixture()
+        for field in ("native", "ui"):
+            invalid = copy.deepcopy(proof)
+            invalid[field]["providerNetworkTransfer"] = "passed"
+            with self.assertRaises(ValueError):
+                self.verify(package, invalid)
+
+    def test_actual_packaged_library_and_notices_required(self):
+        prefix = "data/ocf_audio_sources_notices/"
+        mutations = (lambda f: f.pop("ocf_desktop_audio_sources.dll"),
+                     lambda f: f.update({"ocf_desktop_audio_sources.dll": b"changed"}),
+                     lambda f: f.pop(prefix + "mega-sdk-license.txt"),
+                     lambda f: f.update({prefix + "vcpkg/icu.txt": b"changed"}),
+                     lambda f: f.update({prefix + "unreviewed.txt": b"extra"}),
+                     lambda f: f.update({prefix + "bridge-receipt.json": b"{}"}))
+        for mutate in mutations:
+            with self.subTest(mutate=mutate), self.assertRaises(ValueError):
+                self.verify(*self.fixture(mutate=mutate))
+
+    def test_receipt_must_match_exact_native_source_and_pins(self):
+        package, proof = self.fixture()
+        for key, val in (("sdk", SRC), ("target", "linux-x64"), ("source_files", {})):
+            invalid = copy.deepcopy(proof)
+            invalid["bridge"][key] = val
+            with self.assertRaises(ValueError):
+                self.verify(package, invalid)
+
+    def test_existing_independent_promotion_pipeline_stays_bound(self):
+        text = (ROOT / ".github/workflows/app-release-candidates.yml").read_text()
+        linux = text.split("  linux:\n", 1)[1].split("  windows:\n", 1)[0]
+        windows = text.split("  windows:\n", 1)[1].split("  android:\n", 1)[0]
+        verify = text.split("  verify-desktop:\n", 1)[1].split("  windows-setup:\n", 1)[0]
+        for part in (linux, windows):
+            self.assertIn("ordinary-desktop-sources.py prepare", part)
+            self.assertIn("stage-desktop-sources.py --prepared", part)
+            self.assertIn("ordinary-desktop-sources.py record", part)
+            self.assertLess(part.index("ordinary-desktop-sources.py record"), part.index("- id: upload"))
+        self.assertIn("actions/artifacts/$proof_id", verify)
+        self.assertIn(".workflow_run.head_sha == $source", verify)
+        self.assertIn("ordinary-desktop-sources.py verify", verify)
+        self.assertIn("linux-installed-admission.sh", verify)
+        self.assertIn("test \"$verified\" -gt 0", verify)
+        self.assertLess(verify.index("ordinary-desktop-sources.py verify"), verify.index('cp -- "$work/$platform/"* "$stage/"'))
+
+
+if __name__ == "__main__":
+    unittest.main()

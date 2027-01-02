@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:ui' show SemanticsAction;
+
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, debugPrint, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +11,118 @@ import 'package:ocf_preview/tv_presentation.dart';
 import 'tv_outline_pixel_probe.dart';
 
 void main() {
+  for (final platform in [TargetPlatform.linux, TargetPlatform.windows]) {
+    testWidgets('desktop guided clock preserves one changing named label ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride=platform;
+      final semantics=tester.ensureSemantics();
+      try {
+        Future<void> show(String label) => tester.pumpWidget(MaterialApp(home: Scaffold(body: practiceDesktopClock(Text(label)))));
+        await show('0:04 / 1:20 · Settle');
+        expect(find.bySemanticsLabel('0:04 / 1:20 · Settle'),findsOneWidget);
+        expect(find.text('0:04 / 1:20 · Settle'),findsOneWidget);
+        await show('0:08 / 1:20 · Draw a line');
+        expect(find.bySemanticsLabel('0:04 / 1:20 · Settle'),findsNothing);
+        expect(find.bySemanticsLabel('0:08 / 1:20 · Draw a line'),findsOneWidget);
+      } finally {semantics.dispose();debugDefaultTargetPlatformOverride=null;}
+    });
+    testWidgets('desktop guided icon owns one named button action ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final semantics = tester.ensureSemantics();
+      var taps = 0;
+      try {
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: Row(children: [
+          practiceDesktopIconButton(
+            tooltip: 'Save appearance', onPressed: () => taps++,
+            icon: const Icon(Icons.save_outlined, semanticLabel: 'Save appearance'),
+          ),
+          practiceDesktopIconButton(
+            tooltip: 'Unavailable', onPressed: null,
+            icon: const Icon(Icons.visibility, semanticLabel: 'Unavailable'),
+          ),
+        ]))));
+        final action = find.bySemanticsLabel('Save appearance');
+        expect(action, findsOneWidget);
+        final data = tester.getSemantics(action).getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        final disabled = find.bySemanticsLabel('Unavailable');
+        expect(disabled, findsOneWidget);
+        expect(tester.getSemantics(disabled).getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+        await tester.tap(find.byTooltip('Save appearance'));
+        expect(taps, 1);
+      } finally {
+        semantics.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+    testWidgets('desktop guided Back exposes a named action ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(
+          body: TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (routeContext) => Scaffold(appBar: AppBar(
+              leading: practiceDesktopLeading(routeContext), title: const Text('Guided fixture'),
+            )),
+          )), child: const Text('Open fixture')),
+        ))));
+        await tester.tap(find.text('Open fixture'));
+        await tester.pumpAndSettle();
+        final back = find.bySemanticsLabel('Back');
+        expect(back, findsOneWidget);
+        final node = tester.getSemantics(back);
+        final data = node.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(find.byTooltip('Back'), findsOneWidget);
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        await tester.pumpAndSettle();
+        expect(find.text('Open fixture'), findsOneWidget);
+        await tester.tap(find.text('Open fixture'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.text('Open fixture'), findsOneWidget);
+      } finally {
+        semantics.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+  if (const bool.fromEnvironment('OCF_DESKTOP_GUIDED_HOST_PROOF'))
+    testWidgets('proof-only Box Back rectangle follows the real current nested route', (tester) async {
+      debugDefaultTargetPlatformOverride=TargetPlatform.linux;
+      tester.view.devicePixelRatio=1;
+      tester.view.physicalSize=const Size(1280,1500);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final original=debugPrint;
+      final lines=<String>[];
+      debugPrint=(message,{wrapWidth}) {if(message!=null && message.startsWith('OCF_GUIDED_BOX_BACK_RECT ')) lines.add(message);};
+      try {
+        await tester.pumpWidget(MaterialApp(home: Builder(builder:(context)=>Scaffold(body:TextButton(
+          onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+            settings:const RouteSettings(name:'play/visual-practice-labs/box'),
+            builder:(boxContext)=>Scaffold(appBar:AppBar(leading:practiceDesktopLeading(boxContext)),body:TextButton(
+              onPressed:()=>Navigator.of(boxContext).push(MaterialPageRoute<void>(
+                settings:const RouteSettings(name:'play/visual-practice-labs/box-3d'),
+                builder:(detailContext)=>Scaffold(appBar:AppBar(leading:practiceDesktopLeading(detailContext))),
+              )),child:const Text('Open detailed Box'))),
+          )),child:const Text('Open Box'))))));
+        await tester.tap(find.text('Open Box'));await tester.pumpAndSettle();
+        expect(lines.last,startsWith('OCF_GUIDED_BOX_BACK_RECT box '));
+        await tester.tap(find.text('Open detailed Box'));await tester.pumpAndSettle();
+        expect(lines.last,startsWith('OCF_GUIDED_BOX_BACK_RECT box-3d '));
+        final detail=lines.last.split(' ').last.split(',').map(int.parse).toList();
+        expect(detail.length,6);expect(detail[2],greaterThanOrEqualTo(16));expect(detail[3],greaterThanOrEqualTo(16));
+        expect(detail[0]+detail[2],lessThanOrEqualTo(detail[4]));expect(detail[1]+detail[3],lessThanOrEqualTo(detail[5]));
+        final n=lines.length;
+        await tester.tap(find.byTooltip('Back'));await tester.pumpAndSettle();
+        expect(find.text('Open detailed Box'),findsOneWidget);
+        expect(lines.length,greaterThan(n));
+        expect(lines.last,startsWith('OCF_GUIDED_BOX_BACK_RECT box '));
+      } finally {debugPrint=original;debugDefaultTargetPlatformOverride=null;}
+    });
   testWidgets('TV guided chrome has no passive stage outline and keeps actionable focus', (tester) async {
     await tester.binding.setSurfaceSize(const Size(960,540));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -151,6 +266,52 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('desktop settled reveal accepts real independent accessibility action without a second physical gesture', (tester) async {
+    for (final platform in [TargetPlatform.linux, TargetPlatform.windows]) {
+      debugDefaultTargetPlatformOverride = platform;
+      final semantics = tester.ensureSemantics();
+      try {
+        final gate = PracticeChromeActionGate();
+        var full = true;
+        var exits = 0;
+        const control = Key('desktop-exit-accessible');
+        await tester.pumpWidget(MaterialApp(home: StatefulBuilder(builder: (_, setState) =>
+          PracticeFullscreenChrome(fullscreen: full, actionGate: gate,
+            builder: (_, visible) => Scaffold(body: Stack(fit: StackFit.expand, children: [
+              const ColoredBox(color: Colors.black),
+              Align(alignment: Alignment.topRight, child: PracticeChromeVisibility(visible: visible,
+                child: practiceDesktopIconButton(key: control, tooltip: full ? 'Exit full screen' : 'Full screen',
+                  icon: const Icon(Icons.fullscreen_exit), onPressed: () {
+                    if (!gate.allowsControlActions) return;
+                    exits++; setState(() => full = false);
+                  }))),
+            ]))))));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pump(const Duration(milliseconds: 260));
+        await tester.tapAt(const Offset(300, 300));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        // Immediate late callback during fade must still be rejected.
+        tester.widget<IconButton>(find.byKey(control)).onPressed!();
+        expect(exits, 0);
+        await tester.pump(const Duration(milliseconds: 260));
+        final node = tester.getSemantics(find.bySemanticsLabel('Exit full screen'));
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        // Real semantic action, not a fresh physical pointer gesture.
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        await tester.pump();
+        expect(exits, 1);
+        expect(find.bySemanticsLabel('Full screen'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      } finally {
+        semantics.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
   });
 
   testWidgets('transport callbacks require a fresh authorized gesture after a hidden reveal', (tester) async {

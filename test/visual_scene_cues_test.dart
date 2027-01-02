@@ -418,12 +418,21 @@ void main() {
       }
 
       Future<void> save() async {
+        final saved = find.text('Appearance saved on this device.');
+        expect(saved, findsNothing);
         await t.runAsync(() async {
           await t.tap(find.byTooltip('Save appearance'));
-          await Future<void>.delayed(const Duration(milliseconds: 80));
-          await t.pump();
+          // Wait for the real async disk-save acknowledgment, not an 80 ms
+          // wall-clock guess on a busy hosted runner. Read the file only
+          // after the page itself confirms the save; failure still fails.
+          final deadline = DateTime.now().add(const Duration(seconds: 3));
+          while (saved.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            await t.pump();
+          }
         });
         await t.pumpAndSettle();
+        expect(saved, findsOneWidget);
       }
 
       await load(VisualCentersPage(store: cs), 'center-canvas');

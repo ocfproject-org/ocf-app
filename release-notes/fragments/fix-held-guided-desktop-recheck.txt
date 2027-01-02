@@ -1,0 +1,1 @@
+Wait for the guided renderer to become visible again after reopening it, and verify that visual appearance changes have been saved.
