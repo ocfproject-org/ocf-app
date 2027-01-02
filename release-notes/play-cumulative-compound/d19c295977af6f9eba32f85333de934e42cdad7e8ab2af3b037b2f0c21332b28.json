@@ -359,10 +359,6 @@
       ]
     },
     {
-      "authored_fragment": {
-        "name": "install-apple-windows-parity-toolchain.txt",
-        "source_sha256": "c02a1dded9a9d7612fe84599cef0c92a4932359726672df6d23f6e5530bf2cbe"
-      },
       "original_sha256": {
         "en-US": "73e153b22d7b89336cc3a5ec5fe526cb8b050b1c05168721eb0c10ea150490df",
         "es": "07747be34d43b71b7168bfdb58c778fe68ab5c5b6f79fa032c0b625317979e03",
@@ -370,7 +366,14 @@
         "pt-BR": "390dce1559df4306af902df39dfced468f8be88ab1ec46e4be9e505284718276",
         "zh-Hans": "9b7eb1feabd2b5ba7bc55f91b3625cc9f93d40fb3779f4f07af55cb71525e841"
       },
-      "references": []
+      "references": [
+        {
+          "index": 2,
+          "source": "38c19c15390b97b52b27412696a0c6d36ebc7969",
+          "source_sha256": "87c6c2dee871d961a99ef3e008cfc4881236b542acdfe2549cd2fb62e8bb809e",
+          "version": "0.1.0-alpha.389"
+        }
+      ]
     },
     {
       "authored_fragment": {
