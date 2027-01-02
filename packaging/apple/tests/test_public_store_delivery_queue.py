@@ -178,14 +178,19 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(q.plan.queued(item,p,{k:False for k in p},lambda *_:self.fail('disabled parity must not read ancestry')),[])
         self.assertEqual(q.plan.queued({**item,'build':364},p,{k:True for k in p},lambda *_:self.fail('held parity must not read ancestry')),[])
         self.assertTrue(all(v['first_eligible_build_verified'] and v['minimum_build']==365 for v in p.values()))
-        self.assertTrue(all(q.plan.parity_floor(v) is None for v in p.values()))
+        # Activated and future reviewed anchors are separate from the upload
+        # authority floor; the explicitly held TV route remains independent.
+        self.assertIsNone(q.plan.parity_floor(p['TV_OS']))
+        self.assertTrue(all(q.plan.parity_floor(p[k])==389 for k in ('IOS','MAC_OS')))
         self.assertEqual(q.plan.queued({**item,'build':379},p,{k:True for k in p},lambda *_:self.fail('deficient parity must not read ancestry')),[])
         with self.assertRaises(ValueError):q.context({'GITHUB_ACTIONS':'true'})
 
     def test_held_and_pre_parity_release_never_poison_later_eligible_queue(self):
         production=q.policy_file()
-        # The actual held policy cannot even read historical release inventory.
-        self.assertEqual(q.catch_up(self.store,self.api,C,production,{k:True for k in production},
+        # The explicitly held policy fixture cannot even read historical release inventory.
+        held=copy.deepcopy(production)
+        for row in held.values():row['product_parity']={k:None for k in row['product_parity']}
+        self.assertEqual(q.catch_up(self.store,self.api,C,held,{k:True for k in held},
                                    lambda *_:self.fail('held parity must not read ancestry')),[])
         # Once the one-time real product parity anchor is reviewed, the old
         # deficient 379 origin lacks history proof but is below the floor. It
