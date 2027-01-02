@@ -221,6 +221,12 @@ struct TVGuidedManualView:View {
             }
         }
         .padding(.horizontal,84).padding(.vertical,38)
+        // The audio panel replaces this whole view. tvOS previously restored
+        // the opener's focus after Done, overwriting the onAppear assignment.
+        // Declare the returned route's focus preference at its entry boundary,
+        // including user-initiated reentry, without diverting D-pad movement
+        // between controls inside the route.
+        .defaultFocus($focus, 1, priority: .userInitiated)
         .onAppear{loadBox();if engine==nil{engine=TVGuidedSceneEngine(payload:payload,root:root)};if let noise=payload.pathsNoise(root:root){aurora=TVGuidedAuroraRenderer(noise:noise)};preparePaths();focus=1;visualActivity(clock.running && !editSymbols)}
         .task {
             while !Task.isCancelled {
@@ -617,6 +623,9 @@ private struct TVGuidedPathsStudio:View {
                 HStack{control("←","panLeft"){yaw=max(-0.55,yaw-0.1)};control("→","panRight"){yaw=min(0.55,yaw+0.1)};control("↑","panUp"){pitch=min(0.30,pitch+0.1)};control("↓","panDown"){pitch=max(-0.30,pitch-0.1)};control(label("recenter"),"center"){yaw=0;pitch=0}}
             }
         }.padding(.horizontal,76).padding(.vertical,35)
+        // The same audio-panel replacement occurs in Paths. Prefer the mode
+        // control on route reentry; keep normal navigation inside the view.
+        .defaultFocus($focus, "mode", priority: .userInitiated)
         .onAppear{if !saved.isEmpty{if let restored=TVPathsMap.decode(saved){map=restored;clock.change(restored)}else{invalidStored=true}};lastTick=now;focus="mode";visualActivity(clock.running && !edit && selector==0)}
         .task{while !Task.isCancelled{refresh();do{try await Task.sleep(nanoseconds:clock.running ? 33_333_333:200_000_000)}catch{break}}}
         .onChange(of:clock.running){_,running in visualActivity(running && !edit && selector==0 && !audioPresented)}

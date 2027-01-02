@@ -73,6 +73,27 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('remote.press(.down);waitFocus(bed)',test)
         self.assertIn('remote.press(.up);waitFocus(done);remote.press(.select)\n        waitFocus(mode)',test)
 
+    def test_audio_panel_reentry_has_scoped_default_focus_and_real_remote_regression(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        manual=ui.split('struct TVGuidedManualView:View',1)[1].split('private enum TVPathsQuality',1)[0]
+        paths=ui.split('private struct TVGuidedPathsStudio:View',1)[1].split('private struct TVGuidedAudioPanel:View',1)[0]
+        # Native evidence after Done showed Mode present but Choose audio
+        # focused. Declare a preference on the returned route, not the panel,
+        # and include reentry from actual user navigation.
+        for route,target in ((manual,'1'),(paths,'"mode"')):
+            self.assertIn('if audioPresented {',route)
+            self.assertIn('close:{audioPresented=false}',route)
+            self.assertEqual(route.count('.defaultFocus($focus,'),1)
+            self.assertIn(f'.defaultFocus($focus, {target}, priority: .userInitiated)',route)
+            self.assertLess(route.index('if audioPresented {'),route.index('.defaultFocus($focus,'))
+        test=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text().split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
+        self.assertIn('guided-native-mode-return-after-done',test)
+        self.assertIn('remote.press(.down);waitFocus(mode)',test)
+        self.assertIn('remote.press(.menu);waitFocus(mode)',test)
+        self.assertIn('guided-native-mode-return-after-menu',test)
+        self.assertLess(test.index('guided-native-mode-return-after-done'),test.index('guided-native-mode-return-after-menu'))
+        self.assertLess(test.index('guided-native-mode-return-after-menu'),test.index('let transport='))
+
     def test_no_unspaced_enum_comparison_operators_in_native_tv(self):
         # Real device Swift compilation failed on `==.` despite grammar-only
         # preflight. Reject this exact lexical ambiguity across product/tests.

@@ -517,6 +517,18 @@ final class TVRemoteTests: XCTestCase {
         remote.press(.down);waitFocus(bed)
         remote.press(.up);waitFocus(done);remote.press(.select)
         waitFocus(mode)
+        screenshot("guided-native-mode-return-after-done")
+        // The native failure after Done restored focus to Choose audio rather
+        // than Mode. The route must restore Mode every time, but still allow
+        // the real D-pad to navigate directly to its neighboring audio control.
+        remote.press(.up);waitFocus(audioSettings)
+        remote.press(.down);waitFocus(mode)
+        remote.press(.up);waitFocus(audioSettings);remote.press(.select)
+        XCTAssertTrue(done.waitForExistence(timeout:8))
+        // Menu is the other actual dismissal path. Do not select a different
+        // source or start a fetch to exercise it.
+        remote.press(.menu);waitFocus(mode)
+        screenshot("guided-native-mode-return-after-menu")
         let transport=app.buttons["manualDetailedTransport"]
         let identifiers=["manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualDetailedSurface","manualPathsAuroraSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsFallsSurface","manualPathsSeaSurface","manualPathsSeaSurface","manualPathsWoodsSurface","manualPathsWoodsSurface"]
         for (i,identifier) in identifiers.enumerated(){
