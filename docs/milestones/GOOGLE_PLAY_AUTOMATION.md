@@ -527,3 +527,79 @@ GETs using the existing keyless identity. The Alpha row supplies its own
 reads on other tracks without revealing track names. If either is denied,
 preflight still holds. A clear inspection alone does not authorize delivery:
 all ordinary immutable candidate gates must still pass.
+
+### Dormant independent lifecycle reader (design only; no new credentials)
+
+Routine availability checks must not use the inspection edit or the delivery
+concurrency group. Google's
+[concurrency rules](https://developers.google.com/android-publisher/concurrency-considerations)
+say a new same-user edit invalidates the earlier active edit. GitHub's
+[concurrency behavior](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency)
+also permits pending runs to be replaced by newer runs in a group. Even an
+inspection that discards only its own edit is therefore unsuitable as a
+periodic status mechanism.
+
+The new `packaging/play/lifecycle_status.py` is **dormant source only**:
+it has no CLI, active workflow, credential acquisition, dispatch, scheduler,
+edit creation/discard, ledger write or release approval path. Its reader has
+a single fixed HTTPS GET (redirects prohibited), outside Edits, for
+`org.ocfproject.ocf/tracks/alpha/releases`; it cannot send another API method or
+choose a different track. The pure receipt/evidence path requires the exact
+build's immutable attested intent/done pair and original successful writer run,
+including the original unchanged-workflow check. The provider GET matches the
+requested build, never a neighboring build or latest release name. A later
+unresolved intent does not make this read unsafe; it still blocks the normal
+uploader. An absent, ambiguous, capped, rejected, pending or denied result
+must not become a positive publication assertion. A time-stamped positive
+provider observation means available on the track at that time, not a
+verified individual device installation.
+
+A future activated status-only worker requires separate reviewed admission:
+- Separate protected-main workflow path and concurrency group, with an
+  independently scoped **read-only** app identity; no shared uploader
+  concurrency key, credentials, upload flags, signing keys or write permissions.
+  Never turn the existing WIF condition into a wildcard or reuse upload access
+  in the reader. The current WIF provider explicitly pins the existing
+  `google-play-closed-alpha.yml` path and environment; a different path will
+  not work under that condition. A new reader identity/permission is not
+  authorized or provisioned here. Google documents the existing
+  `androidpublisher` OAuth scope, not a separate OAuth status scope; actual
+  app-scoped read-only endpoint access requires provider verification. No
+  production or administrator permission is acceptable as a fallback.
+- Retain the exact uploader workflow and ledger untouched. Changing that
+  workflow's concurrency expression or dispatch modes would also change
+  its historical workflow blob; the existing ledger deliberately rejects
+  such a change without independently reviewed migration evidence. Do not
+  relax that check or run the old inspection periodically instead.
+- Before requesting the reader token, independently verify repository and
+  immutable organization/repository IDs, protected `main`, current reviewed
+  SHA, exact status workflow path, trusted runner/environment and first
+  run attempt, exact accepted build receipt via `accepted_from_verified_ledger`.
+  GET only, using one bounded read and no Edits. No upload or ledger writes.
+  Any later upload must still pass the original all-track preflight.
+- Proposed separate concurrency key: `ocf-google-play-alpha-lifecycle-read`.
+  A future read-only check can be dropped/coalesced without cancelling a
+  pending delivery. Do not activate any scheduler or status workflow from
+  this document.
+- Preserve nonsecret status receipts with exact immutable accepted receipt
+  SHA-256, build, package, track, source, signer/digest and observation UTC.
+  For durable evidence, retain exact bytes and independently verify an
+  authenticated status workflow artifact/attestation on retrieval. Pin the
+  separate reviewed workflow path, digest, repo, protected source ref and
+  trusted hosted runner; no unverified incoming JSON, local status file or
+  public tag should establish past availability. Attestation/storage
+  provisioning and retention need explicit separate review; this source
+  prototype does not write any such record.
+- The evidence reducer `summarize` deliberately has no default history
+  verifier. It keeps the last authenticated positive observation alongside
+  the new observation; current absence is not proof the build was never
+  available. The lifecycle list excludes obsolete releases, capped at 20.
+  Old publication evidence must remain labelled historical and must not
+  set current availability. Owner-provided Console evidence may correct
+  a private status report but must not be inserted as a machine-attested
+  receipt or copied into source.
+
+This design has no live authorization or provider proof. The existing
+one-time protected inspection remains the only admitted manual diagnostic;
+keep it disabled between narrowly authorized uses and never use it while a
+delivery or unresolved edit could be affected.
