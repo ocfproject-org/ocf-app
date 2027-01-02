@@ -77,6 +77,8 @@ class WindowsOrdinaryProof(unittest.TestCase):
         self.assertIn("$r.errorHresult,$r.errorLine,$r.nativeActions,$r.readFailures", line)
         self.assertIn("throw 'Held ordinary Windows UI observation failed'", line)
         self.assertNotIn("$_.Exception.Message)", line.split("Write-Host", 1)[1])
+        self.assertIn("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E", meter)
+        self.assertNotIn("0BD7A1BE-7A1A-44DB-8397-C0B4F32E35F4", meter)
         self.assertIn("if(failed!=null||count<50||maximum>0.001f)throw", meter)
         self.assertIn('"Actual hosted render endpoint meter unavailable",failed', meter)
         self.assertIn('"Hosted visual-only endpoint silence not verified",failed', meter)

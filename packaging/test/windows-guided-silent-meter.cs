@@ -9,7 +9,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
   interface Enumerator {
     void EnumAudioEndpoints(int flow,uint state,out Collection collection);
   }
-  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("0BD7A1BE-7A1A-44DB-8397-C0B4F32E35F4")]
+  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E")]
   interface Collection { void GetCount(out uint count); void Item(uint i,out Device device); }
   [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("D666063F-1587-4E43-81F1-B948E807363F")]
   interface Device { void Activate(ref Guid iid,uint ctx,IntPtr activation,[MarshalAs(UnmanagedType.IUnknown)] out object value); }
