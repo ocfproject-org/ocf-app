@@ -681,6 +681,16 @@
         "zh-Hans": "在经过审核的发布流程变更后保持 Google Play 自动提交，保留并验证已核实的上传历史。"
       }
     },
+    "fix-release-metadata-read-retry.txt": {
+      "source_sha256": "af0b78dd943b367447dea06f23edb02c5015204bee4703cee820cc883e595d6b",
+      "text": "Retry temporary release-verification service errors without changing the required checks.",
+      "locales": {
+        "es": "Reintenta los errores temporales del servicio de verificación de versiones sin cambiar las comprobaciones obligatorias.",
+        "pt-BR": "Repete a verificação da versão após erros temporários do serviço, sem alterar as verificações obrigatórias.",
+        "fr": "Relance la vérification de la version après une erreur temporaire du service, sans modifier les contrôles obligatoires.",
+        "zh-Hans": "发布验证服务出现临时错误时重试，不改变必需的检查。"
+      }
+    },
     "fix-android-storage-qualification.txt": {
       "source_sha256": "0e94d1fa8856e2f1f89cdbe3ee9170aab8f59b6e7140aaebe0e6fbc39f4848ab",
       "text": "Wait for stable Android emulator storage before the release test writes its readiness marker; keep exact readback and cleanup checks.",

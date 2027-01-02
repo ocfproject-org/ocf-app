@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "fix-release-metadata-read-retry.txt",
+    "source_sha256": "af0b78dd943b367447dea06f23edb02c5015204bee4703cee820cc883e595d6b"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Retry temporary release-verifier errors; checks unchanged.",
+        "es": "• Reintenta errores temporales; controles intactos.",
+        "fr": "• Réessai après erreur temporaire ; contrôles inchangés.",
+        "pt-BR": "• Repete verificações após falhas temporárias; controles intactos.",
+        "zh-Hans": "• 发布验证临时错误重试，检查不变。"
+      },
+      "id": "transient-release-verification-retry",
+      "source": {
+        "en-US": "• Retry temporary release-verification service errors without changing the required checks.",
+        "es": "• Reintenta los errores temporales del servicio de verificación de versiones sin cambiar las comprobaciones obligatorias.",
+        "fr": "• Relance la vérification de la version après une erreur temporaire du service, sans modifier les contrôles obligatoires.",
+        "pt-BR": "• Repete a verificação da versão após erros temporários do serviço, sem alterar as verificações obrigatórias.",
+        "zh-Hans": "• 发布验证服务出现临时错误时重试，不改变必需的检查。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "ff1a0c9a92e5974f7cd034b7c84bf6b445ead3721246ae03bc1a918d072b9ca6",
+    "es": "e0ce7f35000d13ffdcccad49a832eff951862689f48582ccf83817e2bc658fa7",
+    "fr": "393524df4652798d7e283bce2cb4d179de82118298576589bc061746e00e4383",
+    "pt-BR": "db31dc989e18834abc51cf648e033b72f308a5f55c03f1f7f665dd29be5c8f9e",
+    "zh-Hans": "5f5b394c445d94757bc1d32aee523e901207b503c3d4165fc0b981d36063785c"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}
