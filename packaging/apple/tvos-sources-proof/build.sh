@@ -164,7 +164,11 @@ for platform in appletvos appletvsimulator; do
   stage="$platform-build"
   cmake --build "$build" --target ocf_tv_source_link_probe --parallel 4 > "$evidence/$platform-build.txt" 2>&1
   stage="$platform-platform-receipt"
-  probe="$build/ocf_tv_source_link_probe";test -s "$probe"
+  probe="$(cat "$build/ocf-tv-source-probe-path.txt")"
+  # The actual device build produced this flat tvOS bundle layout. Require
+  # exactly the generated target inside the owned build, not a fallback/glob.
+  test "$probe" = "$build/ocf_tv_source_link_probe.app/ocf_tv_source_link_probe"
+  test -f "$probe" && test ! -L "$probe" && test -s "$probe"
   test "$(xcrun lipo -archs "$probe")" = arm64
   xcrun vtool -show-build "$probe" > "$evidence/$platform-load-commands.txt"
   grep -Ei "platform[[:space:]]+$expected([[:space:]]|$)" "$evidence/$platform-load-commands.txt"

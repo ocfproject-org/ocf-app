@@ -27,6 +27,10 @@ target_compile_features(ocf_tv_source_transport PRIVATE cxx_std_17)
 target_compile_options(ocf_tv_source_transport PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 target_include_directories(ocf_tv_source_transport PUBLIC "${OCF_ROOT}/native/audio_sources/apple/include")
 target_link_libraries(ocf_tv_source_transport PUBLIC MEGA::SDKlib "-framework Foundation" "-framework AudioToolbox")
-add_executable(ocf_tv_source_link_probe link-probe.mm)
+# tvOS emits a flat .app bundle for the executable. Record CMake's actual
+# target path for the receipt instead of probing a non-bundled guessed path.
+add_executable(ocf_tv_source_link_probe MACOSX_BUNDLE link-probe.mm)
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ocf-tv-source-probe-path.txt"
+    CONTENT "$<TARGET_FILE:ocf_tv_source_link_probe>\n")
 target_compile_options(ocf_tv_source_link_probe PRIVATE -fobjc-arc)
 target_link_libraries(ocf_tv_source_link_probe PRIVATE ocf_tv_source_transport)

@@ -125,5 +125,22 @@ class TvSourcesDiskCapacityIsolation(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(),expected)
 
 
+class TvSourcesProbeBundle(unittest.TestCase):
+    def test_device_and_simulator_receipts_use_actual_cmake_target_file(self):
+        root=ROOT/'packaging/apple/tvos-sources-proof'
+        cmake=(root/'CMakeLists.txt').read_text()
+        build=(root/'build.sh').read_text()
+        self.assertIn('add_executable(ocf_tv_source_link_probe MACOSX_BUNDLE link-probe.mm)',cmake)
+        self.assertIn('$<TARGET_FILE:ocf_tv_source_link_probe>',cmake)
+        self.assertIn('ocf-tv-source-probe-path.txt',cmake)
+        self.assertIn('probe="$(cat "$build/ocf-tv-source-probe-path.txt")"',build)
+        self.assertIn('test "$probe" = "$build/ocf_tv_source_link_probe.app/ocf_tv_source_link_probe"',build)
+        self.assertIn('test -f "$probe" && test ! -L "$probe" && test -s "$probe"',build)
+        self.assertNotIn('probe="$build/ocf_tv_source_link_probe";',build)
+        self.assertLess(build.index('test -f "$probe"'),build.index('xcrun lipo -archs "$probe"'))
+        for proof in ('vtool -show-build "$probe"','nm -gU "$probe"','otool -L "$probe"'):
+            self.assertIn(proof,build)
+
+
 if __name__ == '__main__':
     unittest.main()
