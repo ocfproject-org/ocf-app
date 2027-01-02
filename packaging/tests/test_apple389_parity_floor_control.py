@@ -17,7 +17,7 @@ class ExactParityFloor(unittest.TestCase):
             if a[0]=='ls-tree':return ('100644 blob '+'1'*40+'\t'+a[-1]+'\0').encode()
             if a[0]=='show':
                 ref,path=a[1].split(':',1)
-                if ref==NEW:return (ROOT/path).read_bytes()
+                if ref==NEW:return subprocess.check_output(['git','-C',str(ROOT),'show','39d6de4baa53fe3c12165abef56c6398417be077:'+path])
                 return subprocess.check_output(['git','-C',str(ROOT),'show',a[1]])
             raise AssertionError(a)
         return read

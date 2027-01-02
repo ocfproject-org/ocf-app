@@ -290,6 +290,7 @@ NO_RELEASE_SKIPPED_JOBS = {
     "Freeze the release notes before building",
     "Linux amd64 Debian package",
     "Verify hosted desktop packages for promotion",
+    "Windows Sources SDK (reviewed Visual Studio 2022 toolchain)",
     "Windows x64 portable ZIP",
     "Windows per-user Setup from verified same-run ZIP",
     "Publish only verified desktop installers from main",

@@ -3,13 +3,15 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 p=Path(__file__).resolve().parents[1]/'public-store-delivery-queue.py'
 spec=importlib.util.spec_from_file_location('queue',p);q=importlib.util.module_from_spec(spec);spec.loader.exec_module(q)
 S='a'*40;C='b'*40;D='d'*64
 
 class Store:
-    def __init__(self):self.data={}
+    def __init__(self):self.data={};self.allocated=False
+    def upload_floor_clear(self,platform,build):return not self.allocated
     def refs(self,prefix):return {k:'f'*40 for k in self.data if k.startswith(prefix)}
     def get(self,ref):return copy.deepcopy(self.data.get(ref))
     def create(self,ref,value):
@@ -94,7 +96,9 @@ class Lifecycle(unittest.TestCase):
     def test_ambiguous_dispatch_reconcile_read_only_and_other_platform(self):
         ios=self.item();mac=self.item('MAC_OS');self.queued(ios,mac)
         intent=self.prepare(ios);self.api.fail=True
-        with self.assertRaises(ValueError):q.send(self.store,self.api,ios,intent,C,10)
+        def unconfirmed(*args):raise ValueError('no exact returned run')
+        with patch.object(q,'await_dispatch_receipt',side_effect=unconfirmed):
+            with self.assertRaises(ValueError):q.send(self.store,self.api,ios,intent,C,10)
         self.assertIsNone(q.reconcile_dispatch(self.store,self.api,ios,intent))
         self.assertIsNone(self.prepare(ios,11))
         with self.assertRaises(ValueError):q.prove_no_send(self.store,self.api,ios,intent)
@@ -105,6 +109,46 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(len(self.api.sent),1)
         self.assertEqual(q.select(self.store,self.api,'MAC_OS',[ios,mac]),(mac,'READY'))
         self.assertEqual(q.select(self.store,self.api,'IOS',[ios,mac]),(ios,'RECONCILE'))
+
+    def test_ambiguous_accepted_post_resolves_without_second_send(self):
+        item=self.item();self.queued(item);intent=self.prepare(item);self.api.fail=True
+        # Simulate a response error after GitHub accepted the exact POST.
+        self.api.data['actions/runs/101']=self.api.actual(item,intent,101)
+        receipt=q.send(self.store,self.api,item,intent,C,10)
+        self.assertEqual(receipt['run_id'],101)
+        self.assertEqual(len(self.api.sent),1)
+        self.assertEqual(q.verify_downstream(self.store,self.api,item,intent,101),receipt)
+
+    def failed_before_reserve(self,item,intent,receipt):
+        run=receipt['run_id'];self.api.data[f'actions/runs/{run}']['conclusion']='failure'
+        base={'status':'completed','run_id':run,'head_sha':C,'run_attempt':1}
+        step='Stage exact published production content without signing credentials' if item['platform']=='IOS' else 'Stage exact reviewed production content without signing credentials'
+        jobs=[dict(base,name='production-payload',id=11,conclusion='failure',steps=[{'name':step,'status':'completed','conclusion':'failure'}]),dict(base,name='reserve-once',id=12,conclusion='skipped',steps=[],runner_name=None),dict(base,name='candidate',id=13,conclusion='skipped',steps=[],runner_name=None)]
+        if item['platform']=='IOS':jobs.append(dict(base,name='authorization',id=10,conclusion='success'))
+        self.api.data[f'actions/runs/{run}/jobs?filter=latest&per_page=100']={'total_count':len(jobs),'jobs':jobs}
+        return jobs
+
+    def test_exact_pre_reservation_failure_allows_one_fresh_attempt(self):
+        item=self.item();self.queued(item);intent,receipt=self.dispatched(item);self.failed_before_reserve(item,intent,receipt)
+        self.assertEqual(q.recover_head(self.store,self.api,'IOS',[item])['state'],'RECOVERED_PRE_RESERVATION_FAILURE')
+        self.assertEqual(self.prepare(item,11)['attempt'],2)
+        self.assertEqual(q.select(self.store,self.api,'IOS',[item]),(item,'RECONCILE'))
+        # A later legitimate allocation cannot invalidate the historical
+        # witness, but it must prevent creating a new attempt.
+        self.store.allocated=True
+        self.assertEqual(q.select(self.store,self.api,'IOS',[item]),(item,'RECONCILE'))
+        self.assertIsNone(self.prepare(item,12))
+        with self.assertRaises(ValueError):q.send(self.store,self.api,item,self.store.get(q.record_ref(item,'intent',2)),C,11)
+        self.assertEqual(len(self.api.sent),1)
+
+    def test_pre_reservation_failure_rejects_allocation_and_ambiguous_jobs(self):
+        item=self.item('MAC_OS');self.queued(item);intent,receipt=self.dispatched(item);jobs=self.failed_before_reserve(item,intent,receipt)
+        self.store.allocated=True
+        self.assertEqual(q.recover_head(self.store,self.api,'MAC_OS',[item])['state'],'WAITING_TERMINAL_PROVIDER_EVIDENCE')
+        self.store.allocated=False;jobs[1]['conclusion']='failure'
+        self.assertEqual(q.recover_head(self.store,self.api,'MAC_OS',[item])['state'],'WAITING_TERMINAL_PROVIDER_EVIDENCE')
+        self.assertIsNone(self.prepare(item,12))
+        self.assertEqual(len(self.api.sent),1)
 
     def test_three_release_overlap_replay_lost_b_and_terminal_progress(self):
         a=self.item(n=370);b=self.item(n=371)|{'source':'e'*40};c=self.item(n=372)|{'source':'f'*40}
