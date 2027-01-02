@@ -237,7 +237,9 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('TARGET_OS_TV',patch)
         self.assertIn('native/audio_sources/mega_folder_session.cpp',cmake)
         self.assertIn("github.event.pull_request.draft == true",workflow)
-        self.assertIn("github.base_ref == 'supervisor/apple-sources-native-successor-20270101'",workflow)
+        self.assertIn("github.event.pull_request.number == 629",workflow)
+        self.assertIn("github.base_ref == 'main'",workflow)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository",workflow)
         self.assertIn("ocf-tvos-sources-proof: queue {0}",workflow)
         self.assertNotIn('workflow_dispatch:',workflow)
         self.assertNotIn('open(link:',(folder/'link-probe.mm').read_text())
@@ -297,6 +299,34 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('ocf-fixture://offline-only',fixture)
         self.assertIn('offline=true',fixture)
         self.assertNotIn('handle.open',fixture)
+
+    def test_tv_sources_remote_uses_fresh_snapshot_and_current_native_focus(self):
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        snapshot=remote.split('private func sourceFocusSnapshot()',1)[1].split('private func sourceFocusViaRemote(',1)[0]
+        helper=remote.split('private func sourceFocusViaRemote(',1)[1].split('func testSyntheticCachedSourcesRemoteNavigationAndSave',1)[0]
+        self.assertIn('collect(try app.snapshot())',snapshot)
+        self.assertIn('node.elementType == .secureTextField',snapshot)
+        self.assertIn('matches.count<=1',snapshot)
+        self.assertNotIn('allElementsBoundByIndex',helper)
+        self.assertNotIn('current.hasFocus',helper)
+        self.assertIn('try sourceFocusSnapshot()?.identifier==current.identifier',helper)
+        self.assertIn('visited.insert(current.identifier).inserted',helper)
+        self.assertIn('remote.press(plan.primary)',helper)
+        self.assertIn('waitFocus(target)',helper)
+
+    def test_approved_tv_visual_labels_preserve_internal_scene_keys(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        stable=['rebal','ball','chakras','map','bar','box','aurora','cave','passage','falls','surf','beach','forest','meadow','paths-map']
+        self.assertEqual(json.loads(re.search(r'private let modes=(\[[^\n]+\])',ui).group(1)),stable)
+        local=ui.split('private var local:[String]{',1)[1].split('private var pathsMode:',1)[0]
+        labels={'en-US':['Body Atlas','Energy Wand','Transmutation Box'],'es':['Atlas corporal','Varita de energía','Caja de transmutación'],'pt-BR':['Atlas corporal','Varinha de energia','Caixa de transmutação'],'fr':['Atlas du corps','Baguette énergétique','Boîte de transmutation'],'zh-Hans':['身体图谱','能量魔杖','转化箱']}
+        for locale,expected in labels.items():
+            row=json.loads(re.search(r'"'+re.escape(locale)+r'":(\[[^\n]+?\])',local).group(1))
+            self.assertEqual(len(row),26)
+            self.assertEqual(row[6:9],expected)
+        self.assertNotIn('Living Body Map',local)
+        self.assertNotIn('Energy Bar Tool',local)
+        self.assertNotIn('Conversion Box',local)
 
     def test_tv_sdk_installs_only_declared_icu_host_tools_and_probes_macro(self):
         build=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()

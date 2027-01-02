@@ -677,17 +677,33 @@ final class TVRemoteTests: XCTestCase {
     #if OCF_TV_MEGA_TEST
     // D-pad traversal through the actual Sources screen must handle both
     // buttons and native search/title fields without selecting the keyboard.
-    private func sourceFocusViaRemote(_ target:XCUIElement){
-        XCTAssertTrue(target.waitForExistence(timeout:8))
-        for _ in 0..<24{
-            if target.hasFocus{return}
-            let controls=app.buttons.allElementsBoundByIndex+app.textFields.allElementsBoundByIndex+app.secureTextFields.allElementsBoundByIndex
-            guard let current=controls.first(where:{$0.hasFocus}) else{XCTFail("No native Sources focusable control");return}
-            let dx=target.frame.midX-current.frame.midX,dy=target.frame.midY-current.frame.midY
-            if abs(dy)>24{remote.press(dy>0 ? .down:.up);if current.hasFocus && abs(dx)>24{remote.press(dx>0 ? .right:.left)}}
-            else{remote.press(dx>=0 ? .right:.left)}
+    private func sourceFocusSnapshot() throws -> (identifier:String,frame:CGRect)? {
+        var matches:[(identifier:String,frame:CGRect)]=[]
+        @MainActor func collect(_ node:any XCUIElementSnapshot){
+            if (node.elementType == .button || node.elementType == .textField || node.elementType == .secureTextField) && node.hasFocus {matches.append((node.identifier,node.frame))}
+            for child in node.children{collect(child)}
         }
-        waitFocus(target)
+        collect(try app.snapshot())
+        guard matches.count<=1 else{XCTFail("Ambiguous native Sources focused controls");return nil}
+        return matches.first
+    }
+    private func sourceFocusViaRemote(_ target:XCUIElement){
+        let appeared=target.waitForExistence(timeout:8);XCTAssertTrue(appeared);guard appeared else{return}
+        do{
+            var visited=Set<String>()
+            for _ in 0..<24{
+                guard target.exists else{XCTFail("Native Sources focus target disappeared");return}
+                if target.hasFocus{return}
+                guard let current=try sourceFocusSnapshot(),!current.identifier.isEmpty else{XCTFail("No identified native Sources focused control");return}
+                let frame=target.frame,firstVisit=visited.insert(current.identifier).inserted
+                let plan=focusDirectionPlan(dx:frame.midX-current.frame.midX,dy:frame.midY-current.frame.midY,preferVertical:true,firstVisit:firstVisit)
+                remote.press(plan.primary)
+                // Lazy rows and preview/save controls change after remote
+                // presses. Inspect a fresh snapshot instead of stale indices.
+                if let fallback=plan.fallback,try sourceFocusSnapshot()?.identifier==current.identifier{remote.press(fallback)}
+            }
+            waitFocus(target)
+        }catch{XCTFail("Unable to capture native Sources focus: \(error)")}
     }
     func testSyntheticCachedSourcesRemoteNavigationAndSave(){
         continueAfterFailure=false

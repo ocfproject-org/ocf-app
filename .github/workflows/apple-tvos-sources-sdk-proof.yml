@@ -20,7 +20,8 @@ jobs:
       github.repository == 'ocfproject-org/ocf-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'supervisor/tvos-sources-native-successor-20270101' &&
-      github.base_ref == 'supervisor/apple-sources-native-successor-20270101' &&
+      github.event.pull_request.number == 629 &&
+      github.base_ref == 'main' &&
       github.event.pull_request.draft == true &&
       contains(github.event.pull_request.body, format('<!-- ocf-tvos-sources-proof: queue {0} -->', github.event.pull_request.head.sha))
     runs-on: ubuntu-24.04

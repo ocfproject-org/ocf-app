@@ -1,16 +1,16 @@
 # Native Apple TV Sources successor (development only)
 
-This successor is a dependent development draft carrying #574 exact
-`e16847b61fff25a6cebdd5b97a5e55bbba3cebb9` and is independent of
-its active guided native proof. The GitHub base is the existing #626 branch
-so its unrelated Apple reminder and iOS/macOS SDK workflows are not re-queued;
-retarget to main only after both parent sources are integrated. The exact canonical shared
-Apple Sources #626 ancestor `a94882ac89e9ed1a5540bdf8866c116390cd54d8`
-contains the common #623 Sources feature, portable MEGA core, native Apple
-transport, TV-only secure defaults backend and localized provider privacy
-copy. Their source history is merged verbatim, not duplicated. No MEGA folder, externally hosted recording, user backup, or
-meditation audio has been opened or rendered. `OCF_TV_MEGA_DEV` remains off
-until actual TV-specific SDK/source and device qualification.
+This local integration candidate carries held guided source #574 at exact
+`5d2e3b6a6f60440c69c5abec88d7af1279125e27`, including the renderer-identity
+correction, and current protected main `38c19c15390b97b52b27412696a0c6d36ebc7969`
+with the integrated #641 Apple/desktop parity source. The credential-free
+Sources workflow remains bound to draft #629, exact branch and exact-head body
+marker, and now targets `main`. The owner-approved visual labels are updated
+in all five TV locales; stable identifiers remain unchanged. The #574 native
+proof must pass separately before advancing #629. No MEGA folder, externally
+hosted recording, user backup, or meditation audio has been opened or rendered.
+`OCF_TV_MEGA_DEV` remains off for ordinary/signed builds until actual TV-specific
+SDK/source qualification and independent signed product admission.
 
 ## Implemented source
 
