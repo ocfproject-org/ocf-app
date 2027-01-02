@@ -47,7 +47,7 @@ def item_key(platform,build):
     return f'{PREFIX}{platform}-1.0-{build}/'
 
 def record_ref(item,kind,attempt=None):
-    allowed={'queued','intent','send-start','dispatched','no-send','terminal'}
+    allowed={'queued','intent','send-start','dispatched','no-send','pre-reserve-failure','terminal'}
     require(kind in allowed and ((kind in {'queued','terminal'} and attempt is None)
             or (kind not in {'queued','terminal'} and type(attempt) is int and 0<attempt<=1000)),'Invalid event ref')
     return item_key(item['platform'],item['build'])+kind+(f'-{attempt}' if attempt is not None else '')
@@ -115,6 +115,18 @@ class GitStore:
         raw=self.git('cat-file','blob',obj).stdout;value=json.loads(raw)
         require(isinstance(value,dict) and canonical(value)==raw and self.refs(ref).get(ref)==obj,'Noncanonical or changed immutable record')
         return value
+    def upload_floor_clear(self,platform,build):
+        # Inspect the same immutable namespace used by the real upload
+        # allocator. A consumed build or any later allocation bars recovery.
+        require(platform in ('IOS','MAC_OS'),'Unsupported pre-reservation recovery platform')
+        prefix=f'refs/tags/ocf-apple-ledger/v1/public-upload-app-{APP}-{platform}-1.0-'
+        rows={}
+        for line in self.git('ls-remote','--refs','origin',prefix+'*').stdout.decode().splitlines():
+            obj,ref=line.split('\t')
+            require(SHA.fullmatch(obj) and ref.startswith(prefix) and re.fullmatch(r'[1-9][0-9]{0,3}',ref[len(prefix):]),'Malformed public allocation history')
+            n=int(ref[len(prefix):]);require(n not in rows,'Duplicate public allocation history');rows[n]=obj
+        return all(n<build for n in rows)
+
     def create(self,ref,value):
         self.protection()
         old=self.get(ref)
@@ -221,7 +233,7 @@ def receipts(store,item):
     result={}
     for name in store.refs(item_key(item['platform'],item['build'])):
         tail=name.split('/')[-1]
-        require(re.fullmatch(r'(?:queued|terminal|(?:intent|send-start|dispatched|no-send)-[1-9][0-9]{0,3})',tail),'Unknown queue event')
+        require(re.fullmatch(r'(?:queued|terminal|(?:intent|send-start|dispatched|no-send|pre-reserve-failure)-[1-9][0-9]{0,3})',tail),'Unknown queue event')
         result[tail]=store.get(name)
     require(result.get('queued')==item,'Immutable queue item missing or changed')
     return result
@@ -236,6 +248,8 @@ def next_intent(store,github,item,control,worker):
         if f'no-send-{n}' in r:
             require(f'send-start-{n}' not in r and f'dispatched-{n}' not in r,'No-send conflicts with possible transmission')
             require(r[f'no-send-{n}']==no_send_witness(github,item,r[f'intent-{n}']),'No-send witness scope changed')
+        elif f'pre-reserve-failure-{n}' in r:
+            require(r[f'pre-reserve-failure-{n}']==pre_reserve_failure_witness(store,github,item,r[f'intent-{n}'],check_allocation=not any(m>n for m in nums)),'Unverified prior pre-reservation failure')
         else:
             # Both a persisted dispatch and an ambiguous send are unresolved.
             return None
@@ -250,6 +264,8 @@ def send(store,github,item,intent,control,worker):
     n=intent['attempt'];r=receipts(store,item)
     require(r.get(f'intent-{n}')==intent and 'terminal' not in r and f'no-send-{n}' not in r and f'dispatched-{n}' not in r,
             'Dispatch intent already settled or invalid')
+    if n>1 and 'pre-reserve-failure-1' in r:
+        require(store.upload_floor_clear(item['platform'],item['build']),'Build allocated before safe recovery send')
     # Main may have moved since the queued control was staged. Never dispatch
     # ref main under a different protected control commit.
     main=github.read('git/ref/heads/main')
@@ -259,14 +275,19 @@ def send(store,github,item,intent,control,worker):
     if not store.create(record_ref(item,'send-start',n),started):
         return None
     # Any exception after this point is ambiguous. No second POST.
-    response=github.dispatch(request(item,intent))
-    run=response.get('workflow_run_id')
-    require(type(run) is int and run>0,'Dispatch response missing exact returned run ID')
-    actual=github.read('actions/runs/'+str(run))
-    require(target_run(item,intent,actual)==run,'Returned run ID changed')
-    receipt={'schema':1,'event':'DISPATCHED','intent_sha256':digest(intent),'run_id':run}
-    store.create(record_ref(item,'dispatched',n),receipt)
-    return receipt
+    try:
+        response=github.dispatch(request(item,intent))
+        run=response.get('workflow_run_id')
+        require(type(run) is int and run>0,'Dispatch response missing exact returned run ID')
+        actual=github.read('actions/runs/'+str(run))
+        require(target_run(item,intent,actual)==run,'Returned run ID changed')
+        receipt={'schema':1,'event':'DISPATCHED','intent_sha256':digest(intent),'run_id':run}
+        store.create(record_ref(item,'dispatched',n),receipt)
+        return receipt
+    except (ValueError,TypeError,KeyError,AttributeError,OSError,subprocess.CalledProcessError):
+        # An accepted POST can lack a usable response. Reconcile only the
+        # unique exact trusted downstream run; never issue another POST.
+        return await_dispatch_receipt(store,github,item,intent)
 
 def reconcile_dispatch(store,github,item,intent):
     """Read-only GitHub observation; only immutable local receipt may be added."""
@@ -287,6 +308,38 @@ def reconcile_dispatch(store,github,item,intent):
     receipt={'schema':1,'event':'DISPATCHED','intent_sha256':digest(intent),'run_id':run}
     store.create(record_ref(item,'dispatched',n),receipt)
     return receipt
+
+def await_dispatch_receipt(store,github,item,intent,*,deadline_seconds=180,pause=time.sleep,clock=time.monotonic):
+    deadline=clock()+deadline_seconds
+    while clock()<deadline:
+        receipt=reconcile_dispatch(store,github,item,intent)
+        if receipt is not None:return receipt
+        pause(5)
+    raise ValueError('Dispatch transmission remains ambiguous; no second POST')
+
+
+def pre_reserve_failure_witness(store,github,item,intent,*,check_allocation=True):
+    # Permit exactly one recovery of the first iOS/macOS downstream attempt
+    # only when GitHub proves it stopped before any upload allocation.
+    require(item['platform'] in ('IOS','MAC_OS') and intent['attempt']==1,'Pre-reservation retry not eligible')
+    r=receipts(store,item);receipt=r.get('dispatched-1');require(isinstance(receipt,dict),'No original exact dispatch')
+    run=receipt.get('run_id');verify_downstream(store,github,item,intent,run)
+    past=github.read(f'actions/runs/{run}')
+    require(past.get('status')=='completed' and past.get('conclusion')=='failure','Original downstream not a terminal failed first attempt')
+    data=github.read(f'actions/runs/{run}/jobs?filter=latest&per_page=100');jobs=data.get('jobs')
+    require(isinstance(jobs,list) and len(jobs)==data.get('total_count'),'Incomplete downstream job inventory')
+    by_name={j.get('name'):j for j in jobs}; expected={'production-payload','reserve-once','candidate'} | ({'authorization'} if item['platform']=='IOS' else set())
+    require(len(by_name)==len(jobs) and set(by_name)==expected,'Unexpected downstream job graph')
+    require(all(j.get('status')=='completed' and j.get('run_id')==run and j.get('head_sha')==intent['control'] and j.get('run_attempt')==1 and type(j.get('id')) is int and j['id']>0 for j in jobs),'Changed downstream job identity')
+    stage=by_name['production-payload']; step='Stage exact published production content without signing credentials' if item['platform']=='IOS' else 'Stage exact reviewed production content without signing credentials'
+    failed=[x for x in stage.get('steps',[]) if x.get('name')==step]
+    require(stage.get('conclusion')=='failure' and len(failed)==1 and failed[0].get('status')=='completed' and failed[0].get('conclusion')=='failure','Not an exact pre-signing staging failure')
+    if item['platform']=='IOS':require(by_name['authorization'].get('conclusion')=='success','Original authorization not verified')
+    for name in ('reserve-once','candidate'):
+        j=by_name[name];require(j.get('conclusion')=='skipped' and not j.get('steps') and not j.get('runner_name'),'Allocation/signing/Apple action not proven wholly skipped')
+    require(github.terminal_receipt(run) is None,'Unexpected terminal provider evidence')
+    if check_allocation:require(store.upload_floor_clear(item['platform'],item['build']),'Build already allocated or later reservation exists')
+    return {'schema':1,'event':'PRE_RESERVATION_FAILURE','intent_sha256':digest(intent),'run_id':run,'stage_job_id':stage['id'],'reserve_job_id':by_name['reserve-once']['id'],'candidate_job_id':by_name['candidate']['id'],'stage_conclusion':'failure','reserve_conclusion':'skipped','candidate_conclusion':'skipped'}
 
 def no_send_witness(github,item,intent):
     check_intent(item,intent)
@@ -387,6 +440,9 @@ def select(store,github,platform,items,attest=terminal_attestation):
         if not intents:return item,'READY'
         for k in intents:
             n=k.split('-')[-1]
+            if f'pre-reserve-failure-{n}' in r:
+                require(r[f'pre-reserve-failure-{n}']==pre_reserve_failure_witness(store,github,item,r[k],check_allocation=not any(int(x.split('-')[-1])>int(n) for x in intents)),'Unverified prior pre-reservation failure')
+                continue
             if f'no-send-{n}' not in r:return item,'RECONCILE'
             require(f'send-start-{n}' not in r and f'dispatched-{n}' not in r
                     and r[f'no-send-{n}']==no_send_witness(github,item,r[k]),'Unverified prior no-send')
@@ -397,7 +453,7 @@ def recover_head(store,github,platform,items,attest=terminal_attestation):
     item,state=select(store,github,platform,items,attest)
     if state!='RECONCILE':return {'state':state,'item':item}
     r=receipts(store,item)
-    intents=[v for k,v in r.items() if k.startswith('intent-') and f"no-send-{v['attempt']}" not in r]
+    intents=[v for k,v in r.items() if k.startswith('intent-') and f"no-send-{v['attempt']}" not in r and f"pre-reserve-failure-{v['attempt']}" not in r]
     require(len(intents)==1,'Ambiguous active dispatch attempt')
     intent=intents[0];n=intent['attempt']
     if f'send-start-{n}' not in r:
@@ -408,7 +464,14 @@ def recover_head(store,github,platform,items,attest=terminal_attestation):
     if receipt is None:return {'state':'UNKNOWN_DISPATCH','item':item}
     run=receipt['run_id']
     proof=github.terminal_receipt(run)
-    if proof is None:return {'state':'WAITING_TERMINAL_PROVIDER_EVIDENCE','item':item,'run_id':run}
+    if proof is None:
+        if item['platform'] in ('IOS','MAC_OS') and n==1:
+            try:witness=pre_reserve_failure_witness(store,github,item,intent)
+            except ValueError:pass
+            else:
+                store.create(record_ref(item,'pre-reserve-failure',n),witness)
+                return {'state':'RECOVERED_PRE_RESERVATION_FAILURE','item':item,'run_id':run}
+        return {'state':'WAITING_TERMINAL_PROVIDER_EVIDENCE','item':item,'run_id':run}
     record_terminal(store,github,item,proof,attest)
     return {'state':'VALID_ELIGIBLE','item':item,'run_id':run}
 
@@ -492,7 +555,7 @@ def downstream_context(platform,build,intent_sha,env):
     require(item['source']==env.get('OCF_REVIEWED_SHA') and str(item['origin_run'])==env.get('OCF_ORIGIN_RELEASE_RUN_ID'),'Wrong exact ordinary origin release')
     # The dispatched worker may start before returned run ID becomes visible
     # to the queue writer. Bounded read-only wait; no duplicate dispatch.
-    limit=time.monotonic()+90
+    limit=time.monotonic()+300
     while time.monotonic()<limit:
         r=receipts(store,item)
         candidates=[v for k,v in r.items() if k.startswith('intent-') and digest(v)==intent_sha]

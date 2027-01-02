@@ -349,19 +349,40 @@ def auto_native_delta(paths):
     return True
 
 
+def reviewed_apple_metadata_only(repo,before,after):
+    # These exact byte-pinned, reviewed controls do not introduce app source
+    # or require native qualification of a non-product commit.
+    guard=importlib.import_module('sync-repository-changelog')
+    git=lambda *args:command(repo,*args)
+    return guard.is_exact_apple389_parity_floor(git,before,after) or guard.is_exact_apple389_queue_recovery(git,before,after)
+
+
 def latest_native_source(repo,anchor,source,validator=auto_native_delta):
     delta=changed_bytes(repo,anchor,source)
     if routine_delta(delta):return None
-    require(validator(delta),'New product or release control needs independently reviewed exact qualification')
+    aggregate_ok=validator(delta)
     commits=command(repo,'rev-list','--first-parent','--max-count=257',anchor+'..'+source).decode().splitlines()
     require(0<len(commits)<=256,'Normal native successor chain exceeds reviewed bound')
+    if aggregate_ok:
+        for c in commits:
+            before=command(repo,'rev-parse',c+'^1').decode().strip()
+            paths=changed_bytes(repo,before,c)
+            require(validator(paths),'Intermediate product or release control needs independent qualification')
+            if not routine_delta(paths):return c
+        raise ValueError('No exact native successor source')
+    # Only the exact reviewed post-product Apple metadata controls may be
+    # ignored, with every other first-parent step still independently checked.
+    latest=None;reviewed_control=False
     for c in commits:
         before=command(repo,'rev-parse',c+'^1').decode().strip()
-        paths=changed_bytes(repo,before,c)
-        require(validator(paths),'Intermediate product or release control needs independent qualification')
-        if not routine_delta(paths):return c
-    raise ValueError('No exact native successor source')
-
+        try:paths=changed_bytes(repo,before,c)
+        except ValueError as exc:raise ValueError('New product or release control needs independently reviewed exact qualification') from exc
+        if reviewed_apple_metadata_only(repo,before,c):
+            reviewed_control=True;continue
+        require(validator(paths),'New product or release control needs independently reviewed exact qualification')
+        if not routine_delta(paths) and latest is None:latest=c
+    require(reviewed_control,'New product or release control needs independently reviewed exact qualification')
+    return latest
 
 
 def rolling_anchor(repo,source):
@@ -1031,6 +1052,7 @@ def selected_apple_projection(repo,source,raw,_depth):
     records['rolling_native']=native if native is not None else anchor
     records['rolling_current']=source
     records['apple_projection_review']={**r,'prior_native':APPLE_PROJECTION_BASE}
+    if reviewed_apple_metadata_only(repo,command(repo,'rev-parse',source+'^1').decode().strip(),source):records['metadata_only_source']=source
     return mode,marker,records
 
 
@@ -1600,6 +1622,7 @@ def archive_binding(repo,source,product,mode,marker):
 def require_product_candidate(source,records):
     # The exact control merge can retain historical qualification for later
     # candidates, but is itself never a new package/release source.
+    require(records.get('metadata_only_source')!=source,'Reviewed Apple metadata-only control is not a product release candidate')
     history=records.get('history_control_review',{})
     require(history.get('anchor')!=source or
             (history.get('scope')==HISTORY_RECOVERY_SCOPE and records.get('rolling_native')==source),
