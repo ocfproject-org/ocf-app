@@ -26,6 +26,7 @@ localized = importlib.import_module("check-localized-release-notes")
 staged_notes = importlib.import_module("stage-localized-release-notes")
 guided_android = importlib.import_module("guided_android_release_policy")
 receipt = importlib.import_module("release_plan_receipt")
+partial_origin = importlib.import_module("partial_release_origin")
 REPO = "ocfproject-org/ocf-app"
 REPO_ID = 1481042039
 WORKFLOW = ".github/workflows/google-play-closed-alpha.yml"
@@ -290,8 +291,8 @@ NO_RELEASE_SKIPPED_JOBS = {
     "Freeze the release notes before building",
     "Linux amd64 Debian package",
     "Verify hosted desktop packages for promotion",
-    "Windows Sources SDK (reviewed Visual Studio 2022 toolchain)",
     "Windows x64 portable ZIP",
+    partial_origin.SDK,
     "Windows per-user Setup from verified same-run ZIP",
     "Publish only verified desktop installers from main",
     "Confirm complete immutable published history",
@@ -410,13 +411,24 @@ def candidate(run_id, cfg):
     if scope == "bootstrap-289":
         subprocess.run(["git","--no-replace-objects","-C",str(ROOT),"merge-base","--is-ancestor",source,control],
                        check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    require(row.get("id") == int(run_id) and row.get("path", "").split("@")[0] == BUILD_WORKFLOW
-            and row.get("repository", {}).get("id") == REPO_ID
-            and row.get("head_repository", {}).get("id") == REPO_ID
-            and row.get("event") == "push" and row.get("head_branch") == "main"
-            and row.get("conclusion") == "success" and row.get("status") == "completed"
-            and row.get("run_attempt") == 1,
-            "Not a successful original protected-main release candidate run")
+    partial = row.get("conclusion") == "failure"
+    if partial:
+        require(scope == "ordinary", "Historical bootstrap cannot use partial release admission")
+        event = (decode(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+                 if os.environ.get("GITHUB_EVENT_NAME") == "workflow_run" else None)
+        try:
+            partial_tag, partial_release, partial_jobs = partial_origin.verify_partial(
+                int(run_id), source, control, row, read=gh, git=git, lane="play", event=event)
+        except ValueError as exc:
+            raise Hold("Exact partial Play origin not admitted: " + str(exc)) from exc
+    else:
+        require(row.get("id") == int(run_id) and row.get("path", "").split("@")[0] == BUILD_WORKFLOW
+                and row.get("repository", {}).get("id") == REPO_ID
+                and row.get("head_repository", {}).get("id") == REPO_ID
+                and row.get("event") == "push" and row.get("head_branch") == "main"
+                and row.get("conclusion") == "success" and row.get("status") == "completed"
+                and row.get("run_attempt") == 1,
+                "Not a successful original protected-main release candidate run")
     tags = [tag for tag in git("tag", "--points-at", source).splitlines() if TAG.fullmatch(tag)]
     require(len(tags) == 1, "No unique ordinary alpha tag at candidate source")
     tag = tags[0]
@@ -426,6 +438,10 @@ def candidate(run_id, cfg):
             "Published ordinary lightweight tag identity changed")
     release = gh("releases/tags/" + tag)
     history.verified_entry(release, source)
+    if partial:
+        require(tag == partial_tag and all(release.get(k) == partial_release.get(k) for k in
+                ("id","tag_name","draft","prerelease","published_at","body")),
+                "Partial published receipt changed during admission")
     marker = [m for line in release["body"].splitlines() if (m := receipt.LINE.fullmatch(line))]
     require(len(marker) == 1, "No unique frozen ordinary release receipt")
     _, _, _, notes_sha, bundled_sha = marker[0].groups()
@@ -435,9 +451,13 @@ def candidate(run_id, cfg):
     require(len(aab_jobs) == 1 and aab_jobs[0].get("status") == "completed"
             and aab_jobs[0].get("conclusion") == "success" and aab_jobs[0].get("runner_name"),
             "Exact ordinary unsigned AAB job did not pass")
+    if partial:
+        require(aab_jobs[0] == partial_jobs[aab_jobs[0]["name"]], "Exact partial AAB job changed during admission")
     name = f"ocf-android-unsigned-aab-{source}-{run_id}-1"
-    artifacts = [a for page in gh(f"actions/runs/{run_id}/artifacts?per_page=100", pages=True)
-                 for a in page.get("artifacts", []) if a.get("name") == name]
+    pages = gh(f"actions/runs/{run_id}/artifacts?per_page=100", pages=True)
+    artifacts = ([a for a in paged_rows(pages,"artifacts") if a.get("name") == name]
+                 if partial else [a for page in pages for a in page.get("artifacts", [])
+                                  if a.get("name") == name])
     require(len(artifacts) == 1, "No unique ordinary Play signing input")
     art = artifacts[0]
     require(art.get("expired") is False and re.fullmatch(r"sha256:[a-f0-9]{64}", art.get("digest", ""))
@@ -447,6 +467,14 @@ def candidate(run_id, cfg):
     require(meta.get("name") == name and meta.get("digest") == art["digest"]
             and meta.get("expired") is False and meta.get("workflow_run", {}).get("id") == int(run_id)
             and meta["workflow_run"].get("head_sha") == source, "Artifact provenance changed")
+    if partial:
+        require(type(art.get("id")) is int and art["id"] > 0 and meta.get("id") == art["id"]
+                and meta.get("size_in_bytes") == art["size_in_bytes"], "Partial artifact identity changed")
+        for witness in (art, meta):
+            wf = witness.get("workflow_run", {})
+            require((wf.get("id"),wf.get("repository_id"),wf.get("head_repository_id"),
+                     wf.get("head_branch"),wf.get("head_sha")) ==
+                    (int(run_id),REPO_ID,REPO_ID,"main",source), "Partial signing artifact provenance changed")
     result = {"source": source, "control_source": control, "delivery_scope": scope,
               "run_id": int(run_id), "build": build, "version": tag[1:], "tag": tag,
               "release_id": release["id"], "public_notes_sha256": notes_sha,

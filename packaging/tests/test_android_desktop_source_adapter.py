@@ -3,6 +3,8 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import subprocess
+import runpy
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -86,6 +88,74 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
             self.assertFalse(staged.exists())
             self.assertEqual((repo / "CHANGELOG.md").read_bytes(), b"original\n")
             self.assertEqual(git("status", "--porcelain"), b"")
+
+    def test_windows_native_probe_relative_files_do_not_poison_exact_staging(self):
+        probe = runpy.run_path(str(Path(SPEC.origin).with_name("isolated-windows-native-sources-proof.py")))
+        with tempfile.TemporaryDirectory() as directory:
+            outer = Path(directory)
+            repo = outer / "repo"
+            repo.mkdir()
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(repo), *args])
+            git("init", "-q")
+            (repo / "CHANGELOG.md").write_bytes(b"original\n")
+            git("add", ".")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "-qm", "fixture")
+            source = git("rev-parse", "HEAD").decode().strip()
+            notes = outer / "frozen.md"
+            notes.write_bytes(b"frozen")
+            sha = hashlib.sha256(b"frozen").hexdigest()
+            args = (repo, outer, source, "github-windows-preview", "0.1.0-alpha.389", 389, notes, sha)
+            # Reproduce the actual guard failure with a synthetic relative SDK
+            # file, without assuming the unlogged .389 filename or contents.
+            keyboard = [sys.executable, "-c", "from pathlib import Path; Path('keyboard.tmp').touch()"]
+            native = [sys.executable, "-c", "from pathlib import Path; assert Path('keyboard.tmp').is_file(); Path('sdk.tmp').touch(); print('synthetic proof')"]
+            subprocess.run(keyboard, cwd=repo, check=True)
+            subprocess.run(native, cwd=repo, check=True)
+            with self.assertRaisesRegex(ValueError, "clean and at exact source.*sdk.tmp"):
+                with ADAPTER.staged_source(*args):
+                    self.fail()
+            (repo / "keyboard.tmp").unlink()
+            (repo / "sdk.tmp").unlink()
+            receipt = outer / "native-runtime-proof.json"
+            probe["isolated_probes"](repo, outer, source, keyboard, native, receipt)
+            self.assertEqual(receipt.read_text().strip(), "synthetic proof")
+            self.assertEqual(git("status", "--porcelain"), b"")
+            self.assertFalse(list(outer.glob("native-proof-*")))
+            # The actual staging context now admits the clean source: retain
+            # its real Git archive/extraction, stub only network projectors.
+            run = subprocess.run
+            calls = []
+            def dispatch(argv, **kwargs):
+                if argv[0] == "git":
+                    return run(argv, **kwargs)
+                calls.append(argv)
+                if len(calls) == 1:
+                    Path(argv[-1]).mkdir()
+                elif len(calls) == 2:
+                    self.assertEqual(argv[-8:], ["--channel", "github-windows-preview", "--app-revision", source,
+                                                  "--version-name", "0.1.0-alpha.389", "--version-code", "389"])
+                else:
+                    self.assertEqual(len(calls), 3)
+            with patch.object(ADAPTER.subprocess, "run", side_effect=dispatch):
+                with ADAPTER.staged_source(*args) as (staged, env):
+                    self.assertEqual((staged / "CHANGELOG.md").read_bytes(), b"frozen")
+                    self.assertFalse((staged / "sdk.tmp").exists())
+                    self.assertEqual(env["OCF_DESKTOP_LOCALE_REVISION"], source)
+            self.assertEqual(git("status", "--porcelain"), b"")
+            self.assertEqual(len(calls), 3)
+            # Failed probes cannot write a positive receipt or suppress a
+            # tracked source change. Do not clean the test's Git checkout.
+            bad = [sys.executable, "-c", "from pathlib import Path; import sys; Path('keyboard.tmp').touch(); Path(sys.argv[1]).write_text('modified')", str(repo / "CHANGELOG.md")]
+            failed_receipt = outer / "failed.json"
+            with self.assertRaisesRegex(ValueError, "after native qualification.*CHANGELOG.md"):
+                probe["isolated_probes"](repo, outer, source, bad, native, failed_receipt)
+            self.assertFalse(failed_receipt.exists())
+            self.assertEqual((repo / "CHANGELOG.md").read_text(), "modified")
+            with self.assertRaisesRegex(ValueError, "before native qualification.*CHANGELOG.md"):
+                probe["isolated_probes"](repo, outer, source, keyboard, native, failed_receipt)
+            self.assertFalse(failed_receipt.exists())
 
     def test_linux_staged_flags_fail_before_invoking_flutter(self):
         import os

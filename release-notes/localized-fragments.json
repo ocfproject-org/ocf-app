@@ -590,6 +590,16 @@
         "fr": "Récupérer un envoi Apple Store ayant échoué uniquement si la version originale exacte a été arrêtée avant l’allocation ou la signature. Confirmer le reçu d’envoi existant avant de préparer une nouvelle tentative. Ce contrôle ne crée aucune nouvelle compilation de l’app.",
         "zh-Hans": "仅在确切的原始 Apple 商店构建于分配或签名前停止时，才恢复失败的分发任务。准备新尝试前先确认现有分发凭据。此控制不会创建新的应用构建。"
       }
+    },
+    "fix-windows-mega-native-proof-isolation.txt": {
+      "source_sha256": "f32d25a8d289deb2d8ef7b3c532c31c340668c88241eddd737253afc00f38731",
+      "text": "Keep Windows MEGA Sources and keyboard qualification working files outside the release checkout so the verified Windows package can build without modifying its reviewed source. Native package and installer checks remain required.",
+      "locales": {
+        "es": "Mantener los archivos de trabajo de las pruebas de Fuentes MEGA y del teclado de Windows fuera de la copia de publicación para poder compilar el paquete verificado sin modificar su código revisado. Las pruebas nativas del paquete y del instalador siguen siendo obligatorias.",
+        "pt-BR": "Manter os arquivos de trabalho das verificações de Fontes MEGA e do teclado do Windows fora da cópia de publicação para compilar o pacote verificado sem alterar o código revisado. As verificações nativas do pacote e do instalador continuam obrigatórias.",
+        "fr": "Conserver les fichiers de travail des contrôles des Sources MEGA et du clavier Windows hors de la copie de publication afin de compiler le paquet vérifié sans modifier le code revu. Les contrôles natifs du paquet et de l’installateur restent obligatoires.",
+        "zh-Hans": "将 Windows MEGA 来源和键盘验证的工作文件保存在发布源码目录之外，以便在不修改已审核源码的情况下构建已验证的 Windows 软件包。原生软件包和安装程序检查仍为必需。"
+      }
     }
   }
 }

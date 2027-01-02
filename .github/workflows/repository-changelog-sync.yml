@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ocf-repository-changelog-reconciliation
   cancel-in-progress: false
 jobs:
   reconcile:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || ((github.event.workflow_run.conclusion == 'success' || (github.event.workflow_run.conclusion == 'failure' && github.ref_protected)) && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -21,6 +22,11 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify exact independently published partial release origin
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/partial_release_origin.py
       - name: Reconcile verified published notes against main
         env:
           GH_TOKEN: ${{ github.token }}

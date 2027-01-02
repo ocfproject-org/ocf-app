@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Inspect provider (one-time) or deliver an exact successful ordinary release run
+        description: Inspect provider (one-time) or deliver an exact published ordinary release run
         type: choice
         options: [inspect, deliver]
         default: inspect
@@ -60,7 +60,7 @@ jobs:
         run: python3 packaging/play/publisher.py inspect
 
   admit:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.GOOGLE_PLAY_AUTOMATION_ENABLED == 'true' && vars.GOOGLE_PLAY_UPLOAD_ENABLED == 'true' && ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deliver'))
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && vars.GOOGLE_PLAY_AUTOMATION_ENABLED == 'true' && vars.GOOGLE_PLAY_UPLOAD_ENABLED == 'true' && ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deliver'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
