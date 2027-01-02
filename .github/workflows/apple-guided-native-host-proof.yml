@@ -47,7 +47,7 @@ jobs:
       group: ocf-guided-native-host-serial-${{ github.repository }}
       cancel-in-progress: false
     runs-on: ${{ needs.route.outputs.platform == 'ios' && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 80
+    timeout-minutes: 120
     env:
       EXPECTED_HEAD: ${{ needs.route.outputs.source }}
       PLATFORM: ${{ needs.route.outputs.platform }}

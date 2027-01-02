@@ -5,6 +5,8 @@ import importlib.util
 from pathlib import Path
 import plistlib
 import shutil
+import subprocess
+import sys
 
 PACKAGING = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("prepare_locale", PACKAGING / "prepare-apple-regular-locale.py")
@@ -41,4 +43,8 @@ if __name__ == "__main__":
     parser.add_argument("build", type=int)
     args = parser.parse_args()
     prepare(args.archive, args.stage / "payload", args.channel, args.revision, args.build)
+    sdk_stage = args.archive / "packaging/audio-sources/prepare-mega-apple-package.sh"
+    if sys.platform == "darwin" and sdk_stage.is_file():
+        target = "ios-device" if args.channel == "apple-ios-production" else "macos-universal"
+        subprocess.run(["bash",str(sdk_stage),str(args.archive),target],check=True)
     shutil.copyfile(args.stage / "notes/bundled-changelog.md", args.archive / "CHANGELOG.md")

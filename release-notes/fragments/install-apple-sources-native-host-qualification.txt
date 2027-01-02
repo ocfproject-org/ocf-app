@@ -1,0 +1,1 @@
+Confine the Apple MEGA SDK package to its dedicated native Sources directory and document the shared picker; Apple native host and selected-transfer qualification remain pending.

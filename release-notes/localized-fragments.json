@@ -491,6 +491,76 @@
         "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
       }
     },
+    "feature-apple-audio-sources-native-provider.txt": {
+      "source_sha256": "0a889b10db5f7a67205ff9440e89e869d139c405231b76501acfde2ed7f463f2",
+      "text": "Prepare private audio Sources on iPhone, iPad and Mac with the native MEGA folder provider, encrypted local bookmarks and portable backup; actual device qualification is required before release.",
+      "locales": {
+        "es": "Preparación de Fuentes de audio privadas en iPhone, iPad y Mac con el proveedor nativo de carpetas MEGA, marcadores locales cifrados y copia de seguridad portátil; se requiere la validación en dispositivos antes del lanzamiento.",
+        "pt-BR": "Preparação de Fontes de áudio privadas no iPhone, iPad e Mac com o provedor nativo de pastas MEGA, marcadores locais criptografados e backup portátil; é necessária a validação em dispositivos antes do lançamento.",
+        "fr": "Préparation des sources audio privées sur iPhone, iPad et Mac avec le fournisseur natif de dossiers MEGA, des favoris locaux chiffrés et une sauvegarde portable ; une validation sur appareils est requise avant la publication.",
+        "zh-Hans": "为 iPhone、iPad 和 Mac 准备私有音频来源，使用原生 MEGA 文件夹提供程序、本地加密书签和可移植备份；发布前须通过实际设备验证。"
+      }
+    },
+    "install-apple-sources-native-host-qualification.txt": {
+      "source_sha256": "2c55967e341891051ce846057669eb4d416fe5f5b2659b3a6d1edb83286dbe32",
+      "text": "Confine the Apple MEGA SDK package to its dedicated native Sources directory and document the shared picker; Apple native host and selected-transfer qualification remain pending.",
+      "locales": {
+        "es": "Limitar el paquete del SDK de MEGA para Apple a su directorio nativo específico de Fuentes y documentar el selector compartido; quedan pendientes las pruebas nativas de Apple y de transferencia seleccionada.",
+        "pt-BR": "Restringir o pacote do SDK MEGA para Apple ao diretório nativo específico de Fontes e documentar o seletor compartilhado; a qualificação nativa da Apple e da transferência selecionada continua pendente.",
+        "fr": "Limiter le package du SDK MEGA pour Apple à son répertoire natif dédié aux Sources et documenter le sélecteur partagé ; la qualification du système Apple et du transfert sélectionné reste en attente.",
+        "zh-Hans": "将 Apple MEGA SDK 软件包限定在专用原生来源目录中，并记录共用选择器；Apple 原生环境和所选文件传输的验证仍待完成。"
+      }
+    },
+    "install-apple-sources-readonly-sdk-stage.txt": {
+      "source_sha256": "060e12959e8605711ec79f23a9a9b77431aa52687c2c4820a6df6070719c907e",
+      "text": "The Apple Sources candidate stages the pinned MEGA read-only SDK with experimental uploads disabled and explains provider connection metadata before browsing. Native and privacy qualification remain pending.",
+      "locales": {
+        "es": "La versión candidata de Fuentes para Apple prepara el SDK de MEGA de solo lectura fijado, con las subidas experimentales desactivadas, y explica los metadatos de conexión del proveedor antes de explorar. Quedan pendientes las pruebas nativas y de privacidad.",
+        "pt-BR": "A versão candidata de Fontes para Apple prepara o SDK MEGA de somente leitura fixado, com uploads experimentais desativados, e explica os metadados de conexão do provedor antes da navegação. A qualificação nativa e de privacidade continua pendente.",
+        "fr": "La version candidate des Sources pour Apple prépare le SDK MEGA en lecture seule à la révision fixée, désactive les envois expérimentaux et explique les métadonnées de connexion du fournisseur avant la navigation. Les validations native et de confidentialité restent en attente.",
+        "zh-Hans": "Apple 来源候选版本使用固定的 MEGA 只读 SDK，禁用实验性上传，并在浏览前说明提供方连接元数据。原生和隐私验证仍待完成。"
+      }
+    },
+    "install-apple-sources-public-icu-sdk.txt": {
+      "source_sha256": "0852edea25293ea9714defc9d72c014ce2433292a118590e86edd89bd2fd76b8",
+      "text": "Prepare the Apple Sources provider with the official pinned SDK and public ICU dependencies, linking only the actual Apple platform slices. Native host, selected-transfer and privacy qualification remain pending.",
+      "locales": {
+        "es": "Preparar el proveedor de Fuentes para Apple con el SDK oficial fijado y las dependencias públicas de ICU, enlazando solo las arquitecturas reales de cada plataforma Apple. Quedan pendientes las pruebas nativas, de transferencia seleccionada y de privacidad.",
+        "pt-BR": "Preparar o provedor de Fontes para Apple com o SDK oficial fixado e as dependências públicas do ICU, vinculando apenas as arquiteturas reais de cada plataforma Apple. A qualificação nativa, de transferência selecionada e de privacidade permanece pendente.",
+        "fr": "Préparer le fournisseur Sources pour Apple avec le SDK officiel à la révision fixée et les dépendances ICU publiques, en liant uniquement les architectures réelles de chaque plateforme Apple. Les validations native, du transfert sélectionné et de confidentialité restent en attente.",
+        "zh-Hans": "使用固定版本的官方 SDK 和公共 ICU 依赖准备 Apple 来源提供程序，仅链接相应 Apple 平台的实际架构。原生环境、所选文件传输和隐私验证仍待完成。"
+      }
+    },
+    "install-apple-sources-dependency-diagnostics.txt": {
+      "source_sha256": "83e97208a4e3fe696d60d955e06c6543d38fa68b42e60c36d52889f60409b209",
+      "text": "Record the pinned Apple Sources dependency plan and bounded build diagnostics before native qualification; no provider or feature activation.",
+      "locales": {
+        "es": "Registrar el plan de dependencias fijadas y diagnósticos acotados de compilación de Sources para Apple antes de la validación nativa; sin activar el proveedor ni la función.",
+        "pt-BR": "Registrar o plano de dependências fixadas e diagnósticos limitados de compilação de Sources para Apple antes da validação nativa; sem ativar o provedor nem o recurso.",
+        "fr": "Consigner le plan des dépendances épinglées et les diagnostics de compilation limités de Sources pour Apple avant la qualification native, sans activer le fournisseur ni la fonctionnalité.",
+        "zh-Hans": "在原生验证前记录 Apple Sources 的固定依赖计划和有界构建诊断；不启用提供商或功能。"
+      }
+    },
+    "install-apple-sources-icu-host-prerequisites.txt": {
+      "source_sha256": "22b2e600410db8027a916ac9f41b17e2829ed8a381b7890571dae1853ab097a5",
+      "text": "Prepare and verify ICU host build tools required by the pinned Apple Sources SDK, retaining primary failure diagnostics; native qualification is still pending.",
+      "locales": {
+        "es": "Preparar y verificar las herramientas de compilación de ICU requeridas por el SDK fijado de Fuentes para Apple, conservando los diagnósticos principales de los fallos; la validación nativa sigue pendiente.",
+        "pt-BR": "Preparar e verificar as ferramentas de compilação do ICU exigidas pelo SDK fixado de Fontes para Apple, mantendo os diagnósticos primários de falhas; a qualificação nativa ainda está pendente.",
+        "fr": "Préparer et vérifier les outils de compilation d’ICU requis par le SDK Sources pour Apple à la révision fixée, en conservant les diagnostics principaux en cas d’échec ; la qualification native reste en attente.",
+        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 ICU 主机构建工具，保留主要失败诊断；原生验证仍待完成。"
+      }
+    },
+    "install-apple-sources-libtool-host-prerequisites.txt": {
+      "source_sha256": "f00c25ab223c6493f2c960a3ea0e3766cae958b56ce3b44959d26bd2bcaa2fbf",
+      "text": "Prepare and verify the GNU Libtool and LTDL host requirements of the pinned Apple Sources SDK, including the exact vcpkg macro check; native qualification remains pending.",
+      "locales": {
+        "es": "Preparar y verificar los requisitos de GNU Libtool y LTDL del host para el SDK fijado de Fuentes para Apple, incluida la comprobación exacta de macros de vcpkg; la validación nativa sigue pendiente.",
+        "pt-BR": "Preparar e verificar os requisitos de GNU Libtool e LTDL do host para o SDK fixado de Fontes para Apple, incluindo a verificação exata de macros do vcpkg; a qualificação nativa permanece pendente.",
+        "fr": "Préparer et vérifier les prérequis GNU Libtool et LTDL de l’hôte pour le SDK Sources pour Apple à la révision fixée, y compris la vérification exacte des macros vcpkg ; la qualification native reste en attente.",
+        "zh-Hans": "准备并验证 Apple 来源固定版本 SDK 所需的 GNU Libtool 和 LTDL 主机依赖，包括准确的 vcpkg 宏检查；原生验证仍待完成。"
+      }
+    },
     "fix-apple-queue-publication-parity.txt": {
       "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
       "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
