@@ -263,7 +263,7 @@ PYCODE
     # using an ad-hoc identity without credentials or provisioning profiles.
     codesign --force --sign - --timestamp=none --entitlements "$entitlements" "$app" > "$evidence/simulator-test-signing.txt" 2>&1
     codesign --verify --strict "$app" >> "$evidence/simulator-test-signing.txt" 2>&1
-    codesign --display --entitlements - "$app" > "$evidence/simulator-test-entitlements.plist" 2>> "$evidence/simulator-test-signing.txt"
+    codesign --display --entitlements - --xml "$app" > "$evidence/simulator-test-entitlements.plist" 2>> "$evidence/simulator-test-signing.txt"
     python3 - "$evidence/simulator-test-entitlements.plist" "$entitlements" <<'PYCODE'
 import pathlib,plistlib,sys
 actual,expected=[plistlib.loads(pathlib.Path(p).read_bytes()) for p in sys.argv[1:]]

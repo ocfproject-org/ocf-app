@@ -529,8 +529,8 @@ enum TVVisualAudioLibrary {
     }
     /// Small local metadata survives tvOS cache eviction. It is never used as
     /// proof that media bytes exist; only regular cached files enter catalog.
-    static func managedMetadata(defaults:UserDefaults = .standard)->[TVVisualAudioOffer]{
-        guard let managed=root,let raw=TVManagedAudioStore.registryData(root:managed,defaults:defaults),raw.count<=65536,let m=(try? JSONSerialization.jsonObject(with:raw)) as? [String:Any],Set(m.keys)==Set(["schema","entries"]),["ocf-tvos-managed-visual-audio-v1","ocf-tvos-managed-visual-audio-v2"].contains(m["schema"] as? String ?? ""),let rows=m["entries"] as? [[String:Any]],rows.count<=500 else{return []}
+    static func managedMetadata(defaults:UserDefaults = .standard,rootOverride:URL?=nil)->[TVVisualAudioOffer]{
+        guard let managed=rootOverride ?? root,let raw=TVManagedAudioStore.registryData(root:managed,defaults:defaults),raw.count<=65536,let m=(try? JSONSerialization.jsonObject(with:raw)) as? [String:Any],Set(m.keys)==Set(["schema","entries"]),["ocf-tvos-managed-visual-audio-v1","ocf-tvos-managed-visual-audio-v2"].contains(m["schema"] as? String ?? ""),let rows=m["entries"] as? [[String:Any]],rows.count<=500 else{return []}
         var result=[TVVisualAudioOffer]()
         let official=Set(TVOfficialBedCatalog.entries.map(\.key))
         for row in rows {

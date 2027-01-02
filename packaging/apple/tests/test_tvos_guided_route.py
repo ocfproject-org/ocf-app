@@ -310,6 +310,7 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn("'application-identifier':identity,'keychain-access-groups':[identity]",segment)
         self.assertIn('OCFTEST001.org.ocfproject.ocf.tvos.development',segment)
         self.assertIn('assert actual==expected',segment)
+        self.assertIn('codesign --display --entitlements - --xml',segment)
         self.assertIn('test ! -e "$app/embedded.mobileprovision"',segment)
         self.assertIn('test ! -e "$app/_CodeSignature"',build[:build.index('stage=simulator-storage-proof')])
         self.assertIn("r['passedTests']==2 and r['failedTests']==0 and r['skippedTests']==0",segment)
@@ -366,6 +367,24 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('HOMEBREW_NO_AUTO_UPDATE=1',prereq)
         self.assertIn('icu-host-*.txt',build)
         self.assertIn('-DCMAKE_MAKE_PROGRAM=/usr/bin/make',build)
+
+    def test_trim_storage_fixture_uses_exact_writer_and_does_not_substitute_full_source(self):
+        source=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        backup=(ROOT/'tvos/product/TVNativeBackup.swift').read_text()
+        fixture=source.split('private static func trimmedBackup',1)[1]
+        for marker in ('trim-prepare','trim-save','trim-backup-cached','trim-evict','trim-no-substitution','trim-backup-restore'):
+            self.assertIn('stage("'+marker+'")',fixture)
+        self.assertIn('try await trimmedBackup(payload:payload,stage:stage)',source)
+        self.assertIn('trim:(0.25,0.75),preferFlac:true',source)
+        self.assertIn('expectedKey:saved.offer.key',fixture)
+        self.assertIn('omitted.missing==1',fixture)
+        self.assertIn('TVVisualAudioLibrary.verify([saved],preferences:prefs)==nil',fixture)
+        self.assertIn('restored.offer==saved.offer',fixture)
+        self.assertIn('Data(contentsOf:restored.url)==originalTrim',fixture)
+        self.assertIn('media.level==15',fixture)
+        self.assertIn('root:root,defaults:.standard',backup)
+        self.assertIn('root:root,defaults:defaults',backup)
+        self.assertIn('if model.trim {Text(tr("Trim keeps only',source)
 
     def test_tv_backup_and_export_transfer_stays_explicit_and_local(self):
         transfer=(ROOT/'tvos/product/TVLocalTransfer.swift').read_text()

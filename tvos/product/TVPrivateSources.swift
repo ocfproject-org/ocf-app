@@ -217,6 +217,13 @@ final class TVPrivateSourcesModel:ObservableObject {
         if let trim{guard trim.0>=0,trim.1>trim.0,trim.1<=seconds+0.000001 else{throw TVSourceError.invalidInput};var target=root.appendingPathComponent(UUID().uuidString+".flac");let result=preferFlac ? url.path.withCString{s in target.path.withCString{d in ocf_extract_source_flac(s,d,trim.0,trim.1)}}:1;if result==1{target=root.appendingPathComponent(UUID().uuidString+".wav");guard url.path.withCString({s in target.path.withCString{d in ocf_extract_clip(s,d,trim.0,trim.1)}})==0 else{throw TVSourceError.transfer};format="wav"}else{guard result==0 else{throw TVSourceError.transfer};format="flac"};url=target;seconds=url.path.withCString{ocf_file_duration($0)};guard seconds.isFinite,seconds>0 else{throw TVSourceError.transfer}}
         return Prepared(url:url,format:format,seconds:seconds)
     }
+    #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST
+    fileprivate nonisolated static func prepareSyntheticTrimForProof(input:URL,root:URL,bytes:Int64)throws->(url:URL,format:String,seconds:Double){
+        let file=TVSourceStagedFile(token:"synthetic",url:input,bytes:bytes)
+        let trimmed=try prepare(file,root:root,originalName:"synthetic.wav",trim:(0.25,0.75),preferFlac:true)
+        return (trimmed.url,trimmed.format,trimmed.seconds)
+    }
+    #endif
     private nonisolated static func ephemeral(_ prepared:Prepared,role:String,title:String,level:Int?)async throws->TVVisualAudioLocal{
         let handle=try FileHandle(forReadingFrom:prepared.url);defer{try? handle.close()};var hash=SHA256();var bytes:Int64=0;while let chunk=try handle.read(upToCount:1<<20),!chunk.isEmpty{try Task.checkCancellation();hash.update(data:chunk);bytes+=Int64(chunk.count)};let digest=hash.finalize().map{String(format:"%02x",$0)}.joined();let offer=TVVisualAudioOffer(key:digest+"."+prepared.format,title:title,role:role,sha:digest,bytes:bytes,seconds:prepared.seconds,origin:"managed",focusLevel:level);guard offer.valid else{throw TVSourceError.invalidInput};return TVVisualAudioLocal(offer:offer,url:prepared.url)
     }
@@ -250,6 +257,7 @@ struct TVPrivateSourcesView:View {
             "Focus level":["Nivel Focus", "Nível Focus", "Niveau Focus", "Focus 等级"],
             "Off":["Desactivado", "Desativado", "Désactivé", "关闭"],
             "Trim on save":["Recortar al guardar", "Recortar ao salvar", "Découper à l’enregistrement", "保存时裁剪"],
+            "Trim keeps only the selected portion. The full file downloads first. Back up clips while cached; restore the clip if TV storage is cleared.":["El recorte conserva solo el fragmento seleccionado. Primero se descarga el archivo completo. Guarda una copia mientras esté en caché; restaura el fragmento si se borra el almacenamiento del TV.","O recorte mantém apenas o trecho selecionado. O arquivo completo é baixado primeiro. Faça backup enquanto estiver em cache; restaure o trecho se o armazenamento da TV for limpo.","Le découpage conserve uniquement le passage choisi. Le fichier complet est d’abord téléchargé. Sauvegardez les extraits tant qu’ils sont en cache ; restaurez-les si le stockage du téléviseur est effacé.","裁剪只保留选中的片段。先下载完整文件。请在片段仍在缓存中时备份；如果电视存储空间被清理，请从备份恢复片段。"],
             "✓ Trim on save":["✓ Recortar al guardar", "✓ Recortar ao salvar", "✓ Découper à l’enregistrement", "✓ 保存时裁剪"],
             "Preview selected":["Preescuchar selección", "Prévia da seleção", "Écouter un aperçu", "预览所选音频"],
             "Use this session":["Usar en esta sesión", "Usar nesta sessão", "Utiliser pour cette session", "用于本次会话"],
@@ -368,6 +376,7 @@ struct TVPrivateSourcesView:View {
                 roleRow
                 if model.role=="signalBed"{focusRow}
                 trimRow
+                if model.trim {Text(tr("Trim keeps only the selected portion. The full file downloads first. Back up clips while cached; restore the clip if TV storage is cleared.")).font(.system(size:19)).lineLimit(3)}
                 actionRow
             }
         }
@@ -510,6 +519,49 @@ struct TVPrivateSourcesView:View {
         let beforeConflict=TVManagedAudioStore.registryData(root:cache,defaults:defaults)
         do{_ = try await TVPrivateSourcesModel.reuseCached(edited,save:true,title:"synthetic EXISTING title",focusLevel:21,store:recreated);throw TVSourceError.invalidInput}catch TVRecordingError.identity{}
         guard TVManagedAudioStore.registryData(root:cache,defaults:defaults)==beforeConflict,try Data(contentsOf:edited.url)==payload else{throw TVSourceError.transfer}
+        try await trimmedBackup(payload:payload,stage:stage)
+    }
+
+    private static func trimmedBackup(payload:Data,stage:(String)->Void)async throws {
+        stage("trim-prepare")
+        let suite="ocf.tv.trim.synthetic."+UUID().uuidString
+        guard let defaults=UserDefaults(suiteName:suite) else{throw TVSourceError.unavailable}
+        defer{defaults.removePersistentDomain(forName:suite)}
+        let work=FileManager.default.temporaryDirectory.appendingPathComponent("ocf-tv-trim-"+UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:work,withIntermediateDirectories:false)
+        defer{try? FileManager.default.removeItem(at:work)}
+        let cache=work.appendingPathComponent("media-cache",isDirectory:true),transfer=work.appendingPathComponent("transfer",isDirectory:true),backup=work.appendingPathComponent("backup",isDirectory:true),missing=work.appendingPathComponent("missing-backup",isDirectory:true),review=work.appendingPathComponent("review",isDirectory:true)
+        for dir in [transfer,backup,missing,review]{try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:false)}
+        let input=transfer.appendingPathComponent("synthetic.wav");try payload.write(to:input)
+        let prepared=try TVPrivateSourcesModel.prepareSyntheticTrimForProof(input:input,root:transfer,bytes:Int64(payload.count))
+        guard prepared.url != input,abs(prepared.seconds-0.5)<=0.000001,try Data(contentsOf:input)==payload else{throw TVSourceError.transfer}
+        stage("trim-save")
+        let registry=TVManagedAudioStore(root:cache,durable:true,defaults:defaults,domainName:suite)
+        let saved=try await registry.save(input:prepared.url,transferRoot:transfer,title:"Synthetic trimmed Focus 15",role:"signalBed",format:prepared.format,seconds:prepared.seconds,focusLevel:15)
+        let originalTrim=try Data(contentsOf:saved.url)
+        guard saved.offer.bytes<Int64(payload.count),TVVisualAudioLibrary.verifyAsset(saved) else{throw TVSourceError.transfer}
+        var prefs=TVVisualAudioPreferences();prefs.bed=saved.offer.key
+        guard let recipe=prefs.encode(),TVVisualAudioLibrary.verify([saved],preferences:prefs) != nil else{throw TVSourceError.transfer}
+        defaults.set(recipe,forKey:"synthetic.trim.recipe")
+        stage("trim-backup-cached")
+        let password="synthetic-only-backup-password",clear=Data("{\"version\":1,\"rows\":[]}".utf8)
+        let envelope=try AppleSourceBookmarkStore.sealBackup(clear,password:password)
+        let archived=try TVNativeBackup.makeSyntheticStorageProof(envelope:envelope,output:backup,root:cache,defaults:defaults)
+        guard archived.missing==0 else{throw TVSourceError.transfer}
+        stage("trim-evict")
+        try FileManager.default.removeItem(at:cache)
+        guard defaults.string(forKey:"synthetic.trim.recipe")==recipe,TVVisualAudioLibrary.verify([saved],preferences:prefs)==nil,TVVisualAudioLibrary.managedMetadata(defaults:defaults,rootOverride:cache).first?.key==saved.offer.key else{throw TVSourceError.transfer}
+        let omitted=try TVNativeBackup.makeSyntheticStorageProof(envelope:envelope,output:missing,root:cache,defaults:defaults)
+        guard omitted.missing==1 else{throw TVSourceError.transfer}
+        stage("trim-no-substitution")
+        let reopened=TVManagedAudioStore(root:cache,durable:true,defaults:defaults,domainName:suite)
+        do{_ = try await reopened.save(input:input,transferRoot:transfer,title:saved.offer.title,role:saved.offer.role,format:"wav",seconds:1,focusLevel:15,expectedKey:saved.offer.key);throw TVSourceError.invalidInput}catch TVRecordingError.identity{}
+        guard TVVisualAudioLibrary.verify([saved],preferences:prefs)==nil else{throw TVSourceError.transfer}
+        stage("trim-backup-restore")
+        let inspected=try TVNativeBackup.inspect(archive:archived.file,stage:review)
+        guard inspected.media.count==1,let media=inspected.media.first,let protected=inspected.envelope,try AppleSourceBookmarkStore.openBackup(protected,password:password)==clear,media.key==saved.offer.key,media.title==saved.offer.title,media.role==saved.offer.role,media.level==15,abs(media.seconds-prepared.seconds)<=0.000001 else{throw TVSourceError.transfer}
+        let restored=try await reopened.save(input:media.file,transferRoot:review,title:media.title,role:media.role,format:media.format,seconds:media.seconds,focusLevel:media.level,expectedKey:media.key)
+        guard restored.offer==saved.offer,try Data(contentsOf:restored.url)==originalTrim,TVVisualAudioLibrary.verify([restored],preferences:prefs) != nil,defaults.string(forKey:"synthetic.trim.recipe")==recipe else{throw TVSourceError.transfer}
     }
 }
 #endif

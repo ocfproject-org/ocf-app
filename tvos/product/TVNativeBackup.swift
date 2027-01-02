@@ -19,11 +19,21 @@ struct TVNativeBackup {
     private static func hash(_ data:Data)->String{SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()}
     private static func regular(_ file:URL)throws->Int64{let v=try tvRecordingFreshResourceValues(file,forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]);guard v.isRegularFile==true,v.isSymbolicLink==false,let bytes=v.fileSize,bytes>=0 else{throw TVBackupError.invalid};return Int64(bytes)}
     static func make(envelope:Data,output:URL)throws->Exported{
-        guard envelope.count>52,envelope.count<=4_194_356,envelope.prefix(8)==Data("OCFSRC01".utf8),let root=TVVisualAudioLibrary.root else{throw TVBackupError.invalid}
+        guard let root=TVVisualAudioLibrary.root else{throw TVBackupError.invalid}
+        return try make(envelope:envelope,output:output,root:root,defaults:.standard)
+    }
+    #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST
+    // The same writer, restricted to the isolated synthetic fixture.
+    static func makeSyntheticStorageProof(envelope:Data,output:URL,root:URL,defaults:UserDefaults)throws->Exported{
+        try make(envelope:envelope,output:output,root:root,defaults:defaults)
+    }
+    #endif
+    private static func make(envelope:Data,output:URL,root:URL,defaults:UserDefaults)throws->Exported{
+        guard envelope.count>52,envelope.count<=4_194_356,envelope.prefix(8)==Data("OCFSRC01".utf8) else{throw TVBackupError.invalid}
         var entries=[Entry](),payload=[Payload](),missing=0,total:Int64=0
         func add(_ path:String,_ data:Data){entries.append(Entry(path:path,bytes:Int64(data.count),sha256:hash(data)));payload.append(.data(data));total+=Int64(data.count)}
         add(sourcePath,envelope)
-        for offer in TVVisualAudioLibrary.managedMetadata(){try Task.checkCancellation();let file=root.appendingPathComponent(offer.key)
+        for offer in TVVisualAudioLibrary.managedMetadata(defaults:defaults,rootOverride:root){try Task.checkCancellation();let file=root.appendingPathComponent(offer.key)
             guard TVVisualAudioLibrary.regular(file,bytes:offer.bytes) else{missing+=1;continue}
             entries.append(Entry(path:"media/"+offer.key,bytes:offer.bytes,sha256:offer.sha));payload.append(.file(file));total+=offer.bytes
             var meta:[String:Any]=["sha256":offer.sha,"format":file.pathExtension,"title":offer.title,"role":offer.role,"seconds":offer.seconds];if let level=offer.focusLevel{meta["personalFocusLevel"]=level}
