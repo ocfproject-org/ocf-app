@@ -70,6 +70,7 @@ class DistributionTests(unittest.TestCase):
             "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
             "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1"],
             "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
+            "NSPrivacyAccessedAPICategoryDiskSpace": ["E174.1"],
         })
         self.assertIn("@AppStorage", (ROOT / "tvos/product/OCFTVProduct.swift").read_text())
         self.assertIn("systemUptime", (ROOT / "tvos/product/TVVisualPracticeView.swift").read_text())
@@ -142,7 +143,11 @@ class DistributionTests(unittest.TestCase):
                    "OCF_TVOS_SOURCE_SHA": source, "SRCROOT": str(DIST),
                    "OCF_ENGINE_LIB": str(file), "OCF_FLAC_LIB": str(file)}
             cmd = ["bash", str(DIST / "check-build-context.sh")]
-            self.assertEqual(subprocess.run(cmd, env=env).returncode, 0)
+            # All old identity/unsigned checks have passed if the new exact
+            # input guard is reached. No fake positive package is admitted.
+            result=subprocess.run(cmd,env=env,capture_output=True,text=True)
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn('OCF_TV_SOURCE_LIB',result.stderr)
             for k, value in (("ACTION", "build"), ("OCF_TVOS_NO_STORE_PROOF", ""),
                              ("CODE_SIGNING_ALLOWED", "YES"), ("DEVELOPMENT_TEAM", "OTHER"),
                              ("CODE_SIGN_IDENTITY", "Distribution"), ("PLATFORM_NAME", "appletvsimulator"),
@@ -150,7 +155,41 @@ class DistributionTests(unittest.TestCase):
                              ("OCF_TVOS_BUILD", "0"), ("OCF_TVOS_VERSION", "1.0"),
                              ("OCF_TVOS_SOURCE_SHA", "0"*40)):
                 with self.subTest(key=k):
-                    self.assertNotEqual(subprocess.run(cmd, env={**env, k: value}).returncode, 0)
+                    result=subprocess.run(cmd,env={**env,k:value},capture_output=True,text=True)
+                    self.assertNotEqual(result.returncode,0)
+                    self.assertNotIn('OCF_TV_SOURCE_LIB',result.stderr)
+
+    def test_ordinary_project_membership_and_signed_recipe(self):
+        def files(project,phase):
+            text=project.read_text()
+            refs=dict(re.findall(r'([A-F0-9]{24}) /\* [^*]+ \*/ = \{isa = PBXFileReference;[^\n]+?path = "?([^;"\n]+)"?;',text))
+            builds=dict(re.findall(r'([A-F0-9]{24}) /\* [^*]+ \*/ = \{isa = PBXBuildFile; fileRef = ([A-F0-9]{24})',text))
+            phase=re.search(r'isa = '+phase+r';[^\n]*?files = \(([^)]*)\)',text)[1]
+            return {refs[builds[x]].rsplit('/',1)[-1] for x in re.findall(r'[A-F0-9]{24}',phase)}
+        expected={p.name for p in (ROOT/'tvos/product').glob('*.swift')} | {'AppleSourceBookmarkStore.swift'}
+        for project in DIST.glob('*.xcodeproj/project.pbxproj'):
+            self.assertEqual(files(project,'PBXSourcesBuildPhase'),expected)
+            self.assertTrue({'Recordings.json','$(OCF_TV_GUIDED_PAYLOAD)'}<=files(project,'PBXResourcesBuildPhase'))
+        settings=(DIST/'Release.xcconfig').read_text()
+        for flag in ('OCF_TV_RECORDING_DEV','OCF_TV_GUIDED_DEV','OCF_TV_MEGA_DEV','OCF_TV_SOURCE_LIB','OCF_TV_SOURCE_SYSTEM_FLAGS'):
+            self.assertIn(flag,settings)
+        self.assertNotIn('OCF_TV_GUIDED_TEST',settings);self.assertNotIn('OCF_TV_MEGA_TEST',settings)
+        signed=(ROOT/'packaging/apple/tvos-release-draft/signing.sh').read_text()
+        self.assertIn('tvos-ordinary-distribution-inputs.sh" device',signed)
+        self.assertIn('OCF_TV_GUIDED_PAYLOAD=$OCF_TV_GUIDED_PAYLOAD',signed)
+        self.assertIn('OCFTVSigned.xcodeproj',signed)
+        self.assertIn('payload.py" payload',signed)
+
+    def test_parity_symbol_and_permission_negative_controls(self):
+        good="\n".join(f"000000001 T _{name}" for name in verify.REQUIRED_EXPORTS+verify.PARITY_EXPORTS)+"\n00000001 S _OBJC_CLASS_$_OCFSourceTransport"
+        verify.check_symbols('U _statfs',good,parity=True,sources_symbols='MegaApi')
+        for imports,exports,sdk in [('U _activeInputModes',good,'MegaApi'),('',good.replace('_ocf_render_guided_visual_mix_flac_v1','_stub'),'MegaApi'),('',good,''),('',good+'\n0000001 T _ocf_record_start','MegaApi')]:
+            with self.assertRaises(ValueError):verify.check_symbols(imports,exports,parity=True,sources_symbols=sdk)
+        valid={'NSLocalNetworkUsageDescription':verify.LOCAL_NETWORK_DESCRIPTION}
+        verify.check_permissions(valid,parity=True)
+        for info in ({},{**valid,'NSMicrophoneUsageDescription':'no'},{'NSLocalNetworkUsageDescription':'anything'}):
+            with self.assertRaises(ValueError):verify.check_permissions(info,parity=True)
+        with self.assertRaises(ValueError):verify.check_permissions(valid)
 
     def test_workflow_is_source_only_and_artifact_evidence_only(self):
         workflow = (ROOT / ".github/workflows/apple-tvos-distribution-archive-proof.yml").read_text()

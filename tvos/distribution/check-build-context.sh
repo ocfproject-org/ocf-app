@@ -18,3 +18,8 @@ test -z "${CODE_SIGN_IDENTITY:-}"
 test "$(/usr/bin/git -C "$SRCROOT" rev-parse HEAD)" = "$OCF_TVOS_SOURCE_SHA"
 test -f "$OCF_ENGINE_LIB"
 test -f "$OCF_FLAC_LIB"
+# Ordinary product inputs must be present before Xcode compiles or copies resources.
+test -s "$OCF_TV_SOURCE_LIB"
+test -n "$OCF_TV_SOURCE_SYSTEM_FLAGS"
+test "$(basename "$OCF_TV_GUIDED_PAYLOAD")" = GuidedNative
+python3 "$SRCROOT/../product/stage_guided_development_payload.py" --payload "$OCF_TV_GUIDED_PAYLOAD" --verify-only

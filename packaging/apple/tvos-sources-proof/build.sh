@@ -5,7 +5,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-[[ $# == 3 ]] || { echo 'Usage: build.sh SOURCE_SHA EMPTY_OUTPUT GUIDED_PAYLOAD' >&2; exit 2; }
+[[ $# == 3 || ($# == 4 && $4 == --distribution-device-inputs) ]] || { echo 'Usage: build.sh SOURCE_SHA EMPTY_OUTPUT GUIDED_PAYLOAD [--distribution-device-inputs]' >&2; exit 2; }
+mode=${4:-qualification}
 source_sha="$1"; out="$2"; payload="$(cd "$3" && pwd)"
 [[ "$source_sha" =~ ^[a-f0-9]{40}$ ]] && test "$(git -C "$root" rev-parse HEAD)" = "$source_sha"
 test -z "$(git -C "$root" status --porcelain)"
@@ -20,6 +21,7 @@ evidence="$out/evidence";mkdir "$evidence"
 for path in native/audio_sources/apple/include/SourceTransport.h native/audio_sources/apple/SourceTransport.mm native/audio_sources/apple/AppleSourceBookmarkStore.swift native/audio_sources/mega_folder_session.cpp; do test -f "$root/$path"; done
 grep -q 'prepareDownload' "$root/native/audio_sources/apple/include/SourceTransport.h"
 printf '%s\n' "$source_sha" > "$evidence/source.txt"
+python3 "$root/tvos/product/stage_guided_development_payload.py" --payload "$payload" --verify-only
 export GIT_TERMINAL_PROMPT=0 VCPKG_DISABLE_METRICS=1 VCPKG_BINARY_SOURCES=clear
 sdk_sha=c9b4bb1648595a27a566f0854694332bca58dd78
 vcpkg_sha=9e593bb18ea69cc5095e012465dcd675a822ed0d
@@ -133,6 +135,11 @@ PY
   stage="$platform-engine";engine="$out/engine-$platform"
   cmake -S "$root/native" -B "$engine" -G 'Unix Makefiles' -DCMAKE_SYSTEM_NAME=tvOS -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$platform" --show-sdk-path)" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON -DOCF_GUIDED_VISUAL_AUDIO=ON -DOCF_LABS_VISUAL_AUDIO=OFF -DOCF_LABS_CONTINUOUS_ANALYSIS=OFF > "$evidence/$platform-engine-configure.txt" 2>&1
   cmake --build "$engine" --target ocf_engine --parallel 4 > "$evidence/$platform-engine-build.txt" 2>&1
+  if [[ "$mode" == --distribution-device-inputs ]]; then
+    test "$platform" = appletvos
+    printf 'PASS exact device static inputs only; NOT a native product qualification or signed receipt\n' > "$evidence/distribution-device-inputs.txt"
+    exit 0
+  fi
   stage="$platform-product";project="$root/tvos/product/OCFTVProduct.xcodeproj"
   product_args=( -project "$project" -scheme OCFTVProduct -configuration Debug -sdk "$platform" "CODE_SIGNING_ALLOWED=NO" "CODE_SIGNING_REQUIRED=NO" "ENABLE_DEBUG_DYLIB=NO" "OCF_ENGINE_LIB=$engine/libocf_engine.a" "OCF_FLAC_LIB=$engine/third_party/libflac/libocf_flac.a" "OCF_TV_SOURCE_LDFLAGS=$aggregate $flags -framework Network" "OTHER_LDFLAGS=-force_load $engine/libocf_engine.a $engine/third_party/libflac/libocf_flac.a -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework SceneKit -framework Metal -framework MetalKit -framework JavaScriptCore -framework ImageIO $aggregate $flags -framework Network" "EXCLUDED_SOURCE_FILE_NAMES=" "SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV OCF_TV_MEGA_DEV OCF_TV_GUIDED_TEST OCF_TV_MEGA_TEST" "GCC_PREPROCESSOR_DEFINITIONS=OCF_GUIDED_VISUAL_AUDIO=1 OCF_TV_MEGA_DEV=1" "OTHER_SWIFT_FLAGS=-Xcc -DOCF_GUIDED_VISUAL_AUDIO=1 -Xcc -DOCF_TV_MEGA_DEV=1" )
   derived="$out/product-$platform"

@@ -40,8 +40,12 @@ class RecordingCacheTests(unittest.TestCase):
         for project in (ROOT/'tvos/distribution').glob('*.xcodeproj/project.pbxproj'):
             source=project.read_text()
             self.assertNotIn('OCF_TV_RECORDING_DEV',source)
-            self.assertNotIn('Recordings.json',source)
-            self.assertNotIn('TVRecordingCache.swift',source)
+            # Recordings.json is metadata only; actual recorded audio remains
+            # absent from the ordinary signed payload and all proof operations.
+            self.assertIn('Recordings.json',source)
+            self.assertIn('TVRecordingCache.swift',source)
+            self.assertNotIn('.mp3',source)
+            self.assertNotIn('TVSyntheticRecording',source)
         self.assertFalse(any(TV.glob('Resources/*.mp3')))
         self.assertFalse(any(TV.glob('Resources/*silence*')))
         store=(TV/'TVRecordingStore.swift').read_text()

@@ -80,13 +80,16 @@ jobs:
     needs: admission
     if: inputs.delivery_queue_intent_sha256 != '' && inputs.mode == 'upload' && vars.OCF_AUTOMATIC_TV_OS_STORE_ENABLED == 'true'
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '16.14.2'
       - name: Run actual native TV product and remote tests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -97,15 +100,30 @@ jobs:
           git worktree add --detach "$product" "$OCF_TVOS_SOURCE_SHA"
           test "$(git -C "$product" rev-parse HEAD)" = "$OCF_TVOS_SOURCE_SHA"
           test "$(xcodebuild -version)" = $'Xcode 26.5\nBuild version 17F42'
-          bash "$product/packaging/apple/tvos-product-rehearsal.sh" "$RUNNER_TEMP/ocf-standing-tv-native"
+          if [[ -f "$product/packaging/apple/tvos-ordinary-distribution-inputs.sh" ]]; then
+            bash "$product/packaging/apple/tvos-ordinary-distribution-inputs.sh" qualification "$OCF_TVOS_SOURCE_SHA" "$RUNNER_TEMP/ocf-standing-tv-ordinary"
+          else
+            bash "$product/packaging/apple/tvos-product-rehearsal.sh" "$RUNNER_TEMP/ocf-standing-tv-native"
+          fi
           python3 - <<'PYRECEIPT'
           import hashlib,json,os
           from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])/'ocf-standing-tv-native/evidence'
+          temp=Path(os.environ['RUNNER_TEMP']); ordinary=temp/'ocf-standing-tv-ordinary'
+          root=ordinary/'guided/prior-recording/prior-product/evidence' if ordinary.is_dir() else temp/'ocf-standing-tv-native/evidence'
           source=os.environ['OCF_TVOS_SOURCE_SHA'];assert (root/'source.txt').read_text().strip()==source
           summary=(root/'test-summary.json').read_bytes();s=json.loads(summary);assert (s['passedTests'],s['failedTests'],s['skippedTests'])==(4,0,0)
           proof=(root/'product-receipt.txt').read_bytes();assert proof.startswith(b'PASS native device SDK, actual Simulator')
           result={'schema':1,'source':source,'build':os.environ['OCF_TVOS_BUILD'],'control':os.environ['GITHUB_SHA'],'run':int(os.environ['GITHUB_RUN_ID']),'native_product_passed':True,'passed_tests':4,'failed_tests':0,'skipped_tests':0,'physical':False,'summary_sha256':hashlib.sha256(summary).hexdigest(),'product_receipt_sha256':hashlib.sha256(proof).hexdigest()}
+          if ordinary.is_dir():
+              guided=ordinary/'guided/evidence';sdk=ordinary/'sdk/evidence'
+              assert (guided/'source.txt').read_text().strip()==source and (sdk/'source.txt').read_text().strip()==source
+              gs=(guided/'guided-remote-summary.json').read_bytes();ss=(sdk/'simulator-storage-summary.json').read_bytes()
+              gp=(guided/'guided-native-receipt.txt').read_bytes();sp=(sdk/'terminal.txt').read_bytes()
+              assert tuple(json.loads(gs)[key] for key in ('passedTests','failedTests','skippedTests'))==(1,0,0)
+              assert tuple(json.loads(ss)[key] for key in ('passedTests','failedTests','skippedTests'))==(2,0,0)
+              assert gp.startswith(b'PASS unsigned native source/model/Metal builds') and sp.startswith(b'PASS both exact tvOS SDK device and simulator link/product proofs')
+              sha=lambda b:hashlib.sha256(b).hexdigest()
+              result.update(schema=2,guided_tests=1,sources_tests=2,guided_summary_sha256=sha(gs),guided_receipt_sha256=sha(gp),sources_summary_sha256=sha(ss),sources_receipt_sha256=sha(sp),guided_manifest_sha256=sha((ordinary/'GuidedNative/Manifest.json').read_bytes()))
           dest=Path(os.environ['RUNNER_TEMP'])/'ocf-standing-tv-proof';dest.mkdir();(dest/'standing-native.json').write_text(json.dumps(result,sort_keys=True,separators=(',',':')))
           PYRECEIPT
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -178,7 +196,7 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    timeout-minutes: 35
+    timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -187,6 +205,9 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '16.14.2'
       - name: Stage exact reviewed native candidate without credentials
         run: bash packaging/apple/tvos-release-draft/signing.sh source
       - name: Verify one-run reservation for upload mode

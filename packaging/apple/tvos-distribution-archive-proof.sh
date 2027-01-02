@@ -4,7 +4,7 @@
 # Never use this proof archive as a deliverable. No packaging/export/upload.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-[[ $# -eq 4 ]] || { echo "Usage: $0 SOURCE_SHA VERSION BUILD EMPTY_OUTPUT" >&2; exit 2; }
+[[ $# -eq 4 || $# -eq 6 ]] || { echo "Usage: $0 SOURCE_SHA VERSION BUILD EMPTY_OUTPUT [SAME_RUN_QUALIFIED_SDK GUIDED_PAYLOAD]" >&2; exit 2; }
 source_sha="$1"; version="$2"; build_number="$3"; out="$4"
 [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
@@ -38,17 +38,25 @@ sdk="$(xcrun --sdk appletvos --show-sdk-path)"
 sdk_version="$(xcrun --sdk appletvos --show-sdk-version)"
 [[ "$sdk_version" =~ ^26\.[0-9]+$ ]] || { echo 'Invalid proof source, version, build, or SDK value' >&2; exit 2; }
 printf '%s\n' "$sdk_version" > "$evidence/sdk-version.txt"
-native="$out/native"
-cmake -S "$root/native" -B "$native" -G 'Unix Makefiles' \
-  -DCMAKE_SYSTEM_NAME=tvOS -DCMAKE_OSX_SYSROOT="$sdk" \
-  -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-  -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-  -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON \
-  -DOCF_LABS_VISUAL_AUDIO=OFF -DOCF_LABS_CONTINUOUS_ANALYSIS=OFF \
-  > "$evidence/configure.txt" 2>&1
-cmake --build "$native" --target ocf_engine --parallel 4 > "$evidence/native.txt" 2>&1
-test -f "$native/libocf_engine.a"
-test -f "$native/third_party/libflac/libocf_flac.a"
+if [[ $# == 6 ]]; then
+  # Reuse only the exact successful same-run native Sources SDK proof. The
+  # credential-free PR job has just built both targets and run actual tests;
+  # there is no duplicate device SDK build or separate signing flow.
+  sdk_inputs="$(cd "$5" && pwd)"; guided_payload="$(cd "$6" && pwd)"
+  test "$(cat "$sdk_inputs/evidence/source.txt")" = "$source_sha"
+  grep -F 'PASS both exact tvOS SDK device and simulator link/product proofs' "$sdk_inputs/evidence/terminal.txt"
+  grep -F 'PASS actual appletvos arm64 target compiled and linked shared SDK transport' "$sdk_inputs/evidence/appletvos-terminal.txt"
+  python3 "$root/tvos/product/stage_guided_development_payload.py" --payload "$guided_payload" --verify-only
+else
+  inputs="$out/ordinary-inputs"
+  bash "$root/packaging/apple/tvos-ordinary-distribution-inputs.sh" device "$source_sha" "$inputs"
+  sdk_inputs="$inputs/sdk"; guided_payload="$inputs/GuidedNative"
+fi
+native="$sdk_inputs/engine-appletvos"
+source_lib="$sdk_inputs/libocftvsources-appletvos.a"
+source_flags="$(cat "$sdk_inputs/appletvos-system-flags.txt")"
+test -s "$native/libocf_engine.a" && test -s "$native/third_party/libflac/libocf_flac.a" && test -s "$source_lib"
+test "$(xcrun lipo -archs "$source_lib")" = arm64
 project="$root/tvos/distribution/OCFTVDistribution.xcodeproj"
 archive="$out/OCFTVDistribution.xcarchive"
 common=(
@@ -59,6 +67,9 @@ common=(
   "OCF_TVOS_BUILD=$build_number"
   "OCF_ENGINE_LIB=$native/libocf_engine.a"
   "OCF_FLAC_LIB=$native/third_party/libflac/libocf_flac.a"
+  "OCF_TV_SOURCE_LIB=$source_lib"
+  "OCF_TV_SOURCE_SYSTEM_FLAGS=$source_flags"
+  "OCF_TV_GUIDED_PAYLOAD=$guided_payload"
 )
 xcodebuild -project "$project" -list -json > "$evidence/project-inventory.json" 2>&1
 # A scheme with no build-for-running entry has no RunAction destination.
@@ -95,6 +106,7 @@ grep -Ei 'platform[[:space:]]+TVOS([[:space:]]|$)' "$evidence/platform.txt"
 test "$(xcrun lipo -archs "$exe")" = arm64
 nm -u "$exe" > "$evidence/imports.txt"
 nm -gU "$exe" > "$evidence/exports.txt"
+nm -a "$exe" | grep -E "MegaApi|OCFSourceTransport" > "$evidence/sources-symbols.txt"
 if [[ -x /usr/bin/assetutil ]]; then
   /usr/bin/assetutil --info "$app/Assets.car" > "$evidence/assets.json"
 else

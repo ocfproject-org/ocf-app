@@ -16,13 +16,23 @@ def stage(payload, app):
         raise ValueError('only a fresh unsigned native development application is allowed')
     if plistlib.loads((app/'Info.plist').read_bytes()).get('CFBundleIdentifier')!='org.ocfproject.ocf.tvos.development':
         raise ValueError('development identity mismatch')
+    validate(payload)
+    dest=app/'GuidedNative'
+    if dest.exists(): raise ValueError('refuse replacing an existing staged resource')
+    shutil.copytree(payload,dest)
+    if any(digest(p)!=digest(dest/p.name) for p in payload.iterdir()): raise ValueError('copy mismatch')
+    print('Verified exact native guided payload staged into unsigned development bundle only')
+
+def validate(payload):
+    """Exact shared geometry/cue manifest validator; never copies or modifies a bundle."""
+    if payload.is_symlink() or not payload.is_dir():
+        raise ValueError('invalid native payload directory')
     if digest(payload/'Manifest.json')!='5ee534e6f045cd56f44d8ae655f6b3a78c8fb5d3b126fdd221755720a3483022':
         raise ValueError('manifest mismatch')
-    index=json.loads((payload/'Manifest.json').read_bytes()); dest=app/'GuidedNative'
+    index=json.loads((payload/'Manifest.json').read_bytes())
     expected={'Manifest.json','seated.bin','standing.bin','supine.bin','box.bin','tokens.bin','EnergyBar.bin','PreparationSeated.webp','PreparationSupine.webp','PersonalBox.bin','BoxNoise.rgba','PathsNoise.rgba','Paths-Falls.metal'} | set(index['modules']['systems']) | {f'Cosmos-{name}.{suffix}' for name in index['cosmos'] for suffix in ('webp','bin')} | {layer['file'] for layers in index['falls']['scenes'].values() for layer in layers} | set(index['sea']['files']) | {'Paths-Woods.metal','Paths-WoodsAtlas.json'} | {l['file'] for v in index['woods']['scenes'].values() for l in v}
     if {p.name for p in payload.iterdir()}!=expected or any(p.is_symlink() or not p.is_file() for p in payload.iterdir()):
         raise ValueError('unexpected native payload membership')
-    if dest.exists(): raise ValueError('refuse replacing an existing staged resource')
     for name, row in {**index['poses'],'box':index['box']['box'],'tokens':index['box']['tokens']}.items():
         p=payload/(name+'.bin')
         if p.stat().st_size!=row['bufferBytes'] or digest(p)!=row['bufferSha']: raise ValueError('mesh mismatch')
@@ -61,9 +71,9 @@ def stage(payload, app):
         for l in layers:
             f=payload/l['file']
             if f.stat().st_size!=l['bytes'] or digest(f)!=l['sha']:raise ValueError('Woods geometry mismatch')
-    shutil.copytree(payload,dest)
-    if any(digest(p)!=digest(dest/p.name) for p in payload.iterdir()): raise ValueError('copy mismatch')
-    print('Verified exact native guided payload staged into unsigned development bundle only')
+    return expected
 
 if __name__=='__main__':
-    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--payload',required=True,type=Path);ap.add_argument('--app',required=True,type=Path);a=ap.parse_args();stage(a.payload.absolute(),a.app.absolute())
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--payload',required=True,type=Path);mode=ap.add_mutually_exclusive_group(required=True);mode.add_argument('--app',type=Path);mode.add_argument('--verify-only',action='store_true');a=ap.parse_args()
+    if a.verify_only: validate(a.payload.absolute())
+    else: stage(a.payload.absolute(),a.app.absolute())

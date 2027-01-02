@@ -71,7 +71,7 @@ jobs:
   sdk-link-proof:
     needs: source-projection
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -87,6 +87,15 @@ jobs:
           path: ${{ runner.temp }}/GuidedNative
       - name: Build exact tvOS arm64 device and simulator SDK targets
         run: bash packaging/apple/tvos-sources-proof/build.sh "$REVIEWED_HEAD" "$RUNNER_TEMP/ocf-tvos-source-sdk" "$RUNNER_TEMP/GuidedNative"
+      - name: Archive exact ordinary production identity from the same qualified SDK inputs (no signing)
+        run: bash packaging/apple/tvos-distribution-archive-proof.sh "$REVIEWED_HEAD" 0.0.2 2 "$RUNNER_TEMP/ocf-tvos-ordinary-archive" "$RUNNER_TEMP/ocf-tvos-source-sdk" "$RUNNER_TEMP/GuidedNative"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tvos-ordinary-distribution-archive-evidence
+          path: ${{ runner.temp }}/ocf-tvos-ordinary-archive/evidence
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

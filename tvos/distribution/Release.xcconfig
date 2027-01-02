@@ -25,10 +25,16 @@ DEAD_CODE_STRIPPING = YES
 // stripping remains enabled; the future signed candidate has separate gates.
 STRIP_INSTALLED_PRODUCT = NO
 COPY_PHASE_STRIP = NO
-SWIFT_OBJC_BRIDGING_HEADER = $(SRCROOT)/../../native/engine.h
-// The Swift app references its playback API directly. Do not force-load the
-// unused recording/import/export objects from the shared static engine.
-OTHER_LDFLAGS = $(inherited) "$(OCF_ENGINE_LIB)" "$(OCF_FLAC_LIB)" -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation
+// The ordinary distribution contains the same qualified product modules as the
+// native Sources/guided target. Neither DEBUG nor private test hooks enter Release.
+SWIFT_OBJC_BRIDGING_HEADER = $(SRCROOT)/../product/TVSourceBridge.h
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) OCF_TV_RECORDING_DEV OCF_TV_GUIDED_DEV OCF_TV_MEGA_DEV
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) OCF_GUIDED_VISUAL_AUDIO=1 OCF_TV_MEGA_DEV=1
+OTHER_SWIFT_FLAGS = $(inherited) -Xcc -DOCF_GUIDED_VISUAL_AUDIO=1 -Xcc -DOCF_TV_MEGA_DEV=1
+ENABLE_DEBUG_DYLIB = NO
+// Select only the actual required static objects, keeping unused recorder and
+// Labs APIs dead-stripped. Device SDK inputs are computed by the pinned proof.
+OTHER_LDFLAGS = $(inherited) "$(OCF_ENGINE_LIB)" "$(OCF_FLAC_LIB)" -lc++ -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework SceneKit -framework Metal -framework MetalKit -framework JavaScriptCore -framework ImageIO -framework Network "$(OCF_TV_SOURCE_LIB)" $(OCF_TV_SOURCE_SYSTEM_FLAGS)
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
 ASSETCATALOG_COMPILER_APPICON_NAME = App Icon & Top Shelf Image
 ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO
