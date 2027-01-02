@@ -630,6 +630,16 @@
         "fr": "Activer la préparation ordinaire pour le Store d’Alpha.389 sur iPhone, iPad et Mac avec les preuves de parité examinées. Les contrôles des favoris sur le Mac signé et du téléversement Apple restent obligatoires ; tvOS et l’examen de l’app restent en attente. Ce contrôle ne crée aucune nouvelle version de l’app.",
         "zh-Hans": "根据已审核的一致性证据，为 iPhone、iPad 和 Mac 启用 Alpha.389 的常规商店准备流程。签名 Mac 的书签测试和 Apple 上传检查仍为必需；tvOS 和 App Review 继续暂停。此控制变更不会创建新的应用构建。"
       }
+    },
+    "fix-apple-dispatch-receipt-recovery.txt": {
+      "source_sha256": "fe5a87782cf375be87cc1a87c9aef47311f4f6d1c4a484bc8c96315757e18ee3",
+      "text": "Recover a failed Apple Store dispatch only when its exact original build stopped before allocation or signing. Confirm the existing dispatch receipt before preparing a new attempt. This control creates no new app build.",
+      "locales": {
+        "es": "Recuperar un envío fallido a la tienda de Apple solo si la compilación original exacta se detuvo antes de la asignación o la firma. Confirmar el recibo de envío existente antes de preparar otro intento. Este control no crea una nueva compilación de la app.",
+        "pt-BR": "Recuperar um envio com falha à loja da Apple somente quando a compilação original exata tiver parado antes da alocação ou assinatura. Confirmar o recibo de envio existente antes de preparar uma nova tentativa. Este controle não cria uma nova compilação do app.",
+        "fr": "Récupérer un envoi Apple Store ayant échoué uniquement si la version originale exacte a été arrêtée avant l’allocation ou la signature. Confirmer le reçu d’envoi existant avant de préparer une nouvelle tentative. Ce contrôle ne crée aucune nouvelle compilation de l’app.",
+        "zh-Hans": "仅在确切的原始 Apple 商店构建于分配或签名前停止时，才恢复失败的分发任务。准备新尝试前先确认现有分发凭据。此控制不会创建新的应用构建。"
+      }
     }
   }
 }

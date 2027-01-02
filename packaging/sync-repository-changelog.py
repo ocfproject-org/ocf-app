@@ -1074,8 +1074,36 @@ def is_exact_apple389_parity_floor(git,before,after):
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
 
+# Exact reviewed Alpha.389 Apple dispatch receipt recovery metadata only. The
+# established planner still verifies the public release, first-parent source,
+# actual queue dispatch, native signed package and provider preflight gates.
+APPLE389_QUEUE_RECOVERY_BASE = "39d6de4baa53fe3c12165abef56c6398417be077"
+APPLE389_QUEUE_RECOVERY_CONTENT = {'packaging/apple/public-store-delivery-queue.py': '6070d30be7a555cc388da8abd2c5eeded2af8d67f500c055c4c6df8347ecceb3', 'packaging/apple/tests/test_public_store_delivery_queue.py': '0377c71d91b794120d0bff92b44e1e055420739532d5ca1f6cdeeca095c7286a', 'packaging/tests/test_apple389_parity_floor_control.py': 'cc0db76522a9a0e023fb283eef8631399e3ad29f5f812b7e98bba94bc03982b1', 'packaging/guided_android_release_policy.py': '40588de3850f64dd4bb3be919e7095beb116b848828eecc86fd9e55d2e61e8f0', 'packaging/play/admission.py': 'e90f3d23528277ba4dc595effc52d26c826a4ad1b3ff69298906c209ec8a1c09', 'release-notes/fragments/fix-apple-dispatch-receipt-recovery.txt': 'fe5a87782cf375be87cc1a87c9aef47311f4f6d1c4a484bc8c96315757e18ee3', 'release-notes/localized-fragments.json': '96039eb35179fb3ca44b4e79774e3f45c850c806a0649b9add4dd4f71cb68f6d', 'packaging/tests/test_apple389_queue_recovery_control.py': 'db81d60c957418a77d90429f8e10779e43e13a1a8da894078b89c7bff3f6317c'}
+APPLE389_QUEUE_RECOVERY_CLASSIFIER_SHA256 = "4c074d6cf14453226e535640ad1d9b3912f7f65a45b8c654939d40ca3ee49896"
+APPLE389_QUEUE_RECOVERY_PATHS = frozenset(APPLE389_QUEUE_RECOVERY_CONTENT) | {"packaging/sync-repository-changelog.py"}
+
+
+def is_exact_apple389_queue_recovery(git,before,after):
+    if before!=APPLE389_QUEUE_RECOVERY_BASE or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=APPLE389_QUEUE_RECOVERY_PATHS:return False
+        for path in APPLE389_QUEUE_RECOVERY_PATHS:
+            row=git('ls-tree','-z',after,'--',path)
+            if re.fullmatch(rb'100644 blob [a-f0-9]{40}\t'+re.escape(path.encode())+rb'\0',row) is None:return False
+            raw=git('show',after+':'+path)
+            if path=='packaging/sync-repository-changelog.py':
+                field=b'APPLE389_QUEUE_RECOVERY_CLASSIFIER_SHA256 = "'+APPLE389_QUEUE_RECOVERY_CLASSIFIER_SHA256.encode()+b'"'
+                if raw.count(field)!=1:return False
+                raw=raw.replace(field,b'APPLE389_QUEUE_RECOVERY_CLASSIFIER_SHA256 = "'+b'0'*64+b'"',1)
+                expected=APPLE389_QUEUE_RECOVERY_CLASSIFIER_SHA256
+            else:expected=APPLE389_QUEUE_RECOVERY_CONTENT[path]
+            if hashlib.sha256(raw).hexdigest()!=expected:return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
 def is_no_release(git,before,after):
-    return is_exact_apple389_parity_floor(git,before,after) or is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after) or is_exact_play_history_control(git,before,after) or is_exact_reviewed_play_history_control(git,before,after)
+    return is_exact_apple389_queue_recovery(git,before,after) or is_exact_apple389_parity_floor(git,before,after) or is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after) or is_exact_play_history_control(git,before,after) or is_exact_reviewed_play_history_control(git,before,after)
 
 
 def main():

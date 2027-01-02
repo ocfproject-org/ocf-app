@@ -1,0 +1,1 @@
+Recover a failed Apple Store dispatch only when its exact original build stopped before allocation or signing. Confirm the existing dispatch receipt before preparing a new attempt. This control creates no new app build.
