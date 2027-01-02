@@ -1338,8 +1338,80 @@ def selected_android_storage(repo,source,raw,_depth):
     return mode,marker,records
 
 
+METADATA_READ_RECEIPT='packaging/guided-android-reviewed-metadata-read-retry.json'
+METADATA_READ_SCOPE='exact-reviewed-metadata-read-retry-recovery'
+METADATA_READ_BASE='b965ef771ba2608450ccc0b14e586779256c3a0a'
+METADATA_READ_BASE_TREE='fdf3e526b4a96b634d623377b1ea0de8b650ea93'
+METADATA_READ_PRODUCT='0b80e6de2c746f4a37bca16413fd88a13db1241c'
+METADATA_READ_PRODUCT_TREE='01edd5d662d1deb7b96d0dc8bc72ba82003749f8'
+METADATA_READ_PRODUCT_DELTA='49651b4a5a4d8e325192fef1c009b4262d4f59600fb0af7628185f145c4db289'
+METADATA_READ_PRIOR_NATIVE=METADATA_READ_BASE
+METADATA_READ_PRODUCT_PATHS=frozenset(['packaging/guided_android_release_policy.py','packaging/tests/test_guided_metadata_read_retry.py','release-notes/fragments/fix-release-metadata-read-retry.txt','release-notes/localized-fragments.json','release-notes/play-cumulative-compact/1f7286fee4a2a949a7f48d52c0c7e07b9b485064207cbc7514ee22ed7c08eed9.json','release-notes/play-cumulative-compound/c587e70c833645bcb6517141275f9014edfd9a56c9dee35b97942ac5d68f3226.json'])
+METADATA_READ_PRODUCT_CHAIN=('eb36c67bc121dfdc8dfa15e3728e3161e2289717','efc3cdb11241cb24cb5468499e7e8d04f16aa814',METADATA_READ_PRODUCT)
+METADATA_READ_CONTROL_PATHS=frozenset({ROLLING_POLICY,'packaging/tests/test_guided_metadata_read_control.py'})
+
+
+def metadata_read_graph(repo,anchor,raw):
+    r=decode(raw)
+    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256','reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+        type(r['schema']) is int and r['schema']==1 and r['scope']==METADATA_READ_SCOPE and r['base']==METADATA_READ_BASE and
+        r['reviewed_product']==METADATA_READ_PRODUCT and r['product_delta_sha256']==METADATA_READ_PRODUCT_DELTA and
+        type(r['pr']) is int and r['pr']>647 and r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        'Invalid exact reviewed Metadata read retry repair candidate')
+    require(repair_tree(repo,METADATA_READ_BASE)==METADATA_READ_BASE_TREE and
+        repair_tree(repo,METADATA_READ_PRODUCT)==METADATA_READ_PRODUCT_TREE and all(repair_parents(repo,c)==[parent] for parent,c in zip((METADATA_READ_BASE,*METADATA_READ_PRODUCT_CHAIN),METADATA_READ_PRODUCT_CHAIN)) and METADATA_READ_PRODUCT_CHAIN[-1]==METADATA_READ_PRODUCT,
+        'Metadata read retry exact reviewed product ancestry or tree differs')
+    delta=changed_bytes(repo,METADATA_READ_BASE,METADATA_READ_PRODUCT)
+    require(set(delta)==METADATA_READ_PRODUCT_PATHS and sources_change_digest(delta)==METADATA_READ_PRODUCT_DELTA,
+        'Metadata read retry exact independently reviewed product bytes differ')
+    for route,platform in APPLE_PROJECTION_PLATFORMS.items():
+        old=command(repo,'ls-tree','-r','-z',METADATA_READ_BASE,'--',*APPLE_PROJECTION_PATHS,platform)
+        new=command(repo,'ls-tree','-r','-z',METADATA_READ_PRODUCT,'--',*APPLE_PROJECTION_PATHS,platform)
+        require(bool(old) and old==new and sha(new)==APPLE_PROJECTION_NEW[route], 'Metadata read retry repair must preserve exact Apple product projection')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==METADATA_READ_BASE,'Metadata read retry exact normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[METADATA_READ_PRODUCT] and repair_parents(repo,head)==[control] and repair_tree(repo,anchor)==repair_tree(repo,head),
+        'Metadata read retry exact normal merge topology differs')
+    changes=changed_bytes(repo,METADATA_READ_PRODUCT,control)
+    require(set(changes)==METADATA_READ_CONTROL_PATHS and all(v['after'] and v['before']!=v['after'] for v in changes.values()) and sources_change_digest(changes)==r['control_delta_sha256'],
+        'Metadata read retry exact independently reviewed control bytes differ')
+    for path in METADATA_READ_PRODUCT_PATHS|METADATA_READ_CONTROL_PATHS|{METADATA_READ_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Metadata read retry repair source mode: '+path)
+    require(changed_bytes(repo,control,head)=={METADATA_READ_RECEIPT:{'before':None,'after':sha(raw)}} and
+        blob(repo,anchor,METADATA_READ_RECEIPT)==blob(repo,head,METADATA_READ_RECEIPT)==raw,'Metadata read retry exact receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_metadata_read(repo,source,raw,_depth):
+    require(_depth<32,'Metadata read retry repair review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',METADATA_READ_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Metadata read retry exact normal merge anchor absent')
+    r=metadata_read_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,METADATA_READ_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('android_storage_review',{}).get('pr')==647 and
+        records.get('android_storage_review',{}).get('anchor')==METADATA_READ_BASE and records.get('rolling_native')==METADATA_READ_BASE and
+        records.get('rolling_current')==METADATA_READ_BASE and records.get('metadata_only_source')!=METADATA_READ_BASE,
+        'Metadata read retry exact prior reviewed product and Apple delivery control required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+        DESKTOP_RECEIPT,APPLE_SUCCESSOR_RECEIPT,APPLE_PROJECTION_RECEIPT,WINDOWS_PLAY_RECEIPT,WINDOWS_CHECKOUT_RECEIPT,WINDOWS_DIAGNOSTIC_RECEIPT,ANDROID_STORAGE_RECEIPT,*DESKTOP_GATES,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+        *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT,*APPLE_SUCCESSOR_INPUTS):
+        require(blob(repo,source,name)==blob(repo,METADATA_READ_BASE,name),'Prior reviewed Metadata read retry qualification differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['metadata_read_review']={**r,'prior_native':METADATA_READ_PRIOR_NATIVE}
+    # Preserve the previous metadata exclusion without confusing the new
+    # actual product with the earlier metadata-only source.
+    if reviewed_apple_metadata_only(repo,command(repo,'rev-parse',source+'^1').decode().strip(),source):records['metadata_only_source']=source
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    metadata_read=blob(repo,source,METADATA_READ_RECEIPT)
+    if metadata_read is not None:return selected_metadata_read(repo,source,metadata_read,_depth)
     android_storage=blob(repo,source,ANDROID_STORAGE_RECEIPT)
     if android_storage is not None:return selected_android_storage(repo,source,android_storage,_depth)
     windows_diagnostic=blob(repo,source,WINDOWS_DIAGNOSTIC_RECEIPT)
@@ -1637,6 +1709,18 @@ def verify_android_storage_failure(read,read_archive=None):
         require(z.read('package-receipt.txt').splitlines()[0]==b'Exact source '+ANDROID_STORAGE_BASE.encode(),'Prior storage failure source differs')
 
 
+def verify_metadata_read_failure(read):
+    run=53309785515
+    prefix=f'actions/runs/{run}/attempts/1'
+    info=read(prefix)
+    require((info.get('id'),info.get('run_attempt'),info.get('path'),info.get('event'),info.get('head_branch'),info.get('head_sha'),info.get('status'),info.get('conclusion'))==(run,1,'.github/workflows/app-release-candidates.yml','push','main',METADATA_READ_BASE,'completed','failure') and info.get('repository',{}).get('full_name')==REPO and info.get('head_repository',{}).get('full_name')==REPO,'Exact prior metadata planner run differs')
+    jobs=read(prefix+'/jobs?per_page=100');rows=jobs['jobs']
+    expected={165094105562:('plan','failure'),165101286533:('Freeze a no-publish changelog fixture','skipped'),165101287803:('tag','skipped'),165101288668:('Wait for exact protected-main Play readiness','skipped'),165101288924:('Freeze the release notes before building','skipped'),165101289398:('Windows Sources SDK (reviewed Visual Studio 2022 toolchain)','skipped'),165101289770:('Android unsigned ${{ matrix.format }} signing input','skipped'),165101289900:('Linux amd64 Debian package','skipped'),165101290305:('Windows x64 portable ZIP','skipped'),165101291779:('Verify hosted desktop packages for promotion','skipped'),165101293511:('Windows per-user Setup from verified same-run ZIP','skipped'),165101294653:('Publish only verified desktop installers from main','skipped'),165101295517:('Confirm complete immutable published history','skipped'),165101295618:('Append only verified Windows Setup to the existing public release','skipped')}
+    require(jobs['total_count']==len(rows)==len(expected) and {j['id']:(j['name'],j['conclusion']) for j in rows}==expected and all(j.get('run_id')==run and j.get('run_attempt')==1 and j.get('head_sha')==METADATA_READ_BASE and j.get('status')=='completed' for j in rows),'Exact prior metadata planner job results differ')
+    artifacts=read(f'actions/runs/{run}/artifacts?per_page=100')
+    require(artifacts.get('total_count')==0 and artifacts.get('artifacts')==[],'Prior metadata planner unexpectedly produced an artifact')
+
+
 def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
     if read is None:read=gh
     if 'successor' in records:
@@ -1690,6 +1774,15 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
         metadata=observe_normal_native(r['prior_native'],read)
         require(metadata is not None,'Prior exact Apple successor predecessor installed native QA incomplete')
         verify_normal_native_archive(r['prior_native'],metadata)
+    if 'metadata_read_review' in records:
+        r=records['metadata_read_review']
+        verify_repair_merge(read,r['pr'],METADATA_READ_BASE,r['head'],r['anchor'],r['tree'])
+        verify_metadata_read_failure(read)
+        require(records.get('android_storage_review',{}).get('anchor')==METADATA_READ_BASE and r['prior_native']==METADATA_READ_BASE and records.get('rolling_current') not in (None,METADATA_READ_BASE) and records.get('rolling_native') not in (None,METADATA_READ_BASE),'Exact current metadata retry protected-main CI and native proof required')
+        require(observe_rolling_ci(METADATA_READ_BASE,read) is not None,'Prior exact metadata planner predecessor CI incomplete')
+        metadata=observe_normal_native(METADATA_READ_BASE,read)
+        require(metadata is not None,'Prior exact metadata planner installed native QA incomplete')
+        verify_normal_native_archive(METADATA_READ_BASE,metadata)
     if 'android_storage_review' in records:
         r=records['android_storage_review']
         verify_repair_merge(read,r['pr'],ANDROID_STORAGE_BASE,r['head'],r['anchor'],r['tree'])
@@ -1956,6 +2049,8 @@ def archive_binding(repo,source,product,mode,marker):
             ap=product/name
             require(ap.is_file() and not ap.is_symlink() and ap.read_bytes()==blob(repo,source,name),
                 'Product archive exact reviewed Apple successor input differs: '+name)
+    metadata_read=blob(repo,source,METADATA_READ_RECEIPT); mr=product/METADATA_READ_RECEIPT
+    require(not mr.is_symlink() and ((metadata_read is None and not mr.exists()) or (mr.is_file() and mr.read_bytes()==metadata_read)),'Product archive exact reviewed metadata read retry receipt differs')
     android_storage=blob(repo,source,ANDROID_STORAGE_RECEIPT); ad=product/ANDROID_STORAGE_RECEIPT
     require(not ad.is_symlink() and ((android_storage is None and not ad.exists()) or (ad.is_file() and ad.read_bytes()==android_storage)),'Product archive exact reviewed Android storage readiness receipt differs')
     windows_diagnostic=blob(repo,source,WINDOWS_DIAGNOSTIC_RECEIPT); wd=product/WINDOWS_DIAGNOSTIC_RECEIPT
@@ -2008,6 +2103,8 @@ def require_product_candidate(source,records):
     desktop=records.get('desktop_review',{})
     require(desktop.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact desktop candidate requires new native qualification')
+    metadata_read=records.get('metadata_read_review',{})
+    require(metadata_read.get('anchor')!=source or records.get('rolling_native')==source,'Exact metadata read retry requires new native qualification')
     android_storage=records.get('android_storage_review',{})
     require(android_storage.get('anchor')!=source or records.get('rolling_native')==source,'Exact Android storage readiness repair requires new native qualification')
     windows_diagnostic=records.get('windows_diagnostic_review',{})
