@@ -321,6 +321,16 @@
         "zh-Hans": "恢复 Apple TV 上传前检查中 GitHub 证据的现有只读身份验证，不更改商店权限、构建标识或其他平台的发布。"
       }
     },
+    "fix-guided-tv-menu-focus-and-outline.txt": {
+      "text": "Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.",
+      "source_sha256": "9f109ef134ad799ac8c48b8fe83da058eb73ddd0c015c73bb3ee6fa0a24fca52",
+      "locales": {
+        "es": "Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
+        "pt-BR": "Melhorar a navegação por controle remoto nas meditações guiadas do Android TV, restaurar os controles visíveis em tela cheia e manter o contorno de foco fora do texto dos controles.",
+        "fr": "Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
+        "zh-Hans": "改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+      }
+    },
     "install-tvos-store-recovery-364.txt": {
       "text": "Prepare a fresh private Apple TV signed candidate with precise build diagnostics, retaining the consumed 362 and 363 allocations and leaving public delivery unchanged.",
       "source_sha256": "aa7f69792f6320fef9fd9fab47884b81b4e1cf28819d64a423c6615c4ea81886",
@@ -329,6 +339,146 @@
         "pt-BR": "Preparar uma nova compilação privada assinada do Apple TV com diagnósticos precisos, preservando as alocações 362 e 363 já utilizadas e mantendo a distribuição pública inalterada.",
         "fr": "Préparer un nouveau build Apple TV privé signé avec des diagnostics précis, conserver les allocations 362 et 363 déjà utilisées et laisser la distribution publique inchangée.",
         "zh-Hans": "准备新的 Apple TV 私有签名构建并提供精确的构建诊断，保留已使用的 362 和 363 编号，不更改公开分发。"
+      }
+    },
+    "install-tvos-store-upload-364.txt": {
+      "text": "Prepare verified Apple TV build 364 for a single App Store Connect upload, preserving prior consumed builds 362 and 363 and leaving Android and desktop releases unchanged.",
+      "source_sha256": "7f3c9b886ac607b99963bece99da04b07cd9c6a90beee5628345439e8c050af9",
+      "locales": {
+        "es": "Preparar la compilación verificada 364 de Apple TV para una única carga en App Store Connect, conservando las compilaciones 362 y 363 ya consumidas y sin modificar las versiones de Android y escritorio.",
+        "pt-BR": "Preparar a compilação verificada 364 do Apple TV para um único envio ao App Store Connect, preservando as compilações 362 e 363 já utilizadas e mantendo inalteradas as versões para Android e desktop.",
+        "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
+        "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
+      }
+    },
+    "install-apple-public-store-source-control.txt": {
+      "source_sha256": "43ed214e28456b79923decd38d86be08c5b8dff0e3e4b966072bda51c161d327",
+      "text": "Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.",
+      "locales": {
+        "es": "Prepara la identidad de compilación 1.0 de Apple Store y vincula el código fuente exacto de Preview existente, sin cambiar las versiones dentro de la app ni admitir cargas antes de la revisión.",
+        "pt-BR": "Prepara a identidade de compilação 1.0 da Apple Store e vincula a origem exata do Preview existente, sem alterar as versões no app nem autorizar envios antes da revisão.",
+        "fr": "Prépare l’identité de compilation 1.0 de l’Apple Store et la liaison au code source Preview existant exact, sans modifier les versions dans l’application ni autoriser de téléversement avant la revue.",
+        "zh-Hans": "准备 Apple Store 1.0 构建标识并绑定现有 Preview 的确切源代码，不更改应用内版本，也不在审核前授权上传。"
+      }
+    },
+    "fix-apple-frozen-production-prepare.txt": {
+      "text": "Use the published product’s supported preparation command in iOS and Mac package and signed delivery paths while keeping native Store version 1.0 and the frozen app content.",
+      "source_sha256": "ce8f3717d63b4d37050d0c7971b350df1bfafa13f95026a7004e10712d7ddb9c",
+      "locales": {
+        "es": "Usar el comando de preparación compatible del producto publicado en los flujos de paquetes y distribución firmada de iOS y Mac, conservando la versión nativa 1.0 y el contenido congelado.",
+        "pt-BR": "Usar o comando de preparação compatível do produto publicado nos fluxos de pacotes e distribuição assinada do iOS e Mac, preservando a versão nativa 1.0 e o conteúdo congelado.",
+        "fr": "Utiliser la commande de préparation compatible du produit publié pour les paquets et la distribution signée iOS et Mac, en conservant la version native 1.0 et le contenu figé.",
+        "zh-Hans": "在 iOS 和 Mac 打包及签名分发流程中使用已发布产品支持的准备命令，同时保留原生商店版本 1.0 和冻结的应用内容。"
+      }
+    },
+    "fix-apple-exact-native-marketing-version.txt": {
+      "text": "Keep the exact existing Apple Store version 1.0 in the iOS and Mac app metadata before archive and signing, without changing the app build number or frozen content.",
+      "source_sha256": "bed2acd96637e72aa9d659cef4cc1a4d75bce6f732838505740e7bfdbd640ae7",
+      "locales": {
+        "es": "Conservar la versión exacta 1.0 de Apple Store en los metadatos de iOS y Mac antes de archivar y firmar, sin cambiar el número de compilación ni el contenido congelado.",
+        "pt-BR": "Manter a versão exata 1.0 da Apple Store nos metadados do iOS e Mac antes do arquivamento e da assinatura, sem alterar o número da compilação nem o conteúdo congelado.",
+        "fr": "Conserver la version exacte 1.0 de l’Apple Store dans les métadonnées iOS et Mac avant l’archivage et la signature, sans modifier le numéro de build ni le contenu figé.",
+        "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
+      }
+    },
+    "fix-apple-direct-store-delivery.txt": {
+      "text": "Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.",
+      "source_sha256": "2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450",
+      "locales": {
+        "es": "Usar una sola validación y carga de compilación firmada para Apple Store por plataforma, manteniendo las comprobaciones nativas pendientes antes del envío a App Review.",
+        "pt-BR": "Usar uma única validação e envio de compilação assinada para a Apple Store por plataforma, mantendo as verificações nativas restantes antes do envio à App Review.",
+        "fr": "Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
+        "zh-Hans": "每个 Apple 平台仅执行一次商店签名构建的验证和上传，并保留提交 App Review 之前的其余原生验收检查。"
+      }
+    },
+    "fix-apple-standing-store-delivery.txt": {
+      "source_sha256": "a5077eebac33d43d8be89282bf3314c92bb8da50540f97de9a0c0df2f223eed3",
+      "text": "Queue each verified ordinary release separately for iOS, macOS and tvOS Store delivery, with immutable upload ownership and actual Apple eligibility receipts.",
+      "locales": {
+        "es": "Poner cada versión normal verificada en una cola independiente para la entrega a las tiendas de iOS, macOS y tvOS, con propiedad de carga inmutable y comprobantes reales de elegibilidad de Apple.",
+        "pt-BR": "Colocar cada versão normal verificada em uma fila independente para entrega às lojas de iOS, macOS e tvOS, com propriedade de envio imutável e comprovantes reais de elegibilidade da Apple.",
+        "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
+        "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
+      }
+    },
+    "fix-guided-release-successor-qualification.txt": {
+      "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
+      "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
+      "locales": {
+        "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
+        "pt-BR": "As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
+        "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
+        "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
+      }
+    },
+    "feature-android-arm64-audio-sources.txt": {
+      "source_sha256": "38aa8559921274e19e1dbf08b6f3532013edb2bf78d49692a074d8702f6eabad",
+      "text": "Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
+      "locales": {
+        "es": "La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
+        "pt-BR": "A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
+        "fr": "La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
+        "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
+      }
+    },
+    "install-local-sources-package-qualification.txt": {
+      "source_sha256": "acd41c455a179ce650c7e5f6830efa6d1666a8abfb385d37233a627911bda87e",
+      "text": "Prepare separate unsigned Android Sources package qualification builds with a synthetic version and explicit local-only marker. These builds are not eligible for signing or release; ordinary protected release admission is unchanged.",
+      "locales": {
+        "es": "Preparar paquetes Android de calificación de Fuentes sin firma, con versión sintética y marca de uso solo local. No pueden firmarse ni publicarse; la admisión de las versiones protegidas normales no cambia.",
+        "pt-BR": "Preparar pacotes Android de qualificação de Fontes sem assinatura, com versão sintética e marca de uso apenas local. Não podem ser assinados nem publicados; a admissão das versões protegidas normais não muda.",
+        "fr": "Préparer des paquets Android non signés de qualification des Sources, avec une version synthétique et une marque locale explicite. Ils ne sont pas admissibles à la signature ni à la publication ; l’admission protégée ordinaire reste inchangée.",
+        "zh-Hans": "准备单独的未签名 Android 来源功能验证包，使用合成版本号和明确的仅本地标记。这些包不得签名或发布；常规受保护的发布准入机制保持不变。"
+      }
+    },
+    "install-sources-exact-abi-verification.txt": {
+      "source_sha256": "6868929355f328c0c3b5d967dad892f473918ef7e2b34c6a13b878d725381ea7",
+      "text": "Android Sources qualification verifies each SDK ABI and bundled notices from exact pinned bytes. ARMv7 accepts its verified 4 KiB SDK alignment only; 64-bit libraries retain 16 KiB checks. These local checks do not activate new distribution channels.",
+      "locales": {
+        "es": "La calificación de Fuentes en Android verifica cada ABI del SDK y sus avisos con los bytes exactos fijados. Solo se acepta la alineación verificada de 4 KiB del SDK ARMv7; las bibliotecas de 64 bits conservan los controles de 16 KiB. Estas comprobaciones locales no activan nuevos canales.",
+        "pt-BR": "A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
+        "fr": "La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
+        "zh-Hans": "Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
+      }
+    },
+    "fix-sources-tv-remote-and-excerpt-labels.txt": {
+      "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
+      "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+      "locales": {
+        "es": "La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+        "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+        "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+        "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+      }
+    },
+    "install-sources-reviewed-multi-abi-package-path.txt": {
+      "source_sha256": "930a62cc942143343aa619aecc49f8f20a0ecb36de625b4f03f660d0a2f5346c",
+      "text": "Prepare reviewed Android Sources ABI and Play package paths with same-run SDK verification and technical metadata privacy controls. Additional distribution channels remain unactivated until their exact reviewed source is admitted through the normal release process.",
+      "locales": {
+        "es": "Preparar las rutas revisadas de ABI y paquetes Play de Fuentes en Android, con verificación del SDK en la misma ejecución y controles de privacidad de datos técnicos. Los canales adicionales siguen sin activarse hasta admitir su fuente exacta revisada mediante el proceso normal.",
+        "pt-BR": "Preparar os caminhos revisados de ABI e pacotes do Play para Fontes no Android, com verificação do SDK na mesma execução e controles de privacidade de metadados técnicos. Os canais adicionais permanecem desativados até a admissão da fonte exata revisada pelo processo normal.",
+        "fr": "Préparer les parcours ABI et Play revus pour Sources Android, avec vérification du SDK dans la même exécution et contrôles de confidentialité des métadonnées techniques. Les canaux supplémentaires restent inactifs jusqu’à l’admission du code exact revu par le processus normal.",
+        "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
+      }
+    },
+    "fix-apple-queue-publication-parity.txt": {
+      "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
+      "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
+      "locales": {
+        "es": "Corregir la comprobación del historial de versiones de la cola automática de Apple; las versiones anteriores de Apple permanecen retenidas hasta verificar la paridad de visualización guiada y Fuentes en cada plataforma.",
+        "pt-BR": "Corrigir a verificação do histórico de versões na fila automática da Apple; versões anteriores da Apple permanecem retidas até a paridade de visualização guiada e Fontes ser verificada em cada plataforma.",
+        "fr": "Corriger la vérification de l’historique des versions pour la file automatique Apple ; les anciennes versions Apple restent en attente jusqu’à la validation de la parité des visualisations guidées et des Sources sur chaque plateforme.",
+        "zh-Hans": "修正 Apple 商店自动交付队列的发布历史检查；旧版 Apple 构建仍暂停交付，直到各平台的引导可视化和来源功能均通过一致性验证。"
+      }
+    },
+    "fix-android-sources-sdk-utf8.txt": {
+      "source_sha256": "82997f74384bdbd0050a5d8186cec0be6b4bbc3a5f65205ab9325d7fb990b280",
+      "text": "Fix Android Sources SDK builds for all supported architectures by compiling generated Java bindings as UTF-8 regardless of the build machine locale.",
+      "locales": {
+        "es": "Corregir la compilación del SDK de Fuentes en Android para todas las arquitecturas compatibles al compilar los enlaces Java generados como UTF-8, independientemente de la configuración regional del equipo de compilación.",
+        "pt-BR": "Corrigir a compilação do SDK de Fontes no Android para todas as arquiteturas compatíveis, compilando as ligações Java geradas em UTF-8, independentemente da configuração regional do ambiente de compilação.",
+        "fr": "Corriger la compilation du SDK Sources Android pour toutes les architectures prises en charge en compilant les liaisons Java générées en UTF-8, indépendamment de la langue du système de compilation.",
+        "zh-Hans": "修复所有受支持的 Android 架构的来源 SDK 构建：无论构建环境的区域设置如何，都使用 UTF-8 编译生成的 Java 绑定。"
       }
     },
     "install-desktop-guided-held-qualification.txt": {
@@ -471,26 +621,6 @@
         "zh-Hans": "使暂缓发布的桌面渲染器恢复和已保存外观检查与当前审核的商店控制保持一致，不发布测试版本。"
       }
     },
-    "install-tvos-store-upload-364.txt": {
-      "text": "Prepare verified Apple TV build 364 for a single App Store Connect upload, preserving prior consumed builds 362 and 363 and leaving Android and desktop releases unchanged.",
-      "source_sha256": "7f3c9b886ac607b99963bece99da04b07cd9c6a90beee5628345439e8c050af9",
-      "locales": {
-        "es": "Preparar la compilación verificada 364 de Apple TV para una única carga en App Store Connect, conservando las compilaciones 362 y 363 ya consumidas y sin modificar las versiones de Android y escritorio.",
-        "pt-BR": "Preparar a compilação verificada 364 do Apple TV para um único envio ao App Store Connect, preservando as compilações 362 e 363 já utilizadas e mantendo inalteradas as versões para Android e desktop.",
-        "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
-        "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
-      }
-    },
-    "install-apple-public-store-source-control.txt": {
-      "source_sha256": "43ed214e28456b79923decd38d86be08c5b8dff0e3e4b966072bda51c161d327",
-      "text": "Prepares the standard Apple Store 1.0 build identity and exact existing Preview source binding, without changing in-app versions or admitting uploads before review.",
-      "locales": {
-        "es": "Prepara la identidad de compilación 1.0 de Apple Store y vincula el código fuente exacto de Preview existente, sin cambiar las versiones dentro de la app ni admitir cargas antes de la revisión.",
-        "pt-BR": "Prepara a identidade de compilação 1.0 da Apple Store e vincula a origem exata do Preview existente, sem alterar as versões no app nem autorizar envios antes da revisão.",
-        "fr": "Prépare l’identité de compilation 1.0 de l’Apple Store et la liaison au code source Preview existant exact, sans modifier les versions dans l’application ni autoriser de téléversement avant la revue.",
-        "zh-Hans": "准备 Apple Store 1.0 构建标识并绑定现有 Preview 的确切源代码，不更改应用内版本，也不在审核前授权上传。"
-      }
-    },
     "install-held-desktop-current-store-pricing-control.txt": {
       "text": "Keep the held desktop visualization restoration and saved appearance verification aligned with the reviewed Apple Store delivery controls, without releasing the test package.",
       "source_sha256": "dc5738aad6ac69660ddb5aa50a669d1ed1abfe6c001d61db72cc31d971bf5531",
@@ -499,66 +629,6 @@
         "pt-BR": "Manter a restauração das visualizações de desktop e a verificação da aparência salva alinhadas aos controles revisados de distribuição na Apple Store, sem publicar o pacote de teste.",
         "fr": "Maintenir la restauration des visualisations de bureau et la vérification de l’apparence enregistrée en accord avec les contrôles de distribution Apple examinés, sans publier le paquet de test.",
         "zh-Hans": "使暂缓发布的桌面可视化恢复及已保存外观验证与审核后的 Apple 商店分发控制保持一致，不发布测试包。"
-      }
-    },
-    "fix-guided-tv-menu-focus-and-outline.txt": {
-      "text": "Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.",
-      "source_sha256": "9f109ef134ad799ac8c48b8fe83da058eb73ddd0c015c73bb3ee6fa0a24fca52",
-      "locales": {
-        "es": "Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
-        "pt-BR": "Melhorar a navegação por controle remoto nas meditações guiadas do Android TV, restaurar os controles visíveis em tela cheia e manter o contorno de foco fora do texto dos controles.",
-        "fr": "Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
-        "zh-Hans": "改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
-      }
-    },
-    "fix-apple-frozen-production-prepare.txt": {
-      "text": "Use the published product’s supported preparation command in iOS and Mac package and signed delivery paths while keeping native Store version 1.0 and the frozen app content.",
-      "source_sha256": "ce8f3717d63b4d37050d0c7971b350df1bfafa13f95026a7004e10712d7ddb9c",
-      "locales": {
-        "es": "Usar el comando de preparación compatible del producto publicado en los flujos de paquetes y distribución firmada de iOS y Mac, conservando la versión nativa 1.0 y el contenido congelado.",
-        "pt-BR": "Usar o comando de preparação compatível do produto publicado nos fluxos de pacotes e distribuição assinada do iOS e Mac, preservando a versão nativa 1.0 e o conteúdo congelado.",
-        "fr": "Utiliser la commande de préparation compatible du produit publié pour les paquets et la distribution signée iOS et Mac, en conservant la version native 1.0 et le contenu figé.",
-        "zh-Hans": "在 iOS 和 Mac 打包及签名分发流程中使用已发布产品支持的准备命令，同时保留原生商店版本 1.0 和冻结的应用内容。"
-      }
-    },
-    "fix-apple-exact-native-marketing-version.txt": {
-      "text": "Keep the exact existing Apple Store version 1.0 in the iOS and Mac app metadata before archive and signing, without changing the app build number or frozen content.",
-      "source_sha256": "bed2acd96637e72aa9d659cef4cc1a4d75bce6f732838505740e7bfdbd640ae7",
-      "locales": {
-        "es": "Conservar la versión exacta 1.0 de Apple Store en los metadatos de iOS y Mac antes de archivar y firmar, sin cambiar el número de compilación ni el contenido congelado.",
-        "pt-BR": "Manter a versão exata 1.0 da Apple Store nos metadados do iOS e Mac antes do arquivamento e da assinatura, sem alterar o número da compilação nem o conteúdo congelado.",
-        "fr": "Conserver la version exacte 1.0 de l’Apple Store dans les métadonnées iOS et Mac avant l’archivage et la signature, sans modifier le numéro de build ni le contenu figé.",
-        "zh-Hans": "在归档和签名前保留 iOS 与 Mac 元数据中的准确 Apple 商店版本 1.0，不更改构建编号或冻结的应用内容。"
-      }
-    },
-    "fix-apple-direct-store-delivery.txt": {
-      "text": "Use one verified Store-signed validation and build upload per Apple platform, retaining the remaining native acceptance checks before App Review submission.",
-      "source_sha256": "2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450",
-      "locales": {
-        "es": "Usar una sola validación y carga de compilación firmada para Apple Store por plataforma, manteniendo las comprobaciones nativas pendientes antes del envío a App Review.",
-        "pt-BR": "Usar uma única validação e envio de compilação assinada para a Apple Store por plataforma, mantendo as verificações nativas restantes antes do envio à App Review.",
-        "fr": "Utiliser une seule validation et un seul téléversement de compilation signée pour l’Apple Store par plateforme, en conservant les vérifications natives restantes avant la soumission à App Review.",
-        "zh-Hans": "每个 Apple 平台仅执行一次商店签名构建的验证和上传，并保留提交 App Review 之前的其余原生验收检查。"
-      }
-    },
-    "fix-apple-standing-store-delivery.txt": {
-      "source_sha256": "a5077eebac33d43d8be89282bf3314c92bb8da50540f97de9a0c0df2f223eed3",
-      "text": "Queue each verified ordinary release separately for iOS, macOS and tvOS Store delivery, with immutable upload ownership and actual Apple eligibility receipts.",
-      "locales": {
-        "es": "Poner cada versión normal verificada en una cola independiente para la entrega a las tiendas de iOS, macOS y tvOS, con propiedad de carga inmutable y comprobantes reales de elegibilidad de Apple.",
-        "pt-BR": "Colocar cada versão normal verificada em uma fila independente para entrega às lojas de iOS, macOS e tvOS, com propriedade de envio imutável e comprovantes reais de elegibilidade da Apple.",
-        "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
-        "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
-      }
-    },
-    "fix-guided-release-successor-qualification.txt": {
-      "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1",
-      "text": "Verified app updates can again reach the Android Preview and closed testing release pipeline through normal checks, without blocking the already tested TV navigation fixes.",
-      "locales": {
-        "es": "Las actualizaciones verificadas de la app pueden volver al proceso de publicación de Android Preview y pruebas cerradas mediante los controles habituales, sin bloquear las correcciones ya probadas de navegación en TV.",
-        "pt-BR": "As atualizações verificadas do aplicativo voltam ao processo de publicação do Android Preview e de testes fechados por meio das verificações normais, sem bloquear as correções de navegação na TV já testadas.",
-        "fr": "Les mises à jour vérifiées de l’application peuvent à nouveau suivre le processus normal de publication Android Preview et de test fermé, sans bloquer les corrections de navigation TV déjà testées.",
-        "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
       }
     },
     "fix-held-linux-guided-fullscreen-witness.txt": {
@@ -601,26 +671,6 @@
         "zh-Hans": "使桌面全屏可视化控件在显示后响应正常的无障碍操作，提供不同的本地化进入和退出标签，同时保留移动端的触控重放防护。"
       }
     },
-    "feature-android-arm64-audio-sources.txt": {
-      "source_sha256": "38aa8559921274e19e1dbf08b6f3532013edb2bf78d49692a074d8702f6eabad",
-      "text": "Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
-      "locales": {
-        "es": "La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
-        "pt-BR": "A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
-        "fr": "La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
-        "zh-Hans": "Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
-      }
-    },
-    "fix-sources-tv-remote-and-excerpt-labels.txt": {
-      "source_sha256": "9e594eef1a80f9e4b22d4aecab7ba883cf2b0c61800d41a0c516722c9781397d",
-      "text": "Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
-      "locales": {
-        "es": "La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
-        "pt-BR": "A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
-        "fr": "Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
-        "zh-Hans": "电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
-      }
-    },
     "install-held-desktop-guided-current-app-source.txt": {
       "source_sha256": "fec0dc6e0a30943faf3dbb5e24cf8391ef1213152e7f3eb8a0d8e63aac828bc0",
       "text": "Keep the held desktop guided visualization accessibility qualification aligned with the current reviewed app source while preserving existing native and installation evidence.",
@@ -661,36 +711,6 @@
         "zh-Hans": "准备独立验证的桌面打包渠道：Linux 需要自身的运行与回退验证，Windows 发布前还需在同一运行中以标准账户验证完全相同的安装包。现有不可变发布检查保持有效，该功能仍处于禁用状态。"
       }
     },
-    "install-local-sources-package-qualification.txt": {
-      "source_sha256": "acd41c455a179ce650c7e5f6830efa6d1666a8abfb385d37233a627911bda87e",
-      "text": "Prepare separate unsigned Android Sources package qualification builds with a synthetic version and explicit local-only marker. These builds are not eligible for signing or release; ordinary protected release admission is unchanged.",
-      "locales": {
-        "es": "Preparar paquetes Android de calificación de Fuentes sin firma, con versión sintética y marca de uso solo local. No pueden firmarse ni publicarse; la admisión de las versiones protegidas normales no cambia.",
-        "pt-BR": "Preparar pacotes Android de qualificação de Fontes sem assinatura, com versão sintética e marca de uso apenas local. Não podem ser assinados nem publicados; a admissão das versões protegidas normais não muda.",
-        "fr": "Préparer des paquets Android non signés de qualification des Sources, avec une version synthétique et une marque locale explicite. Ils ne sont pas admissibles à la signature ni à la publication ; l’admission protégée ordinaire reste inchangée.",
-        "zh-Hans": "准备单独的未签名 Android 来源功能验证包，使用合成版本号和明确的仅本地标记。这些包不得签名或发布；常规受保护的发布准入机制保持不变。"
-      }
-    },
-    "install-sources-exact-abi-verification.txt": {
-      "source_sha256": "6868929355f328c0c3b5d967dad892f473918ef7e2b34c6a13b878d725381ea7",
-      "text": "Android Sources qualification verifies each SDK ABI and bundled notices from exact pinned bytes. ARMv7 accepts its verified 4 KiB SDK alignment only; 64-bit libraries retain 16 KiB checks. These local checks do not activate new distribution channels.",
-      "locales": {
-        "es": "La calificación de Fuentes en Android verifica cada ABI del SDK y sus avisos con los bytes exactos fijados. Solo se acepta la alineación verificada de 4 KiB del SDK ARMv7; las bibliotecas de 64 bits conservan los controles de 16 KiB. Estas comprobaciones locales no activan nuevos canales.",
-        "pt-BR": "A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
-        "fr": "La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
-        "zh-Hans": "Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
-      }
-    },
-    "install-sources-reviewed-multi-abi-package-path.txt": {
-      "source_sha256": "930a62cc942143343aa619aecc49f8f20a0ecb36de625b4f03f660d0a2f5346c",
-      "text": "Prepare reviewed Android Sources ABI and Play package paths with same-run SDK verification and technical metadata privacy controls. Additional distribution channels remain unactivated until their exact reviewed source is admitted through the normal release process.",
-      "locales": {
-        "es": "Preparar las rutas revisadas de ABI y paquetes Play de Fuentes en Android, con verificación del SDK en la misma ejecución y controles de privacidad de datos técnicos. Los canales adicionales siguen sin activarse hasta admitir su fuente exacta revisada mediante el proceso normal.",
-        "pt-BR": "Preparar os caminhos revisados de ABI e pacotes do Play para Fontes no Android, com verificação do SDK na mesma execução e controles de privacidade de metadados técnicos. Os canais adicionais permanecem desativados até a admissão da fonte exata revisada pelo processo normal.",
-        "fr": "Préparer les parcours ABI et Play revus pour Sources Android, avec vérification du SDK dans la même exécution et contrôles de confidentialité des métadonnées techniques. Les canaux supplémentaires restent inactifs jusqu’à l’admission du code exact revu par le processus normal.",
-        "zh-Hans": "准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
-      }
-    },
     "install-prepare-desktop-guided-current-android-app-source.txt": {
       "source_sha256": "b6e58b3a7b54b57e8869bc8bcbed0b9399a76167014fe4282887e60d5752df37",
       "text": "Keep the disabled ordinary desktop guided candidate review aligned with the independently merged Android package preparation, without activating desktop features or changing any release eligibility.",
@@ -709,16 +729,6 @@
         "pt-BR": "Preparar a revisão sintética do instalador guiado comum apenas no Linux com o marcador exato de rascunho existente, reversão do mesmo pacote e verificação independente do arquivo. A revisão de conta padrão do Windows continua pendente e a distribuição permanece desativada.",
         "fr": "Préparer une revue synthétique Linux du programme d’installation guidé ordinaire au moyen du marqueur de brouillon exact existant, du retour arrière du même paquet et d’une vérification indépendante de l’archive. La revue du compte standard Windows reste en attente et la distribution reste désactivée.",
         "zh-Hans": "使用现有精确草稿标记、同一安装包回退及独立归档验证，准备仅 Linux 的合成普通引导安装包审核。Windows 标准账户审核仍待完成，分发保持禁用。"
-      }
-    },
-    "fix-apple-queue-publication-parity.txt": {
-      "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f",
-      "text": "Correct the automatic Apple Store release-history check; older Apple builds remain held until each platform has verified guided visualization and Sources parity.",
-      "locales": {
-        "es": "Corregir la comprobación del historial de versiones de la cola automática de Apple; las versiones anteriores de Apple permanecen retenidas hasta verificar la paridad de visualización guiada y Fuentes en cada plataforma.",
-        "pt-BR": "Corrigir a verificação do histórico de versões na fila automática da Apple; versões anteriores da Apple permanecem retidas até a paridade de visualização guiada e Fontes ser verificada em cada plataforma.",
-        "fr": "Corriger la vérification de l’historique des versions pour la file automatique Apple ; les anciennes versions Apple restent en attente jusqu’à la validation de la parité des visualisations guidées et des Sources sur chaque plateforme.",
-        "zh-Hans": "修正 Apple 商店自动交付队列的发布历史检查；旧版 Apple 构建仍暂停交付，直到各平台的引导可视化和来源功能均通过一致性验证。"
       }
     },
     "install-prepare-held-linux-current-apple-control.txt": {

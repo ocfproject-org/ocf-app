@@ -24,7 +24,8 @@ export VCPKG_ROOT="$w/vcpkg"
 export SOURCE_DATE_EPOCH=$(git -C "$w/sdk" show -s --format=%ct HEAD)
 prefix="-ffile-prefix-map=$w=/ocf-sdk -fmacro-prefix-map=$w=/ocf-sdk"
 cmake --preset mega-android -S "$w/sdk" -B "$w/build" -DVCPKG_ROOT="$VCPKG_ROOT" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=/usr/bin/make -DANDROID_PLATFORM=28 -DANDROID_ABI=arm64-v8a -DENABLE_SYNC=ON -DENABLE_CHAT=ON -DUSE_LIBUV=ON -DENABLE_MEDIA_FILE_METADATA=OFF -DMEGA_USE_WSUPLOAD=OFF "-DCMAKE_C_FLAGS=$prefix" "-DCMAKE_CXX_FLAGS=$prefix"
-cmake --build "$w/build" --parallel 6 --target SDKJavaBindings
+# Keep the reproducible C locale; the pinned SDK generates UTF-8 Java sources.
+JDK_JAVAC_OPTIONS='-encoding UTF-8' cmake --build "$w/build" --parallel 6 --target SDKJavaBindings
 # Generated Java wrappers must be the exact corresponding native ABI.
 for wrapper in "$script_dir"/../../android/audio-sources/sdk-artifacts/generated/nz/mega/sdk/*.java; do
   cmp -- "$wrapper" "$w/build/bindings/java/nz/mega/sdk/${wrapper##*/}"

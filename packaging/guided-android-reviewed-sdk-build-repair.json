@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "scope": "guided-android-reviewed-same-abi-sdk-build-repair",
+  "prior_anchor": "96ad3c52daab0d46a57e0e66709d0f7b0248b51b",
+  "apple_control_merge": "a42079fbc6c92a9db13de564ff4b4b5f0543082f",
+  "repair_pr": 635,
+  "reviewed_feature": "446c154dbaab53d272c366e7d008d4677e3fd238",
+  "expected_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "apple_delta_sha256": "9f0d46f8f44e2bced4dee7e4fd40d9fc145a73fd5bd903b7eaa91e4a76801710",
+  "repair_delta_sha256": "c26e230ad1b804083d3a0cf90d1b0e4161b005b60b0e3d84235bdd8089f3f207",
+  "reviewed_control": "12f2741195cd7acb425ec5344d2c80cc2ee560df",
+  "control_delta_sha256": "785fdcd17b6cbd6f4d4e2e593e24a3ca8dd7afdacf20b87ca24df31f808dd3b6"
+}
