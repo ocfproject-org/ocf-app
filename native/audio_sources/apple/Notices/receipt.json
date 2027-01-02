@@ -1,0 +1,14 @@
+{
+  "files": {
+    "MEGA-CREDITS.md": {
+      "sha256": "f8ca68fdb48df8c8ce2c5e646659af84078ee61bf80147da004b3e192777cb04",
+      "source": "MEGA SDK c9b4bb1648595a27a566f0854694332bca58dd78 MEGA-CREDITS.md"
+    },
+    "MEGA-SDK.txt": {
+      "sha256": "188c6c4c40243f61dd4490910ba5039e87f26214cc028ceae43cd7a632c00f95",
+      "source": "MEGA SDK c9b4bb1648595a27a566f0854694332bca58dd78 MEGA-SDK.txt"
+    }
+  },
+  "notes": "Pinned official SDK source notices. Actual CMake/vcpkg installed target dependency licenses are separately generated and hashed per exact ABI by prepare-mega-apple-package.sh.",
+  "sdk_revision": "c9b4bb1648595a27a566f0854694332bca58dd78"
+}

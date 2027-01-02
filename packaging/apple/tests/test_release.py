@@ -65,6 +65,7 @@ class ReleaseTest(unittest.TestCase):
             "com.apple.security.app-sandbox": True,
             "com.apple.security.cs.allow-jit": True,
             "com.apple.security.network.server": True,
+            "com.apple.security.network.client": True,
             "com.apple.security.files.user-selected.read-write": True,
             "com.apple.security.device.microphone": True,
             "com.apple.security.device.audio-input": True,

@@ -468,6 +468,16 @@ jobs:
           path: ${{ runner.temp }}/ocf-ordinary-desktop-mega/build-work/ordinary-sources-proof.json
           if-no-files-found: error
           retention-days: 7
+      # Preserve a failed candidate for independent diagnosis only. Its name
+      # is deliberately outside the accepted desktop promotion artifact names.
+      - name: Retain failed Linux package for diagnosis only
+        if: failure() && steps.sources-mode.outputs.enabled == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-linux-failed-diagnostic-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-linux/ocf-preview_${{ needs.plan.outputs.version }}_linux_amd64.deb
+          if-no-files-found: warn
+          retention-days: 2
       - name: Remove optional renderer build scratch
         if: always()
         shell: bash

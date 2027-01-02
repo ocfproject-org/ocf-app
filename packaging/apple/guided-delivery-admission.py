@@ -81,7 +81,11 @@ def read_policy(raw, route):
     require(data['admitted'] is True and route in ROUTES and data['routes'][route] is not None, 'Apple guided delivery held; no staged assets or signer authorization')
     d = data['routes'][route]
     required = {'source','build','tag','candidate_archive_sha256','frozen_history_sha256','locale_receipt_sha256','host_run','host_job','evidence'}
-    require(type(d) is dict and set(d)==required and valid_hash(d['source'],HEX40) and type(d['build']) is int and 1<=d['build']<=9999 and d['tag']==f"v0.1.0-alpha.{d['build']}", 'Invalid exact guided delivery source or build')
+    require(type(d) is dict and set(d) in (required, required | {'native_marketing_version','evidence_archive'}) and valid_hash(d['source'],HEX40) and type(d['build']) is int and 1<=d['build']<=9999 and d['tag']==f"v0.1.0-alpha.{d['build']}", 'Invalid exact guided delivery source or build')
+    require('native_marketing_version' not in d or (route in ('ios-testflight','macos-store') and d['native_marketing_version']=='1.0'), 'Unexpected explicit guided Store marketing version')
+    if 'native_marketing_version' in d:
+        a=d['evidence_archive']
+        require(type(a) is dict and set(a)=={'artifact_id','run_id','head_sha','sha256'} and all(type(a[k]) is int and a[k]>0 for k in ('artifact_id','run_id')) and valid_hash(a['head_sha'],HEX40) and valid_hash(a['sha256']), 'Missing exact reviewed guided evidence archive identity')
     require(all(valid_hash(d[k]) for k in ('candidate_archive_sha256','frozen_history_sha256','locale_receipt_sha256')) and all(type(d[k]) is int and d[k]>0 for k in ('host_run','host_job')), 'Missing independent artifact/provenance or actual host run/job')
     require(type(d['evidence']) is dict and set(d['evidence'])==FILES and all(valid_hash(v) for v in d['evidence'].values()) and len(set(d['evidence'].values()))==len(FILES), 'Missing independent receipt pins')
     return d
@@ -92,8 +96,10 @@ def check_context(d, route, env):
     expected = {'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'ocfproject-org/ocf-app','GITHUB_EVENT_NAME':'workflow_dispatch',
                 'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_RUN_ATTEMPT':'1',
                 'GITHUB_WORKFLOW_REF':f'ocfproject-org/ocf-app/.github/workflows/{workflow}@refs/heads/main',
-                'OCF_REVIEWED_SHA':d['source'],'OCF_APPLE_BUILD_NUMBER':str(d['build']),'OCF_APPLE_VERSION':'0.1.0'}
+                'OCF_REVIEWED_SHA':d['source'],'OCF_APPLE_BUILD_NUMBER':str(d['build']),'OCF_APPLE_VERSION':d.get('native_marketing_version','0.1.0')}
     require(all(env.get(k)==v for k,v in expected.items()), 'Protected exact Apple route context mismatch')
+    if 'native_marketing_version' in d:
+        require(route in ('ios-testflight','macos-store') and env.get('OCF_APPLE_PUBLIC_STORE_VERSION')==d['native_marketing_version']=='1.0', 'Explicit public Store marketing context required')
     control = env.get('OCF_APPROVED_WORKFLOW_SHA')
     require(valid_hash(control,HEX40) and env.get('GITHUB_SHA')==control and re.fullmatch(r'[1-9][0-9]*',env.get('GITHUB_RUN_ID','')), 'Missing exact reviewed control identity')
     return control
@@ -143,9 +149,14 @@ def validate_evidence(d, route, folder):
     raw_pins = set()
     for category, checks in CHECKS.items():
         v = parsed[category+'.json']
-        require(type(v) is dict and set(v)=={'schema','kind','source','route','build','candidate_archive_sha256','raw_evidence_sha256','checks','platform','architectures','device_classes','host_run','host_job','xcode','xcode_build','sdk','flutter','locales'}, 'Invalid independent receipt shape: '+category)
+        fields={'schema','kind','source','route','build','candidate_archive_sha256','raw_evidence_sha256','checks','platform','architectures','device_classes','host_run','host_job','xcode','xcode_build','sdk','flutter','locales'}
+        if 'native_marketing_version' in d:
+            fields.add('native_marketing_version')
+        require(type(v) is dict and set(v)==fields, 'Invalid independent receipt shape: '+category)
         require(type(v['schema']) is int and v['schema']==1 and v['kind']==category and v['source']==d['source'] and v['route']==route and type(v['build']) is int and v['build']==d['build'] and v['candidate_archive_sha256']==d['candidate_archive_sha256'] and valid_hash(v['raw_evidence_sha256']) and v['raw_evidence_sha256'] not in raw_pins, 'Independent receipt identity mismatch: '+category)
         require(v['platform']==platform and v['architectures']==expected_arch and v['device_classes']==devices and v['host_run']==d['host_run'] and v['host_job']==d['host_job'] and (v['xcode'],v['xcode_build'],v['sdk'],v['flutter'])==('26.5','17F42','26.5','ae9b586f34a8443573f82ef57c3bf914a908cbf7') and v['locales']==['en-US','es','pt-BR','fr','zh-Hans'], 'Independent platform/SDK/physical/locale scope mismatch: '+category)
+        if 'native_marketing_version' in d:
+            require(v['native_marketing_version']==d['native_marketing_version'],'Independent exact native Store marketing version differs: '+category)
         require(type(v['checks']) is dict and set(v['checks'])==checks and all(x is True for x in v['checks'].values()), 'Incomplete independent evidence: '+category)
         raw_pins.add(v['raw_evidence_sha256'])
     return channel
@@ -155,7 +166,7 @@ def binding(d, route):
     # No arbitrary caller-provided digest. Both compiled marks bind all the
     # exact reviewed per-route receipts from the protected control policy.
     _, kind, _ = ROUTES[route]
-    return {'bundle':PREVIEW if kind=='preview' else PRODUCTION,'version':'0.1.0','build':str(d['build']),
+    return {'bundle':PREVIEW if kind=='preview' else PRODUCTION,'version':d.get('native_marketing_version','0.1.0'),'build':str(d['build']),
             'purpose':'delivery','digest':digest(canonical({'route':route,'reviewed':d}))}
 
 

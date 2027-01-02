@@ -103,6 +103,15 @@ def exact_context(source, platform, version=None):
         "GITHUB_SHA": source}.items()), "Reviewed protected-main desktop package run required")
 
 
+def keyboard_preflight_scope(source):
+    """Admit only the ordinary protected-main Windows job to the real witness."""
+    exact_context(source, "windows")
+    require(host_platform.system() == "Windows" and all(os.environ.get(k) == v for k, v in {
+        "RUNNER_OS": "Windows", "GITHUB_JOB": "windows", "SOURCE": source,
+        "GITHUB_WORKFLOW_REF": "ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/main",
+    }.items()), "Exact reviewed ordinary Windows transport scope required")
+
+
 def identity(source, platform, version, run, attempt):
     require(platform in TARGETS and re.fullmatch(r"[0-9a-f]{40}", source) and
             re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]*", version) and
@@ -222,6 +231,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("enabled")
+    key = sub.add_parser("keyboard-preflight")
+    key.add_argument("--source", required=True)
     pre = sub.add_parser("prepare")
     pre.add_argument("--work", type=Path, required=True)
     for name in ("record", "verify"):
@@ -238,6 +249,8 @@ def main():
     a = p.parse_args()
     if a.cmd == "enabled":
         print("1" if enabled() else "0")
+    elif a.cmd == "keyboard-preflight":
+        keyboard_preflight_scope(a.source)
     elif a.cmd == "prepare":
         prepare(a.work, a.source, a.platform)
     elif a.cmd == "record":

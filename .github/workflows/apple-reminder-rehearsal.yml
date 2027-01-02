@@ -26,7 +26,7 @@ env:
 jobs:
   native:
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -57,15 +57,27 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+          if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then
+            bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD" "${{ matrix.platform == 'ios' && 'ios-simulator' || 'macos-host' }}"
+          fi
           "$sdk/bin/flutter" pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
       - name: Compile real Flutter native runner (no credentials)
         if: matrix.platform == 'ios'
         run: |
           set -euo pipefail
-          flutter build ios --debug --simulator --no-codesign --no-pub
+          # The staged SDK contains the host simulator slice. Flutter's generic
+          # build destination can link an additional simulator architecture.
+          # Select the same actual device route used by the installed host test.
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          FLUTTER_DEVICE_ID="$udid" flutter build ios --debug --simulator --no-codesign --no-pub
           app=build/ios/iphonesimulator/Runner.app
           test -f "$app/Runner"
+          if [[ -f native/audio_sources/staged-mega-sdk/receipt.json ]]; then
+            test "$(xcrun lipo -archs "$app/Runner")" = "$(uname -m)"
+            xcrun nm -gU "$app/Runner" > "$RUNNER_TEMP/ocf-reminder-ios-defined-symbols.txt"
+            grep -F 'OBJC_CLASS_$_OCFSourceTransport' "$RUNNER_TEMP/ocf-reminder-ios-defined-symbols.txt"
+          fi
           for tone in ocf_soft_chime ocf_soft_bell; do
             cmp "android/app/src/main/res/raw/$tone.wav" "$app/$tone.wav"
           done

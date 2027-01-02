@@ -46,6 +46,17 @@ PY
     python3 "$work/packaging/prepare-apple-regular-locale.py" "$work" "$stage"
   fi
   cd "$work"
+  if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then
+    target=macos-host
+    if [[ "$channel" == apple-ios-production ]]; then target=ios-device
+    elif [[ "$channel" == apple-ios-preview ]]; then target=ios-simulator
+    elif [[ "$channel" == apple-macos-production ]]; then target=macos-universal
+    elif [[ -d "$tmp/production/native/audio_sources/staged-mega-sdk" ]]; then
+      cp -R "$tmp/production/native/audio_sources/staged-mega-sdk" native/audio_sources/
+      cp -R "$tmp/production/native/audio_sources/apple/GeneratedSDKNotices" native/audio_sources/apple/
+    fi
+    bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD" "$target"
+  fi
   local before
   before=$(shasum -a 256 pubspec.lock)
   flutter pub get --enforce-lockfile
@@ -81,10 +92,10 @@ if [[ "$PLATFORM" == ios ]]; then
   verify "$channel" "$app" "$app/Info.plist" "$app/Frameworks/App.framework/flutter_assets" "$app"
   channel=apple-ios-preview
   prepare "$channel" "$tmp/preview"
-  flutter build ios --debug --simulator --no-codesign "${common[@]}" --dart-define=OCF_APPLE_LOCALE_PREVIEW=true
+  udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+  FLUTTER_DEVICE_ID="$udid" flutter build ios --debug --simulator --no-codesign "${common[@]}" --dart-define=OCF_APPLE_LOCALE_PREVIEW=true
   app="$PWD/build/ios/iphonesimulator/Runner.app"
   verify "$channel" "$app" "$app/Info.plist" "$app/Frameworks/App.framework/flutter_assets" "$app"
-  udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b
   xcrun simctl install "$udid" "$app"
