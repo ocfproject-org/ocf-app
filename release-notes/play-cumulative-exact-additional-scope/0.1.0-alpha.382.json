@@ -1,0 +1,25 @@
+{
+  "excluded": [
+    {
+      "index": 2,
+      "original_sha256": {
+        "en-US": "50956a11d40a640928a4334c418f563bf5086e9ea0f660f3f6bc67d1b50474c0",
+        "es": "dd361e22c7e1c52da22ea4d23c8cd8a358b5166c30ca7b2de65885aa3cdf9acf",
+        "fr": "ba63dbe9e0c4ac82a5a9aa489f1dfe3047bb1fd767e289da1b3e4a3dd3f84f2e",
+        "pt-BR": "018f4a02f209b0f683ce8455bbf5d612dfccaf60b0944a5d9bbcc1f2085eacd9",
+        "zh-Hans": "32a26a6b384c85b4da99c2cb8184ff7fe89696e96f8352b2bd54e6bb11610738"
+      },
+      "reason": "local-qualification-only",
+      "source_fragment": {
+        "name": "install-local-sources-package-qualification.txt",
+        "source_sha256": "acd41c455a179ce650c7e5f6830efa6d1666a8abfb385d37233a627911bda87e"
+      }
+    }
+  ],
+  "previous": "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c",
+  "schema": 1,
+  "scope": "reviewed-exact-additional-historical-play-scope",
+  "source": "96ad3c52daab0d46a57e0e66709d0f7b0248b51b",
+  "source_sha256": "b56b35a87df4459a90d4976346eeccd80bab03f5dba7ec83e5a5698d7453d6d7",
+  "version": "0.1.0-alpha.382"
+}

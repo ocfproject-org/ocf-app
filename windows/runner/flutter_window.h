@@ -8,6 +8,7 @@
 
 #include "win32_window.h"
 #include "reminder_channel.h"
+#include "../../native/guided_desktop/display_awake_claims.h"
 #ifdef OCF_DESKTOP_GUIDED_HOST
 #include "guided_desktop_host.h"
 #endif
@@ -27,6 +28,10 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  void SyncGuidedDisplay();
+  ocf::guided::DisplayAwakeClaims awake_claims_;
+  bool awake_applied_ = false;
+
   // The project to run.
   flutter::DartProject project_;
 

@@ -11,9 +11,11 @@ case "${2:-}" in
     *) echo 'Unknown Linux preview build option.' >&2; exit 2 ;;
 esac
 guided_production=false
+guided_candidate=false
 case "${3:-}" in
     '') ;;
     --guided-production) guided_production=true ;;
+    --guided-held-candidate) guided_candidate=true ;;
     *) echo 'Unknown Linux guided production option.' >&2; exit 2 ;;
 esac
 [[ $# -le 3 ]]
@@ -24,8 +26,15 @@ if [[ "$guided_production" == true ]]; then
     [[ "$staged_locale" == true && ${OCF_OFFICIAL_GITHUB_LINUX_DEB:-0} == 1 ]] || {
         echo 'Guided production needs the exact ordinary staged Linux channel.' >&2; exit 2;
     }
+elif [[ "$guided_candidate" == true ]]; then
+    [[ "$staged_locale" == true && ${OCF_OFFICIAL_GITHUB_LINUX_DEB:-0} == 1 &&
+       -n ${OCF_DESKTOP_GUIDED_BUILD_REVIEW:-} && -z ${OCF_DESKTOP_GUIDED_PRODUCTION:-} &&
+       $(basename "$output") == ocf-held-guided_*.deb ]] || {
+        echo 'Held guided candidate needs staged source and a non-release output name.' >&2; exit 2;
+    }
 elif [[ -n ${OCF_DESKTOP_GUIDED_PRODUCTION:-} || -n ${OCF_DESKTOP_GUIDED_ADMISSION_RECORD:-} ||
-        -n ${OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE:-} ]]; then
+        -n ${OCF_DESKTOP_GUIDED_ADMISSION_SIGNATURE:-} || -n ${OCF_DESKTOP_GUIDED_HELD_CANDIDATE:-} ||
+        -n ${OCF_DESKTOP_GUIDED_BUILD_REVIEW:-} ]]; then
     echo 'Guided production authorization requires explicit normal installer option.' >&2; exit 2
 fi
 guided_args=()
@@ -66,6 +75,10 @@ if [[ "$staged_locale" == true ]]; then
         python3 packaging/guided-desktop-production.py prebuild --channel github-linux-deb
         export OCF_DESKTOP_GUIDED_PRODUCTION=1
         guided_args+=(--dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PRODUCTION=true)
+    elif [[ "$guided_candidate" == true ]]; then
+        python3 packaging/guided-desktop-production.py candidate-prebuild --channel github-linux-deb
+        export OCF_DESKTOP_GUIDED_HELD_CANDIDATE=1
+        guided_args+=(--dart-define=OCF_MAIN_GUIDED_VISUALS=true --dart-define=OCF_DESKTOP_GUIDED_HOST_PRODUCTION=true)
     fi
     "$flutter" --no-version-check pub get --enforce-lockfile
     locale_args+=(--dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true)
@@ -89,10 +102,18 @@ if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
         )
     fi
 fi
-"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" "${channel_args[@]}" "${locale_args[@]}" "${guided_args[@]}" \
+source_args=()
+if [[ -n ${OCF_DESKTOP_SOURCES_BUNDLE:-} ]]; then
+    python3 packaging/audio-sources/stage-desktop-sources.py --prepared "$OCF_DESKTOP_SOURCES_BUNDLE" --target linux-x64
+    source_args+=(--dart-define=OCF_DESKTOP_AUDIO_SOURCES=true)
+fi
+"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" "${channel_args[@]}" "${locale_args[@]}" "${guided_args[@]}" "${source_args[@]}" \
     --dart-define="OCF_APP_VERSION=${version%+*}" \
     --dart-define="OCF_APP_BUILD=$build" \
     --dart-define="OCF_APP_BUILD_DATE_UTC=$date_utc"
+if [[ -n ${OCF_DESKTOP_SOURCES_BUNDLE:-} ]]; then
+    python3 packaging/audio-sources/stage-desktop-sources.py --prepared "$OCF_DESKTOP_SOURCES_BUNDLE" --target linux-x64 --bundle build/linux/x64/release/bundle
+fi
 if [[ "$staged_locale" == true ]]; then
     bundle=build/linux/x64/release/bundle/data/flutter_assets
     "${locale_gate[@]}" verify-desktop-tree "$bundle"
@@ -103,6 +124,8 @@ if [[ $experimental == 1 ]]; then
 fi
 if [[ "$guided_production" == true ]]; then
     "$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$output" "${OCF_LINUX_VISUALIZER_PREFIX:-}" --guided-production
+elif [[ "$guided_candidate" == true ]]; then
+    "$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$output" "${OCF_LINUX_VISUALIZER_PREFIX:-}" --guided-held-candidate
 else
     "$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$output" "${visualizer_pack_args[@]}"
 fi

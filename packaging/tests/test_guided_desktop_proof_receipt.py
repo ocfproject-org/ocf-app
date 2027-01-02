@@ -159,7 +159,8 @@ class DesktopReceipt(unittest.TestCase):
         path=Path(__file__).resolve().parents[2]/'.github/workflows/guided-desktop-native-proof.yml'
         data=path.read_text().split('  windows:\n',1)[0]
         self.assertIn('unshare --net --setuid',data)
-        self.assertIn('-- timeout 240', data)
+        self.assertIn('-- /usr/bin/env',data)
+        self.assertIn('timeout 240 dbus-run-session',data)
         self.assertIn('exit "$result"',data)
         self.assertIn("steps.native_linux.outcome == 'failure'",data)
         self.assertIn('guided-linux-proof-result.json',data)

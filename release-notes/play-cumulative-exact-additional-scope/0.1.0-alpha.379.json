@@ -1,0 +1,25 @@
+{
+  "excluded": [
+    {
+      "index": 6,
+      "original_sha256": {
+        "en-US": "7f35f1bbf8fa8e11af378cf717a8e80ca6e97ac5e9ce8b45155b4714e69e24a6",
+        "es": "28e432fdbbfb796955758873ea7aeb998de1c7a98cf37a261f04c1aafc2b4244",
+        "fr": "a2ab863f3fd774ccda91090381a19cd60dd66174771c4126519349877a52b8f2",
+        "pt-BR": "20e3d5f8b097acf0da94ea4d3c59ef4bf1ea7425a92c4627f6ede412d7e11efd",
+        "zh-Hans": "d62f47ecd91a1ad7291f91b3f7083b3fe9150371a3c7e6be960eec2dc2fb3452"
+      },
+      "reason": "release-infrastructure-only",
+      "source_fragment": {
+        "name": "fix-guided-release-successor-qualification.txt",
+        "source_sha256": "50e7f8fd9430dec7d11d82cea1bc9adaf02be3e84c53c064bb8490ede3e1d6e1"
+      }
+    }
+  ],
+  "previous": "548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2",
+  "schema": 1,
+  "scope": "reviewed-exact-additional-historical-play-scope",
+  "source": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+  "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+  "version": "0.1.0-alpha.379"
+}

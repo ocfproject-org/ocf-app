@@ -126,5 +126,9 @@ class CompoundReviewTests(unittest.TestCase):
         m["members"][0]["authored_fragment"]=None
         with self.assertRaises(Hold):self.check(m,proof=proof)
 
-    def test_optional_no_production_activation(self):
-        self.assertNotIn("cumulative_compound",(a.ROOT/"packaging/play/admission.py").read_text())
+    def test_ordinary_admission_routes_through_shared_complete_review(self):
+        source=(a.ROOT/"packaging/play/admission.py").read_text()
+        self.assertIn("from cumulative_compound import read_reviewed as reviewed_compound",source)
+        self.assertIn("compound_loader=lambda groups:reviewed_compound(product,ROOT,groups,",source)
+        self.assertIn("regular_read=staged_notes.regular_read,compact_loader=compact_loader,",source)
+        self.assertIn("authored_proof=authored_proof",source)

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Review-only compound compact notes for one complete exact Play window.
+"""Exact reviewed compound compact notes for one complete Play window.
 
-This does not modify the ordinary admission route. Each input must already
+The ordinary admission route invokes this only after every single review
+passes but their combined notes still exceed the cap. Each input must already
 be a verified applicable all-locale occurrence group, and its ordinary
 per-bullet reviewed compact receipt must validate. An exact compound review
 can consolidate overlapping claims into one concise bullet, but may not

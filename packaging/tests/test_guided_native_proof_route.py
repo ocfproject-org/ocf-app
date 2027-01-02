@@ -568,7 +568,8 @@ class NativeProofMarker(unittest.TestCase):
             self.assertNotIn('secrets.',data)
             self.assertIn('contents: read',data)
             self.assertIn('persist-credentials: false',data)
-            self.assertIn('github.event.pull_request.number == 591',data)
+            exact_pr = 601 if lane == 'desktop' else 591
+            self.assertIn(f'github.event.pull_request.number == {exact_pr}',data)
             self.assertIn('needs.route.outputs.source',data)
             self.assertIn('ocf-guided-native-host-serial-',data)
             self.assertIn('cancel-in-progress: false',data)
@@ -583,7 +584,8 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIn('Get-FileHash -LiteralPath $archive -Algorithm SHA256',native)
         self.assertNotIn('nuget verify -Signatures',native)
         self.assertNotIn('Invoke-WebRequest',native)
-        signature=desktop.split('  windows-sdk:\n',1)[1]
+        # Scope the signature-only assertions to that job, not later package jobs.
+        signature=desktop.split('  windows-sdk:\n',1)[1].split('  linux-package:\n',1)[0]
         self.assertIn("needs.route.outputs.platform == 'windows-sdk'",signature)
         self.assertIn('--expect-platform windows-sdk',signature)
         self.assertIn('verify-guided-webview2-sdk-signature.py',signature)

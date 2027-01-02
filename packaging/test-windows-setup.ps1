@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$CandidateZip,
     [Parameter(Mandatory)][string]$BaselineVersion,
     [Parameter(Mandatory)][string]$CandidateVersion,
-    [string]$ExpectedStandardSid
+    [string]$ExpectedStandardSid,
+    [switch]$GuidedRollback
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -86,6 +87,17 @@ try {
     }
     if ((Get-FileHash -LiteralPath $sentinel).Hash -ne $original) { throw 'Uninstall changed synthetic data.' }
     Write-Host 'Upgrade and uninstall retained the synthetic app-data SHA-256.'
+    if($GuidedRollback){
+        Run-Setup $BaselineSetup @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'); Assert-App $BaselineVersion
+        if((Get-FileHash -LiteralPath $sentinel).Hash -ne $original){throw 'Rollback changed synthetic data.'}
+        Run-Setup $CandidateSetup @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'); Assert-App $CandidateVersion
+        if((Get-FileHash -LiteralPath $sentinel).Hash -ne $original){throw 'Re-upgrade changed synthetic data.'}
+        foreach($file in Get-ChildItem -LiteralPath $extract -File -Recurse){
+            $relative=[IO.Path]::GetRelativePath($extract,$file.FullName);if((Get-FileHash -LiteralPath (Join-Path $location $relative)).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash){throw 'Re-upgraded exact payload differs.'}
+        }
+        Run-Setup $uninstaller @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
+        if((Get-FileHash -LiteralPath $sentinel).Hash -ne $original){throw 'Post-rollback uninstall changed synthetic data.'}
+    }
 } finally {
     if (Test-Path -LiteralPath $uninstaller) { Run-Setup $uninstaller @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') }
     foreach ($path in @($data, $extract)) {

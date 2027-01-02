@@ -1,8 +1,9 @@
-# Complete compound Play compact projection (review proposal, inactive)
+# Complete compound Play compact projection
 
 This optional exact review is separate from ordinary per-bullet compact
-manifests, canonical release history and the app's locale packs. It is not
-called by production admission. It does not authorize Play intent,
+manifests, canonical release history and the app's locale packs. Ordinary
+admission calls it only after all single reviews succeed but their cumulative
+projection still exceeds 500 characters. It does not authorize Play intent,
 qualification, signing, upload, or publication.
 
 A compound review starts only with all actual applicable verified occurrence

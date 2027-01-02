@@ -510,6 +510,36 @@
         "fr": "La planification des versions de l’installateur vérifie l’ascendance exacte de la fusion normale lorsque la demande de modification conserve une base d’ouverture antérieure.",
         "zh-Hans": "当拉取请求保留较早的初始基线时，安装程序发布计划会验证实际正常合并的精确提交祖先关系。"
       }
+    },
+    "fix-bounded-inapp-changelog.txt": {
+      "source_sha256": "1df7d87596b16c9ca76e27d0e34a42cf236314867c8404ad18814e8c6fc709dd",
+      "text": "The app changelog now shows the latest 100 published preview releases, with earlier release notes preserved on GitHub.",
+      "locales": {
+        "es": "El historial de cambios de la aplicación ahora muestra las últimas 100 versiones preliminares publicadas; las notas anteriores se conservan en GitHub.",
+        "pt-BR": "O histórico de alterações do aplicativo agora mostra as 100 versões de prévia publicadas mais recentes; as notas anteriores continuam no GitHub.",
+        "fr": "Le journal des modifications de l’application affiche désormais les 100 dernières préversions publiées ; les notes antérieures restent sur GitHub.",
+        "zh-Hans": "应用内更新日志现在显示最近 100 个已发布的预览版本，更早的发行说明保留在 GitHub 上。"
+      }
+    },
+    "install-desktop-parity-runtime.txt": {
+      "source_sha256": "f4cf78900c660c1a9aeb089f1c7ece7558315b075649d00c30e0933892f5d970",
+      "text": "Linux and Windows add private MEGA audio Sources, encrypted local bookmarks and portable backup, detailed guided visuals and saved appearance, accessible keyboard/fullscreen controls, localized labels, renderer readiness fixes and minimized SDK logging.",
+      "locales": {
+        "es": "Linux y Windows añaden Fuentes de audio MEGA privadas, marcadores locales cifrados y copia portátil, visualizaciones guiadas detalladas y apariencia guardada, controles accesibles por teclado y a pantalla completa, etiquetas localizadas, controles activos cuando el motor está listo y menos registros del SDK.",
+        "pt-BR": "Linux e Windows adicionam Fontes de áudio MEGA privadas, favoritos locais criptografados e backup portátil, visualizações guiadas detalhadas e aparência salva, controles acessíveis por teclado e em tela cheia, rótulos localizados, controles ativos quando o renderizador está pronto e menos registros do SDK.",
+        "fr": "Linux et Windows ajoutent les Sources audio MEGA privées, les favoris locaux chiffrés et la sauvegarde portable, les visualisations guidées détaillées et l’apparence enregistrée, des commandes accessibles au clavier et en plein écran, des libellés localisés, des commandes activées quand le moteur de rendu est prêt et moins de journaux SDK.",
+        "zh-Hans": "Linux 和 Windows 新增私有 MEGA 音频来源、加密本地书签和便携备份、详细引导式可视化及外观保存，并改善键盘和全屏无障碍控件、本地化标签、渲染器就绪及 SDK 日志最小化。"
+      }
+    },
+    "install-desktop-parity-qualification.txt": {
+      "source_sha256": "0fe58b80981b52a08028efc08b8ed21ec49f739bb054a0c4f2427f46f5a1f949",
+      "text": "Both desktop installers require exact-source native package, SDK, renderer, Sources, backup and upgrade checks. Linux also requires rollback; Windows needs same-run standard-account Setup and independent archive checks. Each platform remains independently gated.",
+      "locales": {
+        "es": "Ambos instaladores de escritorio requieren pruebas del paquete nativo, SDK, motor de renderizado, Fuentes, copia de seguridad y actualización con la fuente exacta. Linux requiere además reversión; Windows requiere Setup con cuenta estándar en la misma ejecución y verificación independiente del archivo. Cada plataforma conserva sus propias condiciones.",
+        "pt-BR": "Os dois instaladores de desktop exigem testes do pacote nativo, SDK, renderizador, Fontes, backup e atualização sobre a fonte exata. Linux exige também reversão; Windows exige Setup com conta padrão na mesma execução e verificação independente do arquivo. Cada plataforma mantém suas próprias condições.",
+        "fr": "Les deux programmes d’installation exigent des tests du paquet natif, du SDK, du moteur de rendu, des Sources, des sauvegardes et de la mise à niveau sur le code exact. Linux exige aussi un retour arrière ; Windows exige un Setup sous compte standard lors de la même exécution et une vérification indépendante de l’archive. Chaque plateforme reste soumise à ses propres contrôles.",
+        "zh-Hans": "两个桌面安装程序均须通过精确源码的原生软件包、SDK、渲染器、来源、备份及升级测试。Linux 另须通过回滚测试；Windows 须在同次运行中验证标准账户 Setup 并独立检查归档。各平台须独立通过自身验证方可发布。"
+      }
     }
   }
 }

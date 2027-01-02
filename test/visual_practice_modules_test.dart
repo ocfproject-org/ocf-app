@@ -2,12 +2,75 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/visual_practice_modules.dart';
 
+class _ModuleRouteObserver extends NavigatorObserver {
+  Route<dynamic>? last;
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    last = route;
+    super.didPush(route, previousRoute);
+  }
+}
+
 void main() {
+  for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
+    testWidgets('module route preserves navigation and uses desktop atomic transition ($platform)', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('module-route-')))!;
+      addTearDown(() => root.delete(recursive: true));
+      final observer = _ModuleRouteObserver();
+      await _mount(tester, VisualPracticeModulesHome(root: root), observer: observer);
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.tap(find.text('Energy Conversion Box'));
+        // The Box loads its local preference asynchronously. Use the same
+        // bounded real-I/O loading helper as the existing route regression,
+        // rather than settling a continuously scheduled loading animation.
+        await _loaded(tester, 'visual-box-canvas');
+        final route = observer.last! as MaterialPageRoute<void>;
+        expect(route.settings.name, 'play/visual-practice-labs/box');
+        expect(route.maintainState, isTrue);
+        if (platform == TargetPlatform.windows) {
+          expect(route.transitionDuration, Duration.zero);
+          expect(route.reverseTransitionDuration, Duration.zero);
+          expect(route.allowSnapshotting, isFalse);
+        } else {
+          expect(route.transitionDuration, greaterThan(Duration.zero));
+          expect(route.allowSnapshotting, isTrue);
+        }
+        expect(find.text('Your selected box is closed.'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.byType(VisualPracticeModulesHome), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      } finally { semantics.dispose(); debugDefaultTargetPlatformOverride = null; }
+    });
+  }
+
+  testWidgets('Windows nested Box detailed style uses the same atomic Material route', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('box-nested-route-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final observer = _ModuleRouteObserver();
+    try {
+      await _mount(tester, VisualBoxPage(store: LocalModulePreferences(root), advancedBuilder: (_) => const Scaffold(body: Text('Nested detail fixture'))), observer: observer);
+      await _loaded(tester, 'visual-box-canvas');
+      await _tap(tester, 'Detailed 3D style');
+      final route = observer.last! as MaterialPageRoute<void>;
+      expect(route.settings.name, 'play/visual-practice-labs/box-3d');
+      expect(route.transitionDuration, Duration.zero);
+      expect(route.reverseTransitionDuration, Duration.zero);
+      expect(route.allowSnapshotting, isFalse);
+      expect(find.text('Nested detail fixture'), findsOneWidget);
+    } finally { debugDefaultTargetPlatformOverride = null; }
+  });
+
   test(
     'stable exact box selection and bounded REBAL purpose/direction contract',
     () {
@@ -261,7 +324,7 @@ void main() {
   );
 }
 
-Future<void> _mount(WidgetTester tester, Widget child) async {
+Future<void> _mount(WidgetTester tester, Widget child, {NavigatorObserver? observer}) async {
   tester.view.physicalSize = const Size(480, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -278,6 +341,7 @@ Future<void> _mount(WidgetTester tester, Widget child) async {
         child: child!,
       ),
       home: child,
+      navigatorObservers: [if (observer != null) observer],
     ),
   );
   await tester.pump();

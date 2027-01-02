@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "install-desktop-parity-qualification.txt",
+    "source_sha256": "0fe58b80981b52a08028efc08b8ed21ec49f739bb054a0c4f2427f46f5a1f949"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Desktop installers require exact-source native package, SDK, renderer, Sources, backup and upgrade checks. Linux also requires rollback; Windows needs same-run standard-account Setup and independent archive checks. Each platform remains independently gated.",
+        "es": "• Ambos instaladores de escritorio requieren pruebas del paquete nativo, SDK, motor de renderizado, Fuentes, copia de seguridad y actualización con la fuente exacta. Linux requiere además reversión; Windows requiere Setup con cuenta estándar en la misma ejecución y verificación independiente del archivo. Cada plataforma conserva sus propias condiciones.",
+        "fr": "• Les deux programmes d’installation exigent des tests du paquet natif, du SDK, du moteur de rendu, des Sources, des sauvegardes et de la mise à niveau sur le code exact. Linux exige aussi un retour arrière ; Windows exige un Setup sous compte standard lors de la même exécution et une vérification indépendante de l’archive. Chaque plateforme reste soumise à ses propres contrôles.",
+        "pt-BR": "• Os dois instaladores de desktop exigem testes do pacote nativo, SDK, renderizador, Fontes, backup e atualização sobre a fonte exata. Linux exige também reversão; Windows exige Setup com conta padrão na mesma execução e verificação independente do arquivo. Cada plataforma mantém suas próprias condições.",
+        "zh-Hans": "• 两个桌面安装程序均须通过精确源码的原生软件包、SDK、渲染器、来源、备份及升级测试。Linux 另须通过回滚测试；Windows 须在同次运行中验证标准账户 Setup 并独立检查归档。各平台须独立通过自身验证方可发布。"
+      },
+      "id": "authored-current-fragment",
+      "source": {
+        "en-US": "• Both desktop installers require exact-source native package, SDK, renderer, Sources, backup and upgrade checks. Linux also requires rollback; Windows needs same-run standard-account Setup and independent archive checks. Each platform remains independently gated.",
+        "es": "• Ambos instaladores de escritorio requieren pruebas del paquete nativo, SDK, motor de renderizado, Fuentes, copia de seguridad y actualización con la fuente exacta. Linux requiere además reversión; Windows requiere Setup con cuenta estándar en la misma ejecución y verificación independiente del archivo. Cada plataforma conserva sus propias condiciones.",
+        "fr": "• Les deux programmes d’installation exigent des tests du paquet natif, du SDK, du moteur de rendu, des Sources, des sauvegardes et de la mise à niveau sur le code exact. Linux exige aussi un retour arrière ; Windows exige un Setup sous compte standard lors de la même exécution et une vérification indépendante de l’archive. Chaque plateforme reste soumise à ses propres contrôles.",
+        "pt-BR": "• Os dois instaladores de desktop exigem testes do pacote nativo, SDK, renderizador, Fontes, backup e atualização sobre a fonte exata. Linux exige também reversão; Windows exige Setup com conta padrão na mesma execução e verificação independente do arquivo. Cada plataforma mantém suas próprias condições.",
+        "zh-Hans": "• 两个桌面安装程序均须通过精确源码的原生软件包、SDK、渲染器、来源、备份及升级测试。Linux 另须通过回滚测试；Windows 须在同次运行中验证标准账户 Setup 并独立检查归档。各平台须独立通过自身验证方可发布。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "7029cb44b3a055eb98e013af7597076931f5f349c4bedc6f6b1a6b4b600f1de8",
+    "es": "843b949b40331b7b07dc44416277da68830ab4f5f2fc60a607e56071dae7849a",
+    "fr": "fc5f75da313f21c7d19becc64156f6a72fda6fb76c609faae04382b82091c31c",
+    "pt-BR": "55cc5026375b85f1e1871d784a20776311bc5413e65c78608c51ffcc5e7fb385",
+    "zh-Hans": "978b63fb1f43d138fe4481fc169a73d885121158e12a19dc92a69c9be75f59c3"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

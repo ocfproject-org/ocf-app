@@ -41,6 +41,21 @@ bool FlutterWindow::OnCreate() {
   if(!guided_host_->Attach(flutter_controller_->engine()))guided_host_.reset();
 #endif
   reminders_->Attach(flutter_controller_->engine()->messenger());
+  flutter::MethodChannel<flutter::EncodableValue> awake_channel(
+      flutter_controller_->engine()->messenger(), "org.ocfproject.ocf/guided-screen-awake",
+      &flutter::StandardMethodCodec::GetInstance());
+  awake_channel.SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() != "set") { result->NotImplemented();return; }
+    const auto* args = call.arguments() ? std::get_if<flutter::EncodableMap>(call.arguments()) : nullptr;
+    if (!args) { result->Error("invalid_claim","Invalid guided screen-awake claim.");return; }
+    auto o=args->find(flutter::EncodableValue("owner")), e=args->find(flutter::EncodableValue("enabled"));
+    int64_t owner=0;
+    if(o!=args->end()) { if(auto n=std::get_if<int32_t>(&o->second)) owner=*n; else if(auto wide_owner=std::get_if<int64_t>(&o->second)) owner=*wide_owner; }
+    const auto* enabled=e==args->end()?nullptr:std::get_if<bool>(&e->second);
+    if(!enabled || !awake_claims_.Set(owner,*enabled)) { result->Error("invalid_claim","Invalid guided screen-awake claim.");return; }
+    awake_claims_.SetForeground(GetActiveWindow()==GetHandle() && !IsIconic(GetHandle()));
+    SyncGuidedDisplay();result->Success();
+  });
   flutter::MethodChannel<flutter::EncodableValue> locale_channel(
       flutter_controller_->engine()->messenger(), "org.ocfproject.ocf/desktop-locale",
       &flutter::StandardMethodCodec::GetInstance());
@@ -159,7 +174,15 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::SyncGuidedDisplay() {
+  const bool desired=awake_claims_.Desired();
+  if (desired==awake_applied_) return;
+  // This UI thread owns a temporary display-only request, never system sleep.
+  if (SetThreadExecutionState(desired ? ES_CONTINUOUS | ES_DISPLAY_REQUIRED : ES_CONTINUOUS)) awake_applied_=desired;
+}
+
 void FlutterWindow::OnDestroy() {
+  awake_claims_.Clear();SyncGuidedDisplay();
 #ifdef OCF_DESKTOP_GUIDED_HOST
   guided_host_.reset();
 #endif
@@ -175,6 +198,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == WM_ACTIVATE || message == WM_SIZE) {
+    const bool active = message==WM_ACTIVATE ? LOWORD(wparam)!=WA_INACTIVE : GetActiveWindow()==hwnd;
+    awake_claims_.SetForeground(active && !IsIconic(hwnd) && !(message==WM_SIZE && wparam==SIZE_MINIMIZED));
+    SyncGuidedDisplay();
+  }
   if (message == ocf::windows_reminders::kActivationMessage && reminders_) {
     reminders_->Activate(wparam);
     return 0;

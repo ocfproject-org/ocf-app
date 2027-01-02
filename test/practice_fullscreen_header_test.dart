@@ -57,10 +57,12 @@ void main() {
       await tester.pump(const Duration(milliseconds:500));
       await tester.pump();
       Finder action(String label) => find.byWidgetPredicate((w) => w is IconButton && w.tooltip == label);
-      final fullscreen = action('Fullscreen / controls');
+      final stillwater = name == 'Detailed 3D';
+      var fullscreen = action(stillwater ? 'Full screen' : 'Fullscreen / controls');
       await tester.ensureVisible(fullscreen);
       await tester.tap(fullscreen);
       await tester.pump();
+      if (stillwater) fullscreen = action('Exit full screen');
       Future<void> verifyHeader() async {
         final toolbar = find.byType(AppBar);
         expect(toolbar, findsOneWidget, reason:name);
@@ -96,8 +98,14 @@ void main() {
       await verifyHeader();
       await tester.tap(fullscreen);
       await tester.pump();
+      if (stillwater) fullscreen = action('Full screen');
       expect(tester.widget<IconButton>(fullscreen).icon, isA<Icon>());
       expect((tester.widget<IconButton>(fullscreen).icon as Icon).icon,Icons.fullscreen);
+      if (stillwater) {
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(find.text('Open practice'), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       expect(tester.takeException(),isNull,reason:name);
