@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "fix-play-ledger-continuity.txt",
+    "source_sha256": "f9523c2eae3570c242dadd5d948cd4d47379fb836a01d47e23b9e029ad82671b"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Automatic Play delivery; verified upload history retained.",
+        "es": "• Envío Play automático; historial verificado intacto.",
+        "fr": "• Envoi Play automatique ; historique vérifié intact.",
+        "pt-BR": "• Envio Play automático; histórico verificado intacto.",
+        "zh-Hans": "• Play 自动提交；保留已验证上传历史。"
+      },
+      "id": "verified-play-ledger-continuity",
+      "source": {
+        "en-US": "• Keep automatic Google Play delivery working after the reviewed release workflow change by preserving and validating the verified upload history.",
+        "es": "• Mantiene el envío automático a Google Play tras el cambio revisado del flujo de publicación, conservando y validando el historial de cargas verificado.",
+        "fr": "• Maintient l’envoi automatique vers Google Play après la modification revue du processus de publication, en conservant et validant l’historique de téléversement vérifié.",
+        "pt-BR": "• Mantém o envio automático ao Google Play após a alteração revisada no fluxo de lançamento, preservando e validando o histórico de envios verificado.",
+        "zh-Hans": "• 在经过审核的发布流程变更后保持 Google Play 自动提交，保留并验证已核实的上传历史。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "d03dae88cb84f1f61f0a3c5156d0816cb4a525934cec1d3b39c7eece023043a8",
+    "es": "2725580217ab4bdcf5c5bed6024f82d85bf110c0865e40d546d430a5788be5bf",
+    "fr": "b2631dc6b9d3ddda80c627412f6a1f89f08aad6845a85f11adcf8b81b5673072",
+    "pt-BR": "e9eadc1bcd42944fac36a644ed8694a42098895328d5b609098c69cd39aac308",
+    "zh-Hans": "e5aaa52475eec931b5463dd8f174d8579c64f508fbc2a1fa92a9e0a27c986b61"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

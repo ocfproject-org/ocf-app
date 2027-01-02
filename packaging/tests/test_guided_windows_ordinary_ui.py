@@ -69,6 +69,20 @@ class WindowsOrdinaryProof(unittest.TestCase):
         with self.assertRaises(ValueError):
             receipt.check(valid(), "a"*40, 1)
 
+    def test_bounded_failure_diagnostic_keeps_real_endpoint_gate(self):
+        script = (TEST / "windows-guided-ordinary-ui.ps1").read_text(encoding="utf-8-sig")
+        meter = (TEST / "windows-guided-silent-meter.cs").read_text()
+        line = next(line for line in script.splitlines() if "OCF_GUIDED_FAILURE phase=" in line)
+        self.assertIn("Save-Checkpoint $r.phase;Write-Host", line)
+        self.assertIn("$r.errorHresult,$r.errorLine,$r.nativeActions,$r.readFailures", line)
+        self.assertIn("throw 'Held ordinary Windows UI observation failed'", line)
+        self.assertNotIn("$_.Exception.Message)", line.split("Write-Host", 1)[1])
+        self.assertIn("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E", meter)
+        self.assertNotIn("0BD7A1BE-7A1A-44DB-8397-C0B4F32E35F4", meter)
+        self.assertIn("if(failed!=null||count<50||maximum>0.001f)throw", meter)
+        self.assertIn('"Actual hosted render endpoint meter unavailable",failed', meter)
+        self.assertIn('"Hosted visual-only endpoint silence not verified",failed', meter)
+
     def test_exact_owned_harness_and_compiler_preflight(self):
         script = (TEST / "windows-guided-ordinary-ui.ps1").read_bytes()
         self.assertTrue(script.startswith(b"\xef\xbb\xbf"))

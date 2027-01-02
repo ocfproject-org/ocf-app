@@ -1198,8 +1198,80 @@ def selected_windows_checkout(repo,source,raw,_depth):
     return mode,marker,records
 
 
+WINDOWS_DIAGNOSTIC_RECEIPT='packaging/guided-android-reviewed-windows-endpoint-play-continuity.json'
+WINDOWS_DIAGNOSTIC_SCOPE='exact-reviewed-windows-endpoint-and-play-ledger-continuity'
+WINDOWS_DIAGNOSTIC_BASE='d853d23913df3c096c6ad71485edfae0c031212a'
+WINDOWS_DIAGNOSTIC_BASE_TREE='10d9c26eb32dca2e58bfca2be22e94f07ff288e2'
+WINDOWS_DIAGNOSTIC_PRODUCT='fdf73fa6157246aaebb51b6f3eb91519d5a3eb49'
+WINDOWS_DIAGNOSTIC_PRODUCT_TREE='1e9d994244ef8e60dc473b257a403a7e7fc1b36a'
+WINDOWS_DIAGNOSTIC_PRODUCT_DELTA='9b3dca410b80c16afe31a8720b1961cedd0a24f8a3c3f5ad4ccfc7514aface26'
+WINDOWS_DIAGNOSTIC_PRIOR_NATIVE='d853d23913df3c096c6ad71485edfae0c031212a'
+WINDOWS_DIAGNOSTIC_PRODUCT_PATHS=frozenset(['.github/workflows/app-release-candidates.yml', 'packaging/play/ledger.py', 'packaging/play/test_admission.py', 'packaging/test/windows-guided-ordinary-ui.ps1', 'packaging/test/windows-guided-silent-meter.cs', 'packaging/tests/test_guided_windows_ordinary_ui.py', 'packaging/tests/test_guided_windows_package_host.py', 'release-notes/fragments/fix-play-ledger-continuity.txt', 'release-notes/fragments/fix-windows-guided-endpoint-meter.txt', 'release-notes/localized-fragments.json', 'release-notes/play-authored-channel-scope.json', 'release-notes/play-cumulative-compact/600a5de15ccb37d991698efa5d217101f281c9498acab96c9a60d21f6613ae79.json', 'release-notes/play-cumulative-compound/d19c295977af6f9eba32f85333de934e42cdad7e8ab2af3b037b2f0c21332b28.json'])
+WINDOWS_DIAGNOSTIC_PRODUCT_CHAIN=('0d5a766984791dd80e379d363eb5127f16aed99a', '68d4bd99f9437f4e53bd65994b69599127706b32', '8414993314ba1f6ea3bd30dfdd88238500922a7e', 'c2b4c454b4580ef1098071c6bb4b597f633b0f4d', '8879ac5792c1fd73103b8b4c5a284a4685da9bb5', '113525ce613c4b4a4f2b6c470546e010d3ff228e', 'fdf73fa6157246aaebb51b6f3eb91519d5a3eb49')
+WINDOWS_DIAGNOSTIC_CONTROL_PATHS=frozenset({ROLLING_POLICY,'packaging/tests/test_windows_diagnostic_notes_control.py'})
+
+
+def windows_diagnostic_graph(repo,anchor,raw):
+    r=decode(raw)
+    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256','reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+        type(r['schema']) is int and r['schema']==1 and r['scope']==WINDOWS_DIAGNOSTIC_SCOPE and r['base']==WINDOWS_DIAGNOSTIC_BASE and
+        r['reviewed_product']==WINDOWS_DIAGNOSTIC_PRODUCT and r['product_delta_sha256']==WINDOWS_DIAGNOSTIC_PRODUCT_DELTA and
+        type(r['pr']) is int and r['pr']==646 and r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        'Invalid exact reviewed Windows endpoint/Play continuity repair candidate')
+    require(repair_tree(repo,WINDOWS_DIAGNOSTIC_BASE)==WINDOWS_DIAGNOSTIC_BASE_TREE and
+        repair_tree(repo,WINDOWS_DIAGNOSTIC_PRODUCT)==WINDOWS_DIAGNOSTIC_PRODUCT_TREE and all(repair_parents(repo,c)==[parent] for parent,c in zip((WINDOWS_DIAGNOSTIC_BASE,*WINDOWS_DIAGNOSTIC_PRODUCT_CHAIN),WINDOWS_DIAGNOSTIC_PRODUCT_CHAIN)) and WINDOWS_DIAGNOSTIC_PRODUCT_CHAIN[-1]==WINDOWS_DIAGNOSTIC_PRODUCT,
+        'Windows endpoint/Play continuity exact reviewed product ancestry or tree differs')
+    delta=changed_bytes(repo,WINDOWS_DIAGNOSTIC_BASE,WINDOWS_DIAGNOSTIC_PRODUCT)
+    require(set(delta)==WINDOWS_DIAGNOSTIC_PRODUCT_PATHS and sources_change_digest(delta)==WINDOWS_DIAGNOSTIC_PRODUCT_DELTA,
+        'Windows endpoint/Play continuity exact independently reviewed product bytes differ')
+    for route,platform in APPLE_PROJECTION_PLATFORMS.items():
+        old=command(repo,'ls-tree','-r','-z',WINDOWS_DIAGNOSTIC_BASE,'--',*APPLE_PROJECTION_PATHS,platform)
+        new=command(repo,'ls-tree','-r','-z',WINDOWS_DIAGNOSTIC_PRODUCT,'--',*APPLE_PROJECTION_PATHS,platform)
+        require(bool(old) and old==new and sha(new)==APPLE_PROJECTION_NEW[route], 'Windows endpoint/Play continuity repair must preserve exact Apple product projection')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==WINDOWS_DIAGNOSTIC_BASE,'Windows endpoint/Play continuity exact normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[WINDOWS_DIAGNOSTIC_PRODUCT] and repair_parents(repo,head)==[control] and repair_tree(repo,anchor)==repair_tree(repo,head),
+        'Windows endpoint/Play continuity exact normal merge topology differs')
+    changes=changed_bytes(repo,WINDOWS_DIAGNOSTIC_PRODUCT,control)
+    require(set(changes)==WINDOWS_DIAGNOSTIC_CONTROL_PATHS and all(v['after'] and v['before']!=v['after'] for v in changes.values()) and sources_change_digest(changes)==r['control_delta_sha256'],
+        'Windows endpoint/Play continuity exact independently reviewed control bytes differ')
+    for path in WINDOWS_DIAGNOSTIC_PRODUCT_PATHS|WINDOWS_DIAGNOSTIC_CONTROL_PATHS|{WINDOWS_DIAGNOSTIC_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Windows endpoint/Play continuity repair source mode: '+path)
+    require(changed_bytes(repo,control,head)=={WINDOWS_DIAGNOSTIC_RECEIPT:{'before':None,'after':sha(raw)}} and
+        blob(repo,anchor,WINDOWS_DIAGNOSTIC_RECEIPT)==blob(repo,head,WINDOWS_DIAGNOSTIC_RECEIPT)==raw,'Windows endpoint/Play continuity exact receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_windows_diagnostic(repo,source,raw,_depth):
+    require(_depth<32,'Windows endpoint/Play continuity repair review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',WINDOWS_DIAGNOSTIC_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Windows endpoint/Play continuity exact normal merge anchor absent')
+    r=windows_diagnostic_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,WINDOWS_DIAGNOSTIC_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('windows_checkout_review',{}).get('pr')==645 and
+        records.get('windows_checkout_review',{}).get('anchor')==WINDOWS_DIAGNOSTIC_BASE and records.get('rolling_native')==WINDOWS_DIAGNOSTIC_BASE and
+        records.get('rolling_current')==WINDOWS_DIAGNOSTIC_BASE and records.get('metadata_only_source')!=WINDOWS_DIAGNOSTIC_BASE,
+        'Windows endpoint/Play continuity exact prior reviewed product and Apple delivery control required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+        DESKTOP_RECEIPT,APPLE_SUCCESSOR_RECEIPT,APPLE_PROJECTION_RECEIPT,WINDOWS_PLAY_RECEIPT,WINDOWS_CHECKOUT_RECEIPT,*DESKTOP_GATES,'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+        *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT,*APPLE_SUCCESSOR_INPUTS):
+        require(blob(repo,source,name)==blob(repo,WINDOWS_DIAGNOSTIC_BASE,name),'Prior reviewed Windows endpoint/Play continuity qualification differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['windows_diagnostic_review']={**r,'prior_native':WINDOWS_DIAGNOSTIC_PRIOR_NATIVE}
+    # Preserve the previous metadata exclusion without confusing the new
+    # actual product with the earlier metadata-only source.
+    if reviewed_apple_metadata_only(repo,command(repo,'rev-parse',source+'^1').decode().strip(),source):records['metadata_only_source']=source
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    windows_diagnostic=blob(repo,source,WINDOWS_DIAGNOSTIC_RECEIPT)
+    if windows_diagnostic is not None:return selected_windows_diagnostic(repo,source,windows_diagnostic,_depth)
     windows_checkout=blob(repo,source,WINDOWS_CHECKOUT_RECEIPT)
     if windows_checkout is not None:return selected_windows_checkout(repo,source,windows_checkout,_depth)
     windows_play=blob(repo,source,WINDOWS_PLAY_RECEIPT)
@@ -1516,6 +1588,13 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
         metadata=observe_normal_native(r['prior_native'],read)
         require(metadata is not None,'Prior exact Apple successor predecessor installed native QA incomplete')
         verify_normal_native_archive(r['prior_native'],metadata)
+    if 'windows_diagnostic_review' in records:
+        r=records['windows_diagnostic_review']
+        verify_repair_merge(read,r['pr'],WINDOWS_DIAGNOSTIC_BASE,r['head'],r['anchor'],r['tree'])
+        require(records.get('windows_checkout_review',{}).get('anchor')==WINDOWS_DIAGNOSTIC_BASE and r['prior_native']==WINDOWS_DIAGNOSTIC_BASE and records.get('rolling_current') not in (None,WINDOWS_DIAGNOSTIC_BASE) and records.get('rolling_native') not in (None,WINDOWS_DIAGNOSTIC_BASE),'Exact current Windows endpoint/Play continuity protected-main CI and native proof required')
+        metadata=observe_normal_native(WINDOWS_DIAGNOSTIC_BASE,read)
+        require(metadata is not None,'Prior exact Windows endpoint predecessor installed native QA incomplete')
+        verify_normal_native_archive(WINDOWS_DIAGNOSTIC_BASE,metadata)
     if 'windows_checkout_review' in records:
         r=records['windows_checkout_review']
         verify_repair_merge(read,r['pr'],WINDOWS_CHECKOUT_BASE,r['head'],r['anchor'],r['tree'])
@@ -1749,6 +1828,8 @@ def archive_binding(repo,source,product,mode,marker):
             ap=product/name
             require(ap.is_file() and not ap.is_symlink() and ap.read_bytes()==blob(repo,source,name),
                 'Product archive exact reviewed Apple successor input differs: '+name)
+    windows_diagnostic=blob(repo,source,WINDOWS_DIAGNOSTIC_RECEIPT); wd=product/WINDOWS_DIAGNOSTIC_RECEIPT
+    require(not wd.is_symlink() and ((windows_diagnostic is None and not wd.exists()) or (wd.is_file() and wd.read_bytes()==windows_diagnostic)),'Product archive exact reviewed Windows endpoint/Play continuity receipt differs')
     windows_checkout=blob(repo,source,WINDOWS_CHECKOUT_RECEIPT); wc=product/WINDOWS_CHECKOUT_RECEIPT
     require(not wc.is_symlink() and ((windows_checkout is None and not wc.exists()) or (wc.is_file() and wc.read_bytes()==windows_checkout)),'Product archive exact reviewed Windows checkout/Play notes receipt differs')
     windows_play=blob(repo,source,WINDOWS_PLAY_RECEIPT); wp=product/WINDOWS_PLAY_RECEIPT
@@ -1797,6 +1878,8 @@ def require_product_candidate(source,records):
     desktop=records.get('desktop_review',{})
     require(desktop.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact desktop candidate requires new native qualification')
+    windows_diagnostic=records.get('windows_diagnostic_review',{})
+    require(windows_diagnostic.get('anchor')!=source or records.get('rolling_native')==source,'Exact Windows endpoint/Play continuity repair requires new native qualification')
     windows_checkout=records.get('windows_checkout_review',{})
     require(windows_checkout.get('anchor')!=source or records.get('rolling_native')==source,'Exact Windows checkout/Play notes repair requires new native qualification')
     windows_play=records.get('windows_play_review',{})

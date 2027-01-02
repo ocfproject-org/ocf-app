@@ -29,6 +29,17 @@ DONE = {"signed_sha256", "provider_receipt_sha256", "commit_accepted"}
 # A further workflow change still requires an independent continuity audit.
 PRE_SKIP_WORKFLOW = "a6073565b6ec0b31506929b5f46ba6bff1baac63"
 POST_SKIP_WORKFLOW = "2c1e9af756f14d1f71df5ade460010489f88a8d5"
+# The published-partial-release trigger changed only its dispatch description
+# and automatic trigger condition, not the provider, signing or ledger steps.
+# Audited 2027-01-02: 31 canonical attested records, 15 accepted intents,
+# and the exact pre-sign burned intent 341. Never classify new burns by this
+# migration: the existing independently verified burn workflow set is unchanged.
+POST_PARTIAL_WORKFLOW = "c3e6c736a75073b2a4dcfc6a8738c7c0cd13ea3d"
+AUDITED_WORKFLOW_MIGRATIONS = frozenset((
+    (PRE_SKIP_WORKFLOW, POST_SKIP_WORKFLOW),
+    (PRE_SKIP_WORKFLOW, POST_PARTIAL_WORKFLOW),
+    (POST_SKIP_WORKFLOW, POST_PARTIAL_WORKFLOW),
+))
 AUDITED_BURN_WORKFLOWS = frozenset((PRE_SKIP_WORKFLOW, POST_SKIP_WORKFLOW))
 BURN_JOB_CONCLUSIONS = {"admit": "success", "inspect": "skipped",
                         "preflight": "success", "reserve": "success",
@@ -105,7 +116,7 @@ def current_identity(value):
     # Workflow source changes require an explicit history migration/audit, not a quiet bypass.
     historical = git("rev-parse", value["writer_source"] + ":" + WORKFLOW)
     active = git("rev-parse", "HEAD:" + WORKFLOW)
-    require(historical == active or (historical, active) == (PRE_SKIP_WORKFLOW, POST_SKIP_WORKFLOW),
+    require(historical == active or (historical, active) in AUDITED_WORKFLOW_MIGRATIONS,
             "Earlier Play control workflow changed; audit ledger continuity")
     return run
 

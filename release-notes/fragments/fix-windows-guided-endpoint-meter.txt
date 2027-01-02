@@ -1,0 +1,1 @@
+Correct the Windows guided-visual audio endpoint test and retain exact held installers for diagnosis when runtime checks fail. Actual installed app and silence checks remain required.

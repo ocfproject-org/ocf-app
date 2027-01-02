@@ -678,9 +678,15 @@ class PolicyLedgerTests(unittest.TestCase):
 
     def test_historical_workflow_migration_exact_audited_pair_only(self):
         value,run,_=self.burned_fixture()
-        with patch.object(l,"gh",return_value=run), patch.object(l,"git",side_effect=[l.PRE_SKIP_WORKFLOW,l.POST_SKIP_WORKFLOW]):
-            self.assertEqual(l.current_identity(value),run)
+        for pair in ((l.PRE_SKIP_WORKFLOW,l.POST_SKIP_WORKFLOW),
+                     (l.PRE_SKIP_WORKFLOW,l.POST_PARTIAL_WORKFLOW),
+                     (l.POST_SKIP_WORKFLOW,l.POST_PARTIAL_WORKFLOW)):
+            with self.subTest(pair=pair),patch.object(l,"gh",return_value=run),patch.object(l,"git",side_effect=pair):
+                self.assertEqual(l.current_identity(value),run)
+        self.assertNotIn(l.POST_PARTIAL_WORKFLOW,l.AUDITED_BURN_WORKFLOWS)
         for pair in ((l.PRE_SKIP_WORKFLOW,"f"*40),(l.POST_SKIP_WORKFLOW,l.PRE_SKIP_WORKFLOW),
+                     (l.POST_PARTIAL_WORKFLOW,l.PRE_SKIP_WORKFLOW),(l.POST_PARTIAL_WORKFLOW,l.POST_SKIP_WORKFLOW),
+                     (l.POST_PARTIAL_WORKFLOW,"f"*40),("f"*40,l.POST_PARTIAL_WORKFLOW),
                      ("f"*40,l.POST_SKIP_WORKFLOW)):
             with patch.object(l,"gh",return_value=run),patch.object(l,"git",side_effect=pair),self.assertRaisesRegex(Hold,"audit ledger continuity"):
                 l.current_identity(value)

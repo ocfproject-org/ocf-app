@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "scope": "exact-reviewed-windows-endpoint-and-play-ledger-continuity",
+  "base": "d853d23913df3c096c6ad71485edfae0c031212a",
+  "reviewed_product": "fdf73fa6157246aaebb51b6f3eb91519d5a3eb49",
+  "product_delta_sha256": "9b3dca410b80c16afe31a8720b1961cedd0a24f8a3c3f5ad4ccfc7514aface26",
+  "reviewed_control": "a84de6da7b63c4a7f1d2ebbd6b0b6613f9a4a81b",
+  "control_delta_sha256": "54487fbd2bf0951c90526ff39422c5b87050bc3dfc03b253f7ad9e74b04ad78c",
+  "pr": 646,
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ]
+}

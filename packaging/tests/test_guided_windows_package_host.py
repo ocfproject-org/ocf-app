@@ -30,4 +30,18 @@ class HeldWindowsSetupHost(unittest.TestCase):
         self.assertIn('setup-install-result.json',WINDOWS)
         self.assertNotIn('setup-install-local.log',WINDOWS)
         self.assertIn('package-runtime-result.json',WINDOWS)
+    def test_failed_runtime_retains_diagnostic_bytes_not_publishable_output(self):
+        workflow=(ROOT/'.github/workflows/app-release-candidates.yml').read_text()
+        build=workflow.split('      - name: Verify Windows native audio and versioned bundle',1)[1].split('      - id: sources-proof',1)[0]
+        diagnostic=build.split('      - name: Retain non-publishable Windows guided candidate after runtime failure',1)[1].split('      - id: upload',1)[0]
+        self.assertIn("if: failure() && steps.windows-package-build.outputs.held-built == 'true'",diagnostic)
+        self.assertIn('ocf-held-windows-diagnostic-',diagnostic)
+        self.assertIn('package-build-result.json',diagnostic)
+        self.assertIn('build-review.json',diagnostic)
+        self.assertIn('dependency-receipt',diagnostic)
+        self.assertNotIn('continue-on-error',build)
+        self.assertNotIn('id: upload',diagnostic)
+        self.assertLess(build.index("'held-built=true'"),build.index('& packaging/test/windows-guided-held-package-ui.ps1'))
+        self.assertIn("throw 'Actual ordinary guided runtime failed'",build)
+        self.assertIn('ocf-windows-x64-',build.split('      - id: upload',1)[1])
 if __name__=='__main__':unittest.main()
