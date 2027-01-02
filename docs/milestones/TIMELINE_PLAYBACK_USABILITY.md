@@ -1,19 +1,17 @@
 # Timeline and playback usability: community request tracker
 
-**Status:** separate draft workstream, not a shipped feature. Keep French and
-existing release gates moving independently. All six requests stay in this
-tracking PR until their corresponding implementation and tests are verified.
+**Status:** all six requests shipped in [Preview 0.1.0-alpha.284](https://github.com/ocfproject-org/ocf-app/releases/tag/v0.1.0-alpha.284) and remain in [Preview 0.1.0-alpha.355](https://github.com/ocfproject-org/ocf-app/releases/tag/v0.1.0-alpha.355). See the [released changelog](../../CHANGELOG.md), [community tracker #434](https://github.com/ocfproject-org/ocf-app/pull/434), and [aggregate implementation #448](https://github.com/ocfproject-org/ocf-app/pull/448). The design and acceptance criteria below are retained as historical engineering context. This records shipped Preview scope, not the first Google Play delivery or physical verification on every OS.
 
 | Requested improvement | Acceptance |
 | --- | --- |
 | Optional end-of-timeline fade | Set an explicit final fade and duration in timeline settings, off by default for existing behavior. Actual natural end fades the requested interval on the native audio clock without extending the timeline. Live and FLAC render match; retain cap/stop/pause, learned-completion, stereo and explicit waking/sleep semantics. |
 | Slow stereo sweeping pink noise | Add optional clearly named slow left/right stereo movement to pink noise, independent of Focus sweeps and other bed/narration lanes. Available wherever background noise is offered (Quick Play/mix/timeline), saved/restored and reflected in export. Preserve existing noise choices/indexes, linked gain, channel calibration and stereo; no change to signal beds or unsupported Focus metadata. |
-| Better nature backgrounds | Await the user's source links. Review exact licensing/redistribution, attribution, seamless looping, stereo, level, size and offline cache before adopting new rain/ocean/other natural ambience. Keep existing choices until an authorized verified replacement/addition is ready. Do not bundle unlicensed recordings or fetch protected music. |
+| Better nature backgrounds | Three credited field-recording choices shipped: stereo rain, stereo ocean and mono sea, alongside the original synthetic rain/ocean choices. Review provenance, attribution, looping, stereo/mono identity, level, size and offline behavior before any further additions. Do not bundle unlicensed recordings or fetch protected music. |
 | Favourites entry on main Play/Listen screen | One obvious Favourites destination from the main Play screen, showing both official recordings and saved custom timelines. The user can add/remove a favourite from the relevant details/save route and open it quickly. Keep stable official recording identity and custom timeline identity separate, preserve old favorites and saved drafts; local-only, restart and backup/import behavior verified. |
 | Default loop and source-duration guidance | Make Loop the bed if it ends early the default for newly authored bed-backed blocks, not a forced change to existing/imported explicit false settings. Show verified playable source/excerpt length and when a hold exceeds the source; distinguish source-free block, finite source, slice/offset and loop. Keep intentional non-looping choices, voice timing and native behavior unchanged. |
 | Separate reusable block content from timeline placements | Define/edit stable reusable block content (bed, selected recordings, voices, relative positions, internal mix settings). Each timeline occurrence controls its own duration and interaction with adjacent blocks, including joins/fades, transition cue and optional supported Focus sweep. One F10 block can be placed twice with different hold lengths; editing the block's content updates intentional shared uses only, while changing one occurrence's duration/edge settings never changes another. Explicit duplicate/copy and safe independent edits; preserve legacy timelines and imports. |
 
-## Implementation sequence and guardrails
+## Original implementation sequence and ongoing guardrails
 
 1. Audit current native timeline clock and final fade. The current compiled Dart
    plan computes a stop/fade for an early session limit; a natural completion
@@ -37,8 +35,8 @@ tracking PR until their corresponding implementation and tests are verified.
    native audio/clock path, pause/resume and offline export, keeping the bed
    and voices independent. Validate actual PCM through native synthetic tests.
    New serialized options must fail closed in older readers, not be mistaken
-   for rain/ocean or an existing noise color. New natural-sound source assets
-   remain a separate licensed review after links arrive.
+   for rain/ocean or an existing noise color. Any further natural-sound source assets
+   require separate licensed review.
 5. Build a unified Favourites collection from existing official recording
    favorite data and stable saved-timeline IDs; no separate contradictory
    favorite store for official recordings. Deliberate add/remove, reorder or
@@ -54,9 +52,8 @@ tracking PR until their corresponding implementation and tests are verified.
    usable routes. Test on real packaged Android and desktop targets where
    possible, retain normal protected merges, CI and release/rollback gates.
 
-This tracking branch and related focused source drafts do not authorize an
-unverified release, changes to a user library, an asset redistribution decision,
-or a store submission. Use only synthetic test media and existing permitted
+This historical tracker does not authorize an unverified release, changes to a
+user library, new asset redistribution, or a store submission. Use only synthetic test media and existing permitted
 project assets; keep all audio generation independent of official recordings.
 
 ## Nature-sound provenance and separate bundled choices
@@ -64,20 +61,20 @@ project assets; keep all audio generation independent of official recordings.
 The user supplied the first two candidates. Their source pages were checked on
 2026-12-25 and explicitly list CC0. All three are natural sound recordings,
 not music. Original lossless files require a Freesound login; licensing
-metadata was verified. The user later supplied all three original WAVs, and the separate derived assets now retain exact source/derivative hashes, channel identities, peak and seam measurements, transformations and creator credits in [Field recordings](../../assets/ambience/FIELD_RECORDINGS.md). Existing synthetic rain and ocean assets stay byte-identical. The source-draft widget and native playback/export tests do not replace actual package and physical-device acceptance.
+metadata was verified. The user later supplied all three original WAVs, and the separate derived assets now retain exact source/derivative hashes, channel identities, peak and seam measurements, transformations and creator credits in [Field recordings](../../assets/ambience/FIELD_RECORDINGS.md). Existing synthetic rain and ocean assets stay byte-identical. The shipped choices are credited in Settings → Open-source licenses. Source-level widget and native playback/export tests do not replace package and physical-device acceptance.
 
 | Candidate and creator | Source format and review |
 | --- | --- |
 | [Rain Loop 1 — richwise](https://freesound.org/people/richwise/sounds/584945/) | 72.760 s stereo, 48 kHz, 24-bit WAV, CC0; loopable rain field recording. |
 | [sea loop.wav — PospecStudio](https://freesound.org/people/PospecStudio/sounds/621786/) | 49.835 s mono, 44.1 kHz, 16-bit WAV, CC0; ocean around rocks. Do not imply a genuine stereo field. |
-| [Ambiance_Ocean_Praia_dos_Moinhos_Loop_Stereo_02 — Nox_Sound](https://freesound.org/people/Nox_Sound/sounds/829627/) | 58 s stereo, 96 kHz, 24-bit WAV, CC0; alternative ocean candidate, not yet auditioned. |
+| [Ambiance_Ocean_Praia_dos_Moinhos_Loop_Stereo_02 — Nox_Sound](https://freesound.org/people/Nox_Sound/sounds/829627/) | 58 s stereo, 96 kHz, 24-bit WAV, CC0; admitted stereo ocean field-recording choice; see linked provenance. |
 
 Regardless of CC0's attribution terms, credit each selected original in the
 app's sound credits/About and the repository's asset/provenance notices:
 exact creator and sound title, public source URL and CC0 license link, original
 file SHA-256, retrieval/check date, final derived asset SHA-256, and an honest
 summary of resampling, level matching, loop repair or other modifications. Keep
-the asset source evidence with the release and identify mono as mono. Choose
+the asset source evidence with the release and identify mono as mono. For future choices, choose
 only after verifying the actual originals and comparing seam, dynamic range,
 channel independence, reasonable level, offline size and playback/export
 behavior; preserve existing audio until accepted. No access workaround for
