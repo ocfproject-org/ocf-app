@@ -20,19 +20,42 @@ done
 status=0
 "$helper" invalid-action device en wall 0 || status=$?
 test "$status" -eq 2
-mkdir -p "$work/profile/"{config,data,cache}
-xvfb-run -a bash -c '
+# The installed rollback proof uses a private display, D-Bus session and
+# runtime. Use the same isolation for the extracted package, never the host
+# desktop's bus or runtime. Keep a separate exact extracted process witness.
+mkdir -m700 -p "$work/profile/"{home,config,data,cache,runtime}
+export HOME="$work/profile/home" XDG_CONFIG_HOME="$work/profile/config" XDG_DATA_HOME="$work/profile/data" XDG_CACHE_HOME="$work/profile/cache" XDG_RUNTIME_DIR="$work/profile/runtime"
+export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1
+xvfb-run -a -s '-screen 0 1440x1000x24' dbus-run-session -- bash -c '
   set -euo pipefail
-  export HOME="$1/profile" XDG_CONFIG_HOME="$1/profile/config" XDG_DATA_HOME="$1/profile/data" XDG_CACHE_HOME="$1/profile/cache"
-  export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1
   "$2" --enable-software-rendering >"$1/launch.log" 2>&1 &
   child=$!
   trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
-  for attempt in {1..25}; do
-    if ! kill -0 "$child" 2>/dev/null; then break; fi
-    if xwininfo -root -tree | grep -i "OCF Preview"; then exit 0; fi
+  # Observe only one visible window with the exact title and process owner.
+  # Match the bounded 60-second installed rollback launch policy.
+  for attempt in {1..60}; do
+    if ! kill -0 "$child" 2>/dev/null; then
+      status=0; wait "$child" || status=$?
+      echo "Extracted OCF Preview exited before window (status=$status)." >&2
+      exit 1
+    fi
+    tree=$(xwininfo -root -tree)
+    mapfile -t windows < <(printf "%s\n" "$tree" | sed -nE "s/^[[:space:]]*(0x[[:xdigit:]]+) \"OCF Preview\":.*/\\1/p")
+    matched=0
+    for window in "${windows[@]}"; do
+      owner=$(xprop -id "$window" _NET_WM_PID 2>/dev/null) || continue
+      [[ "$owner" == "_NET_WM_PID(CARDINAL) = $child" ]] || continue
+      state=$(xwininfo -id "$window" -stats 2>/dev/null) || continue
+      [[ "$state" == *"Map State: IsViewable"* ]] || continue
+      matched=$((matched+1))
+    done
+    if [[ "$matched" -gt 1 ]]; then echo "Ambiguous owned extracted windows." >&2; exit 1; fi
+    if [[ "$matched" == 1 ]] && kill -0 "$child" 2>/dev/null; then
+      echo "Extracted OCF Preview: exact owned visible window observed."
+      exit 0
+    fi
     sleep 1
   done
-  echo "Extracted OCF Preview did not show a window in its isolated profile." >&2
+  echo "Extracted OCF Preview did not show its own visible window in the isolated session." >&2
   exit 1
 ' -- "$work" "$app"

@@ -22,13 +22,13 @@ SOURCES = {
     "apple-ios-production": "ios/Runner/AppDelegate.swift",
     "apple-macos-production": "macos/Runner/MainFlutterWindow.swift",
 }
-SENTINEL = "private let regularLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil"
+SENTINEL = "private let regularLocaleBuild: (revision: String, version: String, build: String, digest: String, marketing: String)? = nil"
 
 
 PRODUCTION_SENTINEL = SENTINEL.replace("regularLocaleBuild", "regularProductionLocaleBuild")
 
 
-def prepare(root, payload, pins=None, *, production_channel=None):
+def prepare(root, payload, pins=None, *, production_channel=None, native_marketing_version="0.1.0"):
     pins = gate.load_pins() if pins is None else pins
     gate.require(root.is_dir() and not root.is_symlink() and not (root / ".git").exists(),
                  "Use a disposable source archive, never a checkout")
@@ -39,6 +39,9 @@ def prepare(root, payload, pins=None, *, production_channel=None):
     gate.require((channel.endswith("-production") and production_channel == channel) or
                  (channel.endswith("-preview") and production_channel is None),
                  "Production requires an explicit matching channel; never reinterpret a preview")
+    gate.require(native_marketing_version == "0.1.0" or
+                 (native_marketing_version == "1.0" and production_channel == channel and channel.endswith("-production")),
+                 "Public Store marketing version 1.0 requires the explicitly selected production channel")
     expected = gate.receipt(pins, channel, actual["app_revision"],
                             actual["version_name"], actual["version_code"])
     gate.require(raw == gate.encode(expected), "Noncanonical or incomplete receipt")
@@ -50,7 +53,7 @@ def prepare(root, payload, pins=None, *, production_channel=None):
     marker = anchor.removesuffix("nil") + (
         f'(revision: "{expected["app_revision"]}", '
         f'version: "{expected["version_name"]}", '
-        f'build: "{expected["version_code"]}", digest: "{gate.sha(raw)}")'
+        f'build: "{expected["version_code"]}", digest: "{gate.sha(raw)}", marketing: "{native_marketing_version}")'
     )
     registration.register(root, payload, pins)
     (root / source_path).write_bytes(source.replace(anchor, marker).encode())
@@ -62,6 +65,8 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("payload", type=Path)
     parser.add_argument("--production-channel", choices=["apple-ios-production", "apple-macos-production"])
+    parser.add_argument("--native-marketing-version", choices=["0.1.0", "1.0"], default="0.1.0")
     args = parser.parse_args()
-    prepare(args.source, args.payload, production_channel=args.production_channel)
+    prepare(args.source, args.payload, production_channel=args.production_channel,
+            native_marketing_version=args.native_marketing_version)
     print("Verified Apple locale payload and Swift build binding; no signer or release action.")

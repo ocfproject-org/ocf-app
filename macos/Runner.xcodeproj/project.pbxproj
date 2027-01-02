@@ -21,6 +21,9 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		0CF510000000000000000003 /* Apple Sources channel in Sources */ = {isa = PBXBuildFile; fileRef = 0CF510000000000000000002 /* SourceChannels.swift */; };
+		0CF510000000000000000005 /* OCFAppleSourceTransport in Frameworks */ = {isa = PBXBuildFile; productRef = 0CF510000000000000000004 /* OCFAppleSourceTransport */; };
+		0CF510000000000000000007 /* OCFAppleSourceStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 0CF510000000000000000006 /* OCFAppleSourceStorage */; };
 		F185E13A2F27000D00A0B00F /* OfficialExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00A0B010 /* OfficialExport.swift */; };
 		F185E13A2F27000D00C0D000 /* GuidedVisualContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00C0D001 /* GuidedVisualContract.swift */; };
 		F185E13A2F27000D00C0D002 /* GuidedVisualDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = F185E13A2F27000D00C0D003 /* GuidedVisualDocuments.swift */; };
@@ -74,6 +77,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0CF510000000000000000002 /* SourceChannels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../native/audio_sources/apple/SourceChannels.swift; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00A0B010 /* OfficialExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/OfficialExport.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00C0D001 /* GuidedVisualContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/GuidedVisualContract.swift"; sourceTree = SOURCE_ROOT; };
 		F185E13A2F27000D00C0D003 /* GuidedVisualDocuments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../native/apple/GuidedVisualDocuments.swift"; sourceTree = SOURCE_ROOT; };
@@ -125,6 +129,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
+				0CF510000000000000000005 /* OCFAppleSourceTransport in Frameworks */,
+				0CF510000000000000000007 /* OCFAppleSourceStorage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -207,6 +213,7 @@
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
+				0CF510000000000000000002 /* SourceChannels.swift */,
 				0CF000000000000000100001 /* OcfReminderChannel.swift */,
 				0CF000000000000000100004 /* OcfAppleReminderPlan.swift */,
 				0CF000000000000000100002 /* ocf_soft_chime.wav */,
@@ -266,6 +273,8 @@
 			name = Runner;
 			packageProductDependencies = (
 				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
+				0CF510000000000000000004 /* OCFAppleSourceTransport */,
+				0CF510000000000000000006 /* OCFAppleSourceStorage */,
 			);
 			productName = Runner;
 			productReference = 33CC10ED2044A3C60003C045 /* ocf_preview.app */;
@@ -316,6 +325,7 @@
 			);
 			mainGroup = 33CC10E42044A3C60003C045;
 			packageReferences = (
+				0CF510000000000000000001 /* OCFAppleAudioSources local package */,
 				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */,
 			);
 			productRefGroup = 33CC10EE2044A3C60003C045 /* Products */;
@@ -421,6 +431,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
+				0CF510000000000000000003 /* Apple Sources channel in Sources */,
 				F185E13A2F27000D00A0B009 /* PortableTransfer.swift in Sources */,
 				F185E13A2F27000D00A0B00B /* BackupTransfer.swift in Sources */,
 				F185E13A2F27000D00C0D000 /* GuidedVisualContract.swift in Sources */,
@@ -810,6 +821,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		0CF510000000000000000001 /* OCFAppleAudioSources local package */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../native/audio_sources;
+		};
 		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage;
@@ -817,6 +832,16 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		0CF510000000000000000004 /* OCFAppleSourceTransport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0CF510000000000000000001;
+			productName = OCFAppleSourceTransport;
+		};
+		0CF510000000000000000006 /* OCFAppleSourceStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0CF510000000000000000001;
+			productName = OCFAppleSourceStorage;
+		};
 		78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FlutterGeneratedPluginSwiftPackage;

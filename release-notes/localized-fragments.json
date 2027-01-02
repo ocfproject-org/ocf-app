@@ -540,6 +540,26 @@
         "fr": "Les deux programmes d’installation exigent des tests du paquet natif, du SDK, du moteur de rendu, des Sources, des sauvegardes et de la mise à niveau sur le code exact. Linux exige aussi un retour arrière ; Windows exige un Setup sous compte standard lors de la même exécution et une vérification indépendante de l’archive. Chaque plateforme reste soumise à ses propres contrôles.",
         "zh-Hans": "两个桌面安装程序均须通过精确源码的原生软件包、SDK、渲染器、来源、备份及升级测试。Linux 另须通过回滚测试；Windows 须在同次运行中验证标准账户 Setup 并独立检查归档。各平台须独立通过自身验证方可发布。"
       }
+    },
+    "feature-apple-parity-runtime.txt": {
+      "source_sha256": "33cb599e89e1711218094657b15fb9ffd4b3bc772ca119cdf12981d1bbd4f3ca",
+      "text": "Prepare iPhone, iPad and Mac Sources with pinned read-only MEGA SDK, encrypted local bookmarks, portable backup and provider metadata. Detailed guided visuals use bounded native and offline readiness; unqualified features stay disabled.",
+      "locales": {
+        "es": "Preparar Fuentes para iPhone, iPad y Mac con el SDK MEGA fijado de solo lectura, marcadores locales cifrados, copia portátil y datos del proveedor. Las visualizaciones guiadas detalladas esperan la disponibilidad nativa y sin conexión dentro de límites; las funciones aún no calificadas siguen desactivadas.",
+        "pt-BR": "Preparar Fontes para iPhone, iPad e Mac com o SDK MEGA fixado de somente leitura, favoritos locais criptografados, backup portátil e dados do provedor. As visualizações guiadas detalhadas aguardam prontidão nativa e offline dentro de limites; recursos ainda não qualificados permanecem desativados.",
+        "fr": "Préparer les Sources pour iPhone, iPad et Mac avec le SDK MEGA épinglé en lecture seule, les favoris locaux chiffrés, la sauvegarde portable et les données du fournisseur. Les visualisations guidées détaillées attendent la disponibilité native et hors ligne dans des limites définies ; les fonctions non qualifiées restent désactivées.",
+        "zh-Hans": "为 iPhone、iPad 和 Mac 准备来源功能，采用锁定的只读 MEGA SDK、加密本地书签、便携备份和提供商技术数据。详细引导式可视化采用有时限的原生及离线就绪检查；未经验证的功能保持禁用。"
+      }
+    },
+    "install-apple-parity-qualification.txt": {
+      "source_sha256": "a916b3c4948e5994e00c68fb9f9bc28da03cd00f92a648b803a042ee4576b1b8",
+      "text": "Apple Store 1.0 candidates retain Preview numbering and require exact native, SDK, privacy and guided checks, plus the same signed Mac bookmark test. App Review still needs actual device and upgrade checks. Host-tool and proof diagnostics remain in the audit.",
+      "locales": {
+        "es": "Los candidatos de Apple Store 1.0 conservan la numeración de Preview y requieren controles nativos, del SDK, de privacidad y de visualización guiada exactos, además de probar los marcadores en el mismo paquete Mac firmado. La revisión de la app aún requiere pruebas en dispositivos reales y de actualización. La auditoría conserva los diagnósticos de herramientas y pruebas.",
+        "pt-BR": "Os candidatos da Apple Store 1.0 mantêm a numeração do Preview e exigem verificações exatas nativas, do SDK, de privacidade e de visualizações guiadas, além do teste de favoritos no mesmo pacote Mac assinado. A revisão do app ainda exige testes em dispositivos reais e de atualização. A auditoria preserva os diagnósticos de ferramentas e testes.",
+        "fr": "Les versions candidates Apple Store 1.0 conservent la numérotation Preview et nécessitent des contrôles exacts du code natif, du SDK, de la confidentialité et des visualisations guidées, ainsi que le test des favoris sur le même paquet Mac signé. L’examen de l’app exige encore des tests sur appareils réels et de mise à niveau. L’audit conserve les diagnostics des outils et des preuves.",
+        "zh-Hans": "Apple Store 1.0 候选版保留 Preview 版本编号，并须通过精确的原生、SDK、隐私及引导式可视化核验，以及对同一签名 Mac 软件包的书签测试。App Review 仍需实际设备和升级检查。宿主工具和验证诊断保留在审计记录中。"
+      }
     }
   }
 }

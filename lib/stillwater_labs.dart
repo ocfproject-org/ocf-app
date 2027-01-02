@@ -776,6 +776,34 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         setState(() => _failed = true);
     });
     final generation = ++_generation;
+    // Apple uses its independently qualified bounded native readiness window.
+    // Preserve the existing desktop/Android path and its proof-only counters.
+    if (Platform.isIOS || Platform.isMacOS) {
+      final readyWindow=GuidedNativeReadyWindow(70);
+      for (var i = 0; readyWindow.allowsAttempt(i); i++) {
+        if (!mounted || generation != _generation || ((Platform.isIOS || Platform.isMacOS) && _failed)) return;
+        try {
+          if (await readyWindow.invoke(() => channel.invokeMethod<bool>('ready')) == true) {
+            final prefs = await _store.load();
+            if (!mounted || generation != _generation) return;
+            final applied = await channel.invokeMethod<bool>(
+              'appearance',
+              jsonEncode(prefs.toJson()),
+            );
+            if (applied != true) continue;
+            await _send('presentationFullscreen', _full);
+            if (mounted && generation == _generation)
+              setState(() => _ready = true);
+            if (!_guided && widget.initialGuide != null) _toggleGuide();
+            if (_guided) _queue(force: true);
+            return;
+          }
+        } catch (_) {}
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
+      if (mounted && generation == _generation) setState(() => _failed = true);
+      return;
+    }
     final desktop = guidedDesktopPlatformAvailable;
     final stopwatch = Stopwatch()..start();
     var last = 'awaiting-ready';

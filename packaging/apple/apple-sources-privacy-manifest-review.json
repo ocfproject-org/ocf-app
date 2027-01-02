@@ -1,0 +1,67 @@
+{
+  "status": "draft-not-app-store-submitted",
+  "sdk_revision": "c9b4bb1648595a27a566f0854694332bca58dd78",
+  "existing_app_manifest_required_reason_evidence": {
+    "NSPrivacyAccessedAPICategoryFileTimestamp": [
+      "C617.1",
+      "3B52.1"
+    ],
+    "NSPrivacyAccessedAPICategoryDiskSpace": [
+      "E174.1"
+    ],
+    "NSPrivacyAccessedAPICategorySystemBootTime": [
+      "35F9.1"
+    ]
+  },
+  "tvos_only_private_defaults_reason": {
+    "NSPrivacyAccessedAPICategoryUserDefaults": [
+      "CA92.1"
+    ]
+  },
+  "actual_package_evidence": "verify-sources-package-privacy.py runs on actual installed-host package and produces source, executable/manifest hashes and imported-symbol hints",
+  "provider_limited_local_logging": true,
+  "provider_server_diagnostics_disabled_verified": false,
+  "provider_retention_documented": true,
+  "candidate_collected_data_review": [
+    {
+      "category": "NSPrivacyCollectedDataTypeCoarseLocation",
+      "basis": "Provider documents inferred country from IP",
+      "purpose_to_review": [
+        "App Functionality"
+      ],
+      "linked_to_identity": "verify guest-route provider retention/linkage"
+    },
+    {
+      "category": "NSPrivacyCollectedDataTypeOtherUsageData",
+      "basis": "Provider documents API and public-link usage metadata",
+      "purpose_to_review": [
+        "App Functionality"
+      ],
+      "linked_to_identity": "verify guest-route provider retention/linkage"
+    },
+    {
+      "category": "NSPrivacyCollectedDataTypeOtherDiagnosticData",
+      "basis": "SDK can send internal diagnostic events; actual guest route and retention pending",
+      "purpose_to_review": [
+        "App Functionality"
+      ],
+      "linked_to_identity": "verify guest-route provider retention/linkage"
+    },
+    {
+      "category": "NSPrivacyCollectedDataTypeDeviceID",
+      "basis": "Provider documents device IDs for login; guest use not yet verified",
+      "purpose_to_review": [
+        "App Functionality"
+      ],
+      "linked_to_identity": "verify whether guest route actually transmits and provider retains ID"
+    }
+  ],
+  "tracking_status": "OCF does not invoke ads/analytics APIs in Sources; provider advertising tracking not demonstrated by source scan and must not be asserted from it",
+  "store_decision": "Pending actual package, guest network fixture and provider retention/linkage review. Do not submit current empty collection declaration as if it covers enabled Sources.",
+  "provider_internal_journey_id_possible": {
+    "verified_source_behavior": "MegaClient::readmiscflags may set a server-controlled JourneyID; trackJourneyId can append j query parameter",
+    "actual_guest_network_observed": false,
+    "supported_public_disable_found": false,
+    "local_session_index_ephemeral": true
+  }
+}

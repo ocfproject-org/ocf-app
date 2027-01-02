@@ -1,0 +1,1 @@
+Prepare iPhone, iPad and Mac Sources with pinned read-only MEGA SDK, encrypted local bookmarks, portable backup and provider metadata. Detailed guided visuals use bounded native and offline readiness; unqualified features stay disabled.

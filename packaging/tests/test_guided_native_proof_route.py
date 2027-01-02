@@ -568,7 +568,7 @@ class NativeProofMarker(unittest.TestCase):
             self.assertNotIn('secrets.',data)
             self.assertIn('contents: read',data)
             self.assertIn('persist-credentials: false',data)
-            exact_pr = 601 if lane == 'desktop' else 591
+            exact_pr = 604 if lane == 'apple' else 601 if lane == 'desktop' else 591
             self.assertIn(f'github.event.pull_request.number == {exact_pr}',data)
             self.assertIn('needs.route.outputs.source',data)
             self.assertIn('ocf-guided-native-host-serial-',data)

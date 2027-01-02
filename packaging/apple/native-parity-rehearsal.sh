@@ -46,6 +46,17 @@ PY
     python3 "$work/packaging/prepare-apple-regular-locale.py" "$work" "$stage"
   fi
   cd "$work"
+  if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then
+    target=macos-host
+    if [[ "$channel" == apple-ios-production ]]; then target=ios-device
+    elif [[ "$channel" == apple-ios-preview ]]; then target=ios-simulator
+    elif [[ "$channel" == apple-macos-production ]]; then target=macos-universal
+    elif [[ -d "$tmp/production/native/audio_sources/staged-mega-sdk" ]]; then
+      cp -R "$tmp/production/native/audio_sources/staged-mega-sdk" native/audio_sources/
+      cp -R "$tmp/production/native/audio_sources/apple/GeneratedSDKNotices" native/audio_sources/apple/
+    fi
+    bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD" "$target"
+  fi
   local before
   before=$(shasum -a 256 pubspec.lock)
   flutter pub get --enforce-lockfile
