@@ -1,0 +1,1 @@
+Build Windows MEGA Sources with the required Visual Studio 2022 compiler and verify the actual package on Windows Server 2025. Correct the iPhone, iPad and Mac Store preparation source checks after desktop-only packaging fixes; the independent native Apple evidence is unchanged.

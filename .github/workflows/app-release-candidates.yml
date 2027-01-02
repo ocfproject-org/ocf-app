@@ -487,9 +487,65 @@ jobs:
             rm -rf -- "$OCF_LINUX_VISUALIZER_PREFIX"
           fi
 
+  windows-sources-sdk:
+    name: Windows Sources SDK (reviewed Visual Studio 2022 toolchain)
+    needs: [plan, tag, freeze-plan]
+    # Server 2025 now supplies VS2026, but the exact pinned MEGA overlay and
+    # CMake generator require VS2022. The actual guided Setup/UI must still
+    # be tested on Server 2025 (Windows build >=22000).
+    if: ${{ !cancelled() && github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && needs.plan.outputs.preview-only != 'true' && needs.plan.result == 'success' && needs.tag.result == 'success' && needs.freeze-plan.result == 'success' }}
+    runs-on: windows-2022
+    timeout-minutes: 150
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    env:
+      SOURCE: ${{ needs.plan.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Select reviewed ordinary Windows Sources capability
+        id: sources-mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          sources=0
+          if [[ -f packaging/audio-sources/ordinary-desktop-sources.py ]]; then
+            sources=$(python packaging/audio-sources/ordinary-desktop-sources.py enabled)
+          fi
+          [[ "$sources" == 0 || "$sources" == 1 ]]
+          echo "enabled=$sources" >> "$GITHUB_OUTPUT"
+      - name: Prepare exact reviewed Windows Sources SDK with VS2022
+        if: steps.sources-mode.outputs.enabled == '1'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          git config --local core.autocrlf false; git config --local core.eol lf; git checkout-index --all --force
+          if($LASTEXITCODE -ne 0){throw 'Byte-exact ordinary Windows Sources checkout failed'}
+          $root=Join-Path $env:RUNNER_TEMP 'ocf-ordinary-desktop-mega'
+          python packaging/audio-sources/ordinary-desktop-sources.py prepare --work $root --source $env:SOURCE --platform windows
+          if($LASTEXITCODE -ne 0){throw 'Exact pinned ordinary Sources SDK failed'}
+          python packaging/audio-sources/stage-desktop-sources.py --prepared (Join-Path $root 'build-work/bridge') --target windows-x64
+          if($LASTEXITCODE -ne 0){throw 'Exact built Sources bridge receipt failed'}
+      - id: upload
+        if: steps.sources-mode.outputs.enabled == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-windows-sources-bridge-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-ordinary-desktop-mega/build-work/bridge/
+          if-no-files-found: error
+          retention-days: 7
+
   windows:
     name: Windows x64 portable ZIP
-    needs: [plan, tag, freeze-plan, rehearsal-notes]
+    needs: [plan, tag, freeze-plan, rehearsal-notes, windows-sources-sdk]
     if: ${{ !cancelled() && needs.plan.outputs.preview-only != 'true' && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && ((github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' && github.ref != 'refs/heads/fix/release-desktop-locale-activation-20261224') || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
@@ -497,6 +553,9 @@ jobs:
       sources-proof-id: ${{ steps.sources-proof.outputs.artifact-id }}
       sources-proof-digest: ${{ steps.sources-proof.outputs.artifact-digest }}
     runs-on: windows-2025
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 150
     env:
       SOURCE: ${{ needs.plan.outputs.source }}
@@ -553,18 +612,34 @@ jobs:
           fi
           [[ "$sources" == 0 || "$sources" == 1 ]]
           echo "enabled=$sources" >> "$GITHUB_OUTPUT"
-      - name: Prepare exact reviewed Windows Sources SDK and synthetic native proof
+      - name: Verify exact same-run VS2022 Sources bridge on the Windows 2025 host
+        if: steps.sources-mode.outputs.enabled == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_RESULT: ${{ needs.windows-sources-sdk.result }}
+          SDK_ID: ${{ needs.windows-sources-sdk.outputs.artifact-id }}
+          SDK_DIGEST: ${{ needs.windows-sources-sdk.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test "$SDK_RESULT" = success
+          [[ "$SDK_ID" =~ ^[1-9][0-9]*$ && "$SDK_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          git config --local core.autocrlf false; git config --local core.eol lf; git checkout-index --all --force
+          root="$RUNNER_TEMP/ocf-ordinary-desktop-mega"
+          mkdir "$root"
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$SDK_ID"
+          gh api "$endpoint" > "$root/artifact.json"
+          gh api "$endpoint/zip" > "$root/artifact.zip"
+          python packaging/windows-sources-sdk-artifact.py --metadata "$root/artifact.json" --archive "$root/artifact.zip" --output "$root/build-work/bridge" --artifact-id "$SDK_ID" --artifact-digest "$SDK_DIGEST" --source "$SOURCE" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Actual Windows 2025 keyboard and linked Sources synthetic native proof
         if: steps.sources-mode.outputs.enabled == '1'
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
           & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-native-keyboard-preflight.ps1
           if($LASTEXITCODE -ne 0){throw 'Actual Windows keyboard preflight failed'}
-          git config --local core.autocrlf false; git config --local core.eol lf; git checkout-index --all --force
-          if($LASTEXITCODE -ne 0){throw 'Byte-exact ordinary Windows Sources checkout failed'}
           $root=Join-Path $env:RUNNER_TEMP 'ocf-ordinary-desktop-mega'
-          python packaging/audio-sources/ordinary-desktop-sources.py prepare --work $root --source $env:SOURCE --platform windows
-          if($LASTEXITCODE -ne 0){throw 'Exact pinned ordinary Sources SDK failed'}
           $bundle=Join-Path $root 'build-work/bridge'
           "OCF_DESKTOP_SOURCES_BUNDLE=$bundle" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           python packaging/audio-sources/desktop-source-native-test.py $bundle | Tee-Object -FilePath (Join-Path $root 'build-work/native-runtime-proof.json')
