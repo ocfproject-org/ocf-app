@@ -57,7 +57,7 @@ class GuidedRoute(unittest.TestCase):
 
     def test_audio_panel_done_stays_above_first_source_row(self):
         ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
-        panel=ui.split('private struct TVGuidedAudioPanel:View',1)[1]
+        panel=ui.split('struct TVGuidedAudioPanel:View',1)[1]
         header=next(line for line in panel.splitlines() if 'control(label("done"),"close",action:close)' in line)
         # The actual failing accessibility tree placed Done at x1626 while
         # source and gain buttons occupied x376–1011: require a leading,
@@ -65,7 +65,12 @@ class GuidedRoute(unittest.TestCase):
         self.assertLess(header.index('control(label("done")'),header.index('Spacer()'))
         self.assertIn('}.focusSection()',header)
         self.assertIn('.disabled(bedDownload != nil || busy)',header)
-        self.assertIn('else if canSelect && (!selection(0).isEmpty || prefs.key(0) != nil){focus="source-0"}',panel)
+        self.assertIn('else if !completeMode && canSelect && (!selection(0).isEmpty || prefs.key(0) != nil){focus="source-0"}',panel)
+        self.assertIn('else if completeMode && canSelect{focus="completeChoice"}',panel)
+        self.assertIn('refreshSources()',panel)
+        self.assertIn('completeKey=savedComplete',panel)
+        self.assertIn('if let browseRecordings{control(copy["browseRecordings"]',header)
+        self.assertLess(header.index('control(label("done")'),header.index('if let browseRecordings'))
         self.assertIn('if invalid{focus="reset"}',panel)
         self.assertIn('else{focus="close"}',panel)
         test=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text().split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
@@ -79,6 +84,151 @@ class GuidedRoute(unittest.TestCase):
         files=list((ROOT/'tvos/product').glob('*.swift'))+list((ROOT/'tvos/product/Tests').rglob('*.swift'))
         for source in files:
             self.assertNotRegex(source.read_text(),r'(?:==|!=)\.(?=[A-Za-z_])',str(source))
+    def test_native_quick_play_reuses_existing_single_audio_engine_and_managed_sink(self):
+        product=(ROOT/'tvos/product/OCFTVProduct.swift').read_text()
+        panel=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        managed=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
+        self.assertIn('scene:"quickPlay"',product)
+        self.assertIn('identifier:"openQuickPlay"',product)
+        self.assertIn('browseRecordings:{quickPlayPresented=false;openRecordingList(downloaded:false)}',product)
+        self.assertIn('player.guidedMixScene == "quickPlay"',product)
+        self.assertIn('player.startGuidedMix(verified',panel)
+        self.assertIn('actor TVManagedAudioStore',managed)
+        self.assertIn('transferRoot.resolvingSymlinksInPath()',managed)
+        self.assertIn('duplicateTitle',managed)
+        self.assertIn('TVOfficialBedCatalog.entries.contains',managed)
+        self.assertIn('"standalone":true,"scriptedTake":false',managed)
+        self.assertIn('try write(rows)',managed)
+        self.assertNotIn('folderLink',managed.split('actor TVManagedAudioStore',1)[1])
+
+    def test_native_private_sources_uses_only_shared_transport_and_explicit_actions(self):
+        src=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        review=(ROOT/'tvos/product/TVSourceReview.swift').read_text()
+        self.assertIn('#if OCF_TV_MEGA_DEV && OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV',src)
+        self.assertIn('OCFSourceTransport(privateSessionDirectory:directory)',src)
+        self.assertIn('AppleSourceBookmarkStore',src)
+        self.assertIn('handle.download(item:item.id,revision:item.revision,progress:progress)',src)
+        self.assertIn('handle.list(parent:parent)',src)
+        self.assertIn('TVManagedAudioStore.shared',src)
+        self.assertIn('player.startSourcePreview',src)
+        self.assertIn('ocf_extract_source_flac',src)
+        self.assertIn('session.dispose(file)',src)
+        self.assertIn('func restore(_ envelope:Data,password:String)',src)
+        self.assertIn('AppleSourceBookmarkStore.sealBackup',src)
+        self.assertNotIn('URLSession',src)
+        self.assertNotIn('NSLog(',src)
+        self.assertNotIn('print(',src)
+        self.assertNotIn('OCFSourceTransport',review)
+        self.assertNotIn('URLSession',review)
+
+    def test_tv_sdk_proof_never_reuses_ios_binary_or_contacts_remote_audio(self):
+        folder=ROOT/'packaging/apple/tvos-sources-proof'
+        build=(folder/'build.sh').read_text();cmake=(folder/'CMakeLists.txt').read_text();patch=(folder/'patch-mega-tvos.py').read_text();workflow=(ROOT/'.github/workflows/apple-tvos-sources-sdk-proof.yml').read_text()
+        self.assertIn('c9b4bb1648595a27a566f0854694332bca58dd78',build)
+        self.assertIn('9e593bb18ea69cc5095e012465dcd675a822ed0d',build)
+        self.assertIn('for platform in appletvos appletvsimulator',build)
+        self.assertIn('TVOSSIMULATOR',build)
+        self.assertIn('xcrun vtool -show-build',build)
+        self.assertIn('VCPKG_BINARY_SOURCES=clear',build)
+        self.assertIn('-DCMAKE_SYSTEM_NAME=tvOS',build)
+        self.assertIn('MEGA::SDKlib',cmake)
+        self.assertIn('TARGET_OS_TV',patch)
+        self.assertIn('native/audio_sources/mega_folder_session.cpp',cmake)
+        self.assertIn("github.event.pull_request.draft == true",workflow)
+        self.assertIn("github.base_ref == 'supervisor/apple-sources-native-successor-20270101'",workflow)
+        self.assertIn("ocf-tvos-sources-proof: queue {0}",workflow)
+        self.assertNotIn('workflow_dispatch:',workflow)
+        self.assertNotIn('open(link:',(folder/'link-probe.mm').read_text())
+
+    def test_tv_source_sdk_capture_preserves_primary_failure_and_rejects_foreign_logs(self):
+        folder=ROOT/'packaging/apple/tvos-sources-proof'
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); work=root/'stage'; evidence=work/'evidence'
+            evidence.mkdir(parents=True)
+            port=work/'vcpkg/buildtrees/icu';port.mkdir(parents=True)
+            (port/'build-err.log').write_text(f'{work}/sdk/source.cpp: error: missing fixture header\n'+'x\n'*90)
+            foreign=root/'foreign-error.log';foreign.write_text('must not copy')
+            (port/'foreign-error.log').symlink_to(foreign)
+            run=subprocess.run(['python3',str(folder/'capture-dependency-failure.py'),str(work),str(evidence)],
+                               capture_output=True,text=True,check=True)
+            logs=list(evidence.glob('dependency-*.txt'));self.assertEqual(len(logs),1)
+            self.assertIn('missing fixture header',logs[0].read_text())
+            self.assertIn('<owned-sdk-stage>',logs[0].read_text())
+            self.assertNotIn(str(work),logs[0].read_text())
+            self.assertNotIn('must not copy',run.stderr)
+        build=(folder/'build.sh').read_text()
+        self.assertIn('verify-tvos-guided-executable.sh',build)
+        self.assertIn('capture-dependency-failure.py',build)
+        self.assertIn('ENABLE_DEBUG_DYLIB=NO',build)
+        self.assertIn("r['passedTests']==2 and r['failedTests']==0 and r['skippedTests']==0",build)
+
+    def test_cached_source_save_edits_verified_metadata_without_retransfer(self):
+        src=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        cached=src.split('if !trim || preview,let local=cachedLocal(item)',1)[1].split('guard let session,!offline',1)[0]
+        self.assertIn('preview || local.offer.role==role else{status="roleConflict";return}',cached)
+        self.assertIn('reuseCached(local,save:save && !preview',cached)
+        helper=src.split('static func reuseCached(',1)[1].split('private struct Prepared',1)[0]
+        self.assertIn('TVVisualAudioLibrary.verifyAsset(local)',helper)
+        self.assertLess(helper.index('guard save else{return local}'),helper.index('store.edit(key:old.key'))
+        self.assertIn('key:old.key',helper);self.assertIn('sha:old.sha',helper)
+        fixture=src.split('enum TVPrivateSourcesStorageProof',1)[1]
+        self.assertIn('save:false,title:"Unsaved test title"',fixture)
+        self.assertIn('save:true,title:"Synthetic edited bed"',fixture)
+        self.assertIn('prefs.bed==edited.offer.key',fixture)
+        self.assertIn('Data(contentsOf:edited.url)==payload',fixture)
+        self.assertIn('catch TVRecordingError.identity',fixture)
+
+    def test_ordinary_tv_sources_remote_proof_stages_original_payload_and_uses_real_route(self):
+        workflow=(ROOT/'.github/workflows/apple-tvos-sources-sdk-proof.yml').read_text()
+        build=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        source=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        self.assertIn('needs: source-projection',workflow)
+        self.assertIn('project_guided_native.py --repo .',workflow)
+        self.assertLess(build.index('stage_guided_development_payload.py'),build.index('xcodebuild test-without-building'))
+        self.assertIn('-only-testing:OCFTVRemoteTests/TVRemoteTests/testSyntheticCachedSourcesRemoteNavigationAndSave',build)
+        test=remote.split('func testSyntheticCachedSourcesRemoteNavigationAndSave()',1)[1].split('func testSyntheticSourceBookmark',1)[0]
+        self.assertIn('app.buttons["openSources"]',test)
+        self.assertIn('remote.press(.select)',test)
+        self.assertIn('sources-save',test);self.assertIn('sources-stopPreview',test)
+        fixture=source.split('func prepareCachedUIFixture()',1)[1].split('#endif',1)[0]
+        self.assertIn('ocf-fixture://offline-only',fixture)
+        self.assertIn('offline=true',fixture)
+        self.assertNotIn('handle.open',fixture)
+
+    def test_tv_sdk_installs_only_declared_icu_host_tools_and_probes_macro(self):
+        build=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
+        prereq=build.split('stage=icu-host-prerequisites',1)[1].split('stage=bootstrap',1)[0]
+        self.assertIn('for package in autoconf automake autoconf-archive',prereq)
+        self.assertIn('brew list --versions "$package"',prereq)
+        self.assertIn('brew install "${missing[@]}"',prereq)
+        self.assertIn('AX_CHECK_COMPILE_FLAG([-Wall]',prereq)
+        self.assertIn('autoreconf -fi; ./configure',prereq)
+        self.assertIn('icu-host-probe.txt',prereq)
+        self.assertIn('HOMEBREW_NO_AUTO_UPDATE=1',prereq)
+        self.assertIn('icu-host-*.txt',build)
+        self.assertIn('-DCMAKE_MAKE_PROGRAM=/usr/bin/make',build)
+
+    def test_tv_backup_and_export_transfer_stays_explicit_and_local(self):
+        transfer=(ROOT/'tvos/product/TVLocalTransfer.swift').read_text()
+        backup=(ROOT/'tvos/product/TVNativeBackup.swift').read_text()
+        source=(ROOT/'tvos/product/TVPrivateSources.swift').read_text()
+        export=(ROOT/'tvos/product/TVGuidedSessionExport.swift').read_text()
+        self.assertIn('requiredLocalEndpoint',transfer)
+        self.assertIn('Self.privateV4',transfer)
+        self.assertIn('ocf_tv_transfer_review',transfer)
+        self.assertIn('ocf_tv_transfer_claim',transfer)
+        self.assertIn('ocf_tv_transfer_chunk',transfer)
+        self.assertIn('deadline:.now()+300',transfer)
+        self.assertIn('claimed=true',transfer)
+        self.assertIn('Cache-Control: no-store',transfer)
+        self.assertIn('listener?.cancel()',transfer)
+        self.assertIn('audio-source-bookmarks-v1.enc',backup)
+        self.assertIn('OCFSRC01',backup)
+        self.assertIn('MEGA may retain technical connection and usage information',source)
+        self.assertIn('ocf_render_guided_visual_mix_flac_v1',export)
+        self.assertIn('ocf_inspect_file',export)
+        self.assertNotIn('folderLink',export)
 
     def test_exact_current_head_draft_route(self):
         s=(ROOT/'.github/workflows/apple-tvos-guided-native-rehearsal.yml').read_text()

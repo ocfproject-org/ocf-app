@@ -114,7 +114,7 @@ class TimelineStream {
         sweep_count >= count || (sweep_count && !sweeps) ||
         (mix.noise && !mix.ambience.empty())) return {};
 #if defined(OCF_GUIDED_VISUAL_AUDIO)
-    if (mix.visual_gains && (count != 1 || offline || sweep_count || waking || windows ||
+    if (mix.visual_gains && (count != 1 || sweep_count || waking || windows ||
         bed_transition_frames || joins || final_fade || stop || mix.noise ||
         mix.cue != TransitionCue::none || !mix.intervals.empty() ||
         input[0].voice_count > 1 || (input[0].bed && !input[0].bed_repeat) ||
@@ -390,7 +390,10 @@ class TimelineStream {
   // thread. Device playback can never execute this producer path.
   std::uint32_t read_offline(Stereo* output, std::uint32_t count) {
     if (!offline_ || !output || count == 0) return 0;
-    if (!queue_.readable() && !finished()) produce_once();
+    if (!readable() && !finished()) produce_once();
+#if defined(OCF_GUIDED_VISUAL_AUDIO)
+    if (visual_queue_) return read_visual(output, count);
+#endif
     return queue_.pop(output, count);
   }
 

@@ -112,6 +112,35 @@ do{try await small.fetch(item,progress:{_ in});fatalError("Over-budget bed promo
 try FileManager.default.createSymbolicLink(at:part,withDestinationURL:target)
 do{try await offline.fetch(item,progress:{_ in});fatalError("Symlink accepted")}catch TVRecordingError.storage{}
 print("PASS pinned beds, role separation, synthetic resume/corruption/capacity/symlink and offline cache")
+// Managed source sink: no audio decoding or provider traffic, only test bytes.
+let importRoot=scratch.appendingPathComponent("fixture-transfer",isDirectory:true)
+let managedRoot=scratch.appendingPathComponent("managed-library",isDirectory:true)
+try FileManager.default.createDirectory(at:importRoot,withIntermediateDirectories:false)
+let importFile=importRoot.appendingPathComponent("local-fixture.flac")
+try bytes.write(to:importFile)
+let managed=TVManagedAudioStore(root:managedRoot)
+let stored=try await managed.save(input:importFile,transferRoot:importRoot,title:"Private fixture",role:"signalBed",format:"flac",seconds:20,focusLevel:12)
+precondition(stored.offer.focusLevel==12 && stored.offer.displayTitle=="Focus 12 · Private fixture" && stored.url.lastPathComponent==stored.offer.key)
+let storedBytes=try Data(contentsOf:stored.url);precondition(storedBytes==bytes)
+let registry=managedRoot.appendingPathComponent("library.json")
+let registryText=try String(contentsOf:registry,encoding:.utf8)
+precondition(!registryText.contains(importRoot.path) && !registryText.contains(importFile.lastPathComponent))
+let duplicate=try await managed.save(input:importFile,transferRoot:importRoot,title:"Private fixture",role:"signalBed",format:"flac",seconds:20,focusLevel:12)
+precondition(duplicate.offer.key==stored.offer.key)
+let second=importRoot.appendingPathComponent("different.flac");try Data(repeating:0x55,count:240_000).write(to:second)
+do{_ = try await managed.save(input:second,transferRoot:importRoot,title:"PRIVATE FIXTURE",role:"signalBed",format:"flac",seconds:20);fatalError("Duplicate title accepted")}catch TVRecordingError.identity{}
+do{_ = try await managed.save(input:importFile,transferRoot:managedRoot,title:"Outside staging",role:"signalBed",format:"flac",seconds:20);fatalError("Non-provider path accepted")}catch TVRecordingError.identity{}
+try await managed.edit(key:stored.offer.key,title:"Renamed fixture",focusLevel:15)
+let edited=try String(contentsOf:registry,encoding:.utf8);precondition(edited.contains("Renamed fixture") && edited.contains("focusLevel"))
+print("PASS app-owned managed audio sink, case-insensitive duplicate title, role and Focus metadata, staging boundary")
+// Synthetic strings are syntax fixtures only: no provider or network opened.
+let sampleLinks=TVSourceReview.parse("Description\nSynthetic folder\nhttps://mega.nz/folder/TEST0001#AAAAAAAAAAAAAAAAAAAAAA\nNeeds key https://mega.nz/folder/TEST0002\nhttps://mega.nz/#P!TESTONLY\nhttps://mega.nz/folder/TEST0001#AAAAAAAAAAAAAAAAAAAAAA\nhttps://mega.nz:443/folder/TEST0003#AAAAAAAAAAAAAAAAAAAAAA\nhttps://mega.nz.evil.invalid/folder/TEST0004#AAAAAAAAAAAAAAAAAAAAAA")
+precondition(sampleLinks.count==3 && sampleLinks[0].label=="Synthetic folder" && sampleLinks[0].access == .embeddedKey && sampleLinks[1].access == .separateKey && sampleLinks[2].access == .password)
+precondition(!sampleLinks[1].supplied && !sampleLinks[2].supplied && sampleLinks[0].supplied)
+precondition(TVSourceReview.recognize("https://mega.nz/folder/TEST0001#AAAAAAAAAAAAAAAAAAAAAA?other") == nil)
+print("PASS native reviewed-link syntax, labels and required access fields; no network")
+
+
 
 for r in p.cueRecords{for c in r.cues where c.scene=="settle"{let mid=Double(c.startMs+c.endMs)/2000;let a=TVGuidedSample.at(r,elapsed:mid,reducedMotion:false),b=TVGuidedSample.at(r,elapsed:mid,reducedMotion:true);precondition(a.scene == .settle && b.scene == .settle && b.extent==1 && b.motionSeconds==0);precondition(abs(a.extent-TVGuidedBoxState.ease(a.motionSeconds/min(a.cueDuration*0.45,8)))<0.0000001)}}
 precondition(TVGuidedDisplayRetention.holds(foreground:true,visible:true,active:true,playing:true))

@@ -482,9 +482,11 @@ struct TVPathsPlanClock {
 /// pinned cache; managed tracks still require authorized on-device import.
 struct TVVisualAudioOffer:Decodable,Equatable,Sendable,Identifiable {
     let key:String;let title:String;let role:String;let sha:String;let bytes:Int64;let seconds:Double;let origin:String
+    var focusLevel:Int? = nil
+    var displayTitle:String{focusLevel.map{"Focus \($0) · "+title} ?? title}
     var id:String{key}
     var lane:Int?{switch role{case "signalBed":return 0;case "narration":return 1;case "ambience":return 2;default:return nil}}
-    var valid:Bool{key.range(of:"^[a-f0-9]{64}\\.(flac|mp3|wav)$",options:.regularExpression) != nil && key.hasPrefix(sha+".") && sha.count==64 && bytes>0 && seconds.isFinite && seconds>0 && lane != nil && !title.isEmpty && title.count<=120 && ["official","bundledRain","managed"].contains(origin)}
+    var valid:Bool{key.range(of:"^[a-f0-9]{64}\\.(flac|mp3|wav)$",options:.regularExpression) != nil && key.hasPrefix(sha+".") && sha.count==64 && bytes>0 && seconds.isFinite && seconds>0 && (lane != nil || role=="completeRecording" && origin=="managed") && (focusLevel == nil || lane == 0 && (1...999).contains(focusLevel!)) && !title.isEmpty && title.count<=120 && ["official","bundledRain","managed"].contains(origin)}
 }
 struct TVVisualAudioPreferences:Equatable {
     var bed:String?,narration:String?,ambience:String?,bedGain=0.65,narrationGain=1.0,ambienceGain=0.25,masterGain:Double?,durationSeconds=300
@@ -506,31 +508,45 @@ struct TVVisualAudioPreferences:Equatable {
     }
 }
 struct TVVisualAudioLocal:Sendable {let offer:TVVisualAudioOffer;let url:URL}
+struct TVVerifiedPrivateRecording:Sendable {let local:TVVisualAudioLocal;fileprivate init(_ local:TVVisualAudioLocal){self.local=local}}
 struct TVVisualAudioVerified:Sendable {
     let bed:TVVisualAudioLocal?;let narration:TVVisualAudioLocal?;let ambience:TVVisualAudioLocal?;let duration:Double
 }
 enum TVVisualAudioLibrary {
     /// The native TV product has no managed-importer admission yet. This is
     /// a closed app-owned local receipt boundary, not arbitrary path access.
-    static var root:URL?{FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask).first?.appendingPathComponent("OCFVisualAudio",isDirectory:true)}
+    static var root:URL?{FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first?.appendingPathComponent("OCFManagedVisualAudio-v2",isDirectory:true)}
     static func regular(_ url:URL,bytes:Int64)->Bool {guard let r=try? tvRecordingFreshResourceValues(url,forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),r.isRegularFile==true,r.isSymbolicLink != true,let n=r.fileSize,Int64(n)==bytes else{return false};return true}
     static func catalog(_ payload:TVGuidedPayload)->[TVVisualAudioLocal]{
         var result=[TVVisualAudioLocal]();let managed=root
-        let official=Set(payload.visualAudio.filter{$0.origin=="official"}.map{$0.key})
         for row in payload.visualAudio where row.valid {
             let url:URL?=row.origin=="bundledRain" ? Bundle.main.url(forResource:"rain",withExtension:"flac"):TVOfficialBedCache.defaultRoot?.appendingPathComponent(row.key)
             if let url,regular(url,bytes:row.bytes){result.append(TVVisualAudioLocal(offer:row,url:url))}
         }
-        if let managed,let raw=try? Data(contentsOf:managed.appendingPathComponent("library.json")),raw.count<=65536,let m=(try? JSONSerialization.jsonObject(with:raw)) as? [String:Any],Set(m.keys)==Set(["schema","entries"]),m["schema"] as? String=="ocf-tvos-managed-visual-audio-v1",let rows=m["entries"] as? [[String:Any]],rows.count<=500 {
-            for row in rows {
-                guard Set(row.keys)==Set(["key","title","role","sha","bytes","seconds","standalone","scriptedTake"]),TVPathsMap.bool(row["standalone"])==true,TVPathsMap.bool(row["scriptedTake"])==false,let key=row["key"] as? String,!official.contains(key),let title=row["title"] as? String,let role=row["role"] as? String,let sha=row["sha"] as? String,let bytes=TVPathsMap.number(row["bytes"],1,10_000_000_000),bytes.rounded()==bytes,let seconds=TVPathsMap.number(row["seconds"],0.001,86400) else{continue}
-                let offer=TVVisualAudioOffer(key:key,title:title,role:role,sha:sha,bytes:Int64(bytes),seconds:seconds,origin:"managed"),url=managed.appendingPathComponent(key)
-                guard offer.valid,regular(url,bytes:offer.bytes) else{continue};result.append(TVVisualAudioLocal(offer:offer,url:url))
-            }
-        }
+        if let managed {for offer in managedMetadata(){let url=managed.appendingPathComponent(offer.key);if regular(url,bytes:offer.bytes){result.append(TVVisualAudioLocal(offer:offer,url:url))}}}
         // Duplicate role claims fail closed, never reclassify an existing asset.
-        let groups=Dictionary(grouping:result,by:{$0.offer.key});return result.filter{groups[$0.offer.key]?.count==1}.sorted{$0.offer.title<$1.offer.title}
+        let groups=Dictionary(grouping:result,by:{$0.offer.key});return result.filter{groups[$0.offer.key]?.count==1}.sorted{$0.offer.displayTitle.localizedStandardCompare($1.offer.displayTitle) == .orderedAscending}
     }
+    /// Small local metadata survives tvOS cache eviction. It is never used as
+    /// proof that media bytes exist; only regular cached files enter catalog.
+    static func managedMetadata(defaults:UserDefaults = .standard)->[TVVisualAudioOffer]{
+        guard let managed=root,let raw=TVManagedAudioStore.registryData(root:managed,defaults:defaults),raw.count<=65536,let m=(try? JSONSerialization.jsonObject(with:raw)) as? [String:Any],Set(m.keys)==Set(["schema","entries"]),["ocf-tvos-managed-visual-audio-v1","ocf-tvos-managed-visual-audio-v2"].contains(m["schema"] as? String ?? ""),let rows=m["entries"] as? [[String:Any]],rows.count<=500 else{return []}
+        var result=[TVVisualAudioOffer]()
+        let official=Set(TVOfficialBedCatalog.entries.map(\.key))
+        for row in rows {
+            let fields=Set(["key","title","role","sha","bytes","seconds","standalone","scriptedTake"]);guard fields.isSubset(of:Set(row.keys)),Set(row.keys).isSubset(of:fields.union(["focusLevel"])),TVPathsMap.bool(row["standalone"])==true,TVPathsMap.bool(row["scriptedTake"])==false,let key=row["key"] as? String,!official.contains(key),let title=row["title"] as? String,let role=row["role"] as? String,let sha=row["sha"] as? String,let bytes=TVPathsMap.number(row["bytes"],1,10_000_000_000),bytes.rounded()==bytes,let seconds=TVPathsMap.number(row["seconds"],0.001,86400) else{continue}
+            let level=row["focusLevel"].flatMap{TVPathsMap.integer($0,1,999)};guard row["focusLevel"]==nil || level != nil else{continue}
+            let offer=TVVisualAudioOffer(key:key,title:title,role:role,sha:sha,bytes:Int64(bytes),seconds:seconds,origin:"managed",focusLevel:level);if offer.valid{result.append(offer)}
+        }
+        let groups=Dictionary(grouping:result,by:{$0.key});return result.filter{groups[$0.key]?.count==1}
+    }
+    static func verifyAsset(_ item:TVVisualAudioLocal)->Bool{
+        guard item.offer.valid,regular(item.url,bytes:item.offer.bytes),let file=try? FileHandle(forReadingFrom:item.url) else{return false}
+        defer{try? file.close()};var hash=SHA256();var count:Int64=0
+        do{while let chunk=try file.read(upToCount:1<<20),!chunk.isEmpty{count+=Int64(chunk.count);guard count<=item.offer.bytes else{return false};hash.update(data:chunk)}}catch{return false}
+        return count==item.offer.bytes && hash.finalize().map({String(format:"%02x",$0)}).joined()==item.offer.sha && regular(item.url,bytes:item.offer.bytes)
+    }
+    static func verifyComplete(_ item:TVVisualAudioLocal)->TVVerifiedPrivateRecording?{guard item.offer.origin=="managed",item.offer.role=="completeRecording",verifyAsset(item) else{return nil};return TVVerifiedPrivateRecording(item)}
     static func verify(_ items:[TVVisualAudioLocal],preferences:TVVisualAudioPreferences,minimum:Double=26)->TVVisualAudioVerified?{
         guard preferences.hasAudio else{return nil};var selected=[TVVisualAudioLocal?](repeating:nil,count:3)
         for lane in 0..<3{guard let key=preferences.key(lane) else{continue};guard let source=items.first(where:{$0.offer.key==key && $0.offer.lane==lane}),regular(source.url,bytes:source.offer.bytes),let file=try? FileHandle(forReadingFrom:source.url) else{return nil}
@@ -542,6 +558,81 @@ enum TVVisualAudioLibrary {
         return TVVisualAudioVerified(bed:selected[0],narration:selected[1],ambience:selected[2],duration:duration)
     }
 }
+/// Local source import sink shared by native Sources providers. Caller must
+/// already possess an authorized app-owned staged file and its measured
+/// decoded duration. No source link, remote node, or credential is persisted
+/// with the resulting standalone library asset.
+actor TVManagedAudioStore {
+    static let budget:Int64 = 2_147_483_648
+    static let shared = TVVisualAudioLibrary.root.map{TVManagedAudioStore(root:$0,durable:true)}
+    static let durableRegistryKey="ocftv.managedAudioMetadata-v2"
+    static func registryData(root:URL,defaults:UserDefaults)->Data?{defaults.data(forKey:durableRegistryKey) ?? (try? Data(contentsOf:root.appendingPathComponent("library.json")))}
+    private let fm=FileManager.default
+    private let root:URL
+    private let durable:Bool;private let defaults:UserDefaults;private let domainName:String
+    init(root:URL,durable:Bool=false,defaults:UserDefaults = .standard,domainName:String=Bundle.main.bundleIdentifier ?? "org.ocfproject.ocf.tvos"){self.root=root;self.durable=durable;self.defaults=defaults;self.domainName=domainName}
+    private var registry:URL{root.appendingPathComponent("library.json")}
+    private func prepare() throws {
+        guard (try? fm.destinationOfSymbolicLink(atPath:root.path))==nil else{throw TVRecordingError.storage}
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        let r=try tvRecordingFreshResourceValues(root,forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
+        guard r.isDirectory==true,r.isSymbolicLink==false else{throw TVRecordingError.storage}
+    }
+    private func size(_ url:URL) throws -> Int64 {
+        let r=try tvRecordingFreshResourceValues(url,forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+        guard r.isRegularFile==true,r.isSymbolicLink==false,let n=r.fileSize,n>=0 else{throw TVRecordingError.storage};return Int64(n)
+    }
+    private func read() throws -> [[String:Any]] {
+        guard (try? fm.destinationOfSymbolicLink(atPath:registry.path))==nil else{throw TVRecordingError.storage}
+        let bytes:Data
+        if durable,let stored=defaults.data(forKey:Self.durableRegistryKey){bytes=stored}else{guard fm.fileExists(atPath:registry.path) else{return []};guard try size(registry)<=65536 else{throw TVRecordingError.identity};bytes=try Data(contentsOf:registry)}
+        guard bytes.count<=65536,let m=try JSONSerialization.jsonObject(with:bytes) as? [String:Any],Set(m.keys)==Set(["schema","entries"]),["ocf-tvos-managed-visual-audio-v1","ocf-tvos-managed-visual-audio-v2"].contains(m["schema"] as? String ?? ""),let rows=m["entries"] as? [[String:Any]],rows.count<=500 else{throw TVRecordingError.identity}
+        var keys=Set<String>()
+        for row in rows{guard let key=row["key"] as? String,key.range(of:#"^[a-f0-9]{64}\.(flac|mp3|wav)$"#,options:.regularExpression) != nil,keys.insert(key).inserted,row["title"] is String else{throw TVRecordingError.identity}}
+        return rows
+    }
+    private func write(_ rows:[[String:Any]]) throws {let data=try JSONSerialization.data(withJSONObject:["schema":"ocf-tvos-managed-visual-audio-v2","entries":rows],options:[.sortedKeys]);guard data.count<=65536,rows.count<=500 else{throw TVRecordingError.capacity};if durable{var prospective=defaults.persistentDomain(forName:domainName) ?? [:];prospective[Self.durableRegistryKey]=data;guard try PropertyListSerialization.data(fromPropertyList:prospective,format:.binary,options:0).count<=393216 else{throw TVRecordingError.capacity};defaults.set(data,forKey:Self.durableRegistryKey)}else{try data.write(to:registry,options:.atomic)}}
+    private func cleaned(_ title:String)throws->String{let value=title.trimmingCharacters(in:.whitespacesAndNewlines);guard !value.isEmpty,value.count<=120,value.unicodeScalars.allSatisfy({!CharacterSet.controlCharacters.contains($0)}) else{throw TVRecordingError.identity};return value}
+    private func duplicateTitle(_ rows:[[String:Any]],_ title:String,excluding key:String)->Bool{rows.contains{row in row["key"] as? String != key && (row["title"] as? String)?.caseInsensitiveCompare(title) == .orderedSame}}
+    func save(input:URL,transferRoot:URL,title:String,role:String,format:String,seconds:Double,focusLevel:Int?=nil,expectedKey:String?=nil) throws ->TVVisualAudioLocal {
+        guard input.isFileURL,transferRoot.isFileURL,input.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(transferRoot.resolvingSymlinksInPath().standardizedFileURL.path+"/"),["signalBed","narration","ambience","completeRecording"].contains(role),["flac","wav","mp3"].contains(format),seconds.isFinite,seconds>0,seconds<=86400,focusLevel==nil || role=="signalBed" && (1...999).contains(focusLevel!) else{throw TVRecordingError.identity}
+        try prepare();try Task.checkCancellation();let title=try cleaned(title);let inputBytes=try size(input)
+        guard inputBytes>0,inputBytes<=Self.budget else{throw TVRecordingError.capacity}
+        var used:Int64=0;for file in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:nil){let n=try size(file);guard used<=Self.budget-n else{throw TVRecordingError.capacity};used+=n}
+        guard used<=Self.budget-inputBytes else{throw TVRecordingError.capacity}
+        let partial=root.appendingPathComponent(UUID().uuidString+".part");guard fm.createFile(atPath:partial.path,contents:nil) else{throw TVRecordingError.storage};defer{try? fm.removeItem(at:partial)}
+        let reader=try FileHandle(forReadingFrom:input);defer{try? reader.close()};let writer=try FileHandle(forWritingTo:partial);defer{try? writer.close()}
+        var sha=SHA256();var actual:Int64=0
+        while let data=try reader.read(upToCount:1<<20),!data.isEmpty{try Task.checkCancellation();actual+=Int64(data.count);guard actual<=inputBytes else{throw TVRecordingError.checksum};sha.update(data:data);try writer.write(contentsOf:data)}
+        try writer.synchronize();let endInput=try size(input),endPartial=try size(partial);guard actual==inputBytes,endInput==actual,endPartial==actual else{throw TVRecordingError.checksum}
+        let digest=sha.finalize().map{String(format:"%02x",$0)}.joined(),key=digest+"."+format
+        guard expectedKey==nil || expectedKey==key else{throw TVRecordingError.identity}
+        guard !TVOfficialBedCatalog.entries.contains(where:{$0.key==key}) else{throw TVRecordingError.identity}
+        var rows=try read();guard !duplicateTitle(rows,title,excluding:key) else{throw TVRecordingError.identity}
+        let target=root.appendingPathComponent(key)
+        guard (try? fm.destinationOfSymbolicLink(atPath:target.path))==nil else{throw TVRecordingError.storage}
+        if let existing=rows.first(where:{$0["key"] as? String==key}){
+            guard existing["role"] as? String == role,existing["title"] as? String == title,existing["seconds"] as? Double == seconds,existing["bytes"] as? Int64 == inputBytes,existing["focusLevel"] as? Int == focusLevel else{throw TVRecordingError.identity}
+            if !fm.fileExists(atPath:target.path){try Task.checkCancellation();try fm.moveItem(at:partial,to:target)}else{
+            guard try size(target)==inputBytes else{throw TVRecordingError.checksum}
+            let old=try FileHandle(forReadingFrom:target);defer{try? old.close()};var h=SHA256();var count:Int64=0
+            while let chunk=try old.read(upToCount:1<<20),!chunk.isEmpty{try Task.checkCancellation();count+=Int64(chunk.count);guard count<=actual else{throw TVRecordingError.checksum};h.update(data:chunk)}
+            guard count==actual,h.finalize().map({String(format:"%02x",$0)}).joined()==digest else{throw TVRecordingError.checksum}
+            }
+        } else {
+            guard !fm.fileExists(atPath:target.path) else{throw TVRecordingError.storage}
+            var row:[String:Any]=["key":key,"title":title,"role":role,"sha":digest,"bytes":actual,"seconds":seconds,"standalone":true,"scriptedTake":false];if let focusLevel{row["focusLevel"]=focusLevel};rows.append(row)
+            try Task.checkCancellation();try fm.moveItem(at:partial,to:target);do{try write(rows)}catch{try? fm.removeItem(at:target);throw error}
+        }
+        return TVVisualAudioLocal(offer:TVVisualAudioOffer(key:key,title:title,role:role,sha:digest,bytes:actual,seconds:seconds,origin:"managed",focusLevel:focusLevel),url:target)
+    }
+    func edit(key:String,title:String,focusLevel:Int?) throws {
+        try prepare();var rows=try read();let title=try cleaned(title)
+        guard let i=rows.firstIndex(where:{$0["key"] as? String==key}),!duplicateTitle(rows,title,excluding:key),focusLevel==nil || rows[i]["role"] as? String=="signalBed" && (1...999).contains(focusLevel!) else{throw TVRecordingError.identity}
+        rows[i]["title"]=title;if let focusLevel{rows[i]["focusLevel"]=focusLevel}else{rows[i].removeValue(forKey:"focusLevel")};try write(rows)
+    }
+}
+
 /// Mirrors approved source guided route wake ownership: actual visible
 /// active/playing visual practice, independent of moving pixels or reduced
 /// motion. Genuine background/covered/ended/disposed routes release.
