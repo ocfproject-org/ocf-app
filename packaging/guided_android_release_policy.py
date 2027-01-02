@@ -693,8 +693,130 @@ def selected_history_metadata(repo,source,raw,_depth):
     return mode,marker,records
 
 
+# Exact independently reviewed combined desktop product. This route selects a
+# protected candidate only; current package, native Sources/guided and
+# standard-account Windows Setup gates remain in the normal release workflow.
+# No active review receipt is created by this control implementation.
+DESKTOP_RECEIPT='packaging/guided-android-reviewed-current-desktop-parity.json'
+DESKTOP_SCOPE='exact-reviewed-current-desktop-parity-candidate'
+DESKTOP_BASE='b6eaf9cfc450e9956918d0f54474f368533e62d5'
+DESKTOP_BASE_TREE='051f55dede58b0c84ec78c8051133d798a5c1f68'
+DESKTOP_HELD='82f4ce654cf655eeeb67db1153507a66f4ea7529'
+DESKTOP_HELD_TREE='635f1bc0c21c1c07ba5080732e7171c0825ec720'
+DESKTOP_HELD_DELTA='db8025e2b27c64a95e1b571c4c76f82d42b75983b1ee76ca9c18abc74e54fe4a'
+# Historical held activation remains separately verified; it is not the
+# final candidate, and its digest cannot authorize the subsequent product.
+DESKTOP_ACTIVATED='6789ae6ec45ceae665409d1bd3ee3a250aae297b'
+DESKTOP_ACTIVATED_TREE='4082bbb68830829f8db77417b67fdde8f5c18899'
+DESKTOP_ACTIVATED_DELTA='d623fe36ff4e51e9cd8a477de558493b4efdbc27d1fa5cc94250b7b5c7fd34b1'
+DESKTOP_ACTIVATION_DELTA='48ca0c7f32d88f5cadd691f7f46ed28e179616fecc0fbf7bc1b9d06410cc20ff'
+DESKTOP_COMBINED='a0b464287e6cd9bbb6c7cf1a732d8eded86dbe4a'
+DESKTOP_COMBINED_TREE='db645f684e17fb4d4d1026c6e244b9ab0015d4c4'
+DESKTOP_COMBINED_DELTA='4eb87dfbca59eb4e422982a006922630d67519f4741b50c238d4a161c5103558'
+DESKTOP_CORRECTED='ed72fb4829d818a161d3ec3ecd7953b046719439'
+DESKTOP_CORRECTED_TREE='adf23ed1851acd8a77da2dc1d0af5498d1bae2a7'
+DESKTOP_CORRECTED_DELTA='0e81bc8adc1af0d588c3fddbc60a3ea622a59f8a6faea38a0bc19e8142a7d232'
+# Exact final source and Play review bytes, independently reviewed before this
+# control-only commit. Never derive policy constants from a supplied receipt,
+# arbitrary descendant or old activation evidence. Missing binding fails closed.
+DESKTOP_PRODUCT='7f390d387c89c42503dde8c8729323af0b9bf7e5'
+DESKTOP_PRODUCT_TREE='728ae146d4f0626e20576f5962dc73d039af8aa2'
+DESKTOP_PRODUCT_DELTA='3dfcc995d94ab71fedbbea46770f235297a524d12c9dd4e40fbd3ff9ea0f274a'
+DESKTOP_PRODUCT_PARENT='3d56eb1eb271fe2bf448a2a9305bc2a9df8a46b5'
+DESKTOP_PRODUCT_COUNT=142
+DESKTOP_SOURCE_FEATURE='24597ff56a4cb3cb17e3d3ea90300f9e1fffff2a'
+DESKTOP_GATES=('packaging/ordinary-release-capabilities.json','packaging/desktop-sources-ordinary-review.json')
+DESKTOP_CONTROL_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST})
+DESKTOP_PLATFORMS=['linux-x64','windows-x64']
+
+
+def desktop_graph(repo,anchor,raw):
+    require(all(isinstance(v,str) and SHA.fullmatch(v) for v in
+                (DESKTOP_PRODUCT,DESKTOP_PRODUCT_TREE,DESKTOP_PRODUCT_PARENT)) and
+            digest(DESKTOP_PRODUCT_DELTA) and type(DESKTOP_PRODUCT_COUNT) is int and
+            1<=DESKTOP_PRODUCT_COUNT<=600,
+            'Final independently reviewed desktop product is not bound')
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256',
+            'reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+            type(r['schema']) is int and r['schema']==1 and r['scope']==DESKTOP_SCOPE and
+            r['base']==DESKTOP_BASE and r['reviewed_product']==DESKTOP_PRODUCT and
+            r['product_delta_sha256']==DESKTOP_PRODUCT_DELTA and type(r['pr']) is int and r['pr']>636 and
+            r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
+            isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+            'Invalid independently reviewed combined desktop candidate receipt')
+    require(repair_tree(repo,DESKTOP_BASE)==DESKTOP_BASE_TREE and repair_tree(repo,DESKTOP_HELD)==DESKTOP_HELD_TREE and
+            repair_parents(repo,DESKTOP_HELD)==[DESKTOP_BASE,'7f6f81d4fe38433485ca94145066557d8b846741'] and
+            repair_tree(repo,DESKTOP_ACTIVATED)==DESKTOP_ACTIVATED_TREE and repair_parents(repo,DESKTOP_ACTIVATED)==[DESKTOP_HELD] and
+            repair_tree(repo,DESKTOP_COMBINED)==DESKTOP_COMBINED_TREE and repair_parents(repo,DESKTOP_COMBINED)==[DESKTOP_ACTIVATED] and
+            repair_tree(repo,DESKTOP_CORRECTED)==DESKTOP_CORRECTED_TREE and repair_parents(repo,DESKTOP_CORRECTED)==[DESKTOP_COMBINED] and
+            ancestor(repo,DESKTOP_SOURCE_FEATURE,DESKTOP_ACTIVATED) and
+            repair_tree(repo,DESKTOP_PRODUCT)==DESKTOP_PRODUCT_TREE and repair_parents(repo,DESKTOP_PRODUCT)==[DESKTOP_PRODUCT_PARENT] and
+            (DESKTOP_PRODUCT==DESKTOP_CORRECTED or ancestor(repo,DESKTOP_CORRECTED,DESKTOP_PRODUCT)),
+            'Known exact desktop candidate ancestry/tree differs')
+    held=changed_bytes(repo,DESKTOP_BASE,DESKTOP_HELD)
+    activated=changed_bytes(repo,DESKTOP_BASE,DESKTOP_ACTIVATED)
+    activation=changed_bytes(repo,DESKTOP_HELD,DESKTOP_ACTIVATED)
+    # Final comparisons always start at the actual main base. The 42 discarded
+    # unpublished branch-only notes had never existed on that base; their removal
+    # cannot justify a deletion exception in changed_bytes or weaker admission.
+    combined=changed_bytes(repo,DESKTOP_BASE,DESKTOP_COMBINED)
+    corrected=changed_bytes(repo,DESKTOP_BASE,DESKTOP_CORRECTED)
+    product=changed_bytes(repo,DESKTOP_BASE,DESKTOP_PRODUCT)
+    require(len(held)==152 and sources_change_digest(held)==DESKTOP_HELD_DELTA and
+            len(activated)==154 and sources_change_digest(activated)==DESKTOP_ACTIVATED_DELTA and
+            set(activation)==set(DESKTOP_GATES)|{'release-notes/fragments/install-prepare-current-desktop-parity-candidate.txt',
+                'release-notes/localized-fragments.json','packaging/tests/test_desktop_sources_ordinary_release.py',
+                'packaging/tests/test_ordinary_release_wiring.py'} and sources_change_digest(activation)==DESKTOP_ACTIVATION_DELTA and
+            len(combined)==165 and sources_change_digest(combined)==DESKTOP_COMBINED_DELTA and
+            len(corrected)==121 and sources_change_digest(corrected)==DESKTOP_CORRECTED_DELTA and
+            len(product)==DESKTOP_PRODUCT_COUNT and sources_change_digest(product)==DESKTOP_PRODUCT_DELTA,
+            'Exact independently reviewed desktop product bytes differ')
+    require(decode(blob(repo,DESKTOP_PRODUCT,DESKTOP_GATES[0])).get('desktop_guided')=='qualified-current-package-v1' and
+            decode(blob(repo,DESKTOP_PRODUCT,DESKTOP_GATES[1]))=={'schema':1,'activation':'reviewed-ordinary','reviewed_feature':DESKTOP_SOURCE_FEATURE},
+            'Exact ordinary desktop candidate capabilities differ')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==DESKTOP_BASE,'Exact desktop candidate normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[DESKTOP_PRODUCT] and repair_parents(repo,head)==[control] and
+            repair_tree(repo,anchor)==repair_tree(repo,head),'Exact desktop candidate normal merge topology differs')
+    changes=changed_bytes(repo,DESKTOP_PRODUCT,control)
+    require(set(changes)==DESKTOP_CONTROL_PATHS and all(v['before'] and v['after'] and v['before']!=v['after'] for v in changes.values()) and
+            sources_change_digest(changes)==r['control_delta_sha256'],'Unreviewed exact desktop control bytes')
+    for path in DESKTOP_CONTROL_PATHS|{DESKTOP_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe desktop review source mode: '+path)
+    require(changed_bytes(repo,control,head)=={DESKTOP_RECEIPT:{'before':None,'after':sha(raw)}} and
+            blob(repo,head,DESKTOP_RECEIPT)==blob(repo,anchor,DESKTOP_RECEIPT)==raw,'Exact desktop receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_desktop(repo,source,raw,_depth):
+    require(_depth<32,'Desktop review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',DESKTOP_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Exact desktop candidate anchor missing')
+    r=desktop_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,DESKTOP_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('rolling_native')==DESKTOP_BASE and
+            records.get('rolling_current')==DESKTOP_BASE and records.get('history_metadata_review',{}).get('anchor')==DESKTOP_BASE and
+            records.get('sources_review',{}).get('expected_platforms')==SOURCES_ALL,
+            'Prior exact history/current all-six Sources candidate admission required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,HISTORY_METADATA_RECEIPT,
+                 'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+                 *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,DESKTOP_BASE,name),'Prior reviewed candidate qualification differs: '+name)
+    for name in DESKTOP_GATES:
+        require(blob(repo,source,name)==blob(repo,DESKTOP_PRODUCT,name),'Exact reviewed desktop capabilities differ: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['desktop_review']=r
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    desktop=blob(repo,source,DESKTOP_RECEIPT)
+    if desktop is not None:return selected_desktop(repo,source,desktop,_depth)
     history=blob(repo,source,HISTORY_RECEIPT)
     if history is not None:
         metadata=blob(repo,source,HISTORY_METADATA_RECEIPT)
@@ -973,6 +1095,21 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
                 'Exact prior all-six Sources repair review required')
         require(records.get('rolling_native') is not None and records.get('rolling_current') is not None,
                 'Exact current protected repair CI and installed native proof required')
+    if 'desktop_review' in records:
+        r=records['desktop_review']
+        verify_repair_merge(read,r['pr'],DESKTOP_BASE,r['head'],r['anchor'],r['tree'])
+        require(records.get('history_metadata_review',{}).get('anchor')==DESKTOP_BASE and
+                records.get('rolling_native') not in (None,DESKTOP_BASE) and
+                records.get('rolling_current') not in (None,DESKTOP_BASE),
+                'Exact current desktop candidate native and protected-main CI required')
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            if observe_rolling_ci(DESKTOP_BASE,read) is not None:break
+            require(wait and monotonic()<deadline,'Prior exact desktop predecessor CI incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+        metadata=observe_normal_native(DESKTOP_BASE,read)
+        require(metadata is not None,'Prior exact desktop predecessor installed native QA incomplete')
+        verify_normal_native_archive(DESKTOP_BASE,metadata)
     if 'history_metadata_review' in records:
         r=records['history_metadata_review']
         verify_repair_merge(read,r['pr'],HISTORY_MERGED,r['head'],r['anchor'],r['tree'])
@@ -1162,6 +1299,14 @@ def archive_binding(repo,source,product,mode,marker):
     metadata=blob(repo,source,HISTORY_METADATA_RECEIPT); mp=product/HISTORY_METADATA_RECEIPT
     require(not mp.is_symlink() and ((metadata is None and not mp.exists()) or
             (mp.is_file() and mp.read_bytes()==metadata)),'Product archive history metadata review differs')
+    desktop=blob(repo,source,DESKTOP_RECEIPT); dp=product/DESKTOP_RECEIPT
+    require(not dp.is_symlink() and ((desktop is None and not dp.exists()) or
+            (dp.is_file() and dp.read_bytes()==desktop)),'Product archive desktop candidate review differs')
+    if desktop is not None:
+        for name in DESKTOP_GATES:
+            dp=product/name
+            require(dp.is_file() and not dp.is_symlink() and dp.read_bytes()==blob(repo,source,name),
+                    'Product archive desktop candidate capability differs: '+name)
     repair=blob(repo,source,SOURCES_REPAIR); pp=product/SOURCES_REPAIR
     require(not pp.is_symlink() and ((repair is None and not pp.exists()) or
             (pp.is_file() and pp.read_bytes()==repair)),'Product archive repair review differs')
@@ -1199,6 +1344,9 @@ def require_product_candidate(source,records):
     metadata=records.get('history_metadata_review',{})
     require(metadata.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact metadata correction requires new candidate native qualification')
+    desktop=records.get('desktop_review',{})
+    require(desktop.get('anchor')!=source or records.get('rolling_native')==source,
+            'Exact desktop candidate requires new native qualification')
 
 
 def stage(repo,source,product,channel):
