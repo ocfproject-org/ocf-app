@@ -303,13 +303,15 @@ class GuidedRoute(unittest.TestCase):
     def test_simulator_uses_xcode_generated_identity_and_actual_launch(self):
         build=(ROOT/'packaging/apple/tvos-sources-proof/build.sh').read_text()
         segment=build.split('  if [[ "$platform" == appletvsimulator ]]; then\n    stage=simulator-storage-proof',1)[1]
-        seal=segment.index('codesign --force --sign - --timestamp=none --preserve-metadata=entitlements')
+        seal=segment.index('codesign "${local_sign[@]}"')
         verify=segment.index('codesign --verify --strict')
         launch=segment.index('xcrun simctl launch')
         self.assertLess(seal,verify)
         self.assertLess(verify,launch)
         self.assertLess(launch,segment.index('xcodebuild test-without-building'))
         self.assertIn('CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=',build)
+        self.assertLess(build.index('codesign --remove-signature'),build.index('stage_guided_development_payload.py" --payload "$payload" --app'))
+        self.assertIn('local_sign+=(--entitlements "$evidence/simulator-xcode-entitlements.plist")',segment)
         self.assertIn('simulator-xcode-entitlements.plist',segment)
         self.assertNotIn('OCFTEST001',build)
         self.assertIn('assert actual==expected',segment)
