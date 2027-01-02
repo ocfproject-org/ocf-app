@@ -247,7 +247,17 @@ struct TVGuidedManualView:View {
 /// Exact source renderSky kernel (GLSL to Metal), projected binary texture,
 /// same normalized clip space and linear repeating mipmapped sampling. This is
 /// one supported Paths family, not a claim that the other seven scenes run.
-private enum TVPathsQuality {static func cap(_ value:String)->CGFloat{value=="eco" ? 150000:value=="high" ? 420000:280000}}
+private enum TVPathsQuality {
+    static func cap(_ value:String)->CGFloat{value=="eco" ? 150000:value=="high" ? 420000:280000}
+    // These paused MTKViews intentionally use the shared visual clock rather
+    // than a second timer. Submit the current uniforms explicitly: an ordinary
+    // UIView invalidation can leave the displayed Metal drawable unchanged
+    // even while the SwiftUI timer and source parameters advance.
+    @MainActor static func present(_ view:MTKView){
+        guard view.window != nil,view.drawableSize.width>0,view.drawableSize.height>0 else{view.setNeedsDisplay();return}
+        view.draw()
+    }
+}
 private final class TVGuidedAuroraRenderer:NSObject,MTKViewDelegate {
     let device:MTLDevice;let queue:MTLCommandQueue;let pipeline:MTLRenderPipelineState;let texture:MTLTexture
     var parameters=(SIMD4<Float>(1,0,0,0),SIMD4<Float>(0,0,0,0),SIMD4<Float>(0,0,0,0))
@@ -310,7 +320,7 @@ private struct TVGuidedAuroraSurface:UIViewRepresentable {
         let hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff
         renderer.parameters.0=SIMD4(1,Float(seconds.isFinite ? seconds:0),Float(yaw.isFinite ? min(0.55,max(-0.55,yaw)):0),Float(pitch.isFinite ? min(0.30,max(-0.30,pitch)):0))
         renderer.parameters.1=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,light=="natural" ? 0:1);renderer.parameters.2.x=light=="rainbow" ? 1:0
-        view.setNeedsDisplay()
+        TVPathsQuality.present(view)
     }
 }
 /// Original cave/passage/falls exact Float32 source layers and mechanically
@@ -364,7 +374,7 @@ private struct TVGuidedFallsSurface:UIViewRepresentable {
         renderer.uniforms[1]=SIMD4(Float((walk ? -0.057:0.079)+min(0.30,max(-0.30,pitch))),1,walk ? 1:0,Float(h))
         renderer.uniforms[2]=SIMD4(Float(x),walk ? 1:0,light=="rainbow" ? 1:0,light=="natural" ? 0:1)
         renderer.uniforms[3].x=renderer.name=="passage" ? 1:0
-        renderer.uniforms[4]=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,0);view.setNeedsDisplay()
+        renderer.uniforms[4]=SIMD4(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255,0);TVPathsQuality.present(view)
     }
 }
 /// Native exact source ocean/strand pass order and source world segments.
@@ -433,7 +443,7 @@ private struct TVGuidedSeaSurface:UIViewRepresentable {
         if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let walk=renderer.name=="beach",d=distance.isFinite && walk ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=walk && sway ? 0.019*sin(d*4.5):0;renderer.bob=walk && sway ? 0.011*sin(d*9):0
         renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1
-        guard renderer.prepareCoast() else{DispatchQueue.main.async{failure()};return};view.setNeedsDisplay()
+        guard renderer.prepareCoast() else{DispatchQueue.main.async{failure()};return};TVPathsQuality.present(view)
     }
 }
 /// Replay every original botanical paint operation, in order, in native
@@ -519,7 +529,7 @@ private struct TVGuidedWoodsSurface:UIViewRepresentable {
     func updateUIView(_ view:MTKView,context:Context){
         if let v=view as? SizedView,v.cap != TVPathsQuality.cap(quality){v.cap=TVPathsQuality.cap(quality);v.setNeedsLayout()}
         let d=distance.isFinite ? max(0,distance):0,hex=UInt32(tint.dropFirst(),radix:16) ?? 0x76d9ff;renderer.heading=min(0.55,max(-0.55,yaw));renderer.pitch=min(0.30,max(-0.30,pitch));renderer.dist=d;renderer.flowTime=seconds.isFinite ? max(0,seconds):0;renderer.sway=sway ? 0.019*sin(d*4.5):0;renderer.bob=sway ? 0.011*sin(d*9):0
-        renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1;view.setNeedsDisplay()
+        renderer.tint=SIMD3(Float((hex>>16)&255)/255,Float((hex>>8)&255)/255,Float(hex&255)/255);renderer.energy=light=="natural" || light=="rainbow" ? 0:1;TVPathsQuality.present(view)
     }
 }
 /// Shared exact eight-scene native host. Renderer identity follows scene only;

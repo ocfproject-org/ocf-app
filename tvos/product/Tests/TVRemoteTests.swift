@@ -599,8 +599,13 @@ final class TVRemoteTests: XCTestCase {
             guard let before=guidedCrop(surface) else{XCTFail("Missing actual native scene pixel evidence for mode \(i)");return}
             XCTAssertGreaterThan(before.count,128)
             screenshot("guided-native-manual-mode-\(i)-paused")
+            let time=app.staticTexts["manualDetailedTime"]
+            XCTAssertTrue(time.exists,"Actual source clock must be exposed for mode \(i)")
+            let startTime=time.label
             focusViaRemote(transport,preferVertical:true);remote.press(.select)
             Thread.sleep(forTimeInterval:2.0)
+            XCTAssertNotEqual(startTime,time.label,"Actual visual clock must advance for mode \(i)")
+            screenshot("guided-native-manual-mode-\(i)-running")
             guard let after=guidedCrop(surface) else{XCTFail("Missing running scene pixels for mode \(i)");return}
             XCTAssertGreaterThan(after.count,128)
             // Source Energy Ball spends the initial seconds in a retained

@@ -53,6 +53,21 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('guided-native-mode-return-after-done',test)
         self.assertIn('guided-native-mode-return-after-menu',test)
 
+    def test_paths_metal_present_uses_current_clock_and_explicit_draw(self):
+        ui=(ROOT/'tvos/product/TVGuidedManual.swift').read_text()
+        present=ui.split('@MainActor static func present(_ view:MTKView)',1)[1].split('private final class TVGuidedAuroraRenderer',1)[0]
+        self.assertIn('view.window != nil',present)
+        self.assertIn('view.draw()',present)
+        self.assertEqual(ui.count('TVPathsQuality.present(view)'),4)
+        for family in ('Aurora','Falls','Sea','Woods'):
+            surface=ui.split(f'private struct TVGuided{family}Surface:UIViewRepresentable',1)[1].split('\n}',1)[0]
+            self.assertIn('v.isPaused=true',surface)
+            self.assertIn('TVPathsQuality.present(view)',surface)
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        self.assertIn('XCTAssertNotEqual(startTime,time.label',remote)
+        self.assertIn('XCTAssertNotEqual(before,after',remote)
+        self.assertIn('[0,2,4,6,7,8,9,10,11,12,13].contains(i)',remote)
+
     def test_official_bed_catalog_equals_ordinary_pins_and_uses_real_picker(self):
         transfer=(ROOT/'tvos/product/TVRecordingTransfer.swift').read_text()
         native=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
