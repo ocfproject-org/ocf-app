@@ -300,6 +300,18 @@ class GuidedRoute(unittest.TestCase):
         self.assertIn('offline=true',fixture)
         self.assertNotIn('handle.open',fixture)
 
+    def test_storage_fixture_reports_failure_stage_without_weakening_assertion(self):
+        product=(ROOT/'tvos/product/OCFTVProduct.swift').read_text()
+        source=(ROOT/'tvos/product/TVPrivateSources.swift').read_text().split('enum TVPrivateSourcesStorageProof',1)[1]
+        remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text().split('func testSyntheticSourceBookmarkAndRecipeSurviveCacheEviction()',1)[1]
+        for stage in ('bookmark-encrypt','initial-playback','bookmark-read','restore-matching','restored-playback','cached-edit','conflict-check'):
+            self.assertIn('stage("'+stage+'")',source)
+        self.assertIn('error as? AppleSourceStorageError,case .keychain',product)
+        self.assertIn('String(describing:type(of:error))',product)
+        self.assertNotIn('error.localizedDescription',product.split('TVPrivateSourcesStorageProof.run',1)[1].split('.task',1)[0])
+        self.assertIn('outcome.label.hasPrefix("FAILED:")',remote)
+        self.assertIn('XCTAssertEqual(outcome.label,"PASS"',remote)
+
     def test_tv_sources_remote_uses_fresh_snapshot_and_current_native_focus(self):
         remote=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
         snapshot=remote.split('private func sourceFocusSnapshot()',1)[1].split('private func sourceFocusViaRemote(',1)[0]

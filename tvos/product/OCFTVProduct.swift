@@ -104,7 +104,7 @@ struct TVProductView: View {
         .preferredColorScheme(.dark)
         #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST && OCF_TV_MEGA_DEV && OCF_TV_GUIDED_DEV && OCF_TV_RECORDING_DEV
         .overlay(alignment:.bottom){if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture") || ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-ui-fixture"){Text(sourceStorageFixtureStatus).accessibilityIdentifier("tvSourceStorageFixtureStatus")}}
-        .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture"){do{try await TVPrivateSourcesStorageProof.run();sourceStorageFixtureStatus="PASS"}catch{sourceStorageFixtureStatus="FAILED"}}}
+        .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-storage-fixture"){var stage="prepare";do{try await TVPrivateSourcesStorageProof.run(stage:{stage=$0});sourceStorageFixtureStatus="PASS"}catch{let detail:String;if let storageError=error as? AppleSourceStorageError,case .keychain(let keyStage,let status)=storageError{detail="keychain-\(keyStage.rawValue)-\(status)"}else{detail=String(describing:type(of:error))};sourceStorageFixtureStatus="FAILED:\(stage):\(detail)"}}}
         .task{if ProcessInfo.processInfo.arguments.contains("-ocf-tv-source-ui-fixture"){do{try await sourceModel.prepareCachedUIFixture();sourceStorageFixtureStatus="PASS"}catch{sourceStorageFixtureStatus="FAILED"}}}
         #endif
         #if OCF_TV_RECORDING_DEV

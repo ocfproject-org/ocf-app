@@ -450,7 +450,8 @@ struct TVPrivateSourcesView:View {
 #if DEBUG && targetEnvironment(simulator) && OCF_TV_MEGA_TEST
 /// Actual TV-only durable storage test. Never opens a provider or user store.
 @MainActor enum TVPrivateSourcesStorageProof {
-    static func run()async throws {
+    static func run(stage:(String)->Void)async throws {
+        stage("prepare")
         let suiteName="ocf.tv.sources.synthetic."+UUID().uuidString,key="synthetic.encrypted.bookmarks"
         guard let defaults=UserDefaults(suiteName:suiteName) else{throw TVSourceError.unavailable}
         defer{defaults.removePersistentDomain(forName:suiteName)}
@@ -462,35 +463,49 @@ struct TVPrivateSourcesView:View {
         // external media; actual engine decode and offline playback can run.
         func fixture(_ sample:Int16)->Data{var data=Data();func text(_ s:String){data.append(contentsOf:s.utf8)};func u16(_ n:UInt16){var v=n.littleEndian;withUnsafeBytes(of:&v){data.append(contentsOf:$0)}};func u32(_ n:UInt32){var v=n.littleEndian;withUnsafeBytes(of:&v){data.append(contentsOf:$0)}};text("RIFF");u32(36+48_000*4);text("WAVEfmt ");u32(16);u16(1);u16(2);u32(48_000);u32(192_000);u16(4);u16(16);text("data");u32(48_000*4);for _ in 0..<(48_000*2){u16(UInt16(bitPattern:sample))};return data}
         let input=transfer.appendingPathComponent("synthetic.wav"),payload=fixture(0);try payload.write(to:input)
+        stage("save-initial")
         let registry=TVManagedAudioStore(root:cache,durable:true,defaults:defaults,domainName:suiteName)
         let saved=try await registry.save(input:input,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12)
         var prefs=TVVisualAudioPreferences();prefs.bed=saved.offer.key;let recipe=prefs.encode()!;defaults.set(recipe,forKey:"synthetic.recipe")
+        stage("bookmark-encrypt")
         let store=try AppleSourceBookmarkStore(tvDefaults:defaults,domainName:suiteName,storageKey:key)
         let clear=Data("{\"item\":\"synthetic\",\"revision\":\"one\",\"audio\":\"\(saved.offer.key)\"}".utf8)
         try store.replace(clear);guard let before=defaults.data(forKey:key),before.range(of:clear)==nil else{throw TVSourceError.invalidInput}
+        stage("initial-verify")
         guard let verified=TVVisualAudioLibrary.verify([saved],preferences:prefs) else{throw TVSourceError.transfer}
+        stage("initial-playback")
         let player=TVPlayback();guard player.startGuidedMix(verified,prefs:prefs,scene:"synthetic-offline",volume:0) else{throw TVSourceError.transfer};player.stop()
         // Simulate OS media cache eviction and reconstruct app consumers.
+        stage("evict-cache")
         try FileManager.default.removeItem(at:cache)
+        stage("bookmark-read")
         let reopened=try AppleSourceBookmarkStore(tvDefaults:defaults,domainName:suiteName,storageKey:key)
         guard try reopened.read()==clear,defaults.string(forKey:"synthetic.recipe")==recipe,TVVisualAudioLibrary.managedMetadata(defaults:defaults).first?.key==saved.offer.key,TVVisualAudioLibrary.verify([saved],preferences:prefs)==nil else{throw TVSourceError.transfer}
+        stage("capacity-rejection")
         do{try reopened.replace(Data(repeating:1,count:262145));throw TVSourceError.invalidInput}catch AppleSourceStorageError.lowSpace{}
         guard defaults.data(forKey:key)==before else{throw TVSourceError.transfer}
+        stage("revision-check")
         let binding=[(item:"item",revision:"r1",key:saved.offer.key)]
         guard TVSourceRevisionState.classify(item:"item",revision:"r1",saved:binding,available:{_ in false}) == .evicted,TVSourceRevisionState.classify(item:"item",revision:"r2",saved:binding,available:{_ in false}) == .changed else{throw TVSourceError.transfer}
+        stage("restore-identity")
         let recreated=TVManagedAudioStore(root:cache,durable:true,defaults:defaults,domainName:suiteName)
         let changed=transfer.appendingPathComponent("different.wav");try fixture(1).write(to:changed)
         do{_ = try await recreated.save(input:changed,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12,expectedKey:saved.offer.key);throw TVSourceError.invalidInput}catch TVRecordingError.identity{}
+        stage("restore-matching")
         let restored=try await recreated.save(input:input,transferRoot:transfer,title:"Synthetic Focus 12",role:"signalBed",format:"wav",seconds:1,focusLevel:12,expectedKey:saved.offer.key)
+        stage("restored-playback")
         guard restored.offer.key==prefs.bed,let reverified=TVVisualAudioLibrary.verify([restored],preferences:prefs) else{throw TVSourceError.transfer};guard player.startGuidedMix(reverified,prefs:prefs,scene:"synthetic-offline",volume:0) else{throw TVSourceError.transfer};player.stop()
         // Exercise the same cached-selection path as the actual Sources UI.
         // Preview/use leave saved details alone; explicit Save edits only
         // metadata and preserves the exact bytes, key and recipe binding.
+        stage("cached-use")
         let registryBefore=TVManagedAudioStore.registryData(root:cache,defaults:defaults)
         let used=try await TVPrivateSourcesModel.reuseCached(restored,save:false,title:"Unsaved test title",focusLevel:15,store:recreated)
         guard used.offer==restored.offer,TVManagedAudioStore.registryData(root:cache,defaults:defaults)==registryBefore else{throw TVSourceError.transfer}
+        stage("cached-edit")
         let edited=try await TVPrivateSourcesModel.reuseCached(restored,save:true,title:"Synthetic edited bed",focusLevel:15,store:recreated)
         guard edited.offer.key==restored.offer.key,edited.offer.displayTitle=="Focus 15 · Synthetic edited bed",edited.offer.sha==restored.offer.sha,edited.url==restored.url,try Data(contentsOf:edited.url)==payload,TVVisualAudioLibrary.managedMetadata(defaults:defaults).first?.title=="Synthetic edited bed",TVVisualAudioLibrary.managedMetadata(defaults:defaults).first?.focusLevel==15,prefs.bed==edited.offer.key else{throw TVSourceError.transfer}
+        stage("conflict-check")
         _=try await recreated.save(input:changed,transferRoot:transfer,title:"Synthetic existing title",role:"signalBed",format:"wav",seconds:1,focusLevel:10)
         let beforeConflict=TVManagedAudioStore.registryData(root:cache,defaults:defaults)
         do{_ = try await TVPrivateSourcesModel.reuseCached(edited,save:true,title:"synthetic EXISTING title",focusLevel:21,store:recreated);throw TVSourceError.invalidInput}catch TVRecordingError.identity{}

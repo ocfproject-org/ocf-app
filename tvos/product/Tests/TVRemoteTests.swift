@@ -750,7 +750,8 @@ final class TVRemoteTests: XCTestCase {
         app.launchArguments=["-ocf-tv-source-storage-fixture"]
         app.launch()
         let outcome=app.staticTexts["tvSourceStorageFixtureStatus"]
-        waitLabel(outcome,"PASS")
+        waitUntil({outcome.exists && (outcome.label == "PASS" || outcome.label.hasPrefix("FAILED:"))},timeout:12)
+        XCTAssertEqual(outcome.label,"PASS","Synthetic storage fixture did not pass: \(outcome.label)")
     }
     #endif
     #endif
