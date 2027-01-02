@@ -75,6 +75,39 @@ class CumulativeNotesTests(unittest.TestCase):
         with self.assertRaisesRegex(Hold,"exceed 500"):
             self.plan()
 
+    def test_compound_after_every_single_only_when_compact_over_limit(self):
+        self.add(310,["Test release.","New features","• "+"A"*300])
+        self.add(311,["Test release.","Fixes","• "+"B"*300])
+        calls=[]
+        def single(refs,values):
+            calls.append("single")
+            return values,{"occurrences":refs}
+        def compound(groups):
+            calls.append("compound")
+            texts={lang:"• Reviewed complete compound" for lang in a.LOCALES}
+            return texts,{"members":[{"occurrences":g["occurrences"]} for g in groups],
+                          "compact_sha256":sha(canonical(texts))}
+        def run(s,c):
+            return render("\n".join(r.markdown for r in self.rows).encode(),
+                          self.packs,self.c,self.prior,self.rows,scope_loader=lambda e:None,
+                          localized=a.localized,regions=a.LOCALES,maintenance=a.MAINTENANCE_BLOCKS,
+                          channel_maintenance=a.PLAY_CHANNEL_MAINTENANCE,compact_loader=s,
+                          compound_loader=c)
+        _,receipt,kind=run(single,compound)
+        self.assertEqual(kind,"source-bound-cumulative-compound-complete")
+        self.assertEqual(calls,["single","single","compound"])
+        self.assertEqual(len(receipt["compound"]["members"]),2)
+        calls.clear()
+        def short_single(refs,values):
+            calls.append("single")
+            return {lang:"• Reviewed short" for lang in a.LOCALES},{"occurrences":refs}
+        _,receipt,kind=run(short_single,compound)
+        self.assertEqual(kind,"source-bound-cumulative-compact-complete")
+        self.assertEqual(calls,["single","single"])
+        self.assertNotIn("compound",receipt)
+        with self.assertRaisesRegex(Hold,"Missing complete compound proof"):
+            run(single,lambda groups:({lang:"• Invalid" for lang in a.LOCALES},{}))
+
     def test_dedupe_only_exact_all_language_bullets(self):
         blocks=["Test release.","New features","• Identical feature"]
         self.add(309,blocks); self.add(310,blocks); self.add(311)
