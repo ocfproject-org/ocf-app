@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Hosted review harness only. The product route tree and native storage are real.
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -18,6 +19,8 @@ import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official_page.dart';
 import 'package:ocf_preview/quick_play.dart';
 import 'package:ocf_preview/regular_locale_admission.dart';
+import 'package:ocf_preview/settings_dropdown.dart';
+import 'language_witness.dart';
 import 'package:ocf_preview/timeline_page.dart';
 import 'package:ocf_preview/welcome.dart';
 
@@ -99,18 +102,44 @@ void main() {
       await const LocalWelcomeStore().dismiss();
     });
     var sequence = 0;
+    var initialLanguageWitnessCount = 0;
+    var explicitLanguageWitnessCount = 0;
+    late ListingInitialLanguageWitness initialLanguage;
+    final listening = find.byType(app.ListeningPage, skipOffstage: false);
     Future<void> shot(String locale, String route, Finder witness) async {
       await waitFor(tester, witness);
       await tester.pump(const Duration(milliseconds: 700));
       expect(tester.takeException(), isNull);
-      final actual = Localizations.localeOf(tester.element(witness.first));
-      expect(actual, locales[locale]!.locale);
+      final persisted = (await tester.runAsync(() => const LocalLanguageStore().load()))!;
+      final routeContext = tester.element(witness.first);
+      expect(listening, findsOneWidget);
+      final listener = tester.widget<app.ListeningPage>(listening.first);
+      final listenerContext = tester.element(listening.first);
+      final copy = ocfStrings(listenerContext);
+      final settingsCapture = route == '08-settings';
+      final settingsSelection = settingsCapture
+          ? tester.widget<SettingsDropdown<OcfLanguage>>(find.byType(SettingsDropdown<OcfLanguage>)).value
+          : null;
+      final languageWitness = initialLanguage.verifyCapture(
+        persisted: persisted, selected: listener.language,
+        locale: Localizations.localeOf(listenerContext),
+        routeLocale: Localizations.localeOf(routeContext),
+        languageError: listener.languageError, readFailed: listener.languageReadFailed,
+        warningVisible: find.text(copy.languageLoadError).evaluate().isNotEmpty ||
+            find.text(copy.languageSaveError).evaluate().isNotEmpty,
+        modalVisible: ModalRoute.of(routeContext)?.isCurrent != true ||
+            find.byType(AlertDialog).evaluate().isNotEmpty,
+        settingsCapture: settingsCapture, settingsSelection: settingsSelection,
+      );
+      explicitLanguageWitnessCount++;
       final name = '${(++sequence).toString().padLeft(3, '0')}-$locale-$route';
       // The host captures the native compositor, not widget pixels. Wait for
       // acknowledgement while the current route remains visible and settled.
       await tester.runAsync(() async {
         final ready = File('${signal.path}/$name.ready');
-        await ready.writeAsString('$name\n', flush:true);
+        final staged = File('${ready.path}.partial');
+        await staged.writeAsString('${jsonEncode({'schema':2,'name':name,'language_witness':languageWitness})}\n', flush:true);
+        await staged.rename(ready.path);
         final ack = File('${signal.path}/$name.ack');
         final end = DateTime.now().add(const Duration(seconds: 45));
         while (DateTime.now().isBefore(end)) {
@@ -131,6 +160,15 @@ void main() {
       ));
       final shell = find.byType(AdaptiveShell);
       await waitFor(tester, shell);
+      expect(listening, findsOneWidget);
+      final first = tester.widget<app.ListeningPage>(listening.first);
+      final persisted = (await tester.runAsync(() => const LocalLanguageStore().load()))!;
+      initialLanguage = ListingInitialLanguageWitness(
+        expected: entry.value, persisted: persisted, selected: first.language,
+        locale: Localizations.localeOf(tester.element(listening.first)),
+        languageError: first.languageError, readFailed: first.languageReadFailed,
+      );
+      initialLanguageWitnessCount++;
       final copy = ocfStrings(tester.element(shell.first));
       final browse = find.widgetWithText(FilledButton, copy.browseOfficial);
       await waitFor(tester, browse);
@@ -200,7 +238,11 @@ void main() {
       await tester.ensureVisible(language.first);
       await shot(entry.key, '08-settings', language);
     }
-    binding.reportData = {'nativeCaptureCount': sequence, 'productionLocaleMarkerVerified': true, 'reviewOnly': true};
+    binding.reportData = {'nativeCaptureCount': sequence, 'productionLocaleMarkerVerified': true,
+      'initialLanguageWitnessCount': initialLanguageWitnessCount,
+      'explicitLanguageWitnessCount': explicitLanguageWitnessCount, 'reviewOnly': true};
     expect(sequence, 40);
+    expect(initialLanguageWitnessCount, 5);
+    expect(explicitLanguageWitnessCount, 40);
   });
 }
