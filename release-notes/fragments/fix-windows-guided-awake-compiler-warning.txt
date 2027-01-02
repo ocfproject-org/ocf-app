@@ -1,1 +1,0 @@
-Correct a Windows compiler warning in the guided display-awake claim handler without changing its behavior.

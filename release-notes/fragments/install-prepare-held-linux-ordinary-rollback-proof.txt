@@ -1,1 +1,0 @@
-Prepare a synthetic Linux-only held ordinary guided installer review using the existing exact draft marker, same-package rollback and independent archive verification. Windows standard-account review remains pending and distribution stays disabled.

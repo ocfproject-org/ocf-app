@@ -1,1 +1,0 @@
-Preserve the verified historical desktop renderer receipt while separately validating the newer held fullscreen installation observations.

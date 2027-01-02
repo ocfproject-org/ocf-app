@@ -1,1 +1,0 @@
-Verify the real desktop Sources clipboard workflow with focused input, exact text readback, and encrypted bookmark save and reopen in a disposable profile.

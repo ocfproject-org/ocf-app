@@ -1,1 +1,0 @@
-Keep the disabled Linux-only guided package review aligned with the merged Apple delivery control changes while preserving the exact desktop runtime scope and all release holds.

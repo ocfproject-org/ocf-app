@@ -1,1 +1,0 @@
-Expose the desktop guided visualization surface as an independent accessible visual region, without changing its rendering or playback.

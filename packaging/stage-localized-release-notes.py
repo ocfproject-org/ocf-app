@@ -2,14 +2,12 @@
 """Bind reviewed localized history to exact frozen build notes, without Git or network."""
 import argparse
 import hashlib
-import json
 from importlib import import_module
 from pathlib import Path
 import re
 import stat
 from zipfile import ZipFile, BadZipFile
-from bundled_changelog import (LIMIT, verify_notes, POLICY_PATH, POLICY_BYTES,
-                                LATEST_PUBLISHED_VERSIONS, WINDOW_MARKER, PUBLIC)
+from bundled_changelog import LIMIT, verify_notes
 
 sync = import_module("sync-repository-changelog")
 MAX_PACK = 8 * 1024 * 1024
@@ -30,31 +28,6 @@ def regular_read(root, relative, limit):
     return cursor.read_bytes()
 
 
-def localized_window(markdown, packs, source_root):
-    """Trim only disposable generated language assets for an exact window."""
-    parser = sync.notes
-    markers = markdown.splitlines().count(WINDOW_MARKER)
-    if markers == 0:
-        return packs  # old frozen package bytes stay exactly replayable
-    if markers != 1:
-        raise ValueError("Unbound in-app history window")
-    try:
-        require(regular_read(source_root, POLICY_PATH, 1024) == POLICY_BYTES.encode(),
-                "Unbound in-app history window")
-    except ValueError as exc:
-        raise ValueError("Unbound in-app history window") from exc
-    source = parser.parse_release_notes(markdown)
-    if len(source) > LATEST_PUBLISHED_VERSIONS or any(not PUBLIC.match(v["title"]) for v in source.values()):
-        raise ValueError("Invalid packaged in-app history window")
-    result = {}
-    for path, raw in packs.items():
-        data = json.loads(raw, object_pairs_hook=parser._unique_object)
-        data["notes"] = {v: data["notes"][v] for v in source}
-        parser.validate(source, data, data["locale"])
-        result[path] = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
-    return result
-
-
 def expected_packs(source_root, frozen, version, notes_sha):
     """Compute the only admissible four package files from immutable inputs."""
     require(re.fullmatch(r"[0-9a-f]{64}", notes_sha) and
@@ -69,7 +42,6 @@ def expected_packs(source_root, frozen, version, notes_sha):
     generated = {path: sync.reconcile_pack(markdown, regular_read(source_root, path, MAX_PACK),
                                            locale, features)
                  for locale, path in sync.PACK_PATHS.items()}
-    generated = localized_window(markdown, generated, source_root)
     require(all(0 < len(raw) <= MAX_PACK for raw in generated.values()),
             "Oversized materialized localized note")
     return generated

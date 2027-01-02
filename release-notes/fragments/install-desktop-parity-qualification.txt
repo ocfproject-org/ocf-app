@@ -1,0 +1,1 @@
+Both desktop installers require exact-source native package, SDK, renderer, Sources, backup and upgrade checks. Linux also requires rollback; Windows needs same-run standard-account Setup and independent archive checks. Each platform remains independently gated.

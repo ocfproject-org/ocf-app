@@ -1,1 +1,0 @@
-Qualify the held Windows Sources interface through Flutter’s actual native accessibility provider, including focused clipboard readback and cold reopening of a saved synthetic source.

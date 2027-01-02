@@ -1,1 +1,0 @@
-Bind the Windows guided awake compiler fix to its exact independently reviewed source receipt.

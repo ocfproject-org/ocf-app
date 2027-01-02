@@ -1,1 +1,0 @@
-Qualify held desktop fullscreen controls with actual pointer position verified before sampling the hidden native canvas, without changing the app behavior.

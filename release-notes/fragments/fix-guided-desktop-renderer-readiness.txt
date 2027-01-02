@@ -1,1 +1,0 @@
-Allow the desktop detailed visualization renderer more time to initialize while keeping appearance controls disabled until it is ready.

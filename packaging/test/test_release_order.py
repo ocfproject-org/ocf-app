@@ -250,8 +250,7 @@ class GitHubOutputStreamTest(unittest.TestCase):
         candidate_tag = TAG(318)
         candidate_source, previous_source = SOURCES[318], SOURCES[317]
         version = candidate_tag[1:]
-        ordered = SimpleNamespace(releases={}, older_public=lambda: [],
-                                  tag=candidate_tag, inapp_window=False)
+        ordered = SimpleNamespace(releases={}, older_public=lambda: [])
         expected_bundled = f"## {version} — public prerelease\n\nTest release.\n\nFixes\n\n- Verified fix.\n"
         env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "ocfproject-org/ocf-app",
                "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": "push",

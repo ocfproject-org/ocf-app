@@ -1,1 +1,0 @@
-Prepare independent verified desktop package lanes: Linux requires its own runtime and rollback, while Windows also requires the exact same-run standard-account-tested Setup before promotion. Existing immutable release checks remain in force and the capability remains disabled.

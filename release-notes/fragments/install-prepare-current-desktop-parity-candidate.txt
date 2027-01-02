@@ -1,1 +1,0 @@
-Prepare the reviewed Linux and Windows Sources and guided visualizations for exact current installer qualification; each platform remains subject to its own native package and upgrade checks.

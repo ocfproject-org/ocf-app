@@ -1,1 +1,0 @@
-Make desktop fullscreen visual controls respond to legitimate accessibility actions after reveal, with distinct localized enter and exit labels while retaining the mobile tap replay defense.

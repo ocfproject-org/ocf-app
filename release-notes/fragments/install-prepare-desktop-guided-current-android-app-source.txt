@@ -1,1 +1,0 @@
-Keep the disabled ordinary desktop guided candidate review aligned with the independently merged Android package preparation, without activating desktop features or changing any release eligibility.

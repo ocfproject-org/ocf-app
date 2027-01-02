@@ -10,13 +10,6 @@ ASSET = "assets/flutter_assets/CHANGELOG.md"
 LIMIT = 1024 * 1024
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.]+)?")
 
-# Shared exact app-only window contract; old snapshot verification is unchanged.
-POLICY_PATH = "packaging/inapp-history-window.json"
-POLICY_BYTES = '{"schema":1,"latest_published_versions":100}\n'
-LATEST_PUBLISHED_VERSIONS = 100
-WINDOW_MARKER = "<!-- ocf-inapp-history:v1 latest-published=100 -->"
-PUBLIC = re.compile(r"0[.]1[.]0-alpha[.]([1-9][0-9]{0,8}) — public prerelease(?:\s|$)")
-
 
 def verify_notes(data, version):
     if not VERSION.fullmatch(version) or len(data) > LIMIT:

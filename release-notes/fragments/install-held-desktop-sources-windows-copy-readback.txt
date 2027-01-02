@@ -1,1 +1,0 @@
-Verify held Windows Sources input through an actual focused clipboard copy with a fresh synthetic sentinel, rather than relying on incomplete accessibility value text.

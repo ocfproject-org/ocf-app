@@ -11,3 +11,5 @@ This held review is the desktop successor to the merged Android guided visualiza
 ## Routing and release discipline
 
 The old held #591 route is now merged; do not treat its old marker as live authorization or change Android/Apple proof controls. Pin an exclusive new exact desktop-only draft route before allocating hosted runtime work. Use representative visualizer cases, whole pack integrity and a cold selection/advance check rather than exhaustive unrelated preset renders. No personal data, device takeover, production upload, or publication here. Ordinary Linux and Windows runtime passes are separate and must be bound to exact source and final installer evidence. Preserve all previously verified releases.
+
+See the [exact unpublished desktop preparation and QA fragment audit](../../release-notes/desktop-parity-unpublished-fragment-audit.json) for the 42 original source fragment bytes, localized review text, digests, and their mapping to the two condensed public note groups. Published release history is not modified.

@@ -1,1 +1,0 @@
-Update the desktop navigation accessibility regression to the pinned Flutter semantics API and reconcile the held Sources review with merged Apple delivery controls, without changing desktop runtime behavior.

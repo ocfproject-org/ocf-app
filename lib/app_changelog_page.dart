@@ -4,21 +4,35 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/language_store.dart';
 import 'l10n/strings.dart';
 
+final _publicReleases = Uri.https(
+  'github.com',
+  '/ocfproject-org/ocf-app/releases',
+);
+
+Future<bool> _openPublicReleases(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+
 class AppChangelogPage extends StatefulWidget {
-  const AppChangelogPage({super.key, this.installedVersion});
+  const AppChangelogPage({
+    super.key,
+    this.installedVersion,
+    this.openReleaseArchive = _openPublicReleases,
+  });
 
   final String? installedVersion;
+  final Future<bool> Function(Uri) openReleaseArchive;
 
   @override
   State<AppChangelogPage> createState() => _AppChangelogPageState();
 }
 
 class _AppChangelogPageState extends State<AppChangelogPage> {
-  Future<List<ReleaseNote>>? _notes;
+  Future<ReleaseHistoryWindow>? _notes;
   String? _tag;
 
   @override
@@ -39,11 +53,27 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     }
   }
 
-  Future<List<ReleaseNote>> _load(String? tag) async {
+  Future<ReleaseHistoryWindow> _load(String? tag) async {
     final source = parseReleaseNotes(
       await rootBundle.loadString('CHANGELOG.md', cache: false),
     );
-    return localizedReleaseNotes(source, tag);
+    final window = publicReleaseHistoryWindow(source);
+    return (
+      notes: await localizedReleaseNotes(window.notes, tag),
+      hasOlderPublished: window.hasOlderPublished,
+    );
+  }
+
+  Future<void> _openArchive(BuildContext context) async {
+    try {
+      if (await widget.openReleaseArchive(_publicReleases)) return;
+    } catch (_) {
+      // Keep the plain public URL available when no browser is installed.
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(ocfStrings(context).projectLinksBrowserFailed)),
+    );
   }
 
   @override
@@ -54,7 +84,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     return Scaffold(
       appBar: AppBar(title: Text(copy.settingsCopyChangelog)),
       body: SafeArea(
-        child: FutureBuilder<List<ReleaseNote>>(
+        child: FutureBuilder<ReleaseHistoryWindow>(
           future: _notes,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
@@ -65,8 +95,8 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                 ),
               );
             }
-            final notes = snapshot.data;
-            if (notes == null ||
+            final window = snapshot.data;
+            if (window == null ||
                 snapshot.connectionState != ConnectionState.done) {
               return Center(
                 child: CircularProgressIndicator(
@@ -74,6 +104,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                 ),
               );
             }
+            final notes = window.notes;
             final installedVersion = widget.installedVersion;
             final installed = installedVersion == null
                 ? null
@@ -97,6 +128,13 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                     if (installedVersion != null && installed == null)
                       Text(copy.clNoInstalledNotes),
                     if (notes.isEmpty) Text(copy.clNoNotes),
+                    if (window.hasOlderPublished) ...[
+                      TextButton(
+                        onPressed: () => _openArchive(context),
+                        child: Text('${copy.clOlder} · GitHub'),
+                      ),
+                      SelectableText(_publicReleases.toString()),
+                    ],
                     if (notes.isNotEmpty) ...[
                       _heading(context, copy.clLatest),
                       _release(
@@ -229,6 +267,41 @@ class ReleaseNote {
   }
 
   String get version => title.split(' ').first;
+}
+
+const inAppPublishedHistoryLimit = 100;
+
+typedef ReleaseHistoryWindow = ({
+  List<ReleaseNote> notes,
+  bool hasOlderPublished,
+});
+
+/// The app history screen displays only the newest public release chapters.
+/// This is a UI projection, never a change to the bundled full source, update
+/// notice range, localized source pack, GitHub archive or Play history.
+ReleaseHistoryWindow publicReleaseHistoryWindow(List<ReleaseNote> source) {
+  final heading = RegExp(
+    r'^0\.1\.0-alpha\.([1-9][0-9]*) — (?:public prerelease|GitHub Linux prerelease)(?: · [0-9]{4}-[0-9]{2}-[0-9]{2})?$',
+  );
+  final published = <int, ReleaseNote>{};
+  for (final note in source) {
+    final match = heading.firstMatch(note.title);
+    if (match == null) continue;
+    final version = int.tryParse(match.group(1)!);
+    if (version == null || published.containsKey(version)) {
+      throw const FormatException('Invalid or duplicate public release');
+    }
+    published[version] = note;
+  }
+  final newest = published.keys.toList()..sort((a, b) => b.compareTo(a));
+  return (
+    notes: List<ReleaseNote>.unmodifiable(
+      newest
+          .take(inAppPublishedHistoryLimit)
+          .map((version) => published[version]!),
+    ),
+    hasOlderPublished: newest.length > inAppPublishedHistoryLimit,
+  );
 }
 
 /// Read the changelog's release headings, paragraphs and hyphen bullets.

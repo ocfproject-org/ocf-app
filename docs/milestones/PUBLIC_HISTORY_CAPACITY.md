@@ -6,24 +6,17 @@ Bound the verified chapter count at 1,000, each release body at 1 MiB, cumulativ
 
 Tests cover exact retention at 200/201, the 1,000 boundary and 1,001 rejection, invalid overrides, exact UTF-8 aggregate bounds, oversized source bodies and unchanged replay/idempotence. Prior exact-tag ownership, hash, and format validation remain mandatory.
 
-## App-only history window
+## App-only display window
 
-A source containing `packaging/inapp-history-window.json` now freezes its
-**latest 100 published preview versions**, including the current release.
-The ordinary freeze and first-publication validator use the same deterministic
-version-ordered projection of verified public notes and explicitly public
-tracked legacy chapters. Drafts, failed gaps, private/prepared tracked
-versions and future versions are not shown. Actual public release notes,
-tracked repository history, old frozen snapshots and cumulative Play Store
-notes are unchanged. Packaged localized notes are limited to the exact new
-window; tracked translations are not deleted.
+The Settings changelog shows the newest 100 public preview release chapters,
+ordered by numeric build version (including the newest published candidate).
+Private and prepared builds, bare tags and drafts are not public chapters.
+Older published notes remain accessible from the GitHub releases link. The
+same source chapter selection occurs before localization, so every locale
+shows the same releases; exact translation and English fallback rules remain.
 
-The ordinary bounded collector still validates every consulted owned public
-receipt, including older discarded chapters, and detects duplicate versions
-and sources across the entire inventory. It retains only the newest 99 prior
-verified chapter bodies and applies byte budgets to that retained window;
-valid public history exceeding 1,000 releases is not itself a release blocker.
-The older full-audit API retains its separate 1,000-entry and aggregate body
-budgets. Existing per-receipt bounds, final 1 MiB decoded limit and 48,000-byte
-encoded marker limit remain unchanged; a selected oversized or malformed
-chapter fails rather than silently dropping a release to fit.
+This is only a display projection. Keep full frozen history, exact archived
+release bodies and complete localized source packs. Update-notice ranges and
+Google Play cumulative notes continue to use the entire verified applicable
+history, including a predecessor or change outside the displayed 100. The
+separate archived history and snapshot capacity limits above are unchanged.

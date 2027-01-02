@@ -1,1 +1,0 @@
-Keep desktop Sources qualification aligned with the shared TV navigation and private-source language improvements, using the actual package launcher and compatible accessibility controls.

@@ -1,1 +1,0 @@
-Keep held desktop Sources qualification aligned with the independently merged Android SDK package preparation while preserving the existing desktop runtime inputs and Windows-only test scope.

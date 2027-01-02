@@ -1,1 +1,0 @@
-Minimize local MEGA SDK logging for dedicated read-only desktop folder connections, while retaining private storage and explicit transfer selection.

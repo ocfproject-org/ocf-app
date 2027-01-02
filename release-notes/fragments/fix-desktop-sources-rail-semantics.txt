@@ -1,1 +1,0 @@
-Make desktop navigation rail destinations announce enabled accessible actions, retaining the existing visual controls, keyboard traversal, and television navigation.

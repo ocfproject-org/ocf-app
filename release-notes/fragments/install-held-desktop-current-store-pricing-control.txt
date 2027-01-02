@@ -1,1 +1,0 @@
-Keep the held desktop visualization restoration and saved appearance verification aligned with the reviewed Apple Store delivery controls, without releasing the test package.
