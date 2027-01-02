@@ -32,7 +32,7 @@ class AppChangelogPage extends StatefulWidget {
 }
 
 class _AppChangelogPageState extends State<AppChangelogPage> {
-  Future<ReleaseHistoryWindow>? _notes;
+  Future<_LocalizedReleaseHistory>? _notes;
   String? _tag;
 
   @override
@@ -53,13 +53,24 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     }
   }
 
-  Future<ReleaseHistoryWindow> _load(String? tag) async {
+  Future<_LocalizedReleaseHistory> _load(String? tag) async {
     final source = parseReleaseNotes(
       await rootBundle.loadString('CHANGELOG.md', cache: false),
     );
+    // Select by canonical English publication status, never translated
+    // heading text. Localize the full source so the installed release remains
+    // available even when it is private or older than the public window.
     final window = publicReleaseHistoryWindow(source);
+    final localized = await localizedReleaseNotes(source, tag);
+    final bySource = Map<ReleaseNote, ReleaseNote>.identity();
+    for (final (index, note) in source.indexed) {
+      bySource[note] = localized[index];
+    }
     return (
-      notes: await localizedReleaseNotes(window.notes, tag),
+      notes: window.notes
+          .map((note) => bySource[note]!)
+          .toList(growable: false),
+      full: localized,
       hasOlderPublished: window.hasOlderPublished,
     );
   }
@@ -84,7 +95,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     return Scaffold(
       appBar: AppBar(title: Text(copy.settingsCopyChangelog)),
       body: SafeArea(
-        child: FutureBuilder<ReleaseHistoryWindow>(
+        child: FutureBuilder<_LocalizedReleaseHistory>(
           future: _notes,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
@@ -108,9 +119,21 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
             final installedVersion = widget.installedVersion;
             final installed = installedVersion == null
                 ? null
-                : notes
+                : window.full
                       .where((note) => note.version == installedVersion)
                       .firstOrNull;
+            // A legacy bundle can have no public release chapters. Its exact
+            // installed entry is still useful offline, but other private or
+            // prepared entries must not become public browsing history.
+            final latest =
+                notes.firstOrNull ??
+                (installed != null && window.full.firstOrNull == installed
+                    ? installed
+                    : null);
+            final separateInstalled =
+                installed != null &&
+                installed != latest &&
+                !notes.contains(installed);
             final recent = notes.isNotEmpty && notes.first.isMaintenance
                 ? notes.skip(1).where((note) => !note.isMaintenance).firstOrNull
                 : null;
@@ -121,26 +144,22 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    if (showEnglishLabel && _tag == null && notes.isNotEmpty)
+                    if (showEnglishLabel &&
+                        _tag == null &&
+                        (notes.isNotEmpty || installed != null))
                       Text(copy.clEnglishNotes),
                     if (installedVersion != null)
                       Text(copy.clInstalledVersion(installedVersion)),
                     if (installedVersion != null && installed == null)
                       Text(copy.clNoInstalledNotes),
-                    if (notes.isEmpty) Text(copy.clNoNotes),
-                    if (window.hasOlderPublished) ...[
-                      TextButton(
-                        onPressed: () => _openArchive(context),
-                        child: Text('${copy.clOlder} · GitHub'),
-                      ),
-                      SelectableText(_publicReleases.toString()),
-                    ],
-                    if (notes.isNotEmpty) ...[
+                    if (notes.isEmpty && installed == null)
+                      Text(copy.clNoNotes),
+                    if (latest != null) ...[
                       _heading(context, copy.clLatest),
                       _release(
                         context,
-                        notes.first,
-                        installed: notes.first == installed,
+                        latest,
+                        installed: latest == installed,
                         initiallyExpanded: true,
                       ),
                     ],
@@ -153,8 +172,24 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                         initiallyExpanded: true,
                       ),
                     ],
+                    if (separateInstalled)
+                      _release(
+                        context,
+                        installed,
+                        installed: true,
+                        initiallyExpanded: true,
+                      ),
                     if (notes.length > 1) ...[
                       _heading(context, copy.clOlder),
+                      // Keep the archive controls with the older releases,
+                      // not ahead of the latest note at large text scales.
+                      if (window.hasOlderPublished) ...[
+                        TextButton(
+                          onPressed: () => _openArchive(context),
+                          child: Text('${copy.clOlder} · GitHub'),
+                        ),
+                        SelectableText(_publicReleases.toString()),
+                      ],
                       for (final note
                           in notes.skip(1).where((note) => note != recent))
                         _release(
@@ -268,6 +303,12 @@ class ReleaseNote {
 
   String get version => title.split(' ').first;
 }
+
+typedef _LocalizedReleaseHistory = ({
+  List<ReleaseNote> notes,
+  List<ReleaseNote> full,
+  bool hasOlderPublished,
+});
 
 const inAppPublishedHistoryLimit = 100;
 

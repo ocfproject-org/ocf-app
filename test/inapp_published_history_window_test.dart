@@ -143,4 +143,83 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+  testWidgets('exact installed older or legacy note stays readable offline', (
+    tester,
+  ) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    String source = '${chapter(101)}\n${history(100)}';
+    messenger.setMockMessageHandler('flutter/assets', (message) async {
+      final path = const StringCodec().decodeMessage(message);
+      if (path == 'CHANGELOG.md') {
+        return const StringCodec().encodeMessage(source);
+      }
+      if (path == 'assets/help/release-notes-es.json') {
+        final entries = <String, Object>{};
+        for (final note in parseReleaseNotes(source)) {
+          entries[note.version] = {
+            'title': '${note.version} — es',
+            'blocks': note.blocks.map((block) => 'es $block').toList(),
+            'source_sha256': sha256
+                .convert(utf8.encode(jsonEncode([note.title, ...note.blocks])))
+                .toString(),
+          };
+        }
+        return ByteData.sublistView(
+          Uint8List.fromList(
+            utf8.encode(
+              jsonEncode({'schema': 1, 'locale': 'es', 'notes': entries}),
+            ),
+          ),
+        );
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMessageHandler('flutter/assets', null));
+
+    Future<void> open(String version, int latest) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(version),
+          locale: const Locale('es'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: AppChangelogPage(installedVersion: version),
+        ),
+      );
+      await tester.runAsync(() async {
+        for (
+          var i = 0;
+          i < 120 && find.text('0.1.0-alpha.$latest — es').evaluate().isEmpty;
+          i++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await open('0.1.0-alpha.1', 101);
+    expect(find.text('0.1.0-alpha.101 — es'), findsOneWidget);
+    expect(find.text('0.1.0-alpha.1 — es'), findsOneWidget);
+    expect(find.text('es • Note 1.'), findsOneWidget);
+    expect(find.text('0.1.0-alpha.1001 — es'), findsNothing);
+    expect(
+      publicReleaseHistoryWindow(parseReleaseNotes(source)).notes.length,
+      100,
+    );
+
+    source =
+        '${chapter(7, 'private preview')}\n${chapter(6, 'private preview')}';
+    await open('0.1.0-alpha.7', 7);
+    expect(find.text('0.1.0-alpha.7 — es'), findsOneWidget);
+    expect(find.text('es • Note 7.'), findsOneWidget);
+    expect(find.text('0.1.0-alpha.6 — es'), findsNothing);
+    expect(find.textContaining('GitHub'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

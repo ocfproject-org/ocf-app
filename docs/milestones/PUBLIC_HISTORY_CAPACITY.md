@@ -11,7 +11,10 @@ Tests cover exact retention at 200/201, the 1,000 boundary and 1,001 rejection, 
 The Settings changelog shows the newest 100 public preview release chapters,
 ordered by numeric build version (including the newest published candidate).
 Private and prepared builds, bare tags and drafts are not public chapters.
-Older published notes remain accessible from the GitHub releases link. The
+Older published notes remain accessible from the GitHub releases link in the
+Older releases section. Exact installed notes remain readable offline even
+when older than the window or from a legacy private preview; these are
+separate from the public history (and do not create more public entries). The
 same source chapter selection occurs before localization, so every locale
 shows the same releases; exact translation and English fallback rules remain.
 
