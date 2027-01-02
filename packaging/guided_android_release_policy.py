@@ -1420,15 +1420,22 @@ INDEPENDENT_RELEASE_PRIOR_NATIVE=INDEPENDENT_RELEASE_BASE
 INDEPENDENT_RELEASE_PRODUCT_PATHS=frozenset(['.github/workflows/app-release-candidates.yml', 'packaging/prepare-local-preview-pair.py', 'packaging/publish-local-preview-draft.py', 'packaging/test/linux-guided-held-package-ui.py', 'packaging/test/verify-windows-guided-held-package.py', 'packaging/test/windows-guided-held-package-ui.ps1', 'packaging/test/windows-guided-ordinary-ui.ps1', 'packaging/tests/test_android_local_preview_pair.py', 'packaging/tests/test_local_preview_draft_promotion.py', 'packaging/tests/test_windows_audio_host_default.py', 'packaging/verify-local-preview-upgrade.py', 'release-notes/fragments/fix-independent-platform-qualification.txt', 'release-notes/localized-fragments.json', 'release-notes/play-cumulative-compact/d6cdc3f38df3a9ab8b7930ec1e54a7ee84ff8f122277aaca83c924515115b0c7.json', 'release-notes/play-cumulative-compound/5c631bec8c7ab3f82cadb17171b2bac5f7857f1a1b0a5b752281f948931b6951.json'])
 INDEPENDENT_RELEASE_PRODUCT_CHAIN=('56db1f747c77f7a94216ee8e7e1740064620a491',INDEPENDENT_RELEASE_PRODUCT)
 INDEPENDENT_RELEASE_CONTROL_PATHS=frozenset({ROLLING_POLICY,'packaging/tests/test_guided_independent_release_control.py'})
+INDEPENDENT_RELEASE_INITIAL_HEAD='d379e0d0cd2b43e9304f8b172289c43088c93965'
+INDEPENDENT_RELEASE_FOLLOWUP='22a0a403c50940dbfd97f9a503a256f2e279653a'
+INDEPENDENT_RELEASE_FOLLOWUP_TREE='ae724cbca88b26c5356beb90c666ad1329654aa5'
+INDEPENDENT_RELEASE_FOLLOWUP_DELTA='bf4de9245a17f9585acd006d3f9781de7a0c47a1255b8fa6d9dd78a96de65bb5'
+INDEPENDENT_RELEASE_FOLLOWUP_PATHS=frozenset({'packaging/apple/public-store-delivery-plan.py','packaging/partial_release_origin.py','packaging/play/test_partial_release_origin.py','packaging/publish-local-preview-draft.py','packaging/tests/test_android_preview_only_routing.py'})
 
 
 def independent_release_graph(repo,anchor,raw):
     r=decode(raw)
-    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256','reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms'} and
+    require(type(r) is dict and set(r)=={'schema','scope','base','reviewed_product','product_delta_sha256','reviewed_control','control_delta_sha256','pr','android_platforms','desktop_platforms','reviewed_followup','followup_delta_sha256','reviewed_followup_control','followup_control_delta_sha256'} and
         type(r['schema']) is int and r['schema']==1 and r['scope']==INDEPENDENT_RELEASE_SCOPE and r['base']==INDEPENDENT_RELEASE_BASE and
         r['reviewed_product']==INDEPENDENT_RELEASE_PRODUCT and r['product_delta_sha256']==INDEPENDENT_RELEASE_PRODUCT_DELTA and
         type(r['pr']) is int and r['pr']>649 and r['android_platforms']==SOURCES_ALL and r['desktop_platforms']==DESKTOP_PLATFORMS and
-        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+        isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']) and
+        r['reviewed_followup']==INDEPENDENT_RELEASE_FOLLOWUP and r['followup_delta_sha256']==INDEPENDENT_RELEASE_FOLLOWUP_DELTA and
+        isinstance(r['reviewed_followup_control'],str) and SHA.fullmatch(r['reviewed_followup_control']) and digest(r['followup_control_delta_sha256']),
         'Invalid exact reviewed Independent platform qualification repair candidate')
     require(repair_tree(repo,INDEPENDENT_RELEASE_BASE)==INDEPENDENT_RELEASE_BASE_TREE and
         repair_tree(repo,INDEPENDENT_RELEASE_PRODUCT)==INDEPENDENT_RELEASE_PRODUCT_TREE and all(repair_parents(repo,c)==[parent] for parent,c in zip((INDEPENDENT_RELEASE_BASE,*INDEPENDENT_RELEASE_PRODUCT_CHAIN),INDEPENDENT_RELEASE_PRODUCT_CHAIN)) and INDEPENDENT_RELEASE_PRODUCT_CHAIN[-1]==INDEPENDENT_RELEASE_PRODUCT,
@@ -1443,14 +1450,25 @@ def independent_release_graph(repo,anchor,raw):
     ps=repair_parents(repo,anchor);control=r['reviewed_control']
     require(len(ps)==2 and ps[0]==INDEPENDENT_RELEASE_BASE,'Independent platform qualification exact normal merge base differs')
     head=ps[1]
-    require(repair_parents(repo,control)==[INDEPENDENT_RELEASE_PRODUCT] and repair_parents(repo,head)==[control] and repair_tree(repo,anchor)==repair_tree(repo,head),
+    initial=INDEPENDENT_RELEASE_INITIAL_HEAD;followup=INDEPENDENT_RELEASE_FOLLOWUP;followup_control=r['reviewed_followup_control']
+    require(repair_parents(repo,control)==[INDEPENDENT_RELEASE_PRODUCT] and repair_parents(repo,initial)==[control] and
+        repair_parents(repo,followup)==[initial] and repair_parents(repo,followup_control)==[followup] and repair_parents(repo,head)==[followup_control] and repair_tree(repo,anchor)==repair_tree(repo,head),
         'Independent platform qualification exact normal merge topology differs')
+    old=blob(repo,initial,INDEPENDENT_RELEASE_RECEIPT)
+    require(decode(old)=={k:v for k,v in r.items() if k not in {'reviewed_followup','followup_delta_sha256','reviewed_followup_control','followup_control_delta_sha256'}} and
+        changed_bytes(repo,control,initial)=={INDEPENDENT_RELEASE_RECEIPT:{'before':None,'after':sha(old)}},'Original reviewed PR receipt changed')
+    followup_changes=changed_bytes(repo,initial,followup)
+    require(repair_tree(repo,followup)==INDEPENDENT_RELEASE_FOLLOWUP_TREE and set(followup_changes)==INDEPENDENT_RELEASE_FOLLOWUP_PATHS and sources_change_digest(followup_changes)==INDEPENDENT_RELEASE_FOLLOWUP_DELTA,'Exact downstream independent-origin correction differs')
+    final_changes=changed_bytes(repo,followup,followup_control)
+    require(set(final_changes)==INDEPENDENT_RELEASE_CONTROL_PATHS and all(v['after'] and v['before']!=v['after'] for v in final_changes.values()) and sources_change_digest(final_changes)==r['followup_control_delta_sha256'],'Exact independently reviewed follow-up control differs')
+    for route,platform in APPLE_PROJECTION_PLATFORMS.items():
+        require(sha(command(repo,'ls-tree','-r','-z',followup,'--',*APPLE_PROJECTION_PATHS,platform))==APPLE_PROJECTION_NEW[route],'Independent follow-up must preserve exact Apple product projection')
     changes=changed_bytes(repo,INDEPENDENT_RELEASE_PRODUCT,control)
     require(set(changes)==INDEPENDENT_RELEASE_CONTROL_PATHS and all(v['after'] and v['before']!=v['after'] for v in changes.values()) and sources_change_digest(changes)==r['control_delta_sha256'],
         'Independent platform qualification exact independently reviewed control bytes differ')
-    for path in INDEPENDENT_RELEASE_PRODUCT_PATHS|INDEPENDENT_RELEASE_CONTROL_PATHS|{INDEPENDENT_RELEASE_RECEIPT}:
+    for path in INDEPENDENT_RELEASE_PRODUCT_PATHS|INDEPENDENT_RELEASE_CONTROL_PATHS|INDEPENDENT_RELEASE_FOLLOWUP_PATHS|{INDEPENDENT_RELEASE_RECEIPT}:
         require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Independent platform qualification repair source mode: '+path)
-    require(changed_bytes(repo,control,head)=={INDEPENDENT_RELEASE_RECEIPT:{'before':None,'after':sha(raw)}} and
+    require(changed_bytes(repo,followup_control,head)=={INDEPENDENT_RELEASE_RECEIPT:{'before':sha(old),'after':sha(raw)}} and
         blob(repo,anchor,INDEPENDENT_RELEASE_RECEIPT)==blob(repo,head,INDEPENDENT_RELEASE_RECEIPT)==raw,'Independent platform qualification exact receipt-only head required')
     return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
 
@@ -2197,6 +2215,8 @@ def require_product_candidate(source,records):
     desktop=records.get('desktop_review',{})
     require(desktop.get('anchor')!=source or records.get('rolling_native')==source,
             'Exact desktop candidate requires new native qualification')
+    independent_release=records.get('independent_release_review',{})
+    require(independent_release.get('anchor')!=source or records.get('rolling_native')==source,'Independent platform release requires new native qualification')
     metadata_read=records.get('metadata_read_review',{})
     require(metadata_read.get('anchor')!=source or records.get('rolling_native')==source,'Exact metadata read retry requires new native qualification')
     android_storage=records.get('android_storage_review',{})

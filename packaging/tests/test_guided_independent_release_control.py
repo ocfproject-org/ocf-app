@@ -46,6 +46,13 @@ class IndependentReleaseControl(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'preserve exact Apple product projection'):G.independent_release_graph(ROOT,anchor,raw)
         with patch.object(G,'INDEPENDENT_RELEASE_PRODUCT_PATHS',G.INDEPENDENT_RELEASE_PRODUCT_PATHS-{'packaging/tests/test_windows_audio_host_default.py'}):
             with self.assertRaisesRegex(ValueError,'product bytes differ'):G.independent_release_graph(ROOT,anchor,raw)
+    def test_reject_altered_followup_pin(self):
+        anchor,raw,head=self.setup_graph()
+        r=json.loads(raw);r['followup_delta_sha256']='0'*64
+        with self.assertRaises(ValueError):G.independent_release_graph(ROOT,anchor,json.dumps(r).encode())
+        with patch.object(G,'INDEPENDENT_RELEASE_FOLLOWUP_PATHS',G.INDEPENDENT_RELEASE_FOLLOWUP_PATHS-{'packaging/tests/test_android_preview_only_routing.py'}):
+            with self.assertRaisesRegex(ValueError,'downstream independent-origin correction differs'):G.independent_release_graph(ROOT,anchor,raw)
+
     def test_prior_metadata_remains_not_a_product(self):
         mode,_,records=G.selected(ROOT,G.INDEPENDENT_RELEASE_BASE)
         self.assertEqual(mode,G.PENDING)
