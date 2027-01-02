@@ -1,0 +1,56 @@
+name: Apple Store native media proof (credential-free)
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths: ['packaging/apple/apple-store-native-media-proof.sh', 'packaging/apple/apple_store_native_media_test.dart.template']
+permissions:
+  contents: read
+concurrency:
+  group: apple-store-native-media-proof-${{ github.event.pull_request.head.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/apple-store-native-media-proof-20270101' && github.event.pull_request.draft && github.run_attempt == 1 && github.event.pull_request.head.sha == '8ca5969a38966b594f2d712882356c2f2e30c951'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            runner: macos-26-intel
+          - platform: macos
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      PLATFORM: ${{ matrix.platform }}
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify frozen source and install exact SDK
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git rev-parse v0.1.0-alpha.362)" = '548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2'
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          sdk="$RUNNER_TEMP/flutter-store-media"
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 'ae9b586f34a8443573f82ef57c3bf914a908cbf7'
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Run once against actual frozen app source with a synthetic fixture
+        run: bash packaging/apple/apple-store-native-media-proof.sh
+      - name: Preserve actual native proof receipt
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-store-native-media-${{ matrix.platform }}-362
+          path: ${{ runner.temp }}/ocf-store-media-proof.json
+          if-no-files-found: error
+          retention-days: 7

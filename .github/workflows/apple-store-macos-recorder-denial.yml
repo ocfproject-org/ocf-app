@@ -1,0 +1,39 @@
+name: Apple Store macOS denied-microphone acceptance (credential-free)
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths: ['.github/workflows/apple-store-macos-recorder-denial.yml'] # test-only route updated for the Create recorder entry point
+permissions:
+  contents: read
+concurrency:
+  group: apple-store-macos-recorder-${{ github.event.pull_request.head.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/apple-store-native-media-proof-20270101' && github.event.pull_request.draft && github.run_attempt == 1
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      OCF_MAC_DENIAL_ONLY: 'true'
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prove native denied microphone without capture in frozen 362
+        run: bash packaging/apple/store-macos-picker-acceptance.sh
+      - name: Preserve only actual permission-denial proof
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: store-native-recorder-denial-macos-362
+          path: ${{ runner.temp }}/ocf-macos-recorder-denial.proof
+          if-no-files-found: error
+          retention-days: 7

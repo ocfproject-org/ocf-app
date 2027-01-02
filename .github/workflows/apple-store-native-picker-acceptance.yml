@@ -1,0 +1,51 @@
+name: Apple Store focused native picker acceptance (credential-free)
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths: ['packaging/apple/store-*-picker-acceptance.sh', 'packaging/apple/store_*picker_probe.swift', '.github/workflows/apple-store-native-picker-acceptance.yml']
+permissions:
+  contents: read
+concurrency:
+  group: apple-store-native-picker-${{ github.event.pull_request.head.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/apple-store-native-media-proof-20270101' && github.event.pull_request.draft && github.run_attempt == 1 && github.event.pull_request.head.sha == 'd8cb6366b80fa9e3143612b487cf9f672f9e418f'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            runner: macos-26-intel
+          - platform: macos
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      PLATFORM: ${{ matrix.platform }}
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Show exact frozen product proof context
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git rev-parse v0.1.0-alpha.362)" = '548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2'
+      - name: Run actual native system picker with a disposable synthetic fixture
+        run: bash "packaging/apple/store-$PLATFORM-picker-acceptance.sh"
+      - name: Preserve focused native acceptance receipt
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: store-native-picker-${{ matrix.platform }}-362
+          path: ${{ runner.temp }}/ocf-${{ matrix.platform }}-picker.proof
+          if-no-files-found: error
+          retention-days: 7
