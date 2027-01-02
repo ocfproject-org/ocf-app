@@ -25,19 +25,15 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Check feature documentation
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          if [ -n "$PR_BASE" ]; then
-            # The PR event and its synthetic merge ref can briefly describe different bases.
-            if ! git cat-file -e "${PR_BASE}^{commit}" 2>/dev/null; then
-              git fetch --no-tags --depth=1 origin "$PR_BASE"
-            fi
-            python3 packaging/check-feature-coverage.py --base "$PR_BASE" --title "$PR_TITLE"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base="$(python3 packaging/ci-pull-request-base.py)"
+            python3 packaging/check-feature-coverage.py --base "$base" --title "$PR_TITLE"
           else
             python3 packaging/check-feature-coverage.py
           fi
