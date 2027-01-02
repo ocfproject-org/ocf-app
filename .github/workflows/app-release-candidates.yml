@@ -677,6 +677,7 @@ jobs:
           python packaging/isolated-windows-native-sources-proof.py --source $env:SOURCE --bundle $bundle
           if($LASTEXITCODE -ne 0){throw 'Actual Windows keyboard or linked Sources/DPAPI smoke failed'}
       - name: Verify Windows native audio and versioned bundle
+        id: windows-package-build
         shell: pwsh
         run: |
           if('${{ steps.sources-mode.outputs.enabled }}' -ceq '1'){
@@ -708,6 +709,9 @@ jobs:
               $held=Join-Path $env:RUNNER_TEMP ocf-held-guided-package-windows
               python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:SOURCE --channel github-windows-preview --version $env:VERSION --build $env:BUILD --notes $notes --notes-sha $env:OCF_BUNDLED_SHA256 -- python packaging/run-held-guided-desktop-build.py --channel github-windows-preview --output $held --sdk-receipt $receipt
               if($LASTEXITCODE -ne 0){throw 'Actual ordinary guided candidate build failed'}
+              # Preserve exact held bytes for diagnosis if an installed runtime check fails.
+              # This output is never consumed by the publisher or ordinary package admission.
+              'held-built=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
               & packaging/test/windows-guided-held-package-ui.ps1
               if($LASTEXITCODE -ne 0){throw 'Actual ordinary guided runtime failed'}
               New-Item -ItemType Directory -Path $out|Out-Null
@@ -737,6 +741,19 @@ jobs:
             python packaging/audio-sources/ordinary-desktop-sources.py record --source $env:SOURCE --platform windows --version $env:VERSION --run $env:GITHUB_RUN_ID --attempt $env:GITHUB_RUN_ATTEMPT --package $package --bridge $env:OCF_DESKTOP_SOURCES_BUNDLE --native (Join-Path $root 'native-runtime-proof.json') --ui (Join-Path $root 'ui-proof.log') --proof (Join-Path $root 'ordinary-sources-proof.json')
             if($LASTEXITCODE -ne 0){throw 'Same-run packaged Sources proof failed'}
           }
+      - name: Retain non-publishable Windows guided candidate after runtime failure
+        if: failure() && steps.windows-package-build.outputs.held-built == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-held-windows-diagnostic-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-held-guided-package-windows/ocf-held-guided_*_windows-x64.zip
+            ${{ runner.temp }}/ocf-held-guided-package-windows/ocf-held-guided_*_windows-x64-setup.exe
+            ${{ runner.temp }}/ocf-held-guided-package-windows/package-build-result.json
+            ${{ runner.temp }}/ocf-held-guided-package-windows/build-review.json
+            ${{ runner.temp }}/ocf-held-guided-package-windows/dependency-receipt
+          if-no-files-found: error
+          retention-days: 3
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

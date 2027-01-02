@@ -9,7 +9,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
   interface Enumerator {
     void EnumAudioEndpoints(int flow,uint state,out Collection collection);
   }
-  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("0BD7A1BE-7A1A-44DB-8397-C0B4F32E35F4")]
+  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E")]
   interface Collection { void GetCount(out uint count); void Item(uint i,out Device device); }
   [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("D666063F-1587-4E43-81F1-B948E807363F")]
   interface Device { void Activate(ref Guid iid,uint ctx,IntPtr activation,[MarshalAs(UnmanagedType.IUnknown)] out object value); }
@@ -19,7 +19,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
   readonly ManualResetEvent stop=new ManualResetEvent(false), ready=new ManualResetEvent(false);
   Exception failed; int count; float maximum;
   public OcfGuidedSilentMeter(){thread=new Thread(Run);thread.IsBackground=true;thread.SetApartmentState(ApartmentState.MTA);thread.Start();
-    if(!ready.WaitOne(10000)||failed!=null){Dispose();throw new InvalidOperationException("Actual hosted render endpoint meter unavailable");}}
+    if(!ready.WaitOne(10000)||failed!=null){Dispose();throw new InvalidOperationException("Actual hosted render endpoint meter unavailable",failed);}}
   void Run(){
     try {
       // Re-enumerate active render endpoints on every sample; no cached
@@ -28,7 +28,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
         var instance=(Enumerator)new EnumeratorCom();Collection endpoints=null;
         try {
           instance.EnumAudioEndpoints(0,1,out endpoints);uint n;endpoints.GetCount(out n);
-          if(n==0||n>32)throw new InvalidOperationException("No bounded actual render endpoints");
+          if(n==0||n>32)throw new InvalidOperationException("No bounded actual render endpoints: "+n);
           for(uint i=0;i<n;i++){
             Device device;endpoints.Item(i,out device);object value=null;
             try {Guid iid=typeof(Meter).GUID;device.Activate(ref iid,23,IntPtr.Zero,out value);float peak;((Meter)value).GetPeakValue(out peak);
@@ -41,7 +41,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
       } while(!stop.WaitOne(40));
     } catch(Exception e){failed=e;ready.Set();}
   }
-  public float StopAndVerify(){Dispose();if(failed!=null||count<50||maximum>0.001f)throw new InvalidOperationException("Hosted visual-only endpoint silence not verified");return maximum;}
+  public float StopAndVerify(){Dispose();if(failed!=null||count<50||maximum>0.001f)throw new InvalidOperationException("Hosted visual-only endpoint silence not verified",failed);return maximum;}
   public int Samples{get{return count;}}
   public void Dispose(){stop.Set();if(!thread.Join(10000))throw new InvalidOperationException("Endpoint meter did not terminate");}
 }

@@ -22,6 +22,17 @@
       "reason": "apple-only",
       "source_sha256": "5ce340e628160008ac1c7aeaff7cae5ac499a8da457c3bb76f2b80438af3637b"
     },
+    "fix-windows-guided-endpoint-meter.txt": {
+      "original_sha256": {
+        "en-US": "8096a7e7f57837c4129dc75af461f648b6f001dc9edaec37d4fb5ec758ed35be",
+        "es": "910d5627c02fda644182aac30cca39f6d80f11c7c90db8e521c816b4d853134f",
+        "fr": "e057e312e93e207a2e51744cd1289f4c76aa65a6fc7846327913fc62be4acded",
+        "pt-BR": "c9058d2f9f7399b8e43c25bb69f68c794e269a1ba3d3c02a50d0493845a8680b",
+        "zh-Hans": "6e6e6dd9188c3b6360e898befb6deef037734740180210e06560f11c242341d9"
+      },
+      "reason": "windows-only",
+      "source_sha256": "c451164252bb040b2671ce18deb62c6f5f13f6d892d32a3dc8739f45efc87673"
+    },
     "fix-windows-release-checkout-mode.txt": {
       "original_sha256": {
         "en-US": "6d4e9636ee3dde838463c71ba9b873460e03c24200ada77014386f39d12bf13e",
