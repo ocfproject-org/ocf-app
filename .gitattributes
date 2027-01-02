@@ -10,3 +10,4 @@
 
 # Desktop Sources bridge receipt hashes the exact native input bytes.
 /native/audio_sources/** -text
+/native/audio_sources/apple/Notices/** -text -whitespace

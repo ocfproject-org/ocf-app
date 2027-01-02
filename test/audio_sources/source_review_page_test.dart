@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/audio_sources/link_review.dart';
 import 'package:ocf_preview/audio_sources/provider.dart';
 import 'package:ocf_preview/audio_sources/source_review_page.dart';
+import 'package:ocf_preview/audio_sources/source_privacy_copy.dart';
 
 class FixtureProvider implements SourceProvider {
   @override String get providerId=>'fixture';
@@ -18,6 +19,7 @@ void main(){
     final browsed=<ReviewedSourceAccess>[]; final saved=<ReviewedSourceAccess>[];
     await tester.pumpWidget(MaterialApp(home:SourceReviewPage(registry:SourceProviderRegistry([FixtureProvider()]),
       onBrowse:(r)async{browsed.add(r);},onSave:(r)async{saved.addAll(r);})));
+    expect(find.text(sourcePrivacyNotice('en')),findsOneWidget);expect(browsed,isEmpty);
     await tester.enterText(find.byType(TextField).first,'First\nhttps://fixture.invalid/a#key\nSecond\nhttps://fixture.invalid/b#password');
     await tester.tap(find.text('Review links'));await tester.pumpAndSettle();
     expect(browsed,isEmpty);expect(saved,isEmpty);

@@ -68,11 +68,16 @@ case "${1:-}" in
     plutil -lint ios/Runner.xcodeproj/project.pbxproj > "$root/project.log" 2>&1 ||
       die 'Xcode Release configuration did not validate.'
     [[ ! -e build/ios/ipa ]] || die 'An old IPA output directory already exists.'
+    feature_args=()
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      feature_lines=$(python3 "$control/packaging/apple/production-feature-plumbing.py" args ios-testflight "$work" "$RUNNER_TEMP/ocf-apple-public-stage/production-features-ios.json")
+      while IFS= read -r flag; do [[ -n "$flag" ]] && feature_args+=("$flag"); done <<< "$feature_lines"
+    fi
     flutter build ipa --release --no-pub --build-name "$OCF_APPLE_VERSION" \
       --build-number "$OCF_APPLE_BUILD_NUMBER" \
       --dart-define=OCF_APPLE_PRODUCTION=true --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true \
       --dart-define="OCF_APP_VERSION=0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
-      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" --export-options-plist "$root/ExportOptions.plist" \
+      --dart-define="OCF_APP_BUILD=$OCF_APPLE_BUILD_NUMBER" ${feature_args[@]+"${feature_args[@]}"} --export-options-plist "$root/ExportOptions.plist" \
       > "$root/flutter.log" 2>&1 ||
       die 'Flutter build/export failed. Private signing logs were withheld; inspect the signing setup and toolchain.'
     shopt -s nullglob
@@ -87,6 +92,9 @@ case "${1:-}" in
     [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || die 'Expected exactly one device app in the IPA.'
     app="${apps[0]}"
     assets="$app/Frameworks/App.framework/flutter_assets"
+    if [[ "${OCF_APPLE_PUBLIC_STORE_VERSION:-}" == 1.0 ]]; then
+      python3 "$control/packaging/apple/production-feature-plumbing.py" verify ios-testflight "$work" "$RUNNER_TEMP/ocf-apple-public-stage/production-features-ios.json" --flutter-assets "$assets" --app "$app"
+    fi
     python3 packaging/regular-locale-payload.py --channel apple-ios-production \
       --app-revision "$OCF_REVIEWED_SHA" --version-name "0.1.0-alpha.$OCF_APPLE_BUILD_NUMBER" \
       --version-code "$OCF_APPLE_BUILD_NUMBER" verify-apple-tree "$assets"

@@ -50,6 +50,7 @@ class AppleLocalePrepareTest(unittest.TestCase):
         self.assertIn(apple.PRODUCTION_SENTINEL, ios)
         self.assertIn(gate.sha(gate.encode(expected)), ios)
         self.assertIn('build: "248"', ios)
+        self.assertIn('marketing: "0.1.0"', ios)
         self.assertIn(apple.SENTINEL, mac)
         gate.verify_apple_tree(self.app, expected)
         with self.assertRaises(ValueError):
@@ -70,6 +71,37 @@ class AppleLocalePrepareTest(unittest.TestCase):
         self.assertEqual(expected["package"], "org.ocfproject.ocf")
         with self.assertRaises(ValueError):
             gate.verify_apple_tree(self.app, gate.receipt(self.pins, "apple-ios-preview", "a"*40, "0.1.0-alpha.248", 248))
+
+    def test_public_production_marketing_version_binds_native_marker_and_preserves_receipt(self):
+        expected = self.stage("apple-ios-production")
+        with self.assertRaises(ValueError):
+            apple.prepare(self.app, self.payload, self.pins, native_marketing_version="1.0")
+        with self.assertRaises(ValueError):
+            apple.prepare(self.app, self.payload, self.pins,
+                          production_channel="apple-ios-production", native_marketing_version="1.0.0")
+        apple.prepare(self.app, self.payload, self.pins, production_channel="apple-ios-production",
+                      native_marketing_version="1.0")
+        ios = (self.app / apple.SOURCES["apple-ios-production"]).read_text()
+        self.assertIn(apple.SENTINEL, ios)
+        self.assertIn('marketing: "1.0"', ios)
+        self.assertIn('version: "0.1.0-alpha.248"', ios)
+        self.assertIn(gate.sha(gate.encode(expected)), ios)
+        gate.verify_apple_tree(self.app, expected)
+
+    def test_preview_cannot_stamp_public_marketing_version(self):
+        self.stage("apple-macos-preview")
+        with self.assertRaises(ValueError):
+            apple.prepare(self.app, self.payload, self.pins, native_marketing_version="1.0")
+        self.assertFalse((self.app / gate.RECEIPT).exists())
+
+    def test_native_version_check_uses_exact_compiled_marketing_binding(self):
+        for source in set(apple.SOURCES.values()):
+            text = (HERE.parent / source).read_text()
+            self.assertIn('mark.marketing', text)
+            self.assertIn('["0.1.0", "1.0"].contains(mark.marketing)', text)
+            self.assertIn('CFBundleShortVersionString") as? String) == mark.marketing', text)
+            self.assertIn('CFBundleVersion") as? String) == mark.build', text)
+            self.assertNotIn('CFBundleShortVersionString") as? String) == "0.1.0"', text)
 
     def test_macos_production_marker_is_independent_of_ios(self):
         expected = self.stage("apple-macos-production")

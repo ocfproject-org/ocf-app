@@ -132,6 +132,46 @@ void main() {
     );
   });
 
+  testWidgets('ordinary viewer requires choosing a practice before play controls appear', (tester) async {
+    final root=(await tester.runAsync(() => Directory.systemTemp.createTemp('stillwater-chooser-')))!;
+    addTearDown(() => root.delete(recursive:true));
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    MethodChannel? channel;
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views,(call) async {
+      if (call.method=='create') {
+        channel=MethodChannel('org.ocfproject.ocf.labs/stillwater/${(call.arguments as Map)['id']}');
+        messenger.setMockMethodCallHandler(channel!, (call) async => true);
+      }
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views,null);
+      if (channel!=null) messenger.setMockMethodCallHandler(channel!,null);
+    });
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(home:StillwaterLabsPage(root:root)));
+      await Future<void>.delayed(const Duration(milliseconds:60));
+    });
+    await tester.pump(); await tester.pump();
+    final play=find.byKey(const Key('stillwater-guide-play'));
+    expect(play,findsNothing);
+    final toggle=find.byKey(const Key('stillwater-guide-toggle'));
+    await tester.ensureVisible(toggle); await tester.tap(toggle); await tester.pump();
+    await tester.pump(const Duration(milliseconds:350));
+    final practice=find.byKey(const ValueKey('stillwater-practice-energyBall'));
+    expect(practice,findsOneWidget);
+    expect(play,findsNothing);
+    await tester.ensureVisible(practice); await tester.tap(practice);
+    await tester.pumpAndSettle();
+    expect(play,findsOneWidget);
+    expect(tester.widget<FilledButton>(play).onPressed,isNotNull);
+    await tester.ensureVisible(play); await tester.tap(play); await tester.pump();
+    expect(find.text('Pause visuals'),findsOneWidget);
+    await tester.tap(play); await tester.pump();
+    expect(find.text('Play visuals'),findsOneWidget);
+    await tester.pumpWidget(const SizedBox()); await tester.pump();
+    expect(tester.takeException(),isNull);
+  });
   testWidgets('direct guided entry plays Energy Ball without REBAL, then REBAL on selection', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('stillwater-guided-')))!;
     addTearDown(() => root.delete(recursive: true));

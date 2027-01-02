@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
 import shutil
@@ -88,6 +89,25 @@ class OrdinarySourcesTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 M["enabled"](p)
 
+    def test_keyboard_preflight_routes_only_exact_reviewed_windows_main(self):
+        source = M["git"]("rev-parse", "HEAD")
+        env = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+               "GITHUB_REPOSITORY": "ocfproject-org/ocf-app", "GITHUB_EVENT_NAME": "push",
+               "GITHUB_REF": "refs/heads/main", "GITHUB_REF_PROTECTED": "true",
+               "GITHUB_SHA": source, "RUNNER_OS": "Windows", "GITHUB_JOB": "windows",
+               "SOURCE": source, "GITHUB_WORKFLOW_REF": "ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/main"}
+        with patch.object(M["host_platform"], "system", return_value="Windows"):
+            with patch.dict(os.environ, env, clear=True):
+                M["keyboard_preflight_scope"](source)
+                with self.assertRaises(ValueError):
+                    M["keyboard_preflight_scope"]("b" * 40)
+            for key in env:
+                invalid = {**env, key: "invalid"}
+                with self.subTest(key=key), patch.dict(os.environ, invalid, clear=True), self.assertRaises(ValueError):
+                    M["keyboard_preflight_scope"](source)
+        with patch.dict(os.environ, env, clear=True), patch.object(M["host_platform"], "system", return_value="Linux"), self.assertRaises(ValueError):
+            M["keyboard_preflight_scope"](source)
+
     def test_exact_windows_package(self):
         self.verify(*self.fixture())
 
@@ -131,6 +151,21 @@ class OrdinarySourcesTests(unittest.TestCase):
             invalid["bridge"][key] = val
             with self.assertRaises(ValueError):
                 self.verify(package, invalid)
+
+    def test_extracted_linux_smoke_private_session_and_diagnostic_not_admitted(self):
+        smoke = (ROOT / "packaging/smoke-release-deb.sh").read_text()
+        for anchor in ('XDG_RUNTIME_DIR="$work/profile/runtime"', 'dbus-run-session -- bash',
+                       'xprop -id "$window" _NET_WM_PID', 'Map State: IsViewable',
+                       '"_NET_WM_PID(CARDINAL) = $child"', '"$matched" == 1',
+                       'kill -0 "$child"', 'Ambiguous owned extracted windows'):
+            self.assertIn(anchor, smoke)
+        self.assertIn('dpkg-deb -x "$package" "$work/extracted"', smoke)
+        workflow = (ROOT / ".github/workflows/app-release-candidates.yml").read_text()
+        linux = workflow.split("  linux:\n", 1)[1].split("  windows:\n", 1)[0]
+        self.assertLess(linux.index('bash packaging/smoke-release-deb.sh'), linux.index('- id: upload'))
+        self.assertIn('if: failure() && steps.sources-mode.outputs.enabled', linux)
+        self.assertIn('name: ocf-linux-failed-diagnostic-', linux)
+        self.assertNotIn('name: ocf-linux-failed-diagnostic-', workflow.split('  verify-desktop:\n', 1)[1])
 
     def test_existing_independent_promotion_pipeline_stays_bound(self):
         text = (ROOT / ".github/workflows/app-release-candidates.yml").read_text()

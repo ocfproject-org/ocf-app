@@ -3,7 +3,16 @@
 # This is not a substitute for the ordinary Flutter Sources UI proof.
 #Requires -Version 5.1
 $ErrorActionPreference='Stop'
-if($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or $env:GITHUB_EVENT_NAME -cne 'pull_request' -or $env:RUNNER_OS -cne 'Windows' -or $env:GITHUB_HEAD_REF -cne 'supervisor/desktop-mega-sources-20270101' -or $env:GITHUB_JOB -cne 'qualified-native-bridge'){throw 'Exact disposable hosted transport probe required.'}
+# The held PR qualification and the ordinary protected-main release both run
+# the same real disposable keyboard witness. The latter additionally verifies
+# the exact checked-out source and reviewed Sources activation before any input.
+if($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or $env:RUNNER_OS -cne 'Windows'){throw 'Exact disposable hosted transport probe required.'}
+if($env:GITHUB_EVENT_NAME -ceq 'pull_request' -and $env:GITHUB_HEAD_REF -ceq 'supervisor/desktop-mega-sources-20270101' -and $env:GITHUB_JOB -ceq 'qualified-native-bridge'){
+  # Preserve the original held qualification route.
+}elseif($env:GITHUB_EVENT_NAME -ceq 'push' -and $env:GITHUB_JOB -ceq 'windows'){
+  & python (Join-Path $PSScriptRoot 'ordinary-desktop-sources.py') keyboard-preflight --source $env:SOURCE
+  if($LASTEXITCODE -ne 0){throw 'Exact reviewed ordinary Windows transport scope required.'}
+}else{throw 'Exact disposable hosted transport probe required.'}
 Add-Type -AssemblyName Accessibility,System.Windows.Forms,System.Drawing
 Add-Type -Path (Join-Path $PSScriptRoot '../test/windows-guided-owned-msaa.cs') -ReferencedAssemblies @('System.dll',[Accessibility.IAccessible].Assembly.Location)
 if(![OcfOwnedMsaa]::KeyboardAbiVerified()){throw 'Native keyboard ABI mismatch.'}

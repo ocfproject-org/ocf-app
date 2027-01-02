@@ -60,6 +60,7 @@ class _PathsSurfaceState extends State<PathsSurface>
       _visible = true,
       _routeVisible = true;
   int _generation = 0, _attempts = 0;
+  GuidedNativeReadyWindow? _readyWindow;
   String? _installedMap, _encodedMap;
   PathsMap? _encodedSource;
   bool? _encodedReduced;
@@ -97,6 +98,7 @@ class _PathsSurfaceState extends State<PathsSurface>
     _ready = false;
     _installedMap = null;
     _attempts = 0;
+    _readyWindow = GuidedNativeReadyWindow(60);
     _dirty = true;
     ch.setMethodCallHandler((call) async {
       if (call.method == 'unavailable') _fail();
@@ -152,10 +154,12 @@ class _PathsSurfaceState extends State<PathsSurface>
       }
       if (!_visible || !route) return;
       if (!_ready) {
-        final ready = await ch.invokeMethod<bool>('ready') == true;
+        final readyWindow=_readyWindow;
+        if (readyWindow == null || !readyWindow.allowsAttempt(_attempts)) { _fail(); return; }
+        final ready = await readyWindow.invoke(() => ch.invokeMethod<bool>('ready')) == true;
         if (!mounted || generation != _generation) return;
         if (!ready) {
-          if (++_attempts >= 60) _fail();
+          if (!readyWindow.allowsAttempt(++_attempts)) _fail();
           return;
         }
         setState(() => _ready = true);

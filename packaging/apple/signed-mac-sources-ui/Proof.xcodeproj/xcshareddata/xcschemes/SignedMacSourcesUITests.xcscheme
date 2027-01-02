@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2650" version="1.7">
+ <BuildAction parallelizeBuildables="NO" buildImplicitDependencies="YES">
+  <BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">
+   <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000008" BuildableName="SignedMacSourcesUITests.xctest" BlueprintName="SignedMacSourcesUITests" ReferencedContainer="container:Proof.xcodeproj"/>
+  </BuildActionEntry></BuildActionEntries>
+ </BuildAction>
+ <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="NO">
+  <Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000008" BuildableName="SignedMacSourcesUITests.xctest" BlueprintName="SignedMacSourcesUITests" ReferencedContainer="container:Proof.xcodeproj"/></TestableReference></Testables>
+ </TestAction>
+</Scheme>

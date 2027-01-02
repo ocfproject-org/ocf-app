@@ -38,7 +38,16 @@ export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/dat
 # Give the exact package a real Pulse protocol endpoint on a private socket.
 # The synthetic sink has no physical output; no user session/config is used.
 export PULSE_SERVER="unix:$work/pulse.sock" PULSE_SINK=ocf_fixture
-pulseaudio --daemonize=no --exit-idle-time=-1 --use-pid-file=no --log-target=stderr -n \
+# The CI synthetic monitor is a same-user private socket. PulseAudio's
+# shared-buffer import accounting aborted in memblock_replace_import during
+# multiple app/monitor clients (observed run 53189473629 related PR CI).
+# Use documented socket-copy transport for the fixture only, not a product
+# setting; native callback and actual monitor assertions remain unchanged.
+mkdir -p "$XDG_CONFIG_HOME/pulse"
+printf '%s\n' 'enable-shm = no' 'enable-memfd = no' 'autospawn = no' > "$XDG_CONFIG_HOME/pulse/client.conf"
+printf '%s\n' 'enable-shm = no' 'enable-memfd = no' > "$XDG_CONFIG_HOME/pulse/daemon.conf"
+export PULSE_CLIENTCONFIG="$XDG_CONFIG_HOME/pulse/client.conf"
+pulseaudio --daemonize=no --exit-idle-time=-1 --use-pid-file=no --log-target=stderr --disable-shm=yes -n \
   -L "module-native-protocol-unix socket=$work/pulse.sock" \
   -L "module-null-sink sink_name=ocf_fixture rate=48000 format=s16le" >"$work/pulse.log" 2>&1 &
 pulse_pid=$!

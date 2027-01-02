@@ -45,6 +45,14 @@ class WindowsSourcesHarness(unittest.TestCase):
         self.assertLess(self.workflow.index('windows-native-keyboard-preflight.ps1'),self.workflow.index('Check out exact official SDK and vcpkg sources (Windows)'))
         self.assertIn('Actual Windows transport preflight failed before SDK compilation',self.workflow)
 
+    def test_ordinary_preflight_keeps_real_witness_and_exact_checked_source(self):
+        self.assertIn("$env:GITHUB_EVENT_NAME -ceq 'pull_request'",self.preflight)
+        self.assertIn("$env:GITHUB_JOB -ceq 'qualified-native-bridge'",self.preflight)
+        self.assertIn("$env:GITHUB_EVENT_NAME -ceq 'push' -and $env:GITHUB_JOB -ceq 'windows'",self.preflight)
+        self.assertLess(self.preflight.index('keyboard-preflight --source $env:SOURCE'),self.preflight.index('Add-Type -AssemblyName'))
+        self.assertIn("if($LASTEXITCODE -ne 0){throw 'Exact reviewed ordinary Windows transport scope required.'}",self.preflight)
+        self.assertIn("Send-Own 'copy'",self.preflight)
+
     def test_no_duplicate_action_or_silent_workflow_failure(self):
         self.assertEqual(self.ps.count('ActivateMenuPointer()'),1)
         self.assertEqual(self.ps.count('$node.Activate()'),1)
