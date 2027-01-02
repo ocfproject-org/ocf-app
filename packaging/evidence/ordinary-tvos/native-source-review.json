@@ -1,0 +1,21 @@
+{
+  "archive_artifact": {
+    "id": 18478640560,
+    "sha256": "008af106b730987862a4727c38a568f6065ff05d8980e2fddd26a5f4e410ee99",
+    "size": 199547
+  },
+  "archive_receipt": "{\n  \"actual_linked_sources\": true,\n  \"asset_names\": [\n    \"\",\n    \"App Icon\",\n    \"App Icon - App Store/Background/Content\",\n    \"App Icon - App Store/Emblem/Content\",\n    \"App Icon - App Store/Wordmark/Content\",\n    \"App Icon/Background/Content\",\n    \"App Icon/Emblem/Content\",\n    \"App Icon/Wordmark/Content\",\n    \"Top Shelf Image\",\n    \"Top Shelf Image Wide\"\n  ],\n  \"assets_sha256\": \"aab8145ea0037cbe8400e70bf73c1b89b9dc2e529cf18b42298ef58f0a1e63c1\",\n  \"build\": \"2\",\n  \"executable_sha256\": \"c93adb4ce6d5a57491ccc0e4c22e6407e492efea3b636443e0c916d93eca3953\",\n  \"final_privacy_review_verified\": false,\n  \"guided_manifest_sha256\": \"5ee534e6f045cd56f44d8ae655f6b3a78c8fb5d3b126fdd221755720a3483022\",\n  \"imports_sha256\": \"75cabe8b34e3ea3a166cdb1bd5bfc8c41c3b3a0cb8d376a961c9d2b1e535bfa7\",\n  \"physical_device_verified\": false,\n  \"platform_record_verified\": false,\n  \"primary_icon\": \"App Icon\",\n  \"product\": {\n    \"CFBundleDisplayName\": \"Open Consciousness Functions\",\n    \"CFBundleExecutable\": \"OCFTVDistribution\",\n    \"CFBundleIdentifier\": \"org.ocfproject.ocf\",\n    \"CFBundleShortVersionString\": \"0.0.2\",\n    \"CFBundleSupportedPlatforms\": [\n      \"AppleTVOS\"\n    ],\n    \"CFBundleVersion\": \"2\",\n    \"UIDeviceFamily\": [\n      3\n    ]\n  },\n  \"resources\": {\n    \"Catalog.json\": \"a057d3c09accea0433bde594d6f6093de15e7f76d02298635a72db071cccc4ab\",\n    \"Copy.json\": \"d728139cd01ea6b4b7c3bfdc4220878f1bde4406ec6b9d1db376e55e91983259\",\n    \"Guide.json\": \"b66698e5e4e4b8ec5c0e41f58a450758905ad9bfed9779f8369f6be1e36d6504\",\n    \"PrivacyInfo.xcprivacy\": \"7dc06f27ee589955ab3494f18e5631e88adc45fbdf30e6fb171fe1ddab23dc48\",\n    \"Recordings.json\": \"5d1d98dbce529f7767251f1c03d1731b3ec678f3b444cd4a88256879675ce8ef\",\n    \"SettleCue.wav\": \"3f138afe11979b22a543195103bdcf809604808e330087293cf3cfde4411a0a6\",\n    \"ocf-app-icon-full-1024.png\": \"8f05188a1752422744d10a57712e7e6314b9d47142a8c6c784d90d653cb95c94\",\n    \"rain.flac\": \"df1e6d350dd101459c99c73d18f8e1d2b3d36ca3e993f75d30ed725490c0dd4e\",\n    \"stereo-check-left.wav\": \"99b63db786814837d4f0398b7fef2dd7e5e98801639f794737edaeee275e2281\",\n    \"stereo-check-right.wav\": \"d18f27e0ea0fcc1224e06d07b3f2464627c58b0c49727e872ca7976ecf0bad16\"\n  },\n  \"review_only\": true,\n  \"schema\": 1,\n  \"signing_identity_verified\": false,\n  \"source\": \"eb69a0a5ae48b7e451ecfa177ae88634918665e3\",\n  \"store_upload_allowed\": false,\n  \"version\": \"0.0.2\"\n}\n",
+  "archive_receipt_sha256": "2edbf561da21e398f1db7f798f17fef928203503f0606d7d699dcf30560027a2",
+  "attempt": 1,
+  "job": 165137454278,
+  "run": 53323443891,
+  "schema": 1,
+  "sdk_artifact": {
+    "id": 18478710290,
+    "sha256": "23decb45e98caa36e1c4fc4a5b118d5f9fd921592e3d9cdd865c0b609e1356c1",
+    "size": 833959
+  },
+  "source": "eb69a0a5ae48b7e451ecfa177ae88634918665e3",
+  "terminal": "PASS both exact tvOS SDK device and simulator link/product proofs, TV private store typecheck, synthetic eviction and ordinary cached Sources remote fixtures\n",
+  "terminal_sha256": "28c15b67cc102b0582374fc678a3ec78ddfc0de026a9afc24e5f12ecf06b9d34"
+}

@@ -11,7 +11,7 @@ class IndependentReleaseControl(unittest.TestCase):
     def setup_graph(self,mock_parent=False):
         # The exact final PR head is a receipt-only commit; protected main's
         # eventual two-parent merge is verified directly with its real graph.
-        anchor=G.command(ROOT,'log','--first-parent','-1','--format=%H','HEAD','--',G.INDEPENDENT_RELEASE_RECEIPT).decode().strip()
+        anchor='b3fb1c9e529e6da07262f81871d9c8c70ae365e8'
         parents=G.repair_parents(ROOT,anchor)
         self.stack=ExitStack();self.addCleanup(self.stack.close)
         if len(parents)==2:

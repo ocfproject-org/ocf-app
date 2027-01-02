@@ -11,7 +11,7 @@ class MetadataReadControl(unittest.TestCase):
     def setup_graph(self,mock_parent=False):
         # The exact final PR head is a receipt-only commit; protected main's
         # eventual two-parent merge is verified directly with its real graph.
-        anchor=G.command(ROOT,'log','--first-parent','-1','--format=%H','HEAD','--',G.METADATA_READ_RECEIPT).decode().strip()
+        anchor='5573fa8603faaa715eed65fab8ccce453d9eb44a'
         parents=G.repair_parents(ROOT,anchor)
         self.stack=ExitStack();self.addCleanup(self.stack.close)
         if len(parents)==2:

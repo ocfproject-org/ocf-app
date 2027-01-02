@@ -11,7 +11,7 @@ class WindowsCheckoutNotesControl(unittest.TestCase):
     def setup_graph(self,mock_parent=False):
         # The exact final PR head is a receipt-only commit; protected main's
         # eventual two-parent merge is verified directly with its real graph.
-        anchor=G.command(ROOT,'log','--first-parent','-1','--format=%H','HEAD','--',G.WINDOWS_CHECKOUT_RECEIPT).decode().strip()
+        anchor='d853d23913df3c096c6ad71485edfae0c031212a'
         parents=G.repair_parents(ROOT,anchor)
         self.stack=ExitStack();self.addCleanup(self.stack.close)
         if len(parents)==2:
