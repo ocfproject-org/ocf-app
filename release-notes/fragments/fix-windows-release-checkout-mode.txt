@@ -1,0 +1,1 @@
+Configure ordinary Windows release checkouts to preserve exact source bytes from the first checkout. Keep native Sources, keyboard, bundle and installer verification required.

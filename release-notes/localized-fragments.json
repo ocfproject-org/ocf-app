@@ -650,6 +650,16 @@
         "fr": "Conserver les fichiers de travail des contrôles des Sources MEGA et du clavier Windows hors de la copie de publication afin de compiler le paquet vérifié sans modifier le code revu. Les contrôles natifs du paquet et de l’installateur restent obligatoires.",
         "zh-Hans": "将 Windows MEGA 来源和键盘验证的工作文件保存在发布源码目录之外，以便在不修改已审核源码的情况下构建已验证的 Windows 软件包。原生软件包和安装程序检查仍为必需。"
       }
+    },
+    "fix-windows-release-checkout-mode.txt": {
+      "source_sha256": "a204df6605d5c185de691a4f0e9e6c8fecb715463042f6824c9660af412fde98",
+      "text": "Configure ordinary Windows release checkouts to preserve exact source bytes from the first checkout. Keep native Sources, keyboard, bundle and installer verification required.",
+      "locales": {
+        "es": "Configura las copias de trabajo de las versiones normales de Windows para conservar los bytes exactos del código fuente desde la primera descarga. Mantiene obligatorias las verificaciones nativas de Fuentes, teclado, paquete e instalador.",
+        "pt-BR": "Configura os checkouts das versões normais do Windows para preservar os bytes exatos do código-fonte desde o primeiro checkout. Mantém obrigatórias as verificações nativas de Fontes, teclado, pacote e instalador.",
+        "fr": "Configure les extractions des versions ordinaires de Windows pour préserver les octets exacts du code source dès la première extraction. Maintient les vérifications obligatoires des sources natives, du clavier, du paquet et de l’installation.",
+        "zh-Hans": "从首次检出开始，将常规 Windows 发布的工作副本配置为保留源代码的精确字节。仍须验证原生音频来源、键盘、软件包和安装程序。"
+      }
     }
   }
 }
