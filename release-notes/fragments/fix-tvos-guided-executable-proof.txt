@@ -1,0 +1,1 @@
+Corrected held Apple TV guided verification to inspect the actual application executable before remote tests. Native guided and distribution acceptance remain pending.

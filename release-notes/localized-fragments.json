@@ -411,6 +411,36 @@
         "zh-Hans": "经过验证的应用更新现可通过常规检查重新进入 Android Preview 和封闭测试发布流程，不再阻碍已测试的电视导航修复。"
       }
     },
+    "install-tvos-recording-cache-proof.txt": {
+      "source_sha256": "50e1f370a3b3f4e79a8263d10ecdf498210e7f0406528a21658bbfe21da4e2c9",
+      "text": "Prepared native Apple TV recording browsing, verified downloads, cache resume and offline playback in the development target. Native TV proof remains pending; these features are not included in the distributed Apple TV build.",
+      "locales": {
+        "es": "Se prepararon la exploración de grabaciones, las descargas verificadas, la reanudación de la caché y la reproducción sin conexión nativas de Apple TV en el destino de desarrollo. La prueba nativa de TV sigue pendiente; estas funciones no están incluidas en la versión distribuida de Apple TV.",
+        "pt-BR": "Foram preparados a navegação por gravações, os downloads verificados, a retomada do cache e a reprodução offline nativos da Apple TV no alvo de desenvolvimento. A prova nativa de TV continua pendente; essas funções não estão incluídas na versão distribuída da Apple TV.",
+        "fr": "La navigation dans les enregistrements, les téléchargements vérifiés, leur reprise et la lecture hors ligne natifs d’Apple TV ont été préparés dans la cible de développement. La validation native TV reste en attente ; ces fonctionnalités ne sont pas incluses dans la version Apple TV distribuée.",
+        "zh-Hans": "已在开发目标中准备 Apple TV 原生录音浏览、验证下载、缓存续传和离线播放功能。原生电视验证仍未完成；这些功能未包含在已分发的 Apple TV 版本中。"
+      }
+    },
+    "fix-tvos-native-guided-compilation.txt": {
+      "source_sha256": "5ce340e628160008ac1c7aeaff7cae5ac499a8da457c3bb76f2b80438af3637b",
+      "text": "Corrected native Apple TV guided scene and download-status compilation syntax. Actual guided native and distribution verification remain pending.",
+      "locales": {
+        "es": "Se corrigió la sintaxis de compilación de las escenas guiadas y del estado de descarga nativos de Apple TV. La validación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a sintaxe de compilação das cenas guiadas e do estado de download nativos da Apple TV. A validação nativa guiada e de distribuição continua pendente.",
+        "fr": "La syntaxe de compilation des scènes guidées et de l’état de téléchargement natifs d’Apple TV a été corrigée. Les validations natives guidée et de distribution restent en attente.",
+        "zh-Hans": "已修正 Apple TV 原生引导场景及下载状态的编译语法。实际原生引导和分发验证仍未完成。"
+      }
+    },
+    "fix-tvos-guided-executable-proof.txt": {
+      "source_sha256": "1122a6a18a463a1d6bc1a3167efe4a5e95c57ca3d555f714be6a332741675693",
+      "text": "Corrected held Apple TV guided verification to inspect the actual application executable before remote tests. Native guided and distribution acceptance remain pending.",
+      "locales": {
+        "es": "Se corrigió la verificación en espera de Apple TV para inspeccionar el ejecutable real de la aplicación antes de las pruebas con el mando. La aceptación nativa guiada y de distribución sigue pendiente.",
+        "pt-BR": "Foi corrigida a verificação pendente da Apple TV para inspecionar o executável real do aplicativo antes dos testes com o controle remoto. A aceitação nativa guiada e de distribuição continua pendente.",
+        "fr": "La vérification Apple TV en attente a été corrigée pour examiner le véritable exécutable de l’application avant les tests à la télécommande. La validation native guidée et de distribution reste en attente.",
+        "zh-Hans": "已修正待验证的 Apple TV 引导流程，在遥控器测试前检查实际应用程序可执行文件。原生引导和分发验收仍未完成。"
+      }
+    },
     "feature-android-arm64-audio-sources.txt": {
       "source_sha256": "38aa8559921274e19e1dbf08b6f3532013edb2bf78d49692a074d8702f6eabad",
       "text": "Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
