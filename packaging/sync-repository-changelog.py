@@ -1045,8 +1045,37 @@ def is_exact_reviewed_play_history_control(git,before,after):
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
 
 
+
+# Exact reviewed Alpha.389 Apple product parity floor metadata only. The
+# established planner still verifies the public release, first-parent source,
+# actual queue dispatch, native signed package and provider preflight gates.
+APPLE389_PARITY_FLOOR_BASE = "38c19c15390b97b52b27412696a0c6d36ebc7969"
+APPLE389_PARITY_FLOOR_CONTENT = {'packaging/apple/public-store-delivery-standing-policy.json': '6e8191592b214321a39e8b9195c4b2e34f8fadd62e50cd9ffa22d9aa610b5103', 'packaging/tests/test_apple389_parity_floor_control.py': '8f38137263bdc9a5d57640ef31b61817eea4268d5cb096751c1d88110df76a6e', 'packaging/apple/tests/test_public_store_delivery_queue.py': 'ec58fee38e59a4242d8da2d292d371c3ea37e5283510e8197056583e8c68a828', 'packaging/evidence/ordinary-apple-guided/alpha389-ios-parity-floor.json': '0aa6545d82f8ae2f7e3822f8235676e983de80e1d84e9d82832ab602c7b38d51', 'packaging/evidence/ordinary-apple-guided/alpha389-mac_os-parity-floor.json': '77c262eba3ad871dd6c19b432fdaf06bb3c2759c2c46f5d6d857ec9ff14e2cd0', 'release-notes/fragments/install-apple-389-parity-floor.txt': '73a587868ccd2643f9a3bda15e8e194b1c006712cb753a7f47bc1a531496b540', 'release-notes/localized-fragments.json': 'ab853082878d68c901438d94b0e83287574b65963c5fbb62b095118c822c8daf'}
+APPLE389_PARITY_FLOOR_CLASSIFIER_SHA256 = "9fb29d546abe00cf97196407e75e0d30596bbbe1cd29a27acee94b22f5ea5ca5"
+APPLE389_PARITY_FLOOR_PATHS = frozenset(APPLE389_PARITY_FLOOR_CONTENT) | {"packaging/sync-repository-changelog.py"}
+
+
+def is_exact_apple389_parity_floor(git,before,after):
+    if before!=APPLE389_PARITY_FLOOR_BASE or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        if set(git('diff','--no-renames','--name-only',before,after).decode().splitlines())!=APPLE389_PARITY_FLOOR_PATHS:return False
+        for path in APPLE389_PARITY_FLOOR_PATHS:
+            row=git('ls-tree','-z',after,'--',path)
+            if re.fullmatch(rb'100644 blob [a-f0-9]{40}\t'+re.escape(path.encode())+rb'\0',row) is None:return False
+            raw=git('show',after+':'+path)
+            if path=='packaging/sync-repository-changelog.py':
+                field=b'APPLE389_PARITY_FLOOR_CLASSIFIER_SHA256 = "'+APPLE389_PARITY_FLOOR_CLASSIFIER_SHA256.encode()+b'"'
+                if raw.count(field)!=1:return False
+                raw=raw.replace(field,b'APPLE389_PARITY_FLOOR_CLASSIFIER_SHA256 = "'+b'0'*64+b'"',1)
+                expected=APPLE389_PARITY_FLOOR_CLASSIFIER_SHA256
+            else:expected=APPLE389_PARITY_FLOOR_CONTENT[path]
+            if hashlib.sha256(raw).hexdigest()!=expected:return False
+        return True
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after) or is_exact_play_history_control(git,before,after) or is_exact_reviewed_play_history_control(git,before,after)
+    return is_exact_apple389_parity_floor(git,before,after) or is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after) or is_exact_play_history_control(git,before,after) or is_exact_reviewed_play_history_control(git,before,after)
 
 
 def main():

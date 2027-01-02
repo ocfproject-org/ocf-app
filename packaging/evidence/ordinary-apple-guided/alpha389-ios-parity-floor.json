@@ -1,0 +1,100 @@
+{
+  "additional_sources_host": {
+    "artifact": 18448343713,
+    "artifact_sha256": "f97e6bd5fde2967efba07c7bf60ac56373d6a93dc49c33a06dfb226003c43707",
+    "conclusion": "success",
+    "job": 164915200951,
+    "run": 53253260615,
+    "scope": "synthetic actual host only; no remote transfer, no signing",
+    "source": "b60d865c8f720c82f6c7b7a8fd6228ed4fc654a5"
+  },
+  "app_review_authorized": false,
+  "distribution_authorized": false,
+  "frozen_public_body_sha256": "aa022386fa39a43e0f2cfcc853d90941cbd657546d3174f95de9e9e055eb0d1f",
+  "guided_core_tree_equal": true,
+  "macos_exact_signed_package_bookmark_cold_reopen_required": false,
+  "minimum_build": 389,
+  "original_attempt": 1,
+  "original_run_conclusion": "failure",
+  "original_run_id": 53264697251,
+  "original_run_status": "completed",
+  "parity_floor_pending": false,
+  "physical_verified": false,
+  "picker_verified": false,
+  "platform": "IOS",
+  "product_projection_sha256": "0e4c5a71a4cb49204ad4a3c555b1675a97b59f96c4b450effbf09eaa2e585090",
+  "public_tag": "v0.1.0-alpha.389",
+  "published_at": "2027-01-02T08:04:44Z",
+  "published_release_id": 507362893,
+  "qualified_source": "38c19c15390b97b52b27412696a0c6d36ebc7969",
+  "required_publication_jobs": [
+    {
+      "conclusion": "success",
+      "id": 164951382122,
+      "name": "plan",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 164959534997,
+      "name": "tag",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 164959562605,
+      "name": "Freeze the release notes before building",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 164967212207,
+      "name": "Verify hosted desktop packages for promotion",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 164967523825,
+      "name": "Publish only verified desktop installers from main",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 164967735969,
+      "name": "Confirm complete immutable published history",
+      "status": "completed"
+    }
+  ],
+  "retained_guided_host": {
+    "artifact_id": 18430674038,
+    "artifact_sha256": "84ea670cf6f57eccff51c4c1d59ec4ba3be0d8a4d3666f0ab844a2a155d6f75c",
+    "host_job": 164794674323,
+    "host_run": 53213905438,
+    "host_source": "4bed02d579f8887409d4c39af258df105923b4c6",
+    "provider_metadata_sha256": "a4c7b76ac9da96bbd5c8298348434487fa7459e7b77869b09fd75e64ceb6dd9b"
+  },
+  "retained_sources_host": {
+    "artifact_id": 18435830254,
+    "artifact_sha256": "d397a3c0b2c3db3d2d66260c95621c2a4db4cac99cf4e3e7305105066c717e00",
+    "attempt": 1,
+    "job": 164807222190,
+    "provider_metadata_sha256": "603d3cd53284ce4b24ac5afcae05def6b519817c6ad7f77524c90868adf22b88",
+    "run": 53219720163,
+    "source": "2c5ab5e028aae6205b45b5ec0b2eadd2d5e394fe",
+    "state": "ios-synthetic-qualified"
+  },
+  "reviewed_helper_sha256": "a93fc1bdab81615efdfaf1ec62d3e7b76dbb2bbdd941a07e99b9acdac81a6fd7",
+  "reviewed_policy_sha256": "9d3bcce2c73408f39de354d948073c211b423bc6190fca67066f3fccf616acd5",
+  "schema": 1,
+  "scope": "ordinary-store-candidate-only",
+  "signed_runtime_verified": false,
+  "source_core_tree_equal": true,
+  "upgrade_verified": false,
+  "verified_source_state": {
+    "macos_signed_bookmark_test_required": false,
+    "privacy_labels_ready_for_store": false,
+    "remote_transfer_verified": false,
+    "signed_runtime_verified": false,
+    "state": "ios-synthetic-qualified"
+  }
+}
