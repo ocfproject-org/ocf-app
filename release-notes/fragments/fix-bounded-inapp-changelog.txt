@@ -1,0 +1,1 @@
+The app changelog now shows the latest 100 published preview releases, with earlier release notes preserved on GitHub.

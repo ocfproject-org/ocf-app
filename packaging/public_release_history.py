@@ -6,6 +6,7 @@ from importlib import import_module
 import re
 
 from bundled_history_snapshot import MAX_BUNDLED_BYTES
+from bundled_changelog import LATEST_PUBLISHED_VERSIONS
 from desktop_promotion import ownership_marker
 from release_plan_receipt import LINE, PREFIX
 
@@ -73,22 +74,13 @@ def verified_entry(release, exact_tag_commit):
                               f"## {version} — public prerelease\n\n{bundled}\n")
 
 
-def older_public_history(version, published, tag_commits, first_parents, limit=MAX_VERIFIED_PUBLIC_CHAPTERS):
-    """Return every verified earlier public alpha on the build's first-parent line.
-
-    Baseline pointers define the notes *within* each entry, not which earlier
-    versions were published. A previously slow version might publish later.
-    """
+def _verified_public_entries(version, published, tag_commits, first_parents):
+    """Validate actual owned receipts without retaining their historical bodies."""
     alpha = re.fullmatch(r"0[.]1[.]0-alpha[.]([1-9][0-9]{0,8})", version)
     if alpha is None:
         raise ValueError("Invalid candidate alpha")
-    if type(limit) is not int or not 1 <= limit <= MAX_VERIFIED_PUBLIC_CHAPTERS:
-        raise ValueError("Invalid verified public history chapter limit")
     maximum = int(alpha[1])
-    body_bytes = chapter_bytes = 0
     parents = set(first_parents)
-    entries = {}
-    sources = set()
     for row in published:
         if row.get("draft") is not False or not row.get("published_at"):
             continue
@@ -103,16 +95,61 @@ def older_public_history(version, published, tag_commits, first_parents, limit=M
         if PREFIX not in body and ownership_marker(source) not in body:
             # Legacy manual public releases are covered by tracked history.
             continue
-        entry = verified_entry(row, source)
-        if entry.version in entries or source in sources or len(entries) >= limit:
+        yield verified_entry(row, source), len(body.encode("utf-8"))
+
+
+def older_public_history(version, published, tag_commits, first_parents, limit=MAX_VERIFIED_PUBLIC_CHAPTERS):
+    """Return every verified earlier public alpha on the build's first-parent line.
+
+    Baseline pointers define the notes *within* each entry, not which earlier
+    versions were published. A previously slow version might publish later.
+    The full historical audit and existing legacy snapshot limits are unchanged.
+    """
+    if type(limit) is not int or not 1 <= limit <= MAX_VERIFIED_PUBLIC_CHAPTERS:
+        raise ValueError("Invalid verified public history chapter limit")
+    body_bytes = chapter_bytes = 0
+    entries = {}
+    sources = set()
+    for entry, body_size in _verified_public_entries(version, published, tag_commits, first_parents):
+        if entry.version in entries or entry.source in sources or len(entries) >= limit:
             raise ValueError("Duplicate or oversized verified public history")
-        body_bytes += len(body.encode("utf-8"))
+        body_bytes += body_size
         chapter_bytes += len(entry.markdown.encode("utf-8"))
         if body_bytes > MAX_VERIFIED_HISTORY_BODY_BYTES or chapter_bytes > MAX_BUNDLED_BYTES:
             raise ValueError("Verified public history exceeds byte budget")
         entries[entry.version] = entry
-        sources.add(source)
+        sources.add(entry.source)
     return sorted(entries.values(), key=lambda row: int(row.version.rsplit(".", 1)[1]), reverse=True)
+
+
+def newest_public_history(version, published, tag_commits, first_parents, limit=LATEST_PUBLISHED_VERSIONS-1):
+    """Validate all owned receipts and retain only the newest earlier chapters.
+
+    Retain identities for duplicate detection across the complete consulted
+    inventory; evict old chapter text as we go. Old public body bytes are not
+    counted as bundled bytes. The full-audit API above keeps its separate
+    historical count and aggregate byte budgets.
+    """
+    import heapq
+    if type(limit) is not int or not 1 <= limit < LATEST_PUBLISHED_VERSIONS:
+        raise ValueError("Invalid in-app prior history window")
+    retained = []
+    versions, sources = set(), set()
+    for entry, body_size in _verified_public_entries(version, published, tag_commits, first_parents):
+        if entry.version in versions or entry.source in sources:
+            raise ValueError("Duplicate verified public history")
+        versions.add(entry.version)
+        sources.add(entry.source)
+        number = int(entry.version.rsplit(".", 1)[1])
+        item = (number, entry, body_size)
+        if len(retained) < limit:
+            heapq.heappush(retained, item)
+        elif number > retained[0][0]:
+            heapq.heapreplace(retained, item)
+    if (sum(body_size for _, _, body_size in retained) > MAX_VERIFIED_HISTORY_BODY_BYTES
+            or sum(len(entry.markdown.encode("utf-8")) for _, entry, _ in retained) > MAX_BUNDLED_BYTES):
+        raise ValueError("Verified retained public history exceeds byte budget")
+    return [entry for _, entry, _ in sorted(retained, reverse=True)]
 
 
 def insert_public_history(bundled, version, entries):

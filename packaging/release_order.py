@@ -22,7 +22,8 @@ import time
 
 from bundled_history_snapshot import replay_bundled_changelog
 from desktop_promotion import REPO, ownership_marker, tag_for_main_push
-from public_release_history import older_public_history, verified_entry
+from public_release_history import insert_public_history, newest_public_history, older_public_history, verified_entry
+from inapp_history import build_window, window_for_source
 from release_plan_receipt import LINE, PREFIX, TAG
 
 localized = import_module("check-localized-release-notes")
@@ -140,6 +141,7 @@ class Snapshot:
     tags: dict
     releases: dict
     parents: list
+    inapp_window: bool = False
 
     def __post_init__(self):
         require(self.tags.get(self.tag) == self.source and self.source in self.parents,
@@ -166,9 +168,11 @@ class Snapshot:
         return bool(row and row["draft"] is False)
 
     def older_public(self):
-        # Preserve the exact upstream receipt verification and history limit.
-        return older_public_history(self.tag[1:], self.releases.values(), self.tags,
-                                    self.parents[self.parents.index(self.source):])
+        # Full audit stays unchanged for legacy snapshots. New app bundles
+        # verify all owned receipts but retain at most 99 earlier chapters.
+        collect = newest_public_history if self.inapp_window else older_public_history
+        return collect(self.tag[1:], self.releases.values(), self.tags,
+                       self.parents[self.parents.index(self.source):])
 
 
 def snapshot(source, tag):
@@ -182,7 +186,7 @@ def snapshot(source, tag):
     releases = release_rows(gh("releases?per_page=100", paginate=True), tags)
     if gh("git/ref/heads/main")["object"].get("sha") != parents[0]:
         raise Pending("Current main moved during tag and release inventory")
-    return Snapshot(source, tag, tags, releases, parents)
+    return Snapshot(source, tag, tags, releases, parents, window_for_source(git, source))
 
 
 def original_run(source):
@@ -284,6 +288,16 @@ def wait_before_freeze(source, tag, attempt, *, monotonic=time.monotonic, sleep=
     raise ValueError("Timed out awaiting earlier exact release publication")
 
 
+def complete_bundled_history(state, rendered):
+    """Normal initial freeze; the legacy path remains byte-exact."""
+    history = state.older_public()
+    if state.inapp_window:
+        return build_window(rendered, state.tag[1:], history)
+    complete = insert_public_history(rendered, state.tag[1:], history)
+    verify_bundled_history(complete, history)
+    return complete
+
+
 def frozen_chapters(state, row):
     body = row.get("body")
     require(isinstance(body, str) and ownership_marker(state.source) in body.splitlines(),
@@ -295,6 +309,16 @@ def frozen_chapters(state, row):
     changelog = replay_bundled_changelog(body, markers[0]).decode("utf-8")
     chapters = localized.parse_release_notes(changelog)
     require(state.tag[1:] in chapters, "Missing candidate frozen in-app chapter")
+    if state.inapp_window:
+        # Exact-source renderer supplies the tracked legacy public chapters;
+        # rebuilding the bounded snapshot detects missing, extra, altered or
+        # out-of-order chapters without requiring omitted historical bodies.
+        from pathlib import Path
+        render = import_module("render-github-prerelease-notes").render
+        rendered = render(Path.cwd(), plan[3], state.source, state.tag[1:], bundled=True)
+        expected = complete_bundled_history(state, rendered)
+        require(changelog == expected, "Frozen release history differs from exact in-app history window")
+        return [], []
     return history_discrepancies(changelog, state.older_public())
 
 
@@ -387,7 +411,9 @@ def main():
         verify_public_history(state, row)
         plan = next(line for line in row["body"].splitlines() if line.startswith(PREFIX))
         verify_bundled_history(replay_bundled_changelog(row["body"], plan).decode("utf-8"), [current])
-        print("Current exact public release contains all prior verified published chapters")
+        print("Current exact public release contains the verified in-app history window"
+              if state.inapp_window else
+              "Current exact public release contains all prior verified published chapters")
     except (KeyError, OSError, TypeError, ValueError, subprocess.CalledProcessError) as exc:
         cli.error(str(exc))
 

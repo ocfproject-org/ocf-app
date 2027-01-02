@@ -12,8 +12,7 @@ import sys
 
 from bundled_history_snapshot import PREFIX as SNAPSHOT_PREFIX, freeze_bundled_changelog, replay_bundled_changelog
 from desktop_promotion import REPO, ownership_marker, tag_for_main_push
-from public_release_history import insert_public_history
-from release_order import latest_attempt, verify_bundled_history, wait_before_freeze
+from release_order import complete_bundled_history, latest_attempt, wait_before_freeze
 from release_plan_receipt import LINE, PREFIX, frozen_plan
 
 notes = import_module("render-github-prerelease-notes")
@@ -103,10 +102,7 @@ def main():
         return [row for row in ordered.releases.values() if row.get("tag_name") == tag]
 
     def add_history(bundled):
-        history = ordered.older_public()
-        complete = insert_public_history(bundled.decode("utf-8"), args.version, history)
-        verify_bundled_history(complete, history)
-        return complete.encode("utf-8")
+        return complete_bundled_history(ordered, bundled.decode("utf-8")).encode("utf-8")
 
     def create(tag, text):
         return json.loads(gh("api", "--method", "POST", f"repos/{REPO}/releases",
