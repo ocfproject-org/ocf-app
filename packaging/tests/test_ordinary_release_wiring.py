@@ -58,7 +58,8 @@ class OrdinaryReleaseWiringTests(unittest.TestCase):
         self.assertEqual(policy, {"schema": 1,
                                   "android_regular_locale_renderer": "es-pt-BR-fr-zh-Hans-measured-v3",
                                   "linux_renderer": "measured-v1",
-                                  "desktop_regular_locale": "es-pt-BR-fr-zh-Hans-v3"})
+                                  "desktop_regular_locale": "es-pt-BR-fr-zh-Hans-v3",
+                                  "desktop_guided": "qualified-current-package-v1"})
 
     def test_changed_workflow_shell_blocks_parse(self):
         text = proposed_workflow()

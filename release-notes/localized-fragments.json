@@ -920,6 +920,16 @@
         "fr": "Maintenir la revue désactivée du paquet guidé Linux alignée avec les changements intégrés du contrôle de livraison Apple, en préservant la portée exacte d’exécution de bureau et toutes les suspensions de publication.",
         "zh-Hans": "使禁用状态下仅 Linux 的引导安装包审核与已合并的 Apple 交付控制变更保持一致，保留准确的桌面运行时范围和所有发布暂停。"
       }
+    },
+    "install-prepare-current-desktop-parity-candidate.txt": {
+      "source_sha256": "25e02677741ae986000fd8e5017f41e06fbfb69a8171510564b6fbfc5d276a45",
+      "text": "Prepare the reviewed Linux and Windows Sources and guided visualizations for exact current installer qualification; each platform remains subject to its own native package and upgrade checks.",
+      "locales": {
+        "es": "Preparar las fuentes y las visualizaciones guiadas revisadas de Linux y Windows para validar los instaladores actuales exactos; cada plataforma conserva sus propias comprobaciones de paquetes nativos y actualizaciones.",
+        "pt-BR": "Preparar as Fontes e visualizações guiadas revisadas de Linux e Windows para validar os instaladores atuais exatos; cada plataforma mantém suas próprias verificações de pacotes nativos e atualizações.",
+        "fr": "Préparer les Sources et visualisations guidées révisées pour Linux et Windows afin de qualifier les installateurs actuels exacts ; chaque plateforme conserve ses propres vérifications des paquets natifs et des mises à niveau.",
+        "zh-Hans": "为 Linux 和 Windows 经过审查的来源及引导式可视化准备当前安装程序的精确验证；每个平台仍须通过自身的原生软件包和升级检查。"
+      }
     }
   }
 }

@@ -70,9 +70,14 @@ class OrdinarySourcesTests(unittest.TestCase):
     def verify(self, package, proof, platform="windows"):
         M["verify"](package, proof, SRC, platform, VER, RUN, ATTEMPT)
 
-    def test_held_default_and_historical(self):
-        self.assertFalse(M["enabled"]())
+    def test_held_default_historical_and_current_candidate(self):
+        held = self.path / "held-gate.json"
+        held.write_text(json.dumps({"schema": 1, "activation": "held", "reviewed_feature": None}))
+        self.assertFalse(M["enabled"](held))
         self.assertFalse(M["enabled"](self.path / "absent"))
+        # Candidate preparation selects the independently reviewed feature.
+        # Package proof and production admission remain separately required.
+        self.assertTrue(M["enabled"]())
 
     def test_bad_activation_rejected(self):
         p = self.path / "gate.json"
