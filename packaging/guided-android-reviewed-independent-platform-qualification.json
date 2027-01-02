@@ -18,5 +18,9 @@
   "desktop_platforms": [
     "linux-x64",
     "windows-x64"
-  ]
+  ],
+  "reviewed_followup": "22a0a403c50940dbfd97f9a503a256f2e279653a",
+  "followup_delta_sha256": "bf4de9245a17f9585acd006d3f9781de7a0c47a1255b8fa6d9dd78a96de65bb5",
+  "reviewed_followup_control": "a4c64f2c8552de3fe7d581485d8a0addddcbbcf4",
+  "followup_control_delta_sha256": "772cdb196493c40094962c0b9d8e4afb2d1c9ba362d3dff5f5520f1c167dbbec"
 }
