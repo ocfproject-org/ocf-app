@@ -64,6 +64,39 @@ bool get guidedDesktopPlatformAvailable => _desktop && _desktopReady;
 bool get guidedDetailedPlatformAvailable =>
     Platform.isAndroid || (_apple && _appleReady) || guidedDesktopPlatformAvailable;
 
+/// Apple native navigation can make two real progress transitions: exact
+/// response, then exact document finish. The native 12+24+8s hard bound
+/// remains authoritative; this wall window only allows observing it plus a
+/// small bridge margin. Existing Android/desktop attempt counts are unchanged.
+class GuidedNativeReadyWindow {
+  GuidedNativeReadyWindow(int legacyAttempts)
+      : this._(legacyAttempts, _apple, _clock());
+  @visibleForTesting
+  GuidedNativeReadyWindow.testing(int legacyAttempts, bool apple, Duration Function() elapsed)
+      : this._(legacyAttempts, apple, elapsed);
+  GuidedNativeReadyWindow._(this._legacyAttempts, this._isApple, this._elapsed);
+  static const appleBudget=Duration(seconds:46);
+  static const _appleAttemptCap=320;
+  final int _legacyAttempts;
+  final bool _isApple;
+  final Duration Function() _elapsed;
+  static Duration Function() _clock() {
+    final clock=Stopwatch()..start();
+    return ()=>clock.elapsed;
+  }
+  bool allowsAttempt(int attempt) => _isApple
+      ? attempt<_appleAttemptCap && _elapsed()<appleBudget
+      : attempt<_legacyAttempts;
+  Future<T?> invoke<T>(Future<T> Function() read) {
+    if (!_isApple) return read();
+    final remaining=appleBudget-_elapsed();
+    if (remaining<=Duration.zero) return Future<T?>.value(null);
+    // Only this Apple observation timeout maps to not-ready. Native errors
+    // still propagate, and an expired request cannot later admit a renderer.
+    return read().then<T?>((value)=>value).timeout(remaining,onTimeout:()=>null);
+  }
+}
+
 /// Same typed platform-view channels and parameters; no audio is owned by the
 /// viewport. Native iOS/macOS views use their actual embedded Darwin surfaces.
 class GuidedNativeViewport extends StatefulWidget {

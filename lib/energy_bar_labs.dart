@@ -466,9 +466,10 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         _fallback(true);
       }
     });
-    for (var i = 0; i < 70; i++) {
+    final readyWindow=GuidedNativeReadyWindow(70);
+    for (var i = 0; readyWindow.allowsAttempt(i); i++) {
       if (!mounted || generation != _generation) return;
-      if (await _send('ready') == true) {
+      if (await readyWindow.invoke(() => _send('ready')) == true) {
         await _send('presentationFullscreen', _full);
         await _send('lessonReducedMotion', _systemStill);
         await _options();

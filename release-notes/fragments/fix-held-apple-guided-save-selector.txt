@@ -1,0 +1,1 @@
+Correct the held Apple guided visualization proof so it checks the real enabled Save appearance button instead of the tooltip wrapper.

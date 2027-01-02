@@ -1,0 +1,1 @@
+Correct native iOS and macOS guided visualization startup to wait for the attached, laid-out view and offline rules before loading the scene, with bounded readiness checks.

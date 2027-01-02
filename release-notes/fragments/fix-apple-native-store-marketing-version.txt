@@ -1,0 +1,1 @@
+Preserve the exact Apple native locale binding when building for App Store version 1.0, while retaining the in-app Preview version and existing internal behavior.

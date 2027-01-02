@@ -112,8 +112,9 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
       if (call.method == 'unavailable' && current()) _fail();
     });
     try {
-      for (var i = 0; i < 70 && current(); i++) {
-        if (await channel.invokeMethod<bool>('ready') == true) {
+      final readyWindow=GuidedNativeReadyWindow(70);
+      for (var i = 0; readyWindow.allowsAttempt(i) && current(); i++) {
+        if (await readyWindow.invoke(() => channel.invokeMethod<bool>('ready')) == true) {
           if (!current()) return;
           if (_box) {
             // Existing native command reads only the user's bounded private

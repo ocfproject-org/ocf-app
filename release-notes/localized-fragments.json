@@ -311,6 +311,26 @@
         "zh-Hans": "准备已验证的 Apple TV 构建版本 363，仅向 App Store Connect 上传一次，保留已使用的构建编号 362，并保持 Android 和桌面版本不变。"
       }
     },
+    "install-apple-guided-native-proof.txt": {
+      "source_sha256": "7473a0201943bbb0505199a6a50baeee4df97d7e5652fb56b857eab55dbe92fe",
+      "text": "Updates iOS and macOS guided visualization verification to use consistent exact-source test routing; no app or store rollout is included.",
+      "locales": {
+        "es": "Actualiza la verificación de la visualización guiada en iOS y macOS para utilizar un enrutamiento de pruebas coherente con el código fuente exacto; no incluye la distribución de la app ni en las tiendas.",
+        "pt-BR": "Atualiza a verificação da visualização guiada no iOS e macOS para usar um roteamento de testes consistente com o código-fonte exato; não inclui distribuição do app nem nas lojas.",
+        "fr": "Actualise la vérification de la visualisation guidée sur iOS et macOS avec un routage des tests cohérent sur la source exacte, sans déploiement de l’application ni sur les boutiques.",
+        "zh-Hans": "更新 iOS 和 macOS 引导可视化的验证流程，统一使用精确源码的测试路由；不包含应用或商店发布。"
+      }
+    },
+    "fix-apple-native-store-marketing-version.txt": {
+      "source_sha256": "648f7800b485275c3103d4bd7a46cd9ff71b1077cedb0feb4b8939cfe06f525c",
+      "text": "Preserve the exact Apple native locale binding when building for App Store version 1.0, while retaining the in-app Preview version and existing internal behavior.",
+      "locales": {
+        "es": "Conservar la vinculación exacta de idioma nativo de Apple al compilar para la versión 1.0 de App Store, manteniendo la versión Preview dentro de la aplicación y el comportamiento interno existente.",
+        "pt-BR": "Preservar a vinculação exata do idioma nativo da Apple ao compilar para a versão 1.0 da App Store, mantendo a versão Preview no aplicativo e o comportamento interno existente.",
+        "fr": "Préserver la liaison exacte des langues natives Apple lors de la compilation pour la version 1.0 de l’App Store, tout en conservant la version Preview dans l’application et le comportement interne existant.",
+        "zh-Hans": "为 App Store 1.0 版构建时保留 Apple 原生语言资源的精确绑定，同时保留应用内的 Preview 版本和现有内部行为。"
+      }
+    },
     "install-tvos-store-preflight-auth-363.txt": {
       "text": "Restore the existing read-only GitHub evidence authentication in Apple TV upload preflight without changing Store permissions, build identity, or other platform releases.",
       "source_sha256": "c7f014588a2dbb73bccdc3e35182accb0382bb1e2a59fca7f74359a0d694012b",
@@ -349,6 +369,16 @@
         "pt-BR": "Preparar a compilação verificada 364 do Apple TV para um único envio ao App Store Connect, preservando as compilações 362 e 363 já utilizadas e mantendo inalteradas as versões para Android e desktop.",
         "fr": "Préparer le build Apple TV 364 vérifié pour un seul envoi à App Store Connect, en conservant les builds 362 et 363 déjà utilisés et sans modifier les versions Android et de bureau.",
         "zh-Hans": "准备已验证的 Apple TV 构建版本 364，仅向 App Store Connect 上传一次，保留已使用的构建编号 362 和 363，并保持 Android 和桌面版本不变。"
+      }
+    },
+    "fix-held-apple-guided-save-selector.txt": {
+      "text": "Correct the held Apple guided visualization proof so it checks the real enabled Save appearance button instead of the tooltip wrapper.",
+      "source_sha256": "bc292a678e6f7e0e2aa90b1e28842a5cea81b84cdc17c03303df89f4a1d167d9",
+      "locales": {
+        "es": "Corregir la prueba de visualización guiada de Apple para comprobar el botón Guardar apariencia habilitado y no el contenedor de información sobre herramientas.",
+        "pt-BR": "Corrigir a verificação da visualização guiada da Apple para testar o botão Salvar aparência habilitado, em vez do contêiner da dica.",
+        "fr": "Corriger la vérification de visualisation guidée Apple pour contrôler le bouton Enregistrer l’apparence activé plutôt que le conteneur de l’infobulle.",
+        "zh-Hans": "修正暂缓的 Apple 引导可视化验证，检查实际已启用的保存外观按钮而不是工具提示容器。"
       }
     },
     "install-apple-public-store-source-control.txt": {
@@ -399,6 +429,26 @@
         "pt-BR": "Colocar cada versão normal verificada em uma fila independente para entrega às lojas de iOS, macOS e tvOS, com propriedade de envio imutável e comprovantes reais de elegibilidade da Apple.",
         "fr": "Mettre chaque version ordinaire vérifiée en file d’attente séparément pour iOS, macOS et tvOS, avec une attribution immuable du téléversement et des justificatifs réels d’admissibilité Apple.",
         "zh-Hans": "将每个经过验证的常规版本分别加入 iOS、macOS 和 tvOS 商店交付队列，并保留不可变的上传归属记录和 Apple 实际资格凭证。"
+      }
+    },
+    "fix-held-apple-guided-native-presentation.txt": {
+      "source_sha256": "65b0c7e1699b3b793a5fec7a70ca940de9e975c3130b86344d49b404f3172182",
+      "text": "Correct native iOS and macOS guided visualization startup to wait for the attached, laid-out view and offline rules before loading the scene, with bounded readiness checks.",
+      "locales": {
+        "es": "Corregir el inicio de la visualización guiada nativa en iOS y macOS para esperar a que la vista esté conectada y dimensionada y las reglas sin conexión estén instaladas antes de cargar la escena, con comprobaciones de disponibilidad acotadas.",
+        "pt-BR": "Corrigir a inicialização da visualização guiada nativa no iOS e macOS para aguardar a exibição da tela com dimensões válidas e as regras de uso offline antes de carregar a cena, com verificações de disponibilidade limitadas.",
+        "fr": "Corriger le démarrage de la visualisation guidée native sur iOS et macOS pour attendre que la vue soit attachée et mise en page et que les règles hors ligne soient installées avant de charger la scène, avec des vérifications de disponibilité bornées.",
+        "zh-Hans": "修正 iOS 和 macOS 原生引导可视化的启动流程，在加载场景前等待视图连接并完成布局，同时安装离线规则，并在有限时间内检查就绪状态。"
+      }
+    },
+    "fix-held-apple-guided-practice-selection.txt": {
+      "text": "Correct the Apple guided visual proof to select a practice before checking real playback controls, and stabilize the private Linux audio monitor used for installed-package checks.",
+      "source_sha256": "ee58ba075b3c2b3b194bc7100e2a4e1f050b125d739dbeba1d327ae6e85566b1",
+      "locales": {
+        "es": "Corregir la prueba de visualización guiada de Apple para seleccionar una práctica antes de comprobar los controles reales de reproducción y estabilizar el monitor de audio privado de Linux utilizado para verificar los paquetes instalados.",
+        "pt-BR": "Corrigir a verificação de visualização guiada da Apple para selecionar uma prática antes de testar os controles reais de reprodução e estabilizar o monitor de áudio privado do Linux usado na verificação de pacotes instalados.",
+        "fr": "Corriger la vérification de visualisation guidée Apple pour sélectionner une pratique avant de contrôler les véritables commandes de lecture, et stabiliser le moniteur audio privé Linux utilisé pour vérifier les paquets installés.",
+        "zh-Hans": "修正 Apple 引导可视化验证流程，在检查实际播放控件之前选择练习，并稳定用于已安装软件包验证的 Linux 私有音频监测器。"
       }
     },
     "fix-guided-release-successor-qualification.txt": {
