@@ -33,7 +33,7 @@ class AndroidStorageNotesControl(unittest.TestCase):
         result=G.android_storage_graph(ROOT,anchor,raw)
         self.assertEqual(result['head'],head)
         self.assertEqual(result['tree'],G.repair_tree(ROOT,head))
-        self.assertEqual(len(G.changed_bytes(ROOT,G.ANDROID_STORAGE_BASE,G.ANDROID_STORAGE_PRODUCT)),2)
+        self.assertEqual(len(G.changed_bytes(ROOT,G.ANDROID_STORAGE_BASE,G.ANDROID_STORAGE_PRODUCT)),9)
 
     def test_reject_wrong_merge_parent_or_product_pin(self):
         anchor,raw,head=self.setup_graph(mock_parent=True)

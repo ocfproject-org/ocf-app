@@ -1272,12 +1272,12 @@ ANDROID_STORAGE_RECEIPT='packaging/guided-android-reviewed-android-storage-readi
 ANDROID_STORAGE_SCOPE='exact-reviewed-android-storage-readiness-recovery'
 ANDROID_STORAGE_BASE='35ada32348d8b363294ad19348b5d95f977701b9'
 ANDROID_STORAGE_BASE_TREE='e97c1d694d1402dcbd4bf0d2305dd1e1f8e3527e'
-ANDROID_STORAGE_PRODUCT='3bea6646aff6c350acafd1e068ebf751f21ae1e4'
-ANDROID_STORAGE_PRODUCT_TREE='9f8c6878ba4898fa096e0810a81ac408214e72c7'
-ANDROID_STORAGE_PRODUCT_DELTA='b613ed3a32e70d1ebcc73d4e7fdb99bffdfd3d07b53821cfb46cd5c1c8e8cedb'
+ANDROID_STORAGE_PRODUCT='c4fc01da9859dac00a361bc27b6a12990e9bfcf0'
+ANDROID_STORAGE_PRODUCT_TREE='cfaa63b3fc557f9bbeec9f28fb4051fa12d3806e'
+ANDROID_STORAGE_PRODUCT_DELTA='0c26ef45b707358d5f242145aa253efa3b2b324cbe5e3b68c85afa431e73a63a'
 ANDROID_STORAGE_PRIOR_NATIVE='d853d23913df3c096c6ad71485edfae0c031212a'
-ANDROID_STORAGE_PRODUCT_PATHS=frozenset(['packaging/guided_android_qa_storage.py', 'packaging/tests/test_guided_android_qa_storage.py'])
-ANDROID_STORAGE_PRODUCT_CHAIN=('3bea6646aff6c350acafd1e068ebf751f21ae1e4',)
+ANDROID_STORAGE_PRODUCT_PATHS=frozenset(['packaging/guided-android-reviewed-android-storage-readiness.json', 'packaging/guided_android_qa_storage.py', 'packaging/guided_android_release_policy.py', 'packaging/tests/test_android_storage_notes_control.py', 'packaging/tests/test_guided_android_qa_storage.py', 'release-notes/fragments/fix-android-storage-qualification.txt', 'release-notes/localized-fragments.json', 'release-notes/play-cumulative-compact/c054aff8f106cdf4865da6c4142d955a9b69b0c377cedf398aaf7cc38be60d1f.json', 'release-notes/play-cumulative-compound/5cf0b69872c2d36305634078829e31cb583d909eb18c8d6ca48e1220102b7bea.json'])
+ANDROID_STORAGE_PRODUCT_CHAIN=('3bea6646aff6c350acafd1e068ebf751f21ae1e4', '8839f1f8867f05d12f1a3716374f4959cd91e085', '72891419331cd4acc3c863a883823ba1448c7b51', '46a233ebce4a6f32169034cca4e56b2a2082a4c4', 'c4fc01da9859dac00a361bc27b6a12990e9bfcf0')
 ANDROID_STORAGE_CONTROL_PATHS=frozenset({ROLLING_POLICY,'packaging/tests/test_android_storage_notes_control.py'})
 
 
@@ -1309,7 +1309,7 @@ def android_storage_graph(repo,anchor,raw):
         'Android storage readiness exact independently reviewed control bytes differ')
     for path in ANDROID_STORAGE_PRODUCT_PATHS|ANDROID_STORAGE_CONTROL_PATHS|{ANDROID_STORAGE_RECEIPT}:
         require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),'Unsafe Android storage readiness repair source mode: '+path)
-    require(changed_bytes(repo,control,head)=={ANDROID_STORAGE_RECEIPT:{'before':None,'after':sha(raw)}} and
+    require(changed_bytes(repo,control,head)=={ANDROID_STORAGE_RECEIPT:{'before':sha(blob(repo,ANDROID_STORAGE_PRODUCT,ANDROID_STORAGE_RECEIPT)),'after':sha(raw)}} and
         blob(repo,anchor,ANDROID_STORAGE_RECEIPT)==blob(repo,head,ANDROID_STORAGE_RECEIPT)==raw,'Android storage readiness exact receipt-only head required')
     return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
 
