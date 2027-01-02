@@ -33,6 +33,9 @@ jobs:
           } catch {
             $cause=$_.Exception.GetBaseException()
             Write-Host ('OCF_ENDPOINT_FAILURE type={0} hresult={1} samples={2}' -f $cause.GetType().Name,$cause.HResult,($(if($meter){$meter.Samples}else{0})))
+            if($cause.Message -cmatch '^No bounded actual render endpoints: [0-9]{1,10}$' -or $cause.Message -ceq 'Invalid audio peak') {
+              Write-Host ('OCF_ENDPOINT_BOUNDED_REASON '+$cause.Message)
+            }
             throw 'Actual render endpoint diagnostic failed'
           } finally {
             if($meter){$meter.Dispose()}

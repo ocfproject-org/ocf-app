@@ -28,7 +28,7 @@ public sealed class OcfGuidedSilentMeter : IDisposable {
         var instance=(Enumerator)new EnumeratorCom();Collection endpoints=null;
         try {
           instance.EnumAudioEndpoints(0,1,out endpoints);uint n;endpoints.GetCount(out n);
-          if(n==0||n>32)throw new InvalidOperationException("No bounded actual render endpoints");
+          if(n==0||n>32)throw new InvalidOperationException("No bounded actual render endpoints: "+n);
           for(uint i=0;i<n;i++){
             Device device;endpoints.Item(i,out device);object value=null;
             try {Guid iid=typeof(Meter).GUID;device.Activate(ref iid,23,IntPtr.Zero,out value);float peak;((Meter)value).GetPeakValue(out peak);
