@@ -510,6 +510,13 @@ HISTORY_UNION_DELTA='ced13172f5f06b4d22b725e17452a2ee4e35c4bda42db76c8f3ac86e83b
 HISTORY_PRIOR_RECEIPT='c4b418c3f47375a8bb94dd19d9e9e24d825fc5ad9b634e2528dbd40ebc51a4d3'
 HISTORY_ORIGINAL_HEADS=('736bc77b997e36c7717e15aaf97bd5f5c1df5245','ff6e901bad3f7c5c545f951a6d562e9e7d054435')
 HISTORY_PR=633
+# GitHub preserves this exact PR's opening base SHA after a normal merge.
+# Its immutable normal merge has HISTORY_BASE as first parent, verified below.
+HISTORY_MERGED='27e10cdf812108fca4da4a0b78b5004f0153b13f'
+HISTORY_MERGED_HEAD='7f12b24730d333383b8a268c49f882061006b274'
+HISTORY_MERGED_TREE='8a04009cd007d45c1e618641a58c157a7abc5d1b'
+HISTORY_OPEN_BASE='a42079fbc6c92a9db13de564ff4b4b5f0543082f'
+HISTORY_BASE_SECOND_PARENT='5962d8a9ae8e865169d2e60212f3f023f280dffc'
 HISTORY_RECEIPT='packaging/guided-android-reviewed-play-history-control.json'
 HISTORY_SCOPE='exact-reviewed-inactive-play-history-control'
 HISTORY_RECOVERY_SCOPE='exact-reviewed-384-public-history-freeze-recovery'
@@ -531,6 +538,27 @@ HISTORY_RECOVERY_JOBS={
     164813721923:('Append only verified Windows Setup to the existing public release','skipped'),
 }
 HISTORY_CONTROL_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST,'packaging/sync-repository-changelog.py'})
+
+HISTORY_METADATA_RECEIPT='packaging/guided-android-reviewed-history-pr-metadata.json'
+HISTORY_METADATA_SCOPE='exact-reviewed-history-pr-opening-base-correction'
+HISTORY_METADATA_NOTE='release-notes/fragments/fix-reviewed-merge-metadata.txt'
+HISTORY_METADATA_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST,HISTORY_METADATA_NOTE,'release-notes/localized-fragments.json'})
+HISTORY_METADATA_FAILED_RUN=53225198397
+HISTORY_METADATA_FAILED_JOBS={
+    164825047745:('plan','failure'),
+    164825194955:('Wait for exact protected-main Play readiness','skipped'),
+    164825196059:('Linux amd64 Debian package','skipped'),
+    164825196089:('Freeze a no-publish changelog fixture','skipped'),
+    164825196123:('Windows x64 portable ZIP','skipped'),
+    164825196614:('tag','skipped'),
+    164825196648:('Verify hosted desktop packages for promotion','skipped'),
+    164825196798:('Freeze the release notes before building','skipped'),
+    164825197697:('Publish only verified desktop installers from main','skipped'),
+    164825197762:('Windows per-user Setup from verified same-run ZIP','skipped'),
+    164825197886:('Android unsigned ${{ matrix.format }} signing input','skipped'),
+    164825198173:('Append only verified Windows Setup to the existing public release','skipped'),
+    164825198554:('Confirm complete immutable published history','skipped'),
+}
 
 
 def history_receipt(raw):
@@ -613,10 +641,65 @@ def selected_history_control(repo,source,raw,_depth):
     return mode,marker,records
 
 
+def history_metadata_graph(repo,anchor,raw):
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','base','pr','reviewed_control','control_delta_sha256'} and
+            type(r['schema']) is int and r['schema']==1 and r['scope']==HISTORY_METADATA_SCOPE and
+            r['base']==HISTORY_MERGED and type(r['pr']) is int and r['pr']>635 and
+            isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and digest(r['control_delta_sha256']),
+            'Invalid independently reviewed history metadata correction receipt')
+    require(repair_tree(repo,HISTORY_MERGED)==HISTORY_MERGED_TREE and
+            repair_parents(repo,HISTORY_MERGED)==[HISTORY_BASE,HISTORY_MERGED_HEAD],
+            'Known exact prior history merge differs')
+    ps=repair_parents(repo,anchor);control=r['reviewed_control']
+    require(len(ps)==2 and ps[0]==HISTORY_MERGED,'Exact metadata correction normal merge base differs')
+    head=ps[1]
+    require(repair_parents(repo,control)==[HISTORY_MERGED] and repair_parents(repo,head)==[control] and
+            repair_tree(repo,anchor)==repair_tree(repo,head),'Exact metadata correction merge topology differs')
+    changes=changed_bytes(repo,HISTORY_MERGED,control)
+    require(set(changes)==HISTORY_METADATA_PATHS and changes[HISTORY_METADATA_NOTE]['before'] is None and
+            all(v['after'] and v['after']!=v['before'] for v in changes.values()) and
+            all(changes[p]['before'] for p in HISTORY_METADATA_PATHS-{HISTORY_METADATA_NOTE}) and
+            sources_change_digest(changes)==r['control_delta_sha256'],'Unreviewed exact history metadata correction bytes')
+    for path in HISTORY_METADATA_PATHS|{HISTORY_METADATA_RECEIPT}:
+        require(command(repo,'ls-tree','-z',head,'--',path).startswith(b'100644 blob '),
+                'Unsafe metadata correction source mode: '+path)
+    require(changed_bytes(repo,control,head)=={HISTORY_METADATA_RECEIPT:{'before':None,'after':sha(raw)}} and
+            blob(repo,head,HISTORY_METADATA_RECEIPT)==blob(repo,anchor,HISTORY_METADATA_RECEIPT)==raw,
+            'Exact metadata correction receipt-only head required')
+    return {**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
+
+
+def selected_history_metadata(repo,source,raw,_depth):
+    require(_depth<32,'History metadata review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',HISTORY_METADATA_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),
+            'Exact metadata correction anchor missing')
+    r=history_metadata_graph(repo,anchor,raw)
+    mode,marker,records=selected(repo,HISTORY_MERGED,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('rolling_native')==HISTORY_MERGED and
+            records.get('rolling_current')==HISTORY_MERGED and
+            records.get('history_control_review',{}).get('scope')==HISTORY_RECOVERY_SCOPE and
+            records['history_control_review']['anchor']==HISTORY_MERGED,
+            'Prior exact history recovery admission required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,HISTORY_RECEIPT,
+                 'packaging/android-release-abi-policy.json','packaging/android_release_abi.py',
+                 *[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,HISTORY_MERGED,name),'Prior reviewed history activation differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    records['rolling_native']=native if native is not None else anchor
+    records['rolling_current']=source
+    records['history_metadata_review']=r
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
     history=blob(repo,source,HISTORY_RECEIPT)
-    if history is not None:return selected_history_control(repo,source,history,_depth)
+    if history is not None:
+        metadata=blob(repo,source,HISTORY_METADATA_RECEIPT)
+        if metadata is not None:return selected_history_metadata(repo,source,metadata,_depth)
+        return selected_history_control(repo,source,history,_depth)
     repair=blob(repo,source,SOURCES_REPAIR)
     if repair is not None:return selected_sources_repair(repo,source,repair,_depth)
     raw=blob(repo,source,SOURCES_BOOTSTRAP)
@@ -795,9 +878,21 @@ def verify_sources_merge(r,read):
 
 def verify_repair_merge(read,number,base,head,anchor,tree):
     pr=read(f'pulls/{number}')
+    # This one observed PR reports its opening base rather than its actual
+    # normal merge parent. Do not accept a general stale-base exception.
+    stale_history_base=(number,base,head,anchor,tree)==(
+        HISTORY_PR,HISTORY_BASE,HISTORY_MERGED_HEAD,HISTORY_MERGED,HISTORY_MERGED_TREE)
+    recorded_base=pr.get('base',{}).get('sha')
+    if stale_history_base and recorded_base==HISTORY_OPEN_BASE:
+        prior=read(f'git/commits/{base}')
+        require(prior.get('sha')==base and prior.get('tree',{}).get('sha')==HISTORY_BASE_TREE and
+                [p.get('sha') for p in prior.get('parents',[])]==[HISTORY_OPEN_BASE,HISTORY_BASE_SECOND_PARENT],
+                'Exact opening-base to normal merge predecessor differs')
+    else:
+        require(recorded_base==base,'Actual exact repair/control PR recorded base differs')
     require(pr.get('number')==number and pr.get('merged') is True and pr.get('state')=='closed' and
             pr.get('draft') is False and pr.get('merge_commit_sha')==anchor and
-            pr.get('base',{}).get('ref')=='main' and pr.get('base',{}).get('sha')==base and
+            pr.get('base',{}).get('ref')=='main' and
             pr.get('base',{}).get('repo',{}).get('full_name')==REPO and
             pr.get('head',{}).get('repo',{}).get('full_name')==REPO and pr.get('head',{}).get('sha')==head,
             'Actual exact repair/control PR is not the reviewed normal merge')
@@ -834,6 +929,25 @@ def verify_history_recovery(read):
             ref['object'].get('sha')==HISTORY_BASE,'Original failed freeze tag is not immutable exact source')
 
 
+def verify_history_metadata_failure(read):
+    prefix=f'actions/runs/{HISTORY_METADATA_FAILED_RUN}/attempts/1'
+    run=read(prefix)
+    require((run.get('id'),run.get('run_attempt'),run.get('path'),run.get('event'),run.get('head_branch'),
+             run.get('head_sha'),run.get('status'),run.get('conclusion'))==
+             (HISTORY_METADATA_FAILED_RUN,1,'.github/workflows/app-release-candidates.yml','push','main',HISTORY_MERGED,'completed','failure')
+            and run.get('repository',{}).get('full_name')==REPO and run.get('head_repository',{}).get('full_name')==REPO,
+            'Exact history metadata plan failure differs')
+    jobs=read(prefix+'/jobs?per_page=100');rows=jobs['jobs']
+    require(jobs['total_count']==len(rows)==len(HISTORY_METADATA_FAILED_JOBS) and
+            {j['id']:(j['name'],j['conclusion']) for j in rows}==HISTORY_METADATA_FAILED_JOBS and
+            all(j.get('run_id')==HISTORY_METADATA_FAILED_RUN and j.get('run_attempt')==1 and
+                j.get('head_sha')==HISTORY_MERGED and j.get('status')=='completed' for j in rows),
+            'Exact metadata plan failure and skipped tag/package jobs differ')
+    art=read(f'actions/runs/{HISTORY_METADATA_FAILED_RUN}/artifacts?per_page=100')
+    require(art.get('total_count')==0 and art.get('artifacts')==[],
+            'Failed metadata validation unexpectedly produced artifacts')
+
+
 def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
     if read is None:read=gh
     if 'successor' in records:
@@ -859,6 +973,14 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
                 'Exact prior all-six Sources repair review required')
         require(records.get('rolling_native') is not None and records.get('rolling_current') is not None,
                 'Exact current protected repair CI and installed native proof required')
+    if 'history_metadata_review' in records:
+        r=records['history_metadata_review']
+        verify_repair_merge(read,r['pr'],HISTORY_MERGED,r['head'],r['anchor'],r['tree'])
+        verify_history_metadata_failure(read)
+        require(records.get('history_control_review',{}).get('anchor')==HISTORY_MERGED and
+                records.get('rolling_native') not in (None,HISTORY_BASE,HISTORY_MERGED) and
+                records.get('rolling_current') not in (None,HISTORY_MERGED),
+                'Exact current metadata-corrected native and protected-main CI required')
     if 'history_control_review' in records:
         r=records['history_control_review']
         verify_repair_merge(read,HISTORY_PR,HISTORY_BASE,r['head'],r['anchor'],r['tree'])
@@ -1037,6 +1159,9 @@ def archive_binding(repo,source,product,mode,marker):
     history=blob(repo,source,HISTORY_RECEIPT); hp=product/HISTORY_RECEIPT
     require(not hp.is_symlink() and ((history is None and not hp.exists()) or
             (hp.is_file() and hp.read_bytes()==history)),'Product archive history control review differs')
+    metadata=blob(repo,source,HISTORY_METADATA_RECEIPT); mp=product/HISTORY_METADATA_RECEIPT
+    require(not mp.is_symlink() and ((metadata is None and not mp.exists()) or
+            (mp.is_file() and mp.read_bytes()==metadata)),'Product archive history metadata review differs')
     repair=blob(repo,source,SOURCES_REPAIR); pp=product/SOURCES_REPAIR
     require(not pp.is_symlink() and ((repair is None and not pp.exists()) or
             (pp.is_file() and pp.read_bytes()==repair)),'Product archive repair review differs')
@@ -1071,6 +1196,9 @@ def require_product_candidate(source,records):
     require(history.get('anchor')!=source or
             (history.get('scope')==HISTORY_RECOVERY_SCOPE and records.get('rolling_native')==source),
             'Exact Play/history control merge is not a product release candidate')
+    metadata=records.get('history_metadata_review',{})
+    require(metadata.get('anchor')!=source or records.get('rolling_native')==source,
+            'Exact metadata correction requires new candidate native qualification')
 
 
 def stage(repo,source,product,channel):
