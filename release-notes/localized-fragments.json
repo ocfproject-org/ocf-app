@@ -630,6 +630,16 @@
         "fr": "La planification des versions de l’installateur vérifie l’ascendance exacte de la fusion normale lorsque la demande de modification conserve une base d’ouverture antérieure.",
         "zh-Hans": "当拉取请求保留较早的初始基线时，安装程序发布计划会验证实际正常合并的精确提交祖先关系。"
       }
+    },
+    "install-apple-source-guided-delivery-plumbing.txt": {
+      "source_sha256": "44167430f4316856db21d85ddc8500b0d24540878b78e01769b3931ce251a4a6",
+      "text": "Apple Store builds bind Sources and guided visualization preparation to the exact reviewed product, keeping unqualified features disabled.",
+      "locales": {
+        "es": "Las compilaciones de App Store vinculan la preparación de Fuentes y visualización guiada al producto exacto revisado y mantienen desactivadas las funciones no verificadas.",
+        "pt-BR": "As compilações da App Store vinculam a preparação de Fontes e visualização guiada ao produto exato revisado e mantêm desativados os recursos não qualificados.",
+        "fr": "Les versions App Store lient la préparation des Sources et de la visualisation guidée au produit exact vérifié et laissent les fonctions non qualifiées désactivées.",
+        "zh-Hans": "App Store 构建将音频来源和引导可视化的准备绑定到确切审核的产品，未通过验证的功能保持禁用。"
+      }
     }
   }
 }
