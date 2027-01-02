@@ -584,7 +584,8 @@ class NativeProofMarker(unittest.TestCase):
         self.assertIn('Get-FileHash -LiteralPath $archive -Algorithm SHA256',native)
         self.assertNotIn('nuget verify -Signatures',native)
         self.assertNotIn('Invoke-WebRequest',native)
-        signature=desktop.split('  windows-sdk:\n',1)[1]
+        # Scope the signature-only assertions to that job, not later package jobs.
+        signature=desktop.split('  windows-sdk:\n',1)[1].split('  linux-package:\n',1)[0]
         self.assertIn("needs.route.outputs.platform == 'windows-sdk'",signature)
         self.assertIn('--expect-platform windows-sdk',signature)
         self.assertIn('verify-guided-webview2-sdk-signature.py',signature)
