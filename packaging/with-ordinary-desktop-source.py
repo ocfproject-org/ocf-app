@@ -29,10 +29,13 @@ def staged_source(repo, scratch, source, channel, version, build, notes, notes_s
         raise ValueError("Use the exact Git checkout root")
     if scratch.is_relative_to(repo):
         raise ValueError("Scratch must be outside checkout")
-    if git("rev-parse", "HEAD").decode() != source or git(
-        "status", "--porcelain", "--untracked-files=all"
-    ):
+    if git("rev-parse", "HEAD").decode() != source:
         raise ValueError("Checkout must be clean and at exact source")
+    status = git("status", "--porcelain", "--untracked-files=all")
+    if status:
+        # Preserve the same strict source guard and identify unexpected paths
+        # in the build diagnostic, never reading their contents.
+        raise ValueError(f"Checkout must be clean and at exact source: {status[:4096]!r}")
     notes_bytes = notes.read_bytes()
     if not re.fullmatch(r"[0-9a-f]{64}", notes_sha) or hashlib.sha256(notes_bytes).hexdigest() != notes_sha:
         raise ValueError("Frozen changelog SHA-256 mismatch")

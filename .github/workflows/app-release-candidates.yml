@@ -637,13 +637,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-native-keyboard-preflight.ps1
-          if($LASTEXITCODE -ne 0){throw 'Actual Windows keyboard preflight failed'}
           $root=Join-Path $env:RUNNER_TEMP 'ocf-ordinary-desktop-mega'
           $bundle=Join-Path $root 'build-work/bridge'
           "OCF_DESKTOP_SOURCES_BUNDLE=$bundle" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          python packaging/audio-sources/desktop-source-native-test.py $bundle | Tee-Object -FilePath (Join-Path $root 'build-work/native-runtime-proof.json')
-          if($LASTEXITCODE -ne 0){throw 'Actual linked Sources/DPAPI smoke failed'}
+          # The runner invokes windows-native-keyboard-preflight.ps1 and desktop-source-native-test.py
+          # using their exact absolute source paths in an isolated working directory.
+          python packaging/isolated-windows-native-sources-proof.py --source $env:SOURCE --bundle $bundle
+          if($LASTEXITCODE -ne 0){throw 'Actual Windows keyboard or linked Sources/DPAPI smoke failed'}
       - name: Verify Windows native audio and versioned bundle
         shell: pwsh
         run: |
