@@ -1,0 +1,1 @@
+Prepare the native Linux and Windows private audio Sources bridge, encrypted bookmarks, portable backup, and verified SDK dependencies for desktop qualification.

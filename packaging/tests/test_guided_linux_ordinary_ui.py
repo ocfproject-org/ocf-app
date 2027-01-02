@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -62,7 +63,7 @@ def fixture_driver(*roots):
     d.proc=SimpleNamespace(pid=100,poll=lambda:None)
     d.checkpoint=mock.Mock()
     d.window='synthetic-window';d.x=mock.Mock(return_value=d.window)
-    def until(f):
+    def until(f,seconds=25):
         value=f();M.require(value);return value
     d.until=until
     return d
@@ -87,11 +88,37 @@ def home_fixture(selected=True):
     return fixture_driver(app),app,play,practice
 
 class OrdinaryUIProof(unittest.TestCase):
+    def test_only_closed_bounded_native_readiness_diagnostics_leave_scratch(self):
+        valid=b'flutter: OCF_GUIDED_READY stillwater awaiting-ready '+b','.join([b'1']*17)+b'\n'
+        unavailable=b'OCF_GUIDED_READY stillwater ready unavailable\n'
+        raw=(b'private example path\n'+valid+b'OCF_GUIDED_READY stillwater ready /private/path\n'
+             +b'OCF_GUIDED_READY stillwater ready '+b','.join([b'0']*16)+b'\n'+unavailable)
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(raw)),[
+            valid.decode().strip().removeprefix('flutter: '),unavailable.decode().strip()])
+        self.assertEqual(len(M.ready_diagnostics(io.BytesIO(valid*40))),8)
+        native=b'OCF_GUIDED_HOST_LIFECYCLE native-fail '+b','.join([b'1']*17)+b'\n'
+        viewport=b'flutter: OCF_GUIDED_VIEWPORT_STAGE create-start\n'
+        host=b'OCF_GUIDED_HOST_CREATE opened\n'
+        private=b'OCF_GUIDED_VIEWPORT_STAGE /private/path\n'
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(valid+native+viewport+host+private)),[
+            valid.decode().strip().removeprefix('flutter: '),native.decode().strip(),
+            viewport.decode().strip().removeprefix('flutter: '),host.decode().strip()])
+        self.assertEqual(len(M.ready_diagnostics(io.BytesIO(valid*40+host*40))),24)
+        dims=b'OCF_GUIDED_HOST_DIMENSIONS 1200,900,480,360,0\n'
+        invalid=b'OCF_GUIDED_HOST_DIMENSIONS 1200,900,/private/path,360,0\n'
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(dims+invalid)),[dims.decode().strip()])
+
+
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(b'x'*1048576+b'\n'+valid)),[])
+
     def test_viewport_presence_without_bounds_never_samples_pixels(self):
         viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(0,0,0,0))
         d=fixture_driver(FakeAccessible(children=[viewport,FakeAccessible('Save appearance')]))
         d.grab=mock.Mock()
+        extent=viewport.queryComponent;viewport.queryComponent=mock.Mock(wraps=extent)
         d.discover_visible(M.DETAIL)
+        viewport.queryComponent.assert_not_called()
+        self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
         self.assertEqual(d.r['controlDiagnostic']['stage'],'visible')
         self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
         self.assertTrue(d.r['controlDiagnostic']['screen']['Save appearance'])
@@ -121,6 +148,46 @@ class OrdinaryUIProof(unittest.TestCase):
                 with self.assertRaises(M.Held):d.sample()
                 d.grab.grab.assert_not_called()
                 if example=='fallback':self.assertTrue(d.r['controlDiagnostic']['screen'][M.NATIVE_FALLBACK_MARKERS[0]])
+
+    def test_measured_texture_layout_matches_actual_client_and_rejects_invalid(self):
+        marker=b'OCF_GUIDED_VIEWPORT_RECT stillwater 7 20,40,500,300,1280,1500 8,7\n'
+        self.assertEqual(M.texture_layout(marker,'stillwater'),(7,(20,40,500,300),(1280,1500),8,7))
+        self.assertIsNone(M.texture_layout(b'not a marker','stillwater'))
+        self.assertIsNone(M.texture_layout(marker[:-1],'stillwater'))
+        for raw in (marker.replace(b'stillwater',b'box'),marker.replace(b'500',b'/private'),marker+b'OCF_GUIDED_VIEWPORT_RECT invalid\n'):
+            with self.assertRaises(M.Held):M.texture_layout(raw,'stillwater')
+        self.assertEqual(M.owned_client('  Absolute upper-left X:  10\n  Absolute upper-left Y:  20\n Width: 1280\n Height: 1500\n'),(10,20,1280,1500))
+        good=dict(mode='stillwater',nativeId=7,rect=[20,40,500,300],client=[10,20,1280,1500],ownerVerified=True,frames=8,presented=7)
+        self.assertEqual(M.layout_bounds(good),(30,60,500,300))
+        for change in ({'ownerVerified':False},{'presented':0},{'rect':[1200,40,500,300]},{'client':[0,0,1441,1500]}, {'mode':'fake'}):
+            with self.assertRaises(M.Held):M.layout_bounds({**good,**change})
+
+    def test_texture_marker_requires_exact_real_semantics_window_and_matching_size(self):
+        import tempfile
+        marker=b'OCF_GUIDED_VIEWPORT_RECT stillwater 7 20,40,500,300,1280,1500 8,7\n'
+        for case in ('good','cold','stale','wrong-size','foreign','not-visible','fallback','wrong-focus'):
+            with self.subTest(case=case),tempfile.TemporaryFile() as f:
+                viewport=FakeAccessible(M.DETAIL,states=('visible','showing'))
+                if case=='foreign':viewport.pid=200
+                if case=='not-visible':viewport.states=('showing',)
+                children=[viewport]
+                if case=='fallback':children.append(FakeAccessible(M.NATIVE_FALLBACK_MARKERS[0]))
+                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='cold-appearance' if case=='cold' else 'stillwater';d.app_log=f
+                f.write(marker);f.flush();d.scene_log_floor=len(marker) if case=='stale' else 0
+                d.x.side_effect=lambda *args:('wrong' if case=='wrong-focus' else d.window) if args[0]=='getwindowfocus' else str(d.proc.pid)
+                window='Absolute upper-left X:  10\nAbsolute upper-left Y:  20\nWidth: '+('1279' if case=='wrong-size' else '1280')+'\nHeight: 1500\n'
+                img=SimpleNamespace(width=300,height=180,getpixel=lambda _:(12,30,45))
+                d.grab=mock.Mock();d.grab.grab.return_value.convert.return_value=img
+                with mock.patch.object(M.subprocess,'run',return_value=SimpleNamespace(stdout=window)),mock.patch.dict(M.os.environ,{'DISPLAY':':99'}):
+                    if case in ('good','cold'):self.assertEqual(len(d.sample()),2304)
+                    else:
+                        with self.assertRaises(M.Held):d.sample()
+                if case in ('good','cold'):
+                    d.grab.grab.assert_called_once_with(bbox=(130,120,430,300),xdisplay=':99')
+                    self.assertEqual(d.r['controlDiagnostic']['stage'],'viewport-sampled')
+                    self.assertEqual(d.r['controlDiagnostic']['layoutWitness']['mode'],'stillwater')
+                    M.validate_diagnostic(d.r['controlDiagnostic'],M.DETAIL)
+                else:d.grab.grab.assert_not_called()
 
     def test_actual_positive_viewport_crop_preserves_pid_focus_and_center_only(self):
         viewport=FakeAccessible(M.DETAIL,states=('visible','showing'),box=(50,100,500,300))
@@ -266,6 +333,154 @@ class OrdinaryUIProof(unittest.TestCase):
         self.assertEqual(practice.action_calls,0);d.x.assert_not_called()
         self.assertEqual(d.r['controlDiagnostic']['actionOffer'],'lookup-error')
         self.assertFalse(d.r['controlDiagnostic']['actionRechecked'])
+
+    def test_unknown_role_or_proxy_failure_never_admits_geometry_free_control(self):
+        for role,probe in ((None,'none'),('unknown','unknown'),(RuntimeError('private detail'),'lookup-error')):
+            with self.subTest(probe=probe):
+                target=FakeAccessible('Detailed 3D',box=(0,0,0,0))
+                d=fixture_driver(FakeAccessible(children=[target]))
+                d.a.ROLE_UNKNOWN='unknown'
+                if isinstance(role,Exception):target.getRole=mock.Mock(side_effect=role)
+                else:target.role=role
+                with self.assertRaises(M.Held):d.click('Detailed 3D')
+                observed=d.r['controlDiagnostic']
+                self.assertEqual((observed['preExtentRoleProbe'],observed['roleProbe']),(probe,probe))
+                self.assertEqual(observed['targetRole'],'unknown')
+                self.assertEqual(target.action_calls,0)
+                self.assertNotIn('private detail',json.dumps(observed))
+                M.validate_diagnostic(observed,'Detailed 3D')
+
+    def test_fresh_role_after_component_proxy_failure_requires_real_action(self):
+        for fresh in ('good','role-error','action-error','missing-action'):
+            with self.subTest(fresh=fresh):
+                button=FakeAccessible('Detailed 3D')
+                d=fixture_driver(FakeAccessible(children=[button]))
+                button.queryComponent=mock.Mock(side_effect=NotImplementedError('private'))
+                # Actual sequence: a concrete role, then a broken role proxy
+                # after component lookup; fresh full observation must prove
+                # the real role both before selecting and before action.
+                failure=RuntimeError('private role')
+                button.getRole=mock.Mock(side_effect=['button',failure,'button',
+                    failure if fresh=='role-error' else 'button','button'])
+                if fresh=='action-error':button.queryAction=mock.Mock(side_effect=failure)
+                elif fresh=='missing-action':button.queryAction=mock.Mock(side_effect=NotImplementedError())
+                if fresh=='good':d.click('Detailed 3D')
+                else:
+                    with self.assertRaises(M.Held):d.click('Detailed 3D')
+                self.assertEqual(button.queryComponent.call_count,1)
+                self.assertEqual(button.action_calls,1 if fresh=='good' else 0)
+                self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
+                self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
+                self.assertNotIn('private',json.dumps(d.r['controlDiagnostic']))
+                d.x.assert_not_called()
+                M.validate_diagnostic(d.r['controlDiagnostic'],'Detailed 3D')
+
+    def test_header_action_does_not_probe_unneeded_geometry(self):
+        for caption in ('Save appearance','Hide imagery','Show imagery'):
+            for case in ('good','wrong-role','action-unavailable','action-failed','duplicate'):
+                with self.subTest(caption=caption,case=case):
+                    button=FakeAccessible(caption,role=None if case=='wrong-role' else 'button',action=case!='action-failed')
+                    button.queryComponent=mock.Mock(side_effect=RuntimeError('would destabilize provider'))
+                    children=[button]
+                    if case=='duplicate':children.append(FakeAccessible(caption))
+                    if case=='action-unavailable':button.queryAction=mock.Mock(side_effect=NotImplementedError())
+                    d=fixture_driver(FakeAccessible(children=children))
+                    if case=='good':d.click(caption)
+                    else:
+                        with self.assertRaises(M.Held):d.click(caption)
+                    button.queryComponent.assert_not_called()
+                    d.x.assert_not_called()
+                    self.assertEqual(button.action_calls,1 if case in ('good','action-failed') else 0)
+                    self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
+                    self.assertEqual(d.r['controlDiagnostic']['uniqueBounds'],0)
+                    M.validate_diagnostic(d.r['controlDiagnostic'],caption)
+
+    def test_actual_scene_play_next_and_back_use_semantics_before_geometry(self):
+        for caption in ('Play','Pause','Next','Restart','Next step','Reset','Back','Settings','5 Minutes','Done','Play visuals','Pause visuals','Restart visuals','Reset camera','Detailed 3D style','Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 → 21','Energy Conversion Box','Paths · Guided backgrounds'):
+            for case in ('good','unavailable','wrong-role','foreign','duplicate'):
+                with self.subTest(caption=caption,case=case):
+                    button=FakeAccessible(caption,pid=200 if case=='foreign' else 100,role=None if case=='wrong-role' else 'button')
+                    button.queryComponent=mock.Mock(side_effect=RuntimeError('broken optional geometry'))
+                    children=[button]
+                    if case=='duplicate':children.append(FakeAccessible(caption))
+                    if case=='unavailable':button.queryAction=mock.Mock(side_effect=NotImplementedError())
+                    d=fixture_driver(FakeAccessible(children=children));d.r['phase']='energy-bar'
+                    if case=='good':d.click(caption)
+                    else:
+                        with self.assertRaises(M.Held):d.click(caption)
+                    button.queryComponent.assert_not_called();d.x.assert_not_called()
+                    self.assertEqual(button.action_calls,1 if case=='good' else 0)
+                    self.assertTrue(d.r['controlDiagnostic']['semanticOnly'])
+                    M.validate_diagnostic(d.r['controlDiagnostic'],caption)
+
+    def test_box_back_only_uses_actual_current_rendered_rectangle_when_action_unavailable(self):
+        for case in ('good','missing','stale','malformed','foreign','duplicate','outside','wrong-focus','action-failed','wrong-size'):
+            with self.subTest(case=case):
+                button=FakeAccessible('Back',pid=200 if case=='foreign' else 100,action=case!='action-failed')
+                button.queryComponent=mock.Mock(side_effect=NotImplementedError())
+                if case!='action-failed':button.queryAction=lambda:SimpleNamespace(nActions=0)
+                children=[button,FakeAccessible('Back')] if case=='duplicate' else [button]
+                d=fixture_driver(FakeAccessible(children=children));d.r['phase']='box';d.box_back_route='box-3d'
+                d.x.side_effect=lambda *args: ('foreign-window' if case=='wrong-focus' else d.window) if args[0]=='getwindowfocus' else str(d.proc.pid)
+                with tempfile.TemporaryFile() as log:
+                    d.app_log=log;d.box_back_log_floor=0
+                    record={'missing':b'', 'stale':b'OCF_GUIDED_BOX_BACK_RECT box 10,10,40,20,1280,1500\n',
+                        'malformed':b'OCF_GUIDED_BOX_BACK_RECT box-3d bad\n',
+                        'outside':b'OCF_GUIDED_BOX_BACK_RECT box-3d 1300,10,40,20,1280,1500\n'}.get(case,b'OCF_GUIDED_BOX_BACK_RECT box-3d 10,10,40,20,1280,1500\n')
+                    log.write(record);log.flush()
+                    if case=='stale':d.box_back_log_floor=len(record)
+                    actual=(0,0,1024,1500) if case=='wrong-size' else (0,0,1280,1500)
+                    with mock.patch.object(M.subprocess,'run',return_value=SimpleNamespace(stdout='fixture')),mock.patch.object(M,'owned_client',return_value=actual):
+                        if case=='good':
+                            d.click('Back')
+                            self.assertEqual(d.r['controlDiagnostic']['stage'],'box-pointer-complete')
+                            M.validate_diagnostic(d.r['controlDiagnostic'],'Back')
+                            self.assertEqual(d.r['boxBackWitnesses'][0]['route'],'box-3d')
+                            self.assertEqual(M.box_back_bounds(d.r['boxBackWitnesses'][0]),(10,10,40,20))
+                            self.assertIn(mock.call('mousemove',30,20,'click','1'),d.x.call_args_list)
+                        else:
+                            with self.assertRaises(M.Held):d.click('Back')
+                            self.assertFalse(any(call.args[0]=='mousemove' for call in d.x.call_args_list))
+                self.assertEqual(button.action_calls,1 if case=='action-failed' else 0)
+                button.queryComponent.assert_not_called()
+
+    def test_seek_uses_one_actual_owned_slider_action_without_geometry(self):
+        for case in ('good','foreign','disabled','duplicate','unsupported','action-false'):
+            with self.subTest(case=case):
+                node=FakeAccessible('Position',role='slider',pid=200 if case=='foreign' else 100,action=case!='action-false')
+                if case=='disabled':node.states=('showing','visible','enabled')
+                node.queryComponent=mock.Mock(side_effect=RuntimeError('broken optional geometry'))
+                node.queryAction=lambda:SimpleNamespace(nActions=1,getName=lambda _:'Decrease' if case=='unsupported' else 'Increase',doAction=node.do_action)
+                children=[node]
+                if case=='duplicate':children.append(FakeAccessible('Other',role='slider'))
+                d=fixture_driver(FakeAccessible(children=children));d.a.ROLE_SLIDER='slider'
+                d.x.side_effect=lambda *args:d.window if args[0]=='getwindowfocus' else str(d.proc.pid)
+                if case=='good':d.seek_slider()
+                else:
+                    with self.assertRaises(M.Held):d.seek_slider()
+                self.assertEqual(node.action_calls,1 if case in ('good','action-false') else 0)
+                node.queryComponent.assert_not_called()
+
+    def test_clock_read_requires_real_owned_label_and_reports_only_bounded_counts(self):
+        owned=FakeAccessible('0:04 / 1:20 · Settle',role='label')
+        foreign=FakeAccessible('0:05 / 1:20 · Foreign',pid=200)
+        partial=FakeAccessible('Clock 0:06 / 1:20 · private caption')
+        d=fixture_driver(FakeAccessible(children=[owned,foreign,partial]))
+        self.assertEqual(d.clock(),'0:04 / 1:20 · Settle')
+        self.assertEqual(d.r['clockDiagnostic'],dict(ownedExact=1,distinct=1,partial=1,pidErrors=0))
+        self.assertNotIn('private caption',json.dumps(d.r))
+        d=fixture_driver(FakeAccessible(children=[foreign,partial]))
+        with self.assertRaises(M.Held):d.clock()
+        self.assertEqual(d.r['clockDiagnostic']['ownedExact'],0)
+
+    def test_pending_visual_witness_never_counts_as_completed_route(self):
+        v=M.empty_receipt(SOURCE)
+        pixels={'samples':2304,'lit':100,'varied':200,'distinct':10,'changed':0}
+        v.update(phase='stillwater',terminal=True,error='observed-gate-failed',pendingVisualWitness={'scene':'stillwater','pixels':pixels,'layout':None})
+        result=M.validate(json.dumps(v).encode(),SOURCE,1)
+        self.assertFalse(result['passed']);self.assertEqual(result['observation']['scenes'],[])
+        v['pendingVisualWitness']['pixels']['lit']=0
+        with self.assertRaises(M.Held):M.validate(json.dumps(v).encode(),SOURCE,1)
 
     def test_geometry_free_action_witness_rejects_fabricated_receipt(self):
         d,app,play,practice=home_fixture();practice.box=(0,0,0,0);d.home()
@@ -580,6 +795,54 @@ class OrdinaryUIProof(unittest.TestCase):
                 self.assertEqual(M.main(),1);scope.assert_not_called()
             self.assertFalse(out.exists())
 
+    def test_renderer_start_defers_only_observation_not_app_gate(self):
+        root=Path(__file__).resolve().parents[2]
+        source=(root/'packaging/test/linux-guided-ordinary-ui.py').read_text()
+        method=source.split('    def renderer_start(self):',1)[1].split('    def restore_renderer',1)[0]
+        self.assertLess(method.index('time.sleep(10)'),method.index('self.discover_visible(DETAIL)'))
+        self.assertEqual(method.count('self.proc.poll()'),2)
+        self.assertNotIn('self.click(',method)
+        run=source.split('    def run(self):',1)[1]
+        self.assertEqual(run.count('self.renderer_start()'),7)
+        self.assertIn('self.witness(True)',run)
+
+    def test_restore_uses_same_quiet_start_before_observing_actual_controls(self):
+        driver=mock.Mock()
+        M.Driver.restore_renderer(driver)
+        self.assertEqual(driver.method_calls,[mock.call.click('Hide imagery'),
+            mock.call.discover_visible('Show imagery'),mock.call.click('Show imagery'),
+            mock.call.renderer_start(),mock.call.discover_visible('Hide imagery')])
+        root=Path(__file__).resolve().parents[2]
+        for name in ('linux-guided-ordinary-ui.py','linux-guided-held-package-ui.py'):
+            source=(root/'packaging/test'/name).read_text().split('    def run(self):',1)[1]
+            self.assertIn("self.restore_renderer()\n        self.add('stillwater',self.witness(False));self.back()",source)
+
+    def test_native_differential_preserves_real_rendering_and_private_accessibility(self):
+        root=Path(__file__).resolve().parents[2]
+        raw=(root/'.github/workflows/guided-desktop-native-proof.yml').read_text()
+        job=raw.split('  linux:\n',1)[1].split('  linux-app:\n',1)[0]
+        for marker in ('--target tool/guided_desktop_native_proof.dart',
+                       'unshare --net --setuid','dbus-run-session',
+                       'NO_AT_BRIDGE=0','GTK_A11Y=always','GTK_MODULES=atk-bridge',
+                       'org.a11y.Bus.GetAddress >/dev/null',
+                       'OCF_GUIDED_DIFFERENTIAL_ACCESSIBILITY active',
+                       'verify-guided-desktop-proof-receipt.py'):
+            self.assertIn(marker,job)
+        self.assertNotIn('WEBKIT_DISABLE_SANDBOX',job)
+        self.assertNotIn('continue-on-error:',job)
+
+    def test_document_end_signal_is_fixed_origin_and_not_readiness_bypass(self):
+        root=Path(__file__).resolve().parents[2]
+        host=(root/'linux/runner/ocf_linux_guided_host.cc').read_text()
+        self.assertIn('WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END',host)
+        self.assertIn('WEBKIT_USER_CONTENT_INJECT_TOP_FRAME',host)
+        self.assertIn('std::string_view(uri)!=ocf::guided::kLocalUri',host)
+        self.assertIn('(!document_ready&&load_event!=WEBKIT_LOAD_FINISHED)',host)
+        self.assertIn('webkit_user_content_manager_unregister_script_message_handler',host)
+        self.assertIn('!initialized||!seen_frame',host)
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(b'OCF_GUIDED_HOST_DOCUMENT ready\n')),['OCF_GUIDED_HOST_DOCUMENT ready'])
+        self.assertEqual(M.ready_diagnostics(io.BytesIO(b'OCF_GUIDED_HOST_DOCUMENT arbitrary payload\n')),[])
+
     def test_workflow_real_main_app_no_installer_or_release_activation(self):
         root=Path(__file__).resolve().parents[2]
         raw=(root/'.github/workflows/guided-desktop-native-proof.yml').read_text()
@@ -601,3 +864,9 @@ class OrdinaryUIProof(unittest.TestCase):
         preserve=job.split('sudo -n --preserve-env=',1)[1].split(' unshare ',1)[0]
         for key in M.PROFILE_COMPONENTS:
             self.assertNotIn(key,preserve)
+        # Use the same default WebKit transport as the verified standalone
+        # native proof, preserving synthetic Mesa rendering and isolation.
+        self.assertIn('LIBGL_ALWAYS_SOFTWARE=1',job)
+        self.assertNotIn('WEBKIT_DMABUF_RENDERER_FORCE_SHM',raw)
+        self.assertNotIn('WEBKIT_DISABLE_DMABUF_RENDERER',raw)
+        self.assertNotIn('WEBKIT_DISABLE_SANDBOX',raw)

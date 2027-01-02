@@ -1,0 +1,218 @@
+name: Held desktop native Sources qualification
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'native/audio_sources/**'
+      - 'lib/audio_sources/**'
+      - 'packaging/audio-sources/**'
+      - 'packaging/build-linux-preview.sh'
+      - 'packaging/build-windows-preview.ps1'
+      - 'packaging/build-deb.sh'
+      - '.github/workflows/desktop-audio-sources-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  qualified-native-bridge:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'supervisor/desktop-mega-sources-20270101' && github.event.pull_request.draft == true
+    strategy:
+      fail-fast: false
+      # Normal updates run both OS lanes. An exact-head marker is a one-shot
+      # successor to a failed Windows build while an older Linux lane is live;
+      # a stale marker never restricts later ordinary updates.
+      matrix: >-
+        ${{ fromJSON(contains(github.event.pull_request.body, format('<!-- ocf-desktop-sources-qualification: windows:{0} -->', github.event.pull_request.head.sha)) && '{"include":[{"os":"windows-2022","platform":"windows"}]}' || '{"include":[{"os":"ubuntu-24.04","platform":"linux"},{"os":"windows-2022","platform":"windows"}]}') }}
+    concurrency:
+      group: held-desktop-sources-${{ github.event.pull_request.number }}-${{ matrix.platform }}
+      cancel-in-progress: false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify actual native Windows clipboard transport before SDK or app compilation
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-native-keyboard-preflight.ps1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP 'ocf-native-keyboard-preflight.json')
+          if($LASTEXITCODE -ne 0){throw 'Actual Windows transport preflight failed before SDK compilation.'}
+      - name: Retain bounded standalone Windows input transport witness only
+        if: always() && matrix.platform == 'windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-desktop-native-input-held-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/ocf-native-keyboard-preflight.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Install native Linux development tools and OS keystore
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build build-essential pkg-config autoconf automake autoconf-archive libtool linux-libc-dev bison flex gperf libsecret-1-dev gnome-keyring dbus-x11 libgtk-3-dev libasound2-dev clang liblzma-dev libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev xvfb xauth at-spi2-core python3-pyatspi xdotool
+      - name: Check out exact official SDK and vcpkg sources (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        env:
+          REVIEWED_SOURCE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          root="$RUNNER_TEMP/ocf-desktop-mega"
+          mkdir "$root"
+          git init "$root/sdk"
+          git -C "$root/sdk" remote add origin https://github.com/meganz/sdk.git
+          git -C "$root/sdk" fetch --depth=1 origin c9b4bb1648595a27a566f0854694332bca58dd78
+          git -C "$root/sdk" checkout --detach FETCH_HEAD
+          git init "$root/vcpkg"
+          git -C "$root/vcpkg" remote add origin https://github.com/microsoft/vcpkg.git
+          git -C "$root/vcpkg" fetch --depth=1 origin 9e593bb18ea69cc5095e012465dcd675a822ed0d
+          git -C "$root/vcpkg" checkout --detach FETCH_HEAD
+      - name: Check out exact official SDK and vcpkg sources (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if((git rev-parse HEAD) -cne $env:REVIEWED_SOURCE){throw 'Unexpected source.'}
+          $root=Join-Path $env:RUNNER_TEMP 'ocf-desktop-mega';New-Item -ItemType Directory -Path $root | Out-Null
+          foreach($item in @(@('sdk','https://github.com/meganz/sdk.git','c9b4bb1648595a27a566f0854694332bca58dd78'),@('vcpkg','https://github.com/microsoft/vcpkg.git','9e593bb18ea69cc5095e012465dcd675a822ed0d'))){
+            $path=Join-Path $root $item[0];git init $path;git -C $path remote add origin $item[1];git -C $path fetch --depth=1 origin $item[2]
+            if($LASTEXITCODE -ne 0){throw 'Pinned official source fetch failed.'};git -C $path checkout --detach FETCH_HEAD
+            if($LASTEXITCODE -ne 0 -or (git -C $path rev-parse HEAD) -cne $item[2]){throw 'Pinned source mismatch.'}
+          }
+      - name: Restore only pinned public SDK dependency build cache
+        id: sdk-cache
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/ocf-desktop-mega/build-work/binary-cache
+          key: ocf-held-desktop-mega-v1-${{ matrix.os }}-c9b4bb1648595a27a566f0854694332bca58dd78-9e593bb18ea69cc5095e012465dcd675a822ed0d
+      - name: Build exact official SDK bridge and dependency notices (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/ocf-desktop-mega"
+          python packaging/audio-sources/build-mega-desktop.py --sdk "$root/sdk" --vcpkg "$root/vcpkg" --work "$root/build-work" --jobs 4
+          python packaging/audio-sources/stage-desktop-sources.py --prepared "$root/build-work/bridge" --target '${{ matrix.platform }}-x64'
+      - name: Build exact official SDK bridge and dependency notices (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'ocf-desktop-mega'
+          python packaging/audio-sources/build-mega-desktop.py --sdk (Join-Path $root 'sdk') --vcpkg (Join-Path $root 'vcpkg') --work (Join-Path $root 'build-work') --jobs 4
+          if($LASTEXITCODE -ne 0){throw 'Pinned Windows SDK native bridge failed.'}
+          python packaging/audio-sources/stage-desktop-sources.py --prepared (Join-Path $root 'build-work/bridge') --target windows-x64
+          if($LASTEXITCODE -ne 0){throw 'Exact bridge receipt failed.'}
+      - name: Save pinned public dependency cache after exact bridge link
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/ocf-desktop-mega/build-work/binary-cache
+          key: ${{ steps.sdk-cache.outputs.cache-primary-key }}
+      - name: Actual linked Linux SDK and isolated Secret Service smoke
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/ocf-synthetic-private-sources"
+          mkdir -m700 "$scratch" "$scratch/home" "$scratch/data" "$scratch/config" "$scratch/cache" "$scratch/runtime"
+          export OCF_SYNTHETIC_XDG_ROOT="$scratch" HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime"
+          dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; python packaging/audio-sources/desktop-source-native-test.py "$RUNNER_TEMP/ocf-desktop-mega/build-work/bridge"' | tee "$RUNNER_TEMP/ocf-desktop-mega/build-work/native-runtime-proof.json"
+      - name: Actual linked Windows SDK and hosted user DPAPI smoke
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          python packaging/audio-sources/desktop-source-native-test.py "$env:RUNNER_TEMP/ocf-desktop-mega/build-work/bridge" | Tee-Object -FilePath "$env:RUNNER_TEMP/ocf-desktop-mega/build-work/native-runtime-proof.json"
+          if($LASTEXITCODE -ne 0){throw 'Actual linked SDK/DPAPI smoke failed.'}
+      - name: Retain compact native build and runtime receipts independently of package UI
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-desktop-sources-native-held-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/bridge/bridge-receipt.json
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/native-runtime-proof.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Prepare exact ordinary Flutter and locale projector inputs (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter="$RUNNER_TEMP/flutter"
+          git clone --depth=1 --branch 3.50.1 https://github.com/flutter/flutter.git "$flutter"
+          test "$(git -C "$flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$flutter/bin" >> "$GITHUB_PATH"
+          python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+      - name: Prepare exact ordinary Flutter and locale projector inputs (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $flutter=Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $flutter
+          if($LASTEXITCODE -ne 0 -or (git -C $flutter rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7'){throw 'Flutter source mismatch.'}
+          (Join-Path $flutter 'bin') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          python -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          if($LASTEXITCODE -ne 0){throw 'Locale projector dependencies failed.'}
+      - name: Build ordinary Linux DEB and exercise actual installed Sources UI
+        if: matrix.platform == 'linux'
+        shell: bash
+        env:
+          REVIEWED_SOURCE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/ocf-desktop-mega"
+          export OCF_DESKTOP_SOURCES_BUNDLE="$root/build-work/bridge" OCF_OFFICIAL_GITHUB_LINUX_DEB=1
+          export OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES=1
+          export OCF_LINUX_VISUALIZER_PREFIX=$(mktemp -d "$RUNNER_TEMP/ocf-projectm.XXXXXX")
+          bash packaging/prepare-linux-projectm.sh "$OCF_LINUX_VISUALIZER_PREFIX"
+          notes="$RUNNER_TEMP/ocf-held-sources-notes.md"
+          python packaging/render-github-prerelease-notes.py --previous "$(git rev-parse "$REVIEWED_SOURCE^1")" --source "$REVIEWED_SOURCE" --version 0.1.0-alpha.9000 --bundled --output "$notes"
+          deb="$RUNNER_TEMP/ocf-held-sources-linux.deb"
+          python packaging/with-ordinary-desktop-source.py --repo "$PWD" --scratch "$RUNNER_TEMP" --source "$REVIEWED_SOURCE" --channel github-linux-deb --version 0.1.0-alpha.9000 --build 9000 --notes "$notes" --notes-sha "$(sha256sum "$notes"|cut -d' ' -f1)" -- bash packaging/build-linux-preview.sh "$deb" --staged-locale-source
+          sudo apt-get install -y "$deb"
+          cmp /usr/lib/ocf-preview/lib/libocf_desktop_audio_sources.so "$OCF_DESKTOP_SOURCES_BUNDLE/libocf_desktop_audio_sources.so"
+          printf '{"actualOrdinaryDebInstalled":true,"source":"%s","packageSha256":"%s","nativeBridgeMatch":true}\n' "$REVIEWED_SOURCE" "$(sha256sum "$deb"|cut -d' ' -f1)" > "$root/build-work/package-proof.json"
+          scratch="$RUNNER_TEMP/ocf-installed-synthetic-private-sources"
+          mkdir -m700 "$scratch" "$scratch/home" "$scratch/data" "$scratch/config" "$scratch/cache" "$scratch/runtime"
+          export OCF_SYNTHETIC_XDG_ROOT="$scratch" HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime" GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always LC_ALL=en_US.UTF-8
+          xvfb-run -a -s '-screen 0 1440x1000x24' dbus-run-session -- bash -euo pipefail -c 'printf "%s" "synthetic-keyring-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null; /usr/bin/python3 packaging/audio-sources/linux-installed-sources-test.py' | tee "$root/build-work/ui-proof.log"
+      - name: Build ordinary Windows package and exercise actual packaged Sources UI
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          REVIEWED_SOURCE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $env:OCF_DESKTOP_SOURCES_BUNDLE=Join-Path $env:RUNNER_TEMP 'ocf-desktop-mega/build-work/bridge'
+          $notes=Join-Path $env:RUNNER_TEMP 'ocf-held-sources-notes.md'
+          python packaging/render-github-prerelease-notes.py --previous (git rev-parse "$env:REVIEWED_SOURCE^1") --source $env:REVIEWED_SOURCE --version 0.1.0-alpha.9000 --bundled --output $notes
+          if($LASTEXITCODE -ne 0){throw 'Held notes preflight failed.'}
+          $out=Join-Path $env:RUNNER_TEMP 'ocf-held-sources-windows'
+          $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $notes).Hash.ToLowerInvariant()
+          python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:REVIEWED_SOURCE --channel github-windows-preview --version 0.1.0-alpha.9000 --build 9000 --notes $notes --notes-sha $digest -- pwsh -NoProfile -NonInteractive -File packaging/build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion '0.1.0-alpha.9000+9000' -SmokeLaunch -SmokeNativeAudio -StagedLocaleSource
+          if($LASTEXITCODE -ne 0){throw 'Actual ordinary Windows package failed.'}
+          $zip=Join-Path $out 'ocf-preview_0.1.0-alpha.9000_windows-x64.zip'
+          $extract=Join-Path $out 'extracted';Expand-Archive -LiteralPath $zip -DestinationPath $extract
+          if((Get-FileHash (Join-Path $extract 'ocf_desktop_audio_sources.dll')).Hash -cne (Get-FileHash (Join-Path $env:OCF_DESKTOP_SOURCES_BUNDLE 'ocf_desktop_audio_sources.dll')).Hash){throw 'Packaged Sources DLL differs.'}
+          $proofRoot=Join-Path $env:RUNNER_TEMP 'ocf-desktop-mega/build-work'
+          [ordered]@{actualOrdinaryZipBuilt=$true;source=$env:REVIEWED_SOURCE;packageSha256=(Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant();nativeBridgeMatch=$true}|ConvertTo-Json -Compress|Set-Content (Join-Path $proofRoot 'package-proof.json')
+          & powershell.exe -NoLogo -NoProfile -NonInteractive -STA -File packaging/audio-sources/windows-installed-sources-test.ps1 -App (Join-Path $extract 'ocf_preview.exe') | Tee-Object -FilePath (Join-Path $proofRoot 'ui-proof.log')
+          if($LASTEXITCODE -ne 0){throw 'Actual packaged Sources UI proof failed.'}
+      - name: Retain available compact ordinary package and UI proof even after UI failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-desktop-sources-package-held-${{ matrix.platform }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/package-proof.json
+            ${{ runner.temp }}/ocf-desktop-mega/build-work/ui-proof.log
+          if-no-files-found: ignore
+          retention-days: 7

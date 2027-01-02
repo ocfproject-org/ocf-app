@@ -1,0 +1,33 @@
+{
+  "distribution_authorized": false,
+  "kind": "license_notice_review",
+  "limitations": [
+    "Integration notices describe historical Labs packaging; user subsequently explicitly authorized main app guided port. Do not treat this source notice review as legal opinion or final package membership check.",
+    "Actual SDK package notice bytes and dependency in built installer must be verified after staging."
+  ],
+  "observations": [
+    "Three exact self-contained HTML byte hashes match recorded runtime receipt and retained attribution. Stillwater receipt records owner-confirmed redistribution; Light/Box and Paths source integration notices retain authored material permissions and OFL terms.",
+    "Reviewed original project notices, four bundled OFL files, and production source path for runtime-only assets; no personal or demonstration audio/video admitted.",
+    "Official WebView2 source staging script restricts archive to pinned SDK headers/static loader and license, emits exact notice receipt. Actual SDK signature separately verified in held native run 52988949385."
+  ],
+  "platform": "windows",
+  "reviewed_files": {
+    "android/app/src/stillwater/assets/stillwater-light-box/index.html": "4826431a67106b44db1de0187001afc1f6f6ed42fca7cc8549f390eaa9dbc952",
+    "android/app/src/stillwater/assets/stillwater-paths/index.html": "0ef8fbdf70c0021f4c28a32ed061848efcc1b02af9894229ab06a1b049ba65f4",
+    "android/app/src/stillwater/assets/stillwater/index.html": "bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773",
+    "docs/third-party/stillwater-light-box/INTEGRATION.md": "b6156a67147dc756d77369f230ee35e04265aa400785c7207f5ccebfd4b0e637",
+    "docs/third-party/stillwater-light-box/OFL-Cormorant.txt": "6f5a41d57400577a50aae88475b11f292f3d7de78ee7d5113c69577331d8ad31",
+    "docs/third-party/stillwater-light-box/OFL-DM-Sans.txt": "7ec15e79c59bc14b86436a17e5eb7926b46cbcaeb08e1a7e6c110b415e6eb2a2",
+    "docs/third-party/stillwater-light-box/runtime-receipt.json": "67e6f35d2a565235ba3f047adfbbb96b05bc46f548677a463e153a0dec0f67c5",
+    "docs/third-party/stillwater-paths/INTEGRATION.md": "0bd402ce41b10f4a4c73f013984bc2e3c7e85ca96615d60467704a5538bfdb4c",
+    "docs/third-party/stillwater-paths/OFL-Cormorant.txt": "6f5a41d57400577a50aae88475b11f292f3d7de78ee7d5113c69577331d8ad31",
+    "docs/third-party/stillwater-paths/OFL-DM-Sans.txt": "7ec15e79c59bc14b86436a17e5eb7926b46cbcaeb08e1a7e6c110b415e6eb2a2",
+    "docs/third-party/stillwater-paths/runtime-receipt.json": "d58aa9ba0a16e70ef1e6528a84e20f84bf308b44d837fd87f97c878dd4214295",
+    "docs/third-party/stillwater/INTEGRATION.md": "7b05db6003dd74c34912e559adb49a1aeb0b76c415c52f733963939a2afc617c",
+    "docs/third-party/stillwater/runtime-receipt.json": "0906668e83e73b38d7d29b600f2f670d3e00da29e9cac7626659f35784cf3e65",
+    "packaging/stage-windows-guided-webview2.py": "6637a9a899edf25edee29de593d06d22a97eef3d88cb82303b1f02c5d4d1cc4e"
+  },
+  "schema": 1,
+  "scope": "independent-source-review",
+  "source": "ddfb53d050c82c070155bb0d837c9b947e6d6206"
+}

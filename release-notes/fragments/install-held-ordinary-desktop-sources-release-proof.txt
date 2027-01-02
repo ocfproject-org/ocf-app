@@ -1,0 +1,1 @@
+Prepare exact ordinary Linux and Windows Sources SDK staging, packaged synthetic UI and encrypted backup checks, and independent same-run installer verification; the feature remains held until reviewed activation.

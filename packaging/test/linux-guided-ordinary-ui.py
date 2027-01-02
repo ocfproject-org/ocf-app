@@ -15,10 +15,12 @@ import stat
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 KIND = 'held-linux-main-guided-ui-only'
 SCENES = ('stillwater', 'energy-bar', 'trip', 'box', 'paths')
+COLD_SCENES={'cold-appearance':'stillwater','cold-paths':'paths'}
 ACTIONS = {
     'stillwater': ('save-appearance', 'hide-show'),
     'energy-bar': ('play-pause', 'next-restart'),
@@ -29,6 +31,91 @@ ACTIONS = {
 PHASES = {'scope', 'start', 'home', *SCENES, 'cold-start', 'cold-appearance', 'cold-paths', 'complete'}
 DETAIL = 'Detailed view. Escape returns to app controls.'
 MAX_RECEIPT = 32768
+LAYOUT_LINE = re.compile(rb'^(?:flutter: )?OCF_GUIDED_VIEWPORT_RECT (stillwater|energy-bar|trip|box|paths) ([0-9]{1,10}) ([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}) ([0-9]{1,7}),([0-9]{1,7})$')
+
+def texture_layout(raw,mode):
+    require(len(raw)<=1048576 and mode in SCENES)
+    matches=[]
+    # Child stdout can end in a line still being written; only complete
+    # records are evidence. A malformed complete marker still fails closed.
+    raw=raw[:raw.rfind(b'\n')+1]
+    for line in raw.splitlines():
+        if b'OCF_GUIDED_VIEWPORT_RECT' not in line:continue
+        match=LAYOUT_LINE.fullmatch(line)
+        require(match is not None)
+        matches.append(match.groups())
+    if not matches:return None
+    last=matches[-1]
+    require(last[0].decode('ascii')==mode)
+    frames,presented=map(int,last[8:10])
+    require(0<frames<=1000000 and 0<presented<=1000000)
+    return (int(last[1]),tuple(map(int,last[2:6])),tuple(map(int,last[6:8])),frames,presented)
+
+BOX_BACK_LINE=re.compile(rb'^(?:flutter: )?OCF_GUIDED_BOX_BACK_RECT (box-3d|box) ([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4}),([0-9]{1,4})$')
+
+def box_back_layout(raw,route):
+    require(len(raw)<=1048576 and route in ('box-3d','box'))
+    markers=[]
+    for line in raw[:raw.rfind(b'\n')+1].splitlines():
+        if b'OCF_GUIDED_BOX_BACK_RECT' not in line:continue
+        m=BOX_BACK_LINE.fullmatch(line);require(m is not None)
+        markers.append(m.groups())
+    if not markers or markers[-1][0].decode('ascii')!=route:return None
+    values=tuple(map(int,markers[-1][1:]));return values[:4],values[4:]
+
+def box_back_bounds(witness):
+    require(isinstance(witness,dict) and set(witness)=={'route','rect','client','ownerVerified'}
+            and witness['route'] in ('box-3d','box') and witness['ownerVerified'] is True)
+    rect,client=witness['rect'],witness['client']
+    require(isinstance(rect,list) and len(rect)==4 and isinstance(client,list) and len(client)==4
+            and all(type(v) is int for v in rect+client))
+    l,t,w,h=rect;x,y,vw,vh=client
+    require(0<=x and 0<=y and 160<=vw<=1440 and 90<=vh<=1700 and x+vw<=1440 and y+vh<=1700
+            and 0<=l and 0<=t and 16<=w<=128 and 16<=h<=128 and l+w<=vw and t+h<=vh)
+    return x+l,y+t,w,h
+
+def owned_client(raw):
+    # xwininfo on the exact owned foreground window. Never persist raw text.
+    require(len(raw)<=65536)
+    values=[]
+    for label in ('Absolute upper-left X','Absolute upper-left Y','Width','Height'):
+        hits=re.findall(r'^\s*'+re.escape(label)+r':\s*(-?[0-9]{1,5})\s*$',raw,re.M)
+        require(len(hits)==1);values.append(int(hits[0]))
+    return tuple(values)
+
+def layout_bounds(witness):
+    require(isinstance(witness,dict) and set(witness)=={'mode','nativeId','rect','client','ownerVerified','frames','presented'}
+            and witness['mode'] in SCENES and type(witness['nativeId']) is int and 0<=witness['nativeId']<=2147483647
+            and witness['ownerVerified'] is True
+            and all(type(witness[k]) is int and 0<witness[k]<=1000000 for k in ('frames','presented')))
+    rect,client=witness['rect'],witness['client']
+    require(isinstance(rect,list) and len(rect)==4 and isinstance(client,list) and len(client)==4
+            and all(type(v) is int for v in rect+client))
+    l,t,w,h=rect;x,y,vw,vh=client
+    require(0<=x and 0<=y and 160<=vw<=1440 and 90<=vh<=1700 and x+vw<=1440 and y+vh<=1700
+            and 0<=l and 0<=t and w>=160 and h>=90 and l+w<=vw and t+h<=vh)
+    return (x+l,y+t,w,h)
+
+# Only a closed synthetic native readiness line is eligible for the hosted log.
+# Raw app output never leaves the worker (including on timeout/failure).
+READY_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_READY stillwater (?:ready|awaiting-ready|awaiting-appearance) (?:unavailable|-?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}))$')
+VIEWPORT_LINE = re.compile(rb'^(?:flutter: )?(OCF_GUIDED_VIEWPORT_(?:STAGE (?:layout-no-bounds|layout-too-small|layout-not-current|create-pending|create-start|create-reply|on-created)|FAILURE (?:create|resize|visibility|input)))$')
+HOST_LINE = re.compile(rb'^(OCF_GUIDED_HOST_(?:CREATE (?:request|validated|opened|reply)|DOCUMENT ready|LIFECYCLE (?:register-failed|native-fail|close) -?[0-9]{1,7}(?:,-?[0-9]{1,7}){16}|DIMENSIONS [0-9]{1,4}(?:,[0-9]{1,4}){3},-?[01]))$')
+
+def ready_diagnostics(log):
+    log.seek(0)
+    found=[]; ready_count=0; other_count=0
+    for n, line in enumerate(log.read(1048576).splitlines()):
+        if n>=10000 or len(found)>=24:break
+        if len(line)>400:continue
+        match=READY_LINE.fullmatch(line)
+        if match:
+            if ready_count<8:found.append(match.group(1).decode('ascii'));ready_count+=1
+            continue
+        match=VIEWPORT_LINE.fullmatch(line) or HOST_LINE.fullmatch(line)
+        if match and other_count<16:
+            found.append(match.group(1).decode('ascii'));other_count+=1
+    return found
 SEED = {'pose':'standing','field':'rebal','expansion':1.0,'chakra':'all',
         'system':'off','labels':True,'overlay':False,'clockwise':False,
         'speed':1.0,'tint':'gold','quality':'auto','region':'all'}
@@ -40,7 +127,7 @@ CONTROL_NAMES = {'Play','Visual practice','Detailed 3D','Learn Energy Bar Tool �
                  'Restart visuals','Reset camera','pixel-sample','seek-slider',DETAIL}
 
 CONTROL_STAGES = {'locate','action-lookup','accessible-action','accessible-complete','geometry-locate',
-                  'pointer-action','pointer-complete','await-visible','visible','selected-home',
+                  'pointer-action','pointer-complete','box-pointer-action','box-pointer-complete','await-visible','visible','selected-home',
                   'viewport-geometry','viewport-crop-check','viewport-sampled'}
 NATIVE_FALLBACK_MARKERS = ('Detailed view unavailable',
     '3D unavailable on this device. The lightweight visual practice remains available.',
@@ -64,6 +151,7 @@ PRACTICE_MARKERS=('Detailed 3D','Learn Energy Bar Tool · Focus 10','Focus 15 �
 SUPPORTED_ACTIONS={'click','activate','press','tap'}
 ACTION_STATES={'not-queried','available','unavailable','lookup-error','ambiguous'}
 TARGET_ROLES={'unknown','push-button','page-tab','radio-button','check-box','other'}
+ROLE_PROBES={'not-queried','returned','none','unknown','lookup-error'}
 
 PROFILE_COMPONENTS = {'HOME':'home','XDG_CONFIG_HOME':'config','XDG_DATA_HOME':'data',
                       'XDG_CACHE_HOME':'cache','XDG_RUNTIME_DIR':'runtime'}
@@ -212,7 +300,7 @@ def saved_json(path):
 def empty_receipt(source):
     return {'schema':1,'kind':KIND,'source':source,'phase':'scope','passed':False,
             'terminal':False,'error':None,'scopeComponent':None,'scopeReason':None,
-            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],
+            'lastControl':None,'controlDiagnostic':None,'homeEntries':[],'networkIsolated':False,'scenes':[],'layoutWitnesses':[],'boxBackWitnesses':[],'clockDiagnostic':None,'pendingVisualWitness':None,
             'appearanceSaved':False,'pathsOptionsSaved':False,
             'coldAppearanceSaved':False,'coldPathsOptionObserved':False,
             'privateSyntheticSinkReady':False,'silentVisualMonitor':None,
@@ -246,24 +334,30 @@ def unique_action(scan,caption):
                  or (scan['stage']=='pointer-complete' and scan['actionOffer']=='unavailable'
                      and scan['uniqueBounds']==1)))
 
-def validate_diagnostic(diagnostic,caption):
+def validate_diagnostic(diagnostic,caption,control_names=CONTROL_NAMES,screen_markers=SCREEN_MARKERS):
     require(isinstance(diagnostic,dict)
             and set(diagnostic)=={'stage','caption','screen','rootOverflow','targetPidMatched','targetRole',
+                              'roleProbe','preExtentRole','preExtentRoleProbe','semanticOnly','layoutWitness',
                               'actionOffer','actionMatches','actionName','actionRechecked',*SCAN_COUNTS}
             and diagnostic['stage'] in CONTROL_STAGES
             and diagnostic['caption']==caption
-            and diagnostic['caption'] in CONTROL_NAMES
+            and diagnostic['caption'] in control_names
             and diagnostic['caption'] not in ('pixel-sample','seek-slider')
             and diagnostic['caption'] is not None
             and type(diagnostic['rootOverflow']) is bool
             and type(diagnostic['targetPidMatched']) is bool
+            and type(diagnostic['semanticOnly']) is bool
+            and (diagnostic['layoutWitness'] is None or isinstance(diagnostic['layoutWitness'],dict))
             and diagnostic['targetRole'] in TARGET_ROLES
+            and diagnostic['preExtentRole'] in TARGET_ROLES
+            and diagnostic['roleProbe'] in ROLE_PROBES
+            and diagnostic['preExtentRoleProbe'] in ROLE_PROBES
             and diagnostic['actionOffer'] in ACTION_STATES
             and type(diagnostic['actionRechecked']) is bool
             and type(diagnostic['actionMatches']) is int and 0<=diagnostic['actionMatches']<=64
             and (diagnostic['actionName'] is None or diagnostic['actionName'] in SUPPORTED_ACTIONS)
             and isinstance(diagnostic['screen'],dict)
-            and set(diagnostic['screen'])==set(SCREEN_MARKERS)
+            and set(diagnostic['screen'])==set(screen_markers)
             and all(type(x) is bool for x in diagnostic['screen'].values())
             and all(type(diagnostic[k]) is int and 0<=diagnostic[k]<=
                     (MAX_ATSPI_ROOTS if k in ROOT_COUNTS else MAX_ATSPI_NODES)
@@ -291,6 +385,11 @@ def validate_diagnostic(diagnostic,caption):
         require(not any(diagnostic[k] for k in SCAN_COUNTS[len(ROOT_COUNTS):])
                 and not any(diagnostic['screen'].values()) and not diagnostic['targetPidMatched']
                 and diagnostic['targetRole']=='unknown')
+    if diagnostic['semanticOnly']:
+        require(not any(diagnostic[k] for k in ('boundedExact','extentErrors','zeroExtent','uniqueBounds','preferredBounds'))
+                and diagnostic['stage'] in ('locate','action-lookup','accessible-action','accessible-complete','box-pointer-action','box-pointer-complete','await-visible','visible','viewport-geometry','viewport-crop-check','viewport-sampled'))
+    for role_key,probe_key in (('targetRole','roleProbe'),('preExtentRole','preExtentRoleProbe')):
+        require((diagnostic[role_key]!='unknown')==(diagnostic[probe_key]=='returned'))
     offer=diagnostic['actionOffer']
     if offer=='available':
         require(diagnostic['actionRechecked'] and diagnostic['actionMatches']==1
@@ -310,6 +409,9 @@ def validate_diagnostic(diagnostic,caption):
         require(diagnostic['targetPidMatched'] and diagnostic['uniqueBounds']>0 and offer=='unavailable'
                 and diagnostic['shownExact']==diagnostic['sensitiveExact']==
                     diagnostic['enabledExact']==diagnostic['actionableExact']==1)
+    if diagnostic['stage'] in ('box-pointer-action','box-pointer-complete'):
+        require(caption=='Back' and diagnostic['semanticOnly'] and semantic_target(diagnostic)
+                and diagnostic['targetRole']=='push-button' and diagnostic['visibleExact']==1 and offer=='unavailable')
     if diagnostic['stage']=='visible':
         # This is a presence-only observation, not an invocation or pointer.
         require(diagnostic['appRoots']==1 and not diagnostic['rootOverflow']
@@ -321,10 +423,15 @@ def validate_diagnostic(diagnostic,caption):
         require(not any(diagnostic['screen'][k] for k in NATIVE_FALLBACK_MARKERS))
     if diagnostic['stage'] in ('viewport-geometry','viewport-crop-check','viewport-sampled'):
         require(diagnostic['caption']==DETAIL and offer=='not-queried' and not diagnostic['actionRechecked'])
+    layout=diagnostic['layoutWitness']
+    if layout is not None:
+        layout_bounds(layout)
+        require(diagnostic['semanticOnly'] and diagnostic['stage'] in ('viewport-geometry','viewport-crop-check','viewport-sampled'))
     if diagnostic['stage'] in ('viewport-crop-check','viewport-sampled'):
         require(diagnostic['appRoots']==1 and not diagnostic['rootOverflow']
                 and diagnostic['targetPidMatched'] and diagnostic['exact']==diagnostic['shownExact']==diagnostic['visibleExact']==1
-                and diagnostic['boundedExact']==diagnostic['uniqueBounds']==1
+                and ((layout is None and diagnostic['boundedExact']==diagnostic['uniqueBounds']==1)
+                     or (layout is not None and diagnostic['semanticOnly'] and diagnostic['boundedExact']==diagnostic['uniqueBounds']==0))
                 and not any(diagnostic['screen'][k] for k in NATIVE_FALLBACK_MARKERS))
 
 def validate(raw, source, code):
@@ -339,6 +446,11 @@ def validate(raw, source, code):
     diagnostic=v['controlDiagnostic']
     if diagnostic is not None:
         validate_diagnostic(diagnostic,v['lastControl'])
+    clock=v['clockDiagnostic']
+    if clock is not None:
+        require(isinstance(clock,dict) and set(clock)=={'ownedExact','distinct','partial','pidErrors'}
+                and all(type(x) is int and 0<=x<=MAX_ATSPI_NODES for x in clock.values())
+                and clock['distinct']<=clock['ownedExact'])
     entries=v['homeEntries']
     require(isinstance(entries,list) and len(entries)<=2)
     for i,entry in enumerate(entries):
@@ -373,6 +485,26 @@ def validate(raw, source, code):
         require(isinstance(row,dict) and set(row)=={'scene','pixels','actions'}
                 and row['scene']==scene and row['actions']==list(ACTIONS[scene])
                 and valid_pixels(row['pixels'],scene!='stillwater'))
+    witnesses=v['layoutWitnesses']
+    require(isinstance(witnesses,list) and len(witnesses)<=len(v['scenes']))
+    modes=[]
+    for witness in witnesses:
+        layout_bounds(witness)
+        modes.append(witness['mode'])
+    require(len(modes)==len(set(modes)) and all(mode in [row['scene'] for row in v['scenes']] for mode in modes))
+    back=v['boxBackWitnesses'];require(isinstance(back,list) and len(back)<=2)
+    for item in back:box_back_bounds(item)
+    require(len({item['route'] for item in back})==len(back))
+    if back:require(len(v['scenes'])>=4)
+    pending=v['pendingVisualWitness']
+    if pending is not None:
+        require(isinstance(pending,dict) and set(pending)=={'scene','pixels','layout'}
+                and pending['scene'] in SCENES and pending['scene']==v['phase']
+                and pending['scene'] not in [row['scene'] for row in v['scenes']]
+                and valid_pixels(pending['pixels'],pending['scene']!='stillwater'))
+        if pending['layout'] is not None:
+            layout_bounds(pending['layout']);require(pending['layout']['mode']==pending['scene'])
+        require(not v['passed'])
     monitor=v['silentVisualMonitor']
     if monitor is not None:
         require(isinstance(monitor,dict) and set(monitor)=={'samples','peak'}
@@ -410,6 +542,10 @@ def checked_result(checkpoint, source, raw_code):
         return default
 
 class Driver:
+    # The original receipt schema is frozen; successors may add separate closed
+    # marker/control sets without invalidating immutable historical proof bytes.
+    control_names=CONTROL_NAMES
+    screen_markers=SCREEN_MARKERS
     def __init__(self, work, app, out, report):
         import pyatspi
         from gi.repository import GLib
@@ -417,10 +553,15 @@ class Driver:
         require(features.check_feature('xcb'))
         self.a,self.g,self.grab=pyatspi,GLib,ImageGrab
         self.work,self.app,self.out,self.r=work,app,out,report
-        self.proc=None;self.window=None;self.pulse=None
+        self.proc=None;self.window=None;self.pulse=None;self.app_log=None
+        self.scene_log_floor=0;self.last_layout=None
         self.library=work/'profile/data/ocf-preview'
     def checkpoint(self,phase=None):
-        if phase is not None:self.r['phase']=phase
+        if phase is not None:
+            if phase in (*SCENES,*COLD_SCENES) and phase!=self.r['phase']:
+                self.scene_log_floor=os.fstat(self.app_log.fileno()).st_size if self.app_log else 0
+                self.last_layout=None
+            self.r['phase']=phase
         pending=self.out.with_suffix('.pending')
         pending.write_text(json.dumps(self.r,sort_keys=True)+'\n')
         pending.replace(self.out)
@@ -484,7 +625,7 @@ class Driver:
         # native texture is ready; actual scene controls and crop still gate.
         self.mark_control(caption)
         def observed():
-            target=self.control_target(caption,False,False,'await-visible',presence=True)
+            target=self.control_target(caption,False,False,'await-visible',presence=True,semantic_only=True)
             scan=self.r['controlDiagnostic']
             if caption==DETAIL and any(scan['screen'][k] for k in NATIVE_FALLBACK_MARKERS):return None
             return target
@@ -506,27 +647,44 @@ class Driver:
     def x(self,*args):
         return subprocess.run(['xdotool',*map(str,args)],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
     def mark_control(self,caption):
-        require(caption in CONTROL_NAMES)
+        require(caption in self.control_names)
         self.r.update(lastControl=caption,controlDiagnostic=None);self.checkpoint()
+    def probe_role(self,node):
+        # The pinned Flutter engine returns a concrete ATK role for every
+        # live Flutter node. Distinguish a failed proxy call from an actual
+        # unknown role without recording exception text or changing admission.
+        try:
+            role=node.getRole()
+        except (LookupError,AttributeError,RuntimeError,self.g.Error):
+            return 'unknown','lookup-error'
+        if role is None:return 'unknown','none'
+        if role==getattr(self.a,'ROLE_UNKNOWN',object()):return 'unknown','unknown'
+        return next((label for attr,label in (
+            ('ROLE_PUSH_BUTTON','push-button'),('ROLE_PAGE_TAB','page-tab'),
+            ('ROLE_RADIO_BUTTON','radio-button'),('ROLE_CHECK_BOX','check-box'))
+            if role==getattr(self.a,attr,object())), 'other'),'returned'
     def control_target(self,caption,button,sensitive,stage,unique=False,home=False,unselected=False,
-                       allow_semantic=False,action_offer='not-queried',presence=False):
+                       allow_semantic=False,action_offer='not-queried',presence=False,semantic_only=False):
         # Actual current AT-SPI observation. Counters and exact allowlisted
         # screen-marker booleans only: no accessible strings or geometry are
         # persisted. Partial text matches are diagnostic, NEVER a target.
+        require(not semantic_only or (allow_semantic and sensitive and not presence and stage=='locate')
+                or (presence and not sensitive and not allow_semantic and stage=='await-visible'))
         count,roots,errors,unknown,overflow=self.app_roots()
         scan={k:0 for k in SCAN_COUNTS}
         scan.update(stage=stage,caption=caption,desktopRoots=count,appRoots=len(roots),
                     pidErrors=errors,pidUnknown=unknown,rootOverflow=overflow,
-                    targetRole='unknown',targetPidMatched=False,actionOffer=action_offer,
+                    targetRole='unknown',roleProbe='not-queried',preExtentRole='unknown',semanticOnly=semantic_only,
+                    preExtentRoleProbe='not-queried',targetPidMatched=False,layoutWitness=None,actionOffer=action_offer,
                     actionMatches=0,actionName=None,actionRechecked=False,
-                    screen={k:False for k in SCREEN_MARKERS})
-        found,preferred={},{};semantic=[];shown=[]
+                    screen={k:False for k in self.screen_markers})
+        found,preferred={},{};semantic=[];shown=[];pre_roles={}
         for node,names,state in self.app_walk(roots):
             scan['visited']+=1
             showing=state.contains(self.a.STATE_SHOWING)
             if showing:
                 scan['showing']+=1
-                for marker in SCREEN_MARKERS:
+                for marker in self.screen_markers:
                     if marker in names:scan['screen'][marker]=True
             if 'Play' in names:
                 scan['playExact']+=1
@@ -547,12 +705,17 @@ class Driver:
             actionable=is_sensitive and enabled
             if actionable:scan['actionableExact']+=1
             if state.contains(self.a.STATE_SELECTED):scan['selectedExact']+=1
-            try:
-                box=self.extent(node)
-                if box:scan['boundedExact']+=1
-                else:scan['zeroExtent']+=1
-            except (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError):
-                box=None;scan['extentErrors']+=1
+            # Only the exact known target is probed, before querying its
+            # optional geometry. Retain the independent post-selection check.
+            pre_roles[id(node)]=self.probe_role(node)
+            box=None
+            if not semantic_only:
+                try:
+                    box=self.extent(node)
+                    if box:scan['boundedExact']+=1
+                    else:scan['zeroExtent']+=1
+                except (LookupError,AttributeError,RuntimeError,self.g.Error,NotImplementedError):
+                    box=None;scan['extentErrors']+=1
             shown.append((node,box))
             if actionable:semantic.append((node,box))
             if not box or (sensitive and not actionable):continue
@@ -589,14 +752,10 @@ class Driver:
             node,box=target
             try:
                 scan['targetPidMatched']=node.get_process_id()==self.proc.pid
-                role=node.getRole()
-                scan['targetRole']=next((label for attr,label in (
-                    ('ROLE_PUSH_BUTTON','push-button'),('ROLE_PAGE_TAB','page-tab'),
-                    ('ROLE_RADIO_BUTTON','radio-button'),('ROLE_CHECK_BOX','check-box'))
-                    if role==getattr(self.a,attr,object())),
-                    'unknown' if role is None or role==getattr(self.a,'ROLE_UNKNOWN',object()) else 'other')
+                scan['preExtentRole'],scan['preExtentRoleProbe']=pre_roles[id(node)]
+                scan['targetRole'],scan['roleProbe']=self.probe_role(node)
             except (LookupError,AttributeError,RuntimeError,self.g.Error):
-                scan['targetRole']='unknown'
+                scan['targetRole']='unknown';scan['roleProbe']='lookup-error'
             if not scan['targetPidMatched'] or (box is None and not presence and not semantic_target(scan)):
                 target=None
         if self.r['controlDiagnostic']!=scan:
@@ -608,7 +767,36 @@ class Driver:
         self.r['controlDiagnostic']={**diagnostic,'stage':stage};self.checkpoint()
     def click(self,caption,button=True,unique=False,home=False):
         self.mark_control(caption)
-        target=self.until(lambda:self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True))
+        def observed():
+            # The actual Stillwater header and Energy Bar Play exposed the
+            # same broken optional geometry proxy. Use the established real
+            # semantic action path for all ordinary scene buttons; never
+            # query a rectangle merely to invoke an observed accessible
+            # button. Exact fresh PID, role, state and unique supported action
+            # remain mandatory. No absent/failed action becomes a pointer tap.
+            scene_controls=('Play','Pause','Next','Restart','Next step','Reset','Back',
+                            'Settings','5 Minutes','Done','Play visuals','Pause visuals',
+                            'Restart visuals','Reset camera','Fullscreen / controls','Full screen','Exit full screen','Detailed 3D style',
+                            'Detailed 3D','Learn Energy Bar Tool · Focus 10',
+                            'Focus 15 → 21','Energy Conversion Box','Paths · Guided backgrounds')
+            if (caption in ('Save appearance','Hide imagery','Show imagery') or
+                    (self.r['phase'] in (*SCENES,'cold-appearance','cold-paths') and caption in scene_controls)):
+                return self.control_target(caption,button,True,'locate',unique,home,
+                                           allow_semantic=True,semantic_only=True)
+            target=self.control_target(caption,button,True,'locate',unique,home,allow_semantic=True)
+            scan=self.r['controlDiagnostic']
+            # Actual hosted proof: the real named button returned a concrete
+            # role before its unsupported component query; afterwards the
+            # role proxy raised. Never trust that stale role. Perform a fresh
+            # complete exact-PID/tree/role observation without optional
+            # geometry; the real action and its observed result still gate.
+            if (target is None and scan['targetPidMatched'] and scan['preExtentRoleProbe']=='returned'
+                    and scan['roleProbe']=='lookup-error' and scan['extentErrors']==1
+                    and scan['exact']==scan['shownExact']==scan['actionableExact']==1):
+                return self.control_target(caption,button,True,'locate',unique,home,
+                                           allow_semantic=True,semantic_only=True)
+            return target
+        target=self.until(observed,45) if caption=='Save appearance' else self.until(observed)
         self.activate_control(caption,button,target,unique,home)
     def action_offer(self,offer,matches=0,name=None):
         require(offer in ACTION_STATES)
@@ -625,6 +813,9 @@ class Driver:
             state=node.getState()
             require(node.get_process_id()==self.proc.pid and caption in (node.name or '').splitlines()
                     and all(state.contains(x) for x in (self.a.STATE_SHOWING,self.a.STATE_ENABLED,self.a.STATE_SENSITIVE)))
+            if box is None:
+                role,probe=self.probe_role(node)
+                require(probe=='returned' and role==self.r['controlDiagnostic']['targetRole'])
         except (Held,LookupError,AttributeError,RuntimeError,self.g.Error):
             self.action_offer('lookup-error');raise Held('observed-gate-failed') from None
         self.r['controlDiagnostic']={**self.r['controlDiagnostic'],'actionRechecked':True}
@@ -652,18 +843,84 @@ class Driver:
             require(actions.doAction(idx))
             self.control_stage('accessible-complete');return
         self.action_offer('unavailable')
-        # No geometry-free pointer fallback and no pointer replay after an
-        # actual action failure or ambiguous/erroring action query.
-        require(box is not None)
+        # The actual Box Back has no native semantic action or component
+        # rectangle. For this exact route only, observe the real Flutter
+        # RenderBox and confirm a fresh unique owned semantic button; invoke
+        # a real pointer, never a guessed coordinate or failed-action replay.
+        if box is None:
+            require(caption=='Back' and self.r['phase']=='box' and getattr(self,'box_back_route',None) in ('box-3d','box'))
+            self.box_back_pointer();return
         _,(x,y,w,h)=self.until(lambda:self.control_target(caption,button,True,'geometry-locate',
                     unique,home,unselected,action_offer='unavailable'))
         self.control_stage('pointer-action')
         require(self.x('getwindowfocus')==self.window)
         self.x('mousemove',x+w//2,y+h//2,'click','1')
         self.control_stage('pointer-complete')
+    def box_back_pointer(self):
+        route=self.box_back_route
+        def observed():
+            size=os.fstat(self.app_log.fileno()).st_size-self.box_back_log_floor
+            require(0<=size<=1048576)
+            marker=box_back_layout(os.pread(self.app_log.fileno(),size,self.box_back_log_floor),route)
+            if marker is None:return None
+            target=self.control_target('Back',True,True,'locate',unique=True,allow_semantic=True,semantic_only=True,
+                                       action_offer='unavailable')
+            scan=self.r['controlDiagnostic']
+            if target is None or not semantic_target(scan) or scan['targetRole']!='push-button' or scan['visibleExact']!=1:return None
+            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            rect,view=marker
+            client=owned_client(subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5).stdout)
+            require(client[2:]==view and self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            witness={'route':route,'rect':list(rect),'client':list(client),'ownerVerified':True}
+            return witness,box_back_bounds(witness)
+        witness,(x,y,w,h)=self.until(observed)
+        self.control_stage('box-pointer-action')
+        require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        self.x('mousemove',x+w//2,y+h//2,'click','1')
+        self.control_stage('box-pointer-complete')
+        self.r['boxBackWitnesses'].append(witness);self.checkpoint()
+    def seek_slider(self):
+        # Flutter's native ATK slider exposes its actual Increase action.
+        # The app's onChanged callback seeks the actual scene clock. Read a
+        # unique owned slider, recheck its live role/state, and invoke exactly
+        # one real action; the caller still requires changed clock readback.
+        # Never retry a failed action or use guessed pointer geometry.
+        self.mark_control('seek-slider')
+        def observed():
+            found=[]
+            for node,names in self.elements():
+                try:
+                    state=node.getState()
+                    if (node.get_process_id()==self.proc.pid and node.getRole()==self.a.ROLE_SLIDER
+                            and all(state.contains(x) for x in (self.a.STATE_SHOWING,self.a.STATE_VISIBLE,self.a.STATE_ENABLED,self.a.STATE_SENSITIVE))):
+                        found.append(node)
+                except (LookupError,AttributeError,RuntimeError,self.g.Error):continue
+            return found[0] if len(found)==1 else None
+        node=self.until(observed)
+        require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+        state=node.getState()
+        require(node.get_process_id()==self.proc.pid and node.getRole()==self.a.ROLE_SLIDER
+                and all(state.contains(x) for x in (self.a.STATE_SHOWING,self.a.STATE_VISIBLE,self.a.STATE_ENABLED,self.a.STATE_SENSITIVE)))
+        actions=node.queryAction();count=actions.nActions
+        require(type(count) is int and 0<=count<=64)
+        choices=[i for i in range(count) if isinstance(actions.getName(i),str) and actions.getName(i).lower()=='increase']
+        require(len(choices)==1 and actions.doAction(choices[0]))
+        require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+
     def clock(self):
         def get():
-            values={n for _,names in self.elements() for n in names if CLOCK.fullmatch(n)}
+            # Preserve only closed counters for this real read. No transcript,
+            # cue caption or guessed clock value leaves the isolated profile.
+            values=set();exact=partial=errors=0
+            for node,names in self.elements():
+                try:
+                    if node.get_process_id()!=self.proc.pid:continue
+                except (LookupError,AttributeError,RuntimeError,self.g.Error):errors+=1;continue
+                for name in names:
+                    if CLOCK.fullmatch(name):values.add(name);exact+=1
+                    elif re.search(r'[0-9]{1,2}:[0-9]{2}\s*/\s*[0-9]{1,2}:[0-9]{2}',name):partial+=1
+            diagnostic={'ownedExact':exact,'distinct':len(values),'partial':partial,'pidErrors':errors}
+            if self.r['clockDiagnostic']!=diagnostic:self.r['clockDiagnostic']=diagnostic;self.checkpoint()
             return next(iter(values)) if len(values)==1 else None
         return self.until(get)
     def start_sink(self):
@@ -696,8 +953,8 @@ class Driver:
         self.pulse=None
     def app_start(self):
         env=dict(os.environ)
-        self.proc=subprocess.Popen([str(self.app),'--enable-software-rendering'],
-                                   env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        self.app_log=tempfile.TemporaryFile(mode='w+b',dir=self.work/'profile')
+        self.proc=subprocess.Popen([str(self.app)],env=env,stdout=self.app_log,stderr=self.app_log)
         def mapped():
             r=subprocess.run(['xdotool','search','--onlyvisible','--all','--pid',str(self.proc.pid),
                               '--name','^OCF Preview$'],capture_output=True,text=True,timeout=3)
@@ -713,6 +970,11 @@ class Driver:
         try:self.proc.wait(timeout=5)
         except subprocess.TimeoutExpired:self.proc.kill();self.proc.wait(timeout=5)
         self.proc=None;self.window=None
+        if self.app_log is not None:
+            try:
+                for marker in ready_diagnostics(self.app_log):print(marker,flush=True)
+            finally:
+                self.app_log.close();self.app_log=None
     def home(self):
         # A selected navigation destination is legitimately non-actionable
         # (the actual hosted Play tab had no sensitive state or extent).
@@ -755,8 +1017,40 @@ class Driver:
             self.discover_visible(title)
     def back(self):
         self.click('Back')
+    def texture_geometry(self):
+        # Independent actual composed viewport rectangle from the live
+        # renderer, matched to the owned X client. This is not a guessed
+        # crop or a replacement for real pixels or semantic presence.
+        phase=self.r['phase']
+        mode=COLD_SCENES.get(phase,phase)
+        if self.app_log is None or mode not in SCENES:return None
+        self.mark_control(DETAIL)
+        def observed():
+            size=os.fstat(self.app_log.fileno()).st_size-self.scene_log_floor
+            require(0<=size<=1048576)
+            data=os.pread(self.app_log.fileno(),size,self.scene_log_floor)
+            marker=texture_layout(data,mode)
+            if marker is None:return None
+            ident,rect,view,frames,presented=marker
+            target=self.control_target(DETAIL,False,False,'await-visible',presence=True,semantic_only=True)
+            scan=self.r['controlDiagnostic']
+            if (target is None or scan['visibleExact']!=1 or
+                    any(scan['screen'][k] for k in NATIVE_FALLBACK_MARKERS)):return None
+            require(self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            proc=subprocess.run(['xwininfo','-id',self.window],check=True,capture_output=True,text=True,timeout=5)
+            client=owned_client(proc.stdout)
+            require(client[2:]==view and self.x('getwindowfocus')==self.window and self.x('getwindowpid',self.window)==str(self.proc.pid))
+            witness={'mode':mode,'nativeId':ident,'rect':list(rect),'client':list(client),'ownerVerified':True,'frames':frames,'presented':presented}
+            bounds=layout_bounds(witness)
+            self.r['controlDiagnostic']={**scan,'layoutWitness':witness,'stage':'viewport-geometry'};self.checkpoint()
+            self.last_layout=witness
+            return bounds
+        return self.until(observed,20)
     def sample(self):
-        _,(x,y,w,h)=self.viewport_geometry()
+        if getattr(self,'app_log',None) is not None:
+            x,y,w,h=self.texture_geometry()
+        else:
+            _,(x,y,w,h)=self.viewport_geometry()
         self.control_stage('viewport-crop-check')
         require(self.x('getwindowfocus')==self.window and
                 self.x('getwindowpid',self.window)==str(self.proc.pid))
@@ -773,10 +1067,38 @@ class Driver:
     def witness(self,moving):
         self.mark_control('pixel-sample')
         first=self.sample()
+        first_layout=getattr(self,'last_layout',None)
         def check():
-            summary=pixel_summary(first,self.sample())
+            second=self.sample()
+            require(getattr(self,'last_layout',None)==first_layout)
+            summary=pixel_summary(first,second)
             return summary if valid_pixels(summary,moving) else None
-        return self.until(check,20)
+        pixels=self.until(check,20)
+        if self.r['phase'] in SCENES:
+            self.r['pendingVisualWitness']={'scene':self.r['phase'],'pixels':pixels,'layout':getattr(self,'last_layout',None)}
+            self.checkpoint()
+        return pixels
+    def renderer_start(self):
+        # Let the real app start WebKit without an AT-SPI client repeatedly
+        # walking its changing accessibility tree. The independent native
+        # comparison with the same active private bus passed. This quiet
+        # startup is bounded and makes no readiness or rendering claim:
+        # the exact viewport, actual actions, saved state and pixels must
+        # still be observed by the same ordinary proof afterwards.
+        require(self.proc is not None and self.proc.poll() is None)
+        time.sleep(10)
+        require(self.proc.poll() is None)
+        self.discover_visible(DETAIL)
+
+    def restore_renderer(self):
+        self.click('Hide imagery');self.discover_visible('Show imagery')
+        self.click('Show imagery')
+        # The native viewport can be rebuilt on visibility restoration. Give
+        # WebKit the same bounded quiet startup as the initial route before
+        # sampling the changing AT-SPI tree. Still require actual geometry,
+        # enabled Hide control and decoded pixels afterwards.
+        self.renderer_start();self.discover_visible('Hide imagery')
+
     def save_appearance(self,prior):
         path=self.library/'stillwater-appearance-v1.json'
         self.click('Save appearance')
@@ -787,7 +1109,12 @@ class Driver:
             return digest
         return self.until(observed)
     def add(self,scene,pixels):
+        require(self.r['pendingVisualWitness']=={'scene':scene,'pixels':pixels,'layout':self.last_layout})
+        self.r['pendingVisualWitness']=None
         self.r['scenes'].append({'scene':scene,'pixels':pixels,'actions':list(ACTIONS[scene])})
+        if self.last_layout is not None:
+            require(self.last_layout['mode']==scene)
+            self.r['layoutWitnesses'].append(self.last_layout)
         self.checkpoint()
     def run(self):
         self.library.mkdir(parents=True,exist_ok=False)
@@ -796,26 +1123,32 @@ class Driver:
         self.checkpoint('start');self.start_sink();self.app_start()
         self.checkpoint('home');self.home()
         self.checkpoint('stillwater');self.click('Detailed 3D')
-        self.discover_visible(DETAIL);first=self.save_appearance(appearance.stat().st_mtime_ns)
+        self.renderer_start();first=self.save_appearance(appearance.stat().st_mtime_ns)
         self.r['appearanceSaved']=True
-        self.click('Hide imagery');self.discover_visible('Show imagery');self.click('Show imagery');self.discover_visible('Hide imagery')
+        self.restore_renderer()
         self.add('stillwater',self.witness(False));self.back()
         self.checkpoint('energy-bar');self.click('Learn Energy Bar Tool · Focus 10')
-        self.discover_visible(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        self.renderer_start();self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next');self.until(lambda:self.clock()!=before)
         self.click('Restart');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('energy-bar',p);self.back()
-        self.checkpoint('trip');self.click('Focus 15 → 21');self.discover_visible(DETAIL)
+        self.checkpoint('trip');self.click('Focus 15 → 21');self.renderer_start()
         self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
         self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
         self.add('trip',p);self.back()
         self.checkpoint('box');self.click('Energy Conversion Box');self.click('Detailed 3D style')
-        self.discover_visible(DETAIL);self.click('Play');p=self.witness(True);self.click('Pause')
+        self.renderer_start();self.click('Play');p=self.witness(True);self.click('Pause')
         before=self.clock();self.click('Next step');self.until(lambda:self.clock()!=before)
         self.click('Reset');self.until(lambda:self.clock().startswith('0:00 /'))
-        self.add('box',p);self.back();self.back()
-        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.discover_visible(DETAIL)
+        self.add('box',p)
+        self.box_back_route='box-3d';self.box_back_log_floor=self.scene_log_floor
+        after_detail_floor=os.fstat(self.app_log.fileno()).st_size
+        self.back();self.discover_visible('Detailed 3D style')
+        self.box_back_route='box';self.box_back_log_floor=after_detail_floor
+        self.back();self.discover_visible('Paths · Guided backgrounds')
+        self.box_back_route=None
+        self.checkpoint('paths');self.click('Paths · Guided backgrounds');self.renderer_start()
         self.click('Settings');self.click('5 Minutes',False);self.click('Done')
         path=self.library/'labs-paths-v1.json'
         def paths_saved():
@@ -826,19 +1159,15 @@ class Driver:
         self.r['pathsOptionsSaved']=True
         self.click('Play visuals');p=self.witness(True);self.observe_silent_visuals();self.click('Pause visuals')
         before=self.clock()
-        self.mark_control('seek-slider')
-        def slider():
-            return self.match(lambda _:True,True,self.a.ROLE_SLIDER)
-        _,(x,y,w,h)=self.until(slider)
-        self.x('mousemove',x+w//3,y+h//2,'click','1')
+        self.seek_slider()
         self.until(lambda:self.clock()!=before)
         self.click('Restart visuals');self.until(lambda:self.clock()=='0:00 / 5:00')
         self.click('Reset camera');self.add('paths',p);self.back()
         self.stop();self.checkpoint('cold-start');self.app_start();self.home()
-        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.discover_visible(DETAIL)
+        self.checkpoint('cold-appearance');self.click('Detailed 3D');self.renderer_start()
         require(self.save_appearance(appearance.stat().st_mtime_ns)==first)
         require(valid_pixels(self.witness(False),False));self.r['coldAppearanceSaved']=True;self.back()
-        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.discover_visible(DETAIL)
+        self.checkpoint('cold-paths');self.click('Paths · Guided backgrounds');self.renderer_start()
         self.until(lambda:self.clock()=='0:00 / 5:00')
         require(paths_saved()==paths_digest);self.r['coldPathsOptionObserved']=True
         require(valid_pixels(self.witness(False),False));self.back()
