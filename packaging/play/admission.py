@@ -668,21 +668,28 @@ def download(c, stage, *, predecessor=None, published_entries=None, held_observa
                 "Attested Play predecessor and verified public chapters required")
         from cumulative_notes import render
         from cumulative_compact import read_reviewed
+        from cumulative_compound import read_reviewed as reviewed_compound
+        from cumulative_exact_additional_scope import load as reviewed_additional_scope
         from authored_compact_source import AuthoredSourceProof
         from cumulative_historical_scope import load as reviewed_historical_scope
         authored_proof = AuthoredSourceProof(ROOT, published_entries, localized=localized,
                                              parse_legacy=staged_notes.sync.parse_feature_templates)
         reviewed_source = localized.parse_release_notes(changelog.decode("utf-8"))
-        notes, cumulative, kind=render(
-            changelog,packs,c,predecessor,published_entries,
-            scope_loader=lambda entry:reviewed_historical_scope(
-                product,ROOT,entry,c["version"],reviewed_source,packs,
+        def scope_loader(entry):
+            prior=reviewed_historical_scope(product,ROOT,entry,c["version"],reviewed_source,packs,
                 historical_play_channel_scope(changelog,entry),localized=localized,
-                regular_read=staged_notes.regular_read,fragment_proof=authored_proof),
+                regular_read=staged_notes.regular_read,fragment_proof=authored_proof)
+            return reviewed_additional_scope(product,ROOT,entry,c["version"],reviewed_source,packs,
+                prior,localized=localized,regular_read=staged_notes.regular_read,fragment_proof=authored_proof)
+        def compact_loader(refs,values):
+            return read_reviewed(product,ROOT,refs,values,regular_read=staged_notes.regular_read,
+                authored_proof=authored_proof)
+        notes, cumulative, kind=render(
+            changelog,packs,c,predecessor,published_entries,scope_loader=scope_loader,
             localized=localized,regions=LOCALES,maintenance=MAINTENANCE_BLOCKS,
-            channel_maintenance=PLAY_CHANNEL_MAINTENANCE,
-            compact_loader=lambda refs,values:read_reviewed(
-                product,ROOT,refs,values,regular_read=staged_notes.regular_read,
+            channel_maintenance=PLAY_CHANNEL_MAINTENANCE,compact_loader=compact_loader,
+            compound_loader=lambda groups:reviewed_compound(product,ROOT,groups,
+                regular_read=staged_notes.regular_read,compact_loader=compact_loader,
                 authored_proof=authored_proof))
         selected=[row["index"] for row in cumulative["selected"] if row["version"]==c["version"]]
         omitted=[row["index"] for row in cumulative["skipped"] if row["version"]==c["version"]]

@@ -1,0 +1,38 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Reviewed Sources ABI/Play package routes, same-run SDK verification and technical metadata privacy; new channels need exact reviewed normal admission.",
+        "es": "• Rutas de paquetes Fuentes ABI/Play revisadas, SDK verif. misma build y privacidad metadatos técnicos; nuevos canales requieren admisión normal de fuente exacta revisada.",
+        "fr": "• Routes de paquets Sources ABI/Play revues, SDK vérif. même build et confidentialité métadonnées techniques; nouveaux canaux exigent admission normale de source exacte revue.",
+        "pt-BR": "• Rotas de pacotes Fontes ABI/Play revisadas, SDK verif. mesma build e privacidade metadados técnicos; novos canais requerem admissão normal da fonte exata revisada.",
+        "zh-Hans": "• 已审核 Sources ABI/Play 打包路径，同次构建验证 SDK 并保护技术元数据；新渠道须精确已审核源码通过常规准入。"
+      },
+      "id": "exact-install-sources-reviewed-multi-abi-package-path",
+      "source": {
+        "en-US": "• Prepare reviewed Android Sources ABI and Play package paths with same-run SDK verification and technical metadata privacy controls. Additional distribution channels remain unactivated until their exact reviewed source is admitted through the normal release process.",
+        "es": "• Preparar las rutas revisadas de ABI y paquetes Play de Fuentes en Android, con verificación del SDK en la misma ejecución y controles de privacidad de datos técnicos. Los canales adicionales siguen sin activarse hasta admitir su fuente exacta revisada mediante el proceso normal.",
+        "fr": "• Préparer les parcours ABI et Play revus pour Sources Android, avec vérification du SDK dans la même exécution et contrôles de confidentialité des métadonnées techniques. Les canaux supplémentaires restent inactifs jusqu’à l’admission du code exact revu par le processus normal.",
+        "pt-BR": "• Preparar os caminhos revisados de ABI e pacotes do Play para Fontes no Android, com verificação do SDK na mesma execução e controles de privacidade de metadados técnicos. Os canais adicionais permanecem desativados até a admissão da fonte exata revisada pelo processo normal.",
+        "zh-Hans": "• 准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "feb53598ca8fa42b26a4ff74c9eb5a913cb49d2b23fbc2d2db24dae1cd548c1e",
+    "es": "2fe0df0079018500aafb98935d519b60da5b770f24351019f5e16039eb922619",
+    "fr": "e1c9728dd369c11f2669a897e2afba67696e8d1ef0cb2a1d1c5aa0778f8ddc19",
+    "pt-BR": "da059a3a1d3249f6cd6b0d891380031cf8a42a34577e753e7720c7bd0d1e2cf8",
+    "zh-Hans": "181c0090559bcfafd36a4d00a7b367bc44c661a8de8e93e51998457b730c14f3"
+  },
+  "references": [
+    {
+      "index": 4,
+      "source": "96ad3c52daab0d46a57e0e66709d0f7b0248b51b",
+      "source_sha256": "b56b35a87df4459a90d4976346eeccd80bab03f5dba7ec83e5a5698d7453d6d7",
+      "version": "0.1.0-alpha.382"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

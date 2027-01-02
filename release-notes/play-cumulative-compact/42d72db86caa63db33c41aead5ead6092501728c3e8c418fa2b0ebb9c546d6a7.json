@@ -1,0 +1,35 @@
+{
+  "authored_fragment": {
+    "name": "install-desktop-parity-runtime.txt",
+    "source_sha256": "f4cf78900c660c1a9aeb089f1c7ece7558315b075649d00c30e0933892f5d970"
+  },
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Linux/Windows add private MEGA audio Sources, encrypted local bookmarks and portable backup, detailed guided visuals and saved appearance, accessible keyboard/fullscreen controls, localized labels, renderer readiness fixes and minimized SDK logging.",
+        "es": "• Linux y Windows añaden Fuentes de audio MEGA privadas, marcadores locales cifrados y copia portátil, visualizaciones guiadas detalladas y apariencia guardada, controles accesibles por teclado y a pantalla completa, etiquetas localizadas, controles activos cuando el motor está listo y menos registros del SDK.",
+        "fr": "• Linux et Windows ajoutent les Sources audio MEGA privées, les favoris locaux chiffrés et la sauvegarde portable, les visualisations guidées détaillées et l’apparence enregistrée, des commandes accessibles au clavier et en plein écran, des libellés localisés, des commandes activées quand le moteur de rendu est prêt et moins de journaux SDK.",
+        "pt-BR": "• Linux e Windows adicionam Fontes de áudio MEGA privadas, favoritos locais criptografados e backup portátil, visualizações guiadas detalhadas e aparência salva, controles acessíveis por teclado e em tela cheia, rótulos localizados, controles ativos quando o renderizador está pronto e menos registros do SDK.",
+        "zh-Hans": "• Linux 和 Windows 新增私有 MEGA 音频来源、加密本地书签和便携备份、详细引导式可视化及外观保存，并改善键盘和全屏无障碍控件、本地化标签、渲染器就绪及 SDK 日志最小化。"
+      },
+      "id": "authored-current-fragment",
+      "source": {
+        "en-US": "• Linux and Windows add private MEGA audio Sources, encrypted local bookmarks and portable backup, detailed guided visuals and saved appearance, accessible keyboard/fullscreen controls, localized labels, renderer readiness fixes and minimized SDK logging.",
+        "es": "• Linux y Windows añaden Fuentes de audio MEGA privadas, marcadores locales cifrados y copia portátil, visualizaciones guiadas detalladas y apariencia guardada, controles accesibles por teclado y a pantalla completa, etiquetas localizadas, controles activos cuando el motor está listo y menos registros del SDK.",
+        "fr": "• Linux et Windows ajoutent les Sources audio MEGA privées, les favoris locaux chiffrés et la sauvegarde portable, les visualisations guidées détaillées et l’apparence enregistrée, des commandes accessibles au clavier et en plein écran, des libellés localisés, des commandes activées quand le moteur de rendu est prêt et moins de journaux SDK.",
+        "pt-BR": "• Linux e Windows adicionam Fontes de áudio MEGA privadas, favoritos locais criptografados e backup portátil, visualizações guiadas detalhadas e aparência salva, controles acessíveis por teclado e em tela cheia, rótulos localizados, controles ativos quando o renderizador está pronto e menos registros do SDK.",
+        "zh-Hans": "• Linux 和 Windows 新增私有 MEGA 音频来源、加密本地书签和便携备份、详细引导式可视化及外观保存，并改善键盘和全屏无障碍控件、本地化标签、渲染器就绪及 SDK 日志最小化。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "fd54eb9af9d38f31a00ba342c972f1afe393fe6bd63f451152df86c7af28fdc1",
+    "es": "6f3caaa8eadf4a6ba37d522801f4e42db04fe3117e19c11786a22830654fd813",
+    "fr": "05ae13c1e2302d1880c5ee36c33c1b64fc47a089672f743b902c2a2a8551e735",
+    "pt-BR": "1d57e387009d8a1d928550348de3b0190abcc970f69f4b32c49e99eec71a87c8",
+    "zh-Hans": "6e2222f4b92935f7009305b0d64100f535b663da6ccca093c6cb02f8d0645f1c"
+  },
+  "references": [],
+  "schema": 2,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

@@ -6,7 +6,7 @@ import re
 
 def render(changelog, packs, c, predecessor, entries, *,
            scope_loader, localized, regions, maintenance, channel_maintenance,
-           compact_loader=None):
+           compact_loader=None, compound_loader=None):
     """No provider access, version guessing, machine translation or feature truncation."""
     current = c["version"]
     lower, upper = predecessor["build"], c["build"]
@@ -25,6 +25,7 @@ def render(changelog, packs, c, predecessor, entries, *,
     seen = {}
     compact_inputs = []
     compact_projection = []
+    compound_projection = None
     rendered = {lang: [] for lang in regions}
     had_channel_exclusion = False
 
@@ -108,6 +109,16 @@ def render(changelog, packs, c, predecessor, entries, *,
             require(len(compact_projection) == len(selected), "Missing reviewed compact cumulative coverage")
             texts = {lang: "\n".join(compact[lang]) for lang in regions}
             kind = "source-bound-cumulative-compact-complete"
+            # Exactly reviewed compound projection only after every ordinary
+            # per-bullet manifest passed. Missing/invalid compound coverage holds.
+            if any(len(text)>500 for text in texts.values()) and compound_loader is not None:
+                texts, compound_projection=compound_loader(compact_inputs)
+                require(isinstance(compound_projection,dict)
+                        and isinstance(compound_projection.get("members"),list)
+                        and [m.get("occurrences") for m in compound_projection["members"]]==[g["occurrences"] for g in compact_inputs]
+                        and compound_projection.get("compact_sha256")==sha(canonical(texts)),
+                        "Missing complete compound proof")
+                kind = "source-bound-cumulative-compound-complete"
     elif had_channel_exclusion:
         texts = dict(channel_maintenance)
         kind = "source-bound-cumulative-channel-maintenance"
@@ -130,4 +141,5 @@ def render(changelog, packs, c, predecessor, entries, *,
                   "notes_sha256": sha(canonical(result))}
     if compact_projection:
         projection["compact"] = compact_projection
+    if compound_projection is not None:projection["compound"]=compound_projection
     return result, projection, kind

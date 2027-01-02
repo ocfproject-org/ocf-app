@@ -1,0 +1,38 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• Pinned SDK/notices checked per ABI; ARMv7 verified 4 KiB alignment, 64-bit retain 16 KiB; no new distribution enabled by local checks.",
+        "es": "• SDK/avisos fijados verificados por ABI; ARMv7 alineación verif. 4 KiB, 64 bits mantienen 16 KiB; controles locales no habilitan distribución.",
+        "fr": "• SDK/notices épinglés vérifiés par ABI; ARMv7 alignement vérif. 4 Kio, 64 bits gardent 16 Kio; tests locaux n’activent pas la distribution.",
+        "pt-BR": "• SDK/avisos fixos verificados por ABI; ARMv7 alinhamento verif. 4 KiB, 64 bits mantêm 16 KiB; testes locais não habilitam distribuição.",
+        "zh-Hans": "• 逐 ABI 验证固定 SDK/通知；ARMv7 验证 4 KiB 对齐，64 位保持 16 KiB；本地检查不启用新分发渠道。"
+      },
+      "id": "exact-install-sources-exact-abi-verification",
+      "source": {
+        "en-US": "• Android Sources qualification verifies each SDK ABI and bundled notices from exact pinned bytes. ARMv7 accepts its verified 4 KiB SDK alignment only; 64-bit libraries retain 16 KiB checks. These local checks do not activate new distribution channels.",
+        "es": "• La calificación de Fuentes en Android verifica cada ABI del SDK y sus avisos con los bytes exactos fijados. Solo se acepta la alineación verificada de 4 KiB del SDK ARMv7; las bibliotecas de 64 bits conservan los controles de 16 KiB. Estas comprobaciones locales no activan nuevos canales.",
+        "fr": "• La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
+        "pt-BR": "• A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
+        "zh-Hans": "• Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "7451afdf4559804c40d291ed3fea4f1963d440b9728ee7b3b9942924321f0eea",
+    "es": "b53fdab301a4098b33853897c5a5c5e960640397a10b7255022ddc85d0846a4e",
+    "fr": "9e32f423a11e6bcf220dcbed57540854ce3b7f1ae892a159102aa2aecb6ba994",
+    "pt-BR": "8027946c424ef23e735337e086778bfc2c26fcab6d51c73ea712ca75455ed1b3",
+    "zh-Hans": "d3149918df89aa6dd677774ef5a8652309740d7f72b3e388fa19cfbddb3c3729"
+  },
+  "references": [
+    {
+      "index": 3,
+      "source": "96ad3c52daab0d46a57e0e66709d0f7b0248b51b",
+      "source_sha256": "b56b35a87df4459a90d4976346eeccd80bab03f5dba7ec83e5a5698d7453d6d7",
+      "version": "0.1.0-alpha.382"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

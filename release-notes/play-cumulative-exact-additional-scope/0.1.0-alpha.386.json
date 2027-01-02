@@ -1,0 +1,55 @@
+{
+  "excluded": [
+    {
+      "index": 3,
+      "original_sha256": {
+        "en-US": "3140f9175fccb31d0f7f75e6a7dfd0520e9a35c64760e52f30f2a1ef4488f5fa",
+        "es": "d01bac9919ea65b3df36708be3190e14cfdae23d171713b0fc55652c4760ef6d",
+        "fr": "c3d403e34eecfec71c943f88ca20e04d515e881ee413f451cca15a1f6e282ccf",
+        "pt-BR": "36eeb4350c9344337c3e0b98aadad2fbd60d87a32a5e87edb275c86bed74fbb8",
+        "zh-Hans": "96663937ef4b6694fbe3ff6e88fe7b19fb48c2332c3ab89230ba6197c115d4bd"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "fix-apple-queue-publication-parity.txt",
+        "source_sha256": "68545900e5edafab18e294f94161be8b02d214f88878a9bd58ddef416d04a45f"
+      }
+    },
+    {
+      "index": 4,
+      "original_sha256": {
+        "en-US": "5c57898a285a3f5bb771b9ed237073ac9c78f559e9f4cc408c8fa92250d7c774",
+        "es": "81f95000a7377c55c6276fe3e23f1819069affe514024eee827019fc14c6347f",
+        "fr": "27203ac37e4d2315ed99830d7d4b3cb0303dc81dd92b1b1b84d0e3223510ac10",
+        "pt-BR": "a6d7fbc6fba03495e5b572421b2c8d89987ae3718b7b7bfa8995b5c545237227",
+        "zh-Hans": "94c7cd6d2d602bc29b297b5e4b45f93be9adf005ca4ba584a0b251b228b4ec37"
+      },
+      "reason": "release-note-infrastructure-only",
+      "source_fragment": {
+        "name": "fix-play-cumulative-note-review.txt",
+        "source_sha256": "5a1e16a8033cafc29c3a7916bbdda7bb493a7ae5354c6ede93c4dfbbe29f748a"
+      }
+    },
+    {
+      "index": 6,
+      "original_sha256": {
+        "en-US": "d0302384abb24f2a109f7a100accfa4af1e3719cfd066a26924944384bd12e11",
+        "es": "72eb10596b1b9ec50b3123601f8e1a407667ffb1e4ca17ad33e57bc307c1f7ab",
+        "fr": "69b34faa7676b2072532fe267b2761f479c1a2a70721601c9a0c67936fae4e9b",
+        "pt-BR": "bd901c0f3d91846a1d05081e200db783496f86830412b638ce90365dc6cf4835",
+        "zh-Hans": "05b8bab75fce8e13967ddf90a388ff4588fbbc44dbcaed33f7b04094af272cef"
+      },
+      "reason": "release-infrastructure-only",
+      "source_fragment": {
+        "name": "fix-reviewed-merge-metadata.txt",
+        "source_sha256": "4800a69fb70a6c09e23daaf67408a4c21e72fa1c519adebdac3c55d775e97615"
+      }
+    }
+  ],
+  "previous": "96ad3c52daab0d46a57e0e66709d0f7b0248b51b",
+  "schema": 1,
+  "scope": "reviewed-exact-additional-historical-play-scope",
+  "source": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+  "source_sha256": "401514f1ce0714ee4a73463ab32bc06bb57bfb8adb911d8875c20470f57ac91a",
+  "version": "0.1.0-alpha.386"
+}

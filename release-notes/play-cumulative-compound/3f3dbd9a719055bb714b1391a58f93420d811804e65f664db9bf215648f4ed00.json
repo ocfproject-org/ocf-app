@@ -1,0 +1,281 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• TV remote/fullscreen, focus off text; Sources folders/audio beside, remote edit/focus cancel, FLAC ext.; opt tech-data notice prebrowse. MEGA first direct ARM64 Preview only: own folders/local bookmarks/paths, preview/Focus, lossless FLAC/opt trim. Pinned SDK ABI/notices, v7 4K/64b16K; same-run Play SDK/meta privacy, exact normal channel review; gen Java UTF-8 all ABI/locales. ≤1k verified chapters/caps, no edits. App log latest 100 public previews; older GitHub. Linux/Win MEGA/guided/a11y QA.",
+        "es": "• TV: mando/pant. completa, foco fuera texto; Fuentes carpetas/audio juntos, editar mando/foco cancelar, FLAC real; aviso datos téc. opc. previo. MEGA inicial solo Preview ARM64 directa: carp. propias/fav. locales/rutas, previa/Focus, FLAC sin pérdida/corte opc. SDK/avisos ABI fijos, v7 4K/64b16K; Play SDK/priv. metadatos misma build, canales revisión exacta; Java gen. UTF-8 toda ABI/región. ≤1k caps. verif. intactos/límites. App últimas 100 Preview, resto GitHub. QA MEGA/guías Linux/Win.",
+        "fr": "• TV: télécom./plein écran, focus hors texte; Sources doss./audio adjacents, saisie télécom./focus annuler, vrai FLAC; avis données tech. opt. avant. MEGA initial Preview ARM64 direct seul: doss. perso/fav. loc./fil, préécoute/Focus, FLAC sans perte/coupe opt. SDK/notices ABI fixes, v7 4K/64b16K; Play SDK/conf. métadonnées même lot, canaux revue exacte; Java gén. UTF-8 toute ABI/langue. ≤1k chap. vérifiés intacts/limites. App 100 Preview récentes, reste GitHub. QA MEGA/guides Linux/Win.",
+        "pt-BR": "• TV: controle/tela cheia, foco fora texto; Fontes pastas/áudio juntos, editar controle/foco cancelar, FLAC real; aviso dados téc. opc. prévio. MEGA inicial só Preview ARM64 direta: pastas próprias/fav. locais/rotas, prévia/Focus, FLAC sem perdas/corte opc. SDK/avisos ABI fixos, v7 4K/64b16K; Play SDK/priv. metadados mesma build, canais revisão exata; Java ger. UTF-8 toda ABI/região. ≤1k caps. verif. intactos/limites. App últimas 100 Preview, resto GitHub. QA MEGA/guias Linux/Win.",
+        "zh-Hans": "• 电视引导：遥控、全屏控件可见、焦点框不遮文字；来源文件夹/音频并排，遥控编辑/聚焦取消，真实 FLAC 扩展名，浏览前提示可选技术数据。MEGA 最初仅 ARM64 直装预览：自选文件夹、本地书签/路径、试听、Focus 标签、无损 FLAC 导入/可选裁剪。逐 ABI 核验固定 SDK/声明，v7 4K/64 位 16K；同次构建核验 Play SDK/技术元数据隐私，新增渠道须常规精确源审核；全部 ABI 生成 Java 均 UTF-8，不受区域影响。此前快照限制内保留最多 1000 个已验证公开章节，不删改；应用现仅显示最新 100 个公开预览版本，旧说明保留 GitHub。Linux/Windows 私有 MEGA、引导视觉与无障碍及独立安装验证。"
+      },
+      "id": "complete-localized-product-window",
+      "source": [
+        {
+          "member": 0,
+          "text": {
+            "en-US": "• Improve Android TV guided meditation remote navigation, restore visible controls in fullscreen, and keep the focus outline outside control text.",
+            "es": "• Mejorar la navegación con el mando en las meditaciones guiadas de Android TV, recuperar los controles visibles en pantalla completa y mantener el contorno de enfoque fuera del texto de los controles.",
+            "fr": "• Améliorer la navigation à la télécommande dans les méditations guidées sur Android TV, réafficher les commandes en plein écran et placer le contour de sélection en dehors du texte des commandes.",
+            "pt-BR": "• Melhorar a navegação por controle remoto nas meditações guiadas do Android TV, restaurar os controles visíveis em tela cheia e manter o contorno de foco fora do texto dos controles.",
+            "zh-Hans": "• 改进 Android TV 引导冥想的遥控器导航，在全屏模式下恢复可见控件，并使焦点轮廓位于控件文字外侧。"
+          }
+        },
+        {
+          "member": 1,
+          "text": {
+            "en-US": "• Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
+            "es": "• La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
+            "fr": "• La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
+            "pt-BR": "• A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
+            "zh-Hans": "• Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
+          }
+        },
+        {
+          "member": 2,
+          "text": {
+            "en-US": "• Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+            "es": "• La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+            "fr": "• Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+            "pt-BR": "• A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+            "zh-Hans": "• 电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+          }
+        },
+        {
+          "member": 3,
+          "text": {
+            "en-US": "• Android Sources qualification verifies each SDK ABI and bundled notices from exact pinned bytes. ARMv7 accepts its verified 4 KiB SDK alignment only; 64-bit libraries retain 16 KiB checks. These local checks do not activate new distribution channels.",
+            "es": "• La calificación de Fuentes en Android verifica cada ABI del SDK y sus avisos con los bytes exactos fijados. Solo se acepta la alineación verificada de 4 KiB del SDK ARMv7; las bibliotecas de 64 bits conservan los controles de 16 KiB. Estas comprobaciones locales no activan nuevos canales.",
+            "fr": "• La qualification des Sources Android vérifie chaque ABI du SDK et ses avis à partir des octets exacts épinglés. Seul le SDK ARMv7 vérifié accepte l’alignement de 4 Kio ; les bibliothèques 64 bits conservent les contrôles de 16 Kio. Ces vérifications locales n’activent aucun nouveau canal.",
+            "pt-BR": "• A qualificação de Fontes no Android verifica cada ABI do SDK e seus avisos com os bytes exatos fixados. Apenas o SDK ARMv7 verificado aceita alinhamento de 4 KiB; bibliotecas de 64 bits mantêm verificações de 16 KiB. Essas verificações locais não ativam novos canais.",
+            "zh-Hans": "• Android 来源功能验证按精确锁定的字节核验每个 SDK ABI 及其声明。只有经过核验的 ARMv7 SDK 接受 4 KiB 对齐；64 位库仍执行 16 KiB 检查。此类本地验证不激活新的分发渠道。"
+          }
+        },
+        {
+          "member": 4,
+          "text": {
+            "en-US": "• Prepare reviewed Android Sources ABI and Play package paths with same-run SDK verification and technical metadata privacy controls. Additional distribution channels remain unactivated until their exact reviewed source is admitted through the normal release process.",
+            "es": "• Preparar las rutas revisadas de ABI y paquetes Play de Fuentes en Android, con verificación del SDK en la misma ejecución y controles de privacidad de datos técnicos. Los canales adicionales siguen sin activarse hasta admitir su fuente exacta revisada mediante el proceso normal.",
+            "fr": "• Préparer les parcours ABI et Play revus pour Sources Android, avec vérification du SDK dans la même exécution et contrôles de confidentialité des métadonnées techniques. Les canaux supplémentaires restent inactifs jusqu’à l’admission du code exact revu par le processus normal.",
+            "pt-BR": "• Preparar os caminhos revisados de ABI e pacotes do Play para Fontes no Android, com verificação do SDK na mesma execução e controles de privacidade de metadados técnicos. Os canais adicionais permanecem desativados até a admissão da fonte exata revisada pelo processo normal.",
+            "zh-Hans": "• 准备经过审核的 Android 来源 ABI 和 Play 打包路径，在同一次运行中核验 SDK，并加入技术元数据隐私控制。其他分发渠道仍未启用，须通过常规发布流程审核并准入精确的源代码。"
+          }
+        },
+        {
+          "member": 5,
+          "text": {
+            "en-US": "• Fix Android Sources SDK builds for all supported architectures by compiling generated Java bindings as UTF-8 regardless of the build machine locale.",
+            "es": "• Corregir la compilación del SDK de Fuentes en Android para todas las arquitecturas compatibles al compilar los enlaces Java generados como UTF-8, independientemente de la configuración regional del equipo de compilación.",
+            "fr": "• Corriger la compilation du SDK Sources Android pour toutes les architectures prises en charge en compilant les liaisons Java générées en UTF-8, indépendamment de la langue du système de compilation.",
+            "pt-BR": "• Corrigir a compilação do SDK de Fontes no Android para todas as arquiteturas compatíveis, compilando as ligações Java geradas em UTF-8, independentemente da configuração regional do ambiente de compilação.",
+            "zh-Hans": "• 修复所有受支持的 Android 架构的来源 SDK 构建：无论构建环境的区域设置如何，都使用 UTF-8 编译生成的 Java 绑定。"
+          }
+        },
+        {
+          "member": 6,
+          "text": {
+            "en-US": "• Installer changelog preparation preserves up to 1,000 verified public release chapters within existing snapshot limits, without dropping or rewriting older notes.",
+            "es": "• La preparación del historial de cambios del instalador conserva hasta 1.000 capítulos de versiones públicas verificadas dentro de los límites existentes, sin eliminar ni reescribir las notas anteriores.",
+            "fr": "• La préparation du journal des modifications de l’installateur conserve jusqu’à 1 000 chapitres de versions publiques vérifiées dans les limites existantes, sans supprimer ni réécrire les anciennes notes.",
+            "pt-BR": "• A preparação do histórico de alterações do instalador preserva até 1.000 capítulos de versões públicas verificadas dentro dos limites existentes, sem excluir ou reescrever notas anteriores.",
+            "zh-Hans": "• 安装程序的更新日志准备过程在现有快照限制内保留最多 1,000 个已验证的公开版本章节，不删除或改写旧版说明。"
+          }
+        },
+        {
+          "member": 7,
+          "text": {
+            "en-US": "• The app changelog now shows the latest 100 published preview releases, with earlier release notes preserved on GitHub.",
+            "es": "• El historial de cambios de la aplicación ahora muestra las últimas 100 versiones preliminares publicadas; las notas anteriores se conservan en GitHub.",
+            "fr": "• Le journal des modifications de l’application affiche désormais les 100 dernières préversions publiées ; les notes antérieures restent sur GitHub.",
+            "pt-BR": "• O histórico de alterações do aplicativo agora mostra as 100 versões de prévia publicadas mais recentes; as notas anteriores continuam no GitHub.",
+            "zh-Hans": "• 应用内更新日志现在显示最近 100 个已发布的预览版本，更早的发行说明保留在 GitHub 上。"
+          }
+        },
+        {
+          "member": 8,
+          "text": {
+            "en-US": "• Both desktop installers require exact-source native package, SDK, renderer, Sources, backup and upgrade checks. Linux also requires rollback; Windows needs same-run standard-account Setup and independent archive checks. Each platform remains independently gated.",
+            "es": "• Ambos instaladores de escritorio requieren pruebas del paquete nativo, SDK, motor de renderizado, Fuentes, copia de seguridad y actualización con la fuente exacta. Linux requiere además reversión; Windows requiere Setup con cuenta estándar en la misma ejecución y verificación independiente del archivo. Cada plataforma conserva sus propias condiciones.",
+            "fr": "• Les deux programmes d’installation exigent des tests du paquet natif, du SDK, du moteur de rendu, des Sources, des sauvegardes et de la mise à niveau sur le code exact. Linux exige aussi un retour arrière ; Windows exige un Setup sous compte standard lors de la même exécution et une vérification indépendante de l’archive. Chaque plateforme reste soumise à ses propres contrôles.",
+            "pt-BR": "• Os dois instaladores de desktop exigem testes do pacote nativo, SDK, renderizador, Fontes, backup e atualização sobre a fonte exata. Linux exige também reversão; Windows exige Setup com conta padrão na mesma execução e verificação independente do arquivo. Cada plataforma mantém suas próprias condições.",
+            "zh-Hans": "• 两个桌面安装程序均须通过精确源码的原生软件包、SDK、渲染器、来源、备份及升级测试。Linux 另须通过回滚测试；Windows 须在同次运行中验证标准账户 Setup 并独立检查归档。各平台须独立通过自身验证方可发布。"
+          }
+        },
+        {
+          "member": 9,
+          "text": {
+            "en-US": "• Linux and Windows add private MEGA audio Sources, encrypted local bookmarks and portable backup, detailed guided visuals and saved appearance, accessible keyboard/fullscreen controls, localized labels, renderer readiness fixes and minimized SDK logging.",
+            "es": "• Linux y Windows añaden Fuentes de audio MEGA privadas, marcadores locales cifrados y copia portátil, visualizaciones guiadas detalladas y apariencia guardada, controles accesibles por teclado y a pantalla completa, etiquetas localizadas, controles activos cuando el motor está listo y menos registros del SDK.",
+            "fr": "• Linux et Windows ajoutent les Sources audio MEGA privées, les favoris locaux chiffrés et la sauvegarde portable, les visualisations guidées détaillées et l’apparence enregistrée, des commandes accessibles au clavier et en plein écran, des libellés localisés, des commandes activées quand le moteur de rendu est prêt et moins de journaux SDK.",
+            "pt-BR": "• Linux e Windows adicionam Fontes de áudio MEGA privadas, favoritos locais criptografados e backup portátil, visualizações guiadas detalhadas e aparência salva, controles acessíveis por teclado e em tela cheia, rótulos localizados, controles ativos quando o renderizador está pronto e menos registros do SDK.",
+            "zh-Hans": "• Linux 和 Windows 新增私有 MEGA 音频来源、加密本地书签和便携备份、详细引导式可视化及外观保存，并改善键盘和全屏无障碍控件、本地化标签、渲染器就绪及 SDK 日志最小化。"
+          }
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "original_sha256": {
+        "en-US": "69bc9a3c8e9dde2204254483b52d36e13768d9438c32a243911ed7e5eba640c3",
+        "es": "e842ff5731050819212fd549c4dbd3322fe96d1b0114851633ec07f2d4c0679a",
+        "fr": "5adf45d4b5e783faf50476e11dc80a7de7de6fa1a866a92cee1791ba00efcec8",
+        "pt-BR": "b4d6fcb274e443ed9f9ff20e0ce5c26afb32dac1d2ff62b520e80d5bb6a0dc7c",
+        "zh-Hans": "50fbab8a51c1d0ebdec24731666b24028b37848805303dd1bff453e6fb5364ff"
+      },
+      "references": [
+        {
+          "index": 7,
+          "source": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+          "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+          "version": "0.1.0-alpha.379"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "c5073f5ff10c8b09711b351ecec9ffa1a1f36e898f50a4bdfd89f711f007108d",
+        "es": "7c89ce125f4bf0e7e9d2ebbe0735cf38dae1c3907d3486c383f14854941a6016",
+        "fr": "85965f349a542416125367990aa6d6dd5d93b82ebd9624ebedeee8ab9a843902",
+        "pt-BR": "cb97a70bbc359d127279a7db9e705914aaaf887307449749119fbb9f4e795463",
+        "zh-Hans": "394bdb23e8489a4800cce453d9e87369d56c9fc8de2c6167fb5536dea487b008"
+      },
+      "references": [
+        {
+          "index": 2,
+          "source": "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c",
+          "source_sha256": "9cd018564cddd476d6a739c396bdec1a681d8ff8778ccab29dd191bd59f99555",
+          "version": "0.1.0-alpha.380"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "2b2b107b5c3cf26d53cbd1babde45bd743febde26aa57a00043246e1fcf12d54",
+        "es": "4f76bc533247df316002573e2d1b465f56a8ff0fc6da299724568b8447b12933",
+        "fr": "c09b4f003b67e751d89fcfa077115d426acf116a5104f54ae1faa5f5b2b77385",
+        "pt-BR": "3f7635cbd716caa630bc115b8e168c627ceb3812a4870070f07ae02d95fadb46",
+        "zh-Hans": "a5d91101eb3fb578bbd174180cc0c2ba6da80bf2f99f2a278699f8f1d193d1d8"
+      },
+      "references": [
+        {
+          "index": 4,
+          "source": "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c",
+          "source_sha256": "9cd018564cddd476d6a739c396bdec1a681d8ff8778ccab29dd191bd59f99555",
+          "version": "0.1.0-alpha.380"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "7451afdf4559804c40d291ed3fea4f1963d440b9728ee7b3b9942924321f0eea",
+        "es": "b53fdab301a4098b33853897c5a5c5e960640397a10b7255022ddc85d0846a4e",
+        "fr": "9e32f423a11e6bcf220dcbed57540854ce3b7f1ae892a159102aa2aecb6ba994",
+        "pt-BR": "8027946c424ef23e735337e086778bfc2c26fcab6d51c73ea712ca75455ed1b3",
+        "zh-Hans": "d3149918df89aa6dd677774ef5a8652309740d7f72b3e388fa19cfbddb3c3729"
+      },
+      "references": [
+        {
+          "index": 3,
+          "source": "96ad3c52daab0d46a57e0e66709d0f7b0248b51b",
+          "source_sha256": "b56b35a87df4459a90d4976346eeccd80bab03f5dba7ec83e5a5698d7453d6d7",
+          "version": "0.1.0-alpha.382"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "feb53598ca8fa42b26a4ff74c9eb5a913cb49d2b23fbc2d2db24dae1cd548c1e",
+        "es": "2fe0df0079018500aafb98935d519b60da5b770f24351019f5e16039eb922619",
+        "fr": "e1c9728dd369c11f2669a897e2afba67696e8d1ef0cb2a1d1c5aa0778f8ddc19",
+        "pt-BR": "da059a3a1d3249f6cd6b0d891380031cf8a42a34577e753e7720c7bd0d1e2cf8",
+        "zh-Hans": "181c0090559bcfafd36a4d00a7b367bc44c661a8de8e93e51998457b730c14f3"
+      },
+      "references": [
+        {
+          "index": 4,
+          "source": "96ad3c52daab0d46a57e0e66709d0f7b0248b51b",
+          "source_sha256": "b56b35a87df4459a90d4976346eeccd80bab03f5dba7ec83e5a5698d7453d6d7",
+          "version": "0.1.0-alpha.382"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "a9f036f948d05dbdf47115903ecd018391e22738579b5a7857452c61d09a4514",
+        "es": "324734b32da34f71b00ea28da3034b502e4c86ea754a2ee86025f2c69be437a3",
+        "fr": "4d7631421a2f884a83d4694cdc1f0e649cf95aa3937d58b2e96825a19fde2228",
+        "pt-BR": "69e6c78fd28d7b3dbbd4d54874c68fb8f612fd384b000bcd643f555aae5703e6",
+        "zh-Hans": "6d90a9a1fdc7adbb317bc80318a1a9341b3b1ac3dce9c8ccdf2b3fdfb64effcb"
+      },
+      "references": [
+        {
+          "index": 2,
+          "source": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+          "source_sha256": "401514f1ce0714ee4a73463ab32bc06bb57bfb8adb911d8875c20470f57ac91a",
+          "version": "0.1.0-alpha.386"
+        }
+      ]
+    },
+    {
+      "original_sha256": {
+        "en-US": "7db7ebd315e6ef7190d29284da7ba68c3719ff990d74d9407ae8d6455a84b85c",
+        "es": "25748c4abb3cca04b801c199ac70986bfbf939e8a1e37db6732ce4d92fa9f601",
+        "fr": "3435f86db6a1bcfb5430537cf9affc6a2bf95a8b10410268bb78c174c57ed9c3",
+        "pt-BR": "3638a95a12655404f8f3cf8625a8daab55aac9b35d62cc4095bcd5dca2f65778",
+        "zh-Hans": "b785b35d32a7b904fb8d10c0eff53d73f39b005392f1b757ff1972485690ecc6"
+      },
+      "references": [
+        {
+          "index": 5,
+          "source": "b6eaf9cfc450e9956918d0f54474f368533e62d5",
+          "source_sha256": "401514f1ce0714ee4a73463ab32bc06bb57bfb8adb911d8875c20470f57ac91a",
+          "version": "0.1.0-alpha.386"
+        }
+      ]
+    },
+    {
+      "authored_fragment": {
+        "name": "fix-bounded-inapp-changelog.txt",
+        "source_sha256": "1df7d87596b16c9ca76e27d0e34a42cf236314867c8404ad18814e8c6fc709dd"
+      },
+      "original_sha256": {
+        "en-US": "02b23e361d488e0785614e97e243ad342064761684f870937c4c0d3203dd37c3",
+        "es": "09c6f5234d2abaa863ae9895f0328abe967c5e9eca1ab0b210ed416fe652c74b",
+        "fr": "484de7741025c3c316b9c20d6284b3f37e73569bacadac52a18e5c1f04937d91",
+        "pt-BR": "43bada6c663e93fe2564f22626b0e24b2458698a60ec2a8659ade2a0e4a938ae",
+        "zh-Hans": "34945c7b8b0e3b18b8a522cd304857fc68c0675084e9d2f9761d55e52da977dd"
+      },
+      "references": []
+    },
+    {
+      "authored_fragment": {
+        "name": "install-desktop-parity-qualification.txt",
+        "source_sha256": "0fe58b80981b52a08028efc08b8ed21ec49f739bb054a0c4f2427f46f5a1f949"
+      },
+      "original_sha256": {
+        "en-US": "7029cb44b3a055eb98e013af7597076931f5f349c4bedc6f6b1a6b4b600f1de8",
+        "es": "843b949b40331b7b07dc44416277da68830ab4f5f2fc60a607e56071dae7849a",
+        "fr": "fc5f75da313f21c7d19becc64156f6a72fda6fb76c609faae04382b82091c31c",
+        "pt-BR": "55cc5026375b85f1e1871d784a20776311bc5413e65c78608c51ffcc5e7fb385",
+        "zh-Hans": "978b63fb1f43d138fe4481fc169a73d885121158e12a19dc92a69c9be75f59c3"
+      },
+      "references": []
+    },
+    {
+      "authored_fragment": {
+        "name": "install-desktop-parity-runtime.txt",
+        "source_sha256": "f4cf78900c660c1a9aeb089f1c7ece7558315b075649d00c30e0933892f5d970"
+      },
+      "original_sha256": {
+        "en-US": "fd54eb9af9d38f31a00ba342c972f1afe393fe6bd63f451152df86c7af28fdc1",
+        "es": "6f3caaa8eadf4a6ba37d522801f4e42db04fe3117e19c11786a22830654fd813",
+        "fr": "05ae13c1e2302d1880c5ee36c33c1b64fc47a089672f743b902c2a2a8551e735",
+        "pt-BR": "1d57e387009d8a1d928550348de3b0190abcc970f69f4b32c49e99eec71a87c8",
+        "zh-Hans": "6e2222f4b92935f7009305b0d64100f535b663da6ccca093c6cb02f8d0645f1c"
+      },
+      "references": []
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-compound-only-not-embedded"
+}
