@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "scope": "exact-reviewed-android-storage-readiness-recovery",
+  "base": "35ada32348d8b363294ad19348b5d95f977701b9",
+  "reviewed_product": "3bea6646aff6c350acafd1e068ebf751f21ae1e4",
+  "product_delta_sha256": "b613ed3a32e70d1ebcc73d4e7fdb99bffdfd3d07b53821cfb46cd5c1c8e8cedb",
+  "reviewed_control": "8839f1f8867f05d12f1a3716374f4959cd91e085",
+  "control_delta_sha256": "ecf0699fab631250892c490d0579b6fae522b4bb93158e3caf82ce4a1a65af44",
+  "pr": 647,
+  "android_platforms": [
+    "github-preview:arm64",
+    "github-preview:armv7",
+    "github-preview:x64",
+    "play:arm64",
+    "play:armv7",
+    "play:x64"
+  ],
+  "desktop_platforms": [
+    "linux-x64",
+    "windows-x64"
+  ]
+}
