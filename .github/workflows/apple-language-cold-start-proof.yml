@@ -1,0 +1,81 @@
+name: Apple exact ordinary Preview language cold-start proof
+on:
+  push:
+    branches: [supervisor/apple-language-cold-start-proof-20261227]
+permissions:
+  contents: read
+concurrency:
+  group: apple-language-cold-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SOURCE: 754dafaf077607460b30ebfcf5ee31a6c7514d5b
+  BUILD: '329'
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  public-stage:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/supervisor/apple-language-cold-start-proof-20261227'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm exact published source and prepare ordinary public preview locale receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SOURCE" "$GITHUB_SHA"
+          git worktree add --detach "$RUNNER_TEMP/exact-product" "$SOURCE"
+          cd "$RUNNER_TEMP/exact-product"
+          python3 -m venv "$RUNNER_TEMP/cold-python"
+          "$RUNNER_TEMP/cold-python/bin/python" -m pip install 'PyYAML==6.0.3' 'jsonschema==4.26.0' 'referencing==0.37.0' 'attrs==26.1.0' 'jsonschema-specifications==2025.9.1' 'rpds-py==2026.9.1' 'typing-extensions==4.16.0'
+          export PATH="$RUNNER_TEMP/cold-python/bin:$PATH" OCF_LOCALE_PYTHON="$RUNNER_TEMP/cold-python/bin/python"
+          test "$(gh api repos/ocfproject-org/ocf-app/git/ref/tags/v0.1.0-alpha.$BUILD --jq .object.sha)" = "$SOURCE"
+          test "$(gh api repos/ocfproject-org/ocf-app/releases/tags/v0.1.0-alpha.$BUILD --jq .draft)" = false
+          bash packaging/stage-regular-locale-payload.sh "$SOURCE" github-linux-deb "0.1.0-alpha.$BUILD" "$BUILD" "$RUNNER_TEMP/ocf-cold-source-locale"
+          python3 packaging/regular-locale-payload.py --channel apple-ios-preview --app-revision "$SOURCE" --version-name "0.1.0-alpha.$BUILD" --version-code "$BUILD" stage --app-root "$PWD" --source-root "$RUNNER_TEMP/ocf-cold-source-locale" --output "$RUNNER_TEMP/ocf-cold-preview"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-ordinary-preview-public-locale
+          path: ${{ runner.temp }}/ocf-cold-preview
+          retention-days: 1
+          if-no-files-found: error
+  native-cold-start:
+    needs: public-stage
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: exact-ordinary-preview-public-locale
+          path: ${{ runner.temp }}/ocf-cold-preview
+      - name: Verify toolchain and install exact pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          test "$(xcodebuild -version | tail -1)" = 'Build version 17F42'
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Observe four fresh processes using real app.main and native settings store
+        run: bash packaging/apple/language-cold-proof/run.sh
+      - name: Retain only sanitized exact diagnostic receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-329-ordinary-language-cold-receipts
+          path: ${{ runner.temp }}/ocf-cold-result
+          retention-days: 3
+          if-no-files-found: warn

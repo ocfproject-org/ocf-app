@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: Apache-2.0
+// Native ordinary Preview startup diagnostic. Do not warm ManagedLibrary,
+// replace stores or pump an injected OcfPreview before the real app.main().
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/adaptive_shell.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/l10n/strings.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/settings_dropdown.dart';
+
+Future<void> waitFor(WidgetTester tester, Finder finder) async {
+  final timer = Stopwatch()..start();
+  while (timer.elapsed < const Duration(seconds: 40)) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  }
+  throw StateError('Expected real startup/Settings widget not mounted: $finder');
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  testWidgets('Ordinary native app.main cold startup with host-seeded language', (tester) async {
+    expect(Platform.isIOS, isTrue);
+    expect(const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW'), isTrue);
+    expect(const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD'), isTrue);
+    expect(const bool.fromEnvironment('OCF_APPLE_PRODUCTION'), isFalse);
+    final timer = Stopwatch()..start();
+    // Actual unmodified app.main performs its own locale admission and runApp.
+    // Nothing in this test has opened the product store or injected a widget.
+    await tester.runAsync(app.main);
+    final listening = find.byType(app.ListeningPage);
+    await waitFor(tester, listening);
+    final first = tester.widget<app.ListeningPage>(listening.first);
+    final firstLocale = Localizations.localeOf(tester.element(listening.first));
+    final firstMs = timer.elapsedMilliseconds;
+    expect(first.regularLocales, isNotNull, reason:'Actual ordinary native locale receipt required');
+    expect(first.languageChoices.length, 6, reason:'Real five-locale selector plus device choice');
+    // Read only after the initial observable product state has been captured.
+    final expected = (await tester.runAsync(() async {
+      final root = (await ManagedLibrary.open()).root;
+      final name = (await File('${root.path}/qa-cold-expected.txt').readAsString()).trim();
+      final saved = await const LocalLanguageStore().load();
+      return (OcfLanguage.values.byName(name), saved);
+    }))!;
+    final shell = find.byType(AdaptiveShell);
+    await waitFor(tester, shell);
+    final strings = ocfStrings(tester.element(shell.first));
+    final rail = find.byType(NavigationRail);
+    final nav = rail.evaluate().isNotEmpty ? rail : find.byType(NavigationBar);
+    final tab = find.descendant(of: nav, matching: find.text(strings.tabSettings));
+    await waitFor(tester, tab);
+    await tester.tap(tab.first);
+    await tester.pump(const Duration(milliseconds: 500));
+    final dropdown = find.byType(SettingsDropdown<OcfLanguage>);
+    if (dropdown.evaluate().isEmpty) {
+      final content = find.descendant(of: find.byKey(const ValueKey('shell-content')), matching: find.byType(Scrollable));
+      await tester.scrollUntilVisible(dropdown, 170, scrollable: content.first, maxScrolls: 20);
+    }
+    await waitFor(tester, dropdown);
+    await tester.ensureVisible(dropdown.first);
+    await tester.pump(const Duration(milliseconds: 300));
+    final settings = tester.widget<SettingsDropdown<OcfLanguage>>(dropdown.first);
+    final current = tester.widget<app.ListeningPage>(listening.first);
+    final warning = find.text(strings.languageLoadError).evaluate().isNotEmpty || find.text(strings.languageSaveError).evaluate().isNotEmpty;
+    final dialog = find.byType(AlertDialog).evaluate().isNotEmpty;
+    final locale = Localizations.localeOf(tester.element(dropdown.first));
+    expect(tester.takeException(), isNull);
+    // Collect failures as diagnostics, rather than losing the JSON on a real
+    // warning. The host checks all observations and fails on any mismatch.
+    binding.reportData = {'schema':1,'ordinaryAppMain':true,'storeWarmedByTestBeforeMain':false,
+      'expected':expected.$1.name,'persistedAfterStartup':expected.$2.name,
+      'initialChoice':first.language.name,'initialLoadError':first.languageError,
+      'initialReadFailed':first.languageReadFailed,'initialLocale':firstLocale.toLanguageTag(),
+      'firstListeningMs':firstMs,'settingsChoice':settings.value?.name,
+      'settingsLocale':locale.toLanguageTag(),'settingsWarning':warning,
+      'settingsLoadError':current.languageError,'settingsReadFailed':current.languageReadFailed,
+      'dialog':dialog,'actualLocaleMarker':true,'reviewOnly':true};
+    debugPrint('OCF_COLD_OBSERVED ${binding.reportData}');
+  });
+}
