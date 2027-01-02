@@ -500,6 +500,16 @@
         "fr": "La préparation du journal des modifications de l’installateur conserve jusqu’à 1 000 chapitres de versions publiques vérifiées dans les limites existantes, sans supprimer ni réécrire les anciennes notes.",
         "zh-Hans": "安装程序的更新日志准备过程在现有快照限制内保留最多 1,000 个已验证的公开版本章节，不删除或改写旧版说明。"
       }
+    },
+    "fix-reviewed-merge-metadata.txt": {
+      "source_sha256": "4800a69fb70a6c09e23daaf67408a4c21e72fa1c519adebdac3c55d775e97615",
+      "text": "Installer release planning verifies the exact normal merge ancestry when the pull request retains an older opening base.",
+      "locales": {
+        "es": "La planificación de versiones del instalador verifica la ascendencia exacta de la fusión normal cuando la solicitud de cambios conserva una base de apertura anterior.",
+        "pt-BR": "O planejamento de versões do instalador verifica a ancestralidade exata da mesclagem normal quando a solicitação de alteração mantém uma base de abertura anterior.",
+        "fr": "La planification des versions de l’installateur vérifie l’ascendance exacte de la fusion normale lorsque la demande de modification conserve une base d’ouverture antérieure.",
+        "zh-Hans": "当拉取请求保留较早的初始基线时，安装程序发布计划会验证实际正常合并的精确提交祖先关系。"
+      }
     }
   }
 }
