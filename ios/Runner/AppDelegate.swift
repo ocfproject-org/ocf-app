@@ -27,6 +27,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
   private var audioImportInProgress = false
   private var pendingRecipe: FlutterResult?
+  private var appleSources: AppleSourceChannels?
   private var recipeLimit = 0
   private var recipeExtensions = ["json"]
   private var recipeExportDirectory: URL?
@@ -43,6 +44,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let guidedRegistrar = engineBridge.applicationRegistrar
+    appleSources = AppleSourceChannels.attach(messenger: guidedRegistrar.messenger())
     guidedVisuals.register(messenger: guidedRegistrar.messenger(), root: { [weak self] in
       guard let self = self else { throw CocoaError(.fileReadUnknown) }
       return try self.appDataRoot()

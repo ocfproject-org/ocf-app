@@ -11,6 +11,7 @@ private let regularProductionLocaleBuild: (revision: String, version: String, bu
 
 class MainFlutterWindow: NSWindow {
   private var audioPickerOpen = false
+  private var appleSources: AppleSourceChannels?
   private lazy var guidedVisuals = GuidedAppleRegistration(window: self)
   private var recipePickerOpen = false
   private lazy var backupBridge = AppleBackupChannel(root: { [weak self] in
@@ -27,6 +28,7 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    appleSources = AppleSourceChannels.attach(messenger: flutterViewController.engine.binaryMessenger)
     let guidedRegistrar = flutterViewController.registrar(forPlugin: "OCFGuidedVisualHosts")
     guidedVisuals.register(messenger: flutterViewController.engine.binaryMessenger, root: { [weak self] in
       guard let self = self else { throw CocoaError(.fileReadUnknown) }

@@ -114,6 +114,14 @@ for phase in "$PROOF_PHASE"; do
   work="$tmp/$phase"; mkdir "$work"
   phase_command archive bash -o pipefail -c 'git -C "$1" archive "$2" | tar -xf - -C "$3"' -- "$root" "$EXPECTED_HEAD" "$work"
   cd "$work"
+  if [[ -f packaging/audio-sources/prepare-mega-apple-package.sh ]]; then
+    target=macos-host; if [[ "$PLATFORM" == ios ]]; then target=ios-simulator; fi
+    if [[ "$phase" == marked && -d "$tmp/unmarked/native/audio_sources/staged-mega-sdk" ]]; then
+      cp -R "$tmp/unmarked/native/audio_sources/staged-mega-sdk" native/audio_sources/
+      cp -R "$tmp/unmarked/native/audio_sources/apple/GeneratedSDKNotices" native/audio_sources/apple/
+    fi
+    bash packaging/audio-sources/prepare-mega-apple-package.sh "$PWD" "$target"
+  fi
   git apply --check packaging/apple/integration-test-dependencies.patch
   git apply packaging/apple/integration-test-dependencies.patch
   mkdir -p integration_test
