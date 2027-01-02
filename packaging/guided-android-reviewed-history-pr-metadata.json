@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "scope": "exact-reviewed-history-pr-opening-base-correction",
+  "base": "27e10cdf812108fca4da4a0b78b5004f0153b13f",
+  "pr": 636,
+  "reviewed_control": "404fef3863e54979fd5bf5b85405075421e470ea",
+  "control_delta_sha256": "8141e17e779f1b1573efd1cbe9ae043a461bea71a3ea214aa1a15c05a90b58f6"
+}
