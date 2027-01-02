@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "review_only": true,
+  "store_upload_authorized": false,
+  "public_build_selected": false,
+  "baseline": {
+    "source": "0c75036611faf06c6f0aab5b7d1ecbde1e069d60",
+    "published_preview": "v0.1.0-alpha.286",
+    "release_id": 498104201,
+    "published_at": "2026-12-26T06:17:32Z",
+    "scope": "public Preview only; not Apple Store production",
+    "internal_candidate": {
+      "source": "7a03636a35942230899973713f9f9b57202d04ad",
+      "version": "0.1.0",
+      "build": 285,
+      "audience": "INTERNAL_ONLY proposed, not uploaded",
+      "status": "owner observation and protected approval pending; cannot be promoted to public"
+    },
+    "future_standard_candidate": {
+      "source": null,
+      "version": "0.1.0 proposed; reconcile existing editable 1.0 record before submission",
+      "build": null,
+      "audience": "APP_STORE_ELIGIBLE required",
+      "rule": "Separate approved exact already-published Preview source and unused build higher than internal candidate and actual platform history; #490 still draft. Rebind evidence and listing before publication."
+    }
+  },
+  "identity": {
+    "app_name": "Open Consciousness Functions",
+    "bundle_id": "org.ocfproject.ocf",
+    "preview_bundle_id": "org.ocfproject.ocfPreview",
+    "record": "existing shared iOS/Mac record; no new App ID or record",
+    "marketing_url": "https://ocfproject.org/",
+    "support_candidate": "https://ocfproject.org/apple-support/",
+    "support_url_verified": false,
+    "privacy_candidate": "https://ocfproject.org/apple-privacy/",
+    "privacy_url_verified": false,
+    "support_email_candidate": "ocf-app@ocfproject.org",
+    "contact_monitored_confirmed": false,
+    "public_route_readback": {
+      "checked_utc": "2026-12-26T06:57:48Z",
+      "apple_privacy_status": 404,
+      "apple_support_status": 404,
+      "android_privacy_status": 200,
+      "android_privacy_title": "Android app privacy policy — OCF",
+      "general_feedback_status": 200,
+      "feedback_anchor_present": true
+    }
+  },
+  "category": {
+    "recommended": "Health & Fitness",
+    "mac_uti": "public.app-category.healthcare-fitness",
+    "alternative": "Lifestyle if actual owner-defined primary mission is general-interest self-directed consciousness practice, not guided meditation/relaxation",
+    "alternative_mac_uti": "public.app-category.lifestyle",
+    "status": "owner factual/category selection pending; Mac Info.plist currently lacks category UTI; no regulated-medical declaration entered"
+  },
+  "copy_origin": {
+    "pr": 461,
+    "source": "d8313ccad2a2f4000af159b90949edf5e1853892",
+    "file": "docs/store-listings/alpha284-draft.json",
+    "sha256": "584c6e868be62b563dbcd4d4548542f6f59e5b7675f0c1bf50993118e0558ff7",
+    "policy": "Apple localized fields copied exactly from prior provisional editorial draft; no changes to English or translated text. Every field held until matching production source and per-platform claim acceptance.",
+    "apple_fields_sha256": {
+      "en-US": "6c4dd197b0f54512b63831a279c62623482568a97eb65f4734affb8ac330b7ab",
+      "es": "f4841c362ffd8b2b2d0d4287c11d26ced54b5aa27209857fb9f970f040304e4e",
+      "pt-BR": "cd07258282f4749b0f4da3ddd15661eaa3a837b0a581d63632b50fbf31887ccf",
+      "fr": "a9ad0e84f68111352df44bccc13cad575a59b7bdbe177629c4df070e97a00671"
+    }
+  },
+  "localizations": {
+    "en-US": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Guided audio and focus",
+      "promotional_text": "Make your practice your own with guided audio, Focus journeys and personal recordings. Save your favorite sessions and listen offline after downloading.",
+      "description": "Make time for your own practice with Open Consciousness Functions (OCF), an independent, open-source audio project for relaxation, focus and self-directed exploration.\n\nDiscover guided recordings with reading guides, practice cues and transcripts. Save recordings for offline listening, revisit favorites, and choose Focus sound beds or your own audio for Quick Play. Customize the preparation of eligible recordings with Smart Play while keeping the original recording available.\n\nCreate a listening session that fits you. Combine personal recordings with sound beds, arrange reusable timeline blocks, adjust transitions and fades, and add optional background sound. Explore guided-preparation Focus journeys and customizable function templates.\n\nRead the app, guides and practice scripts in English, Spanish, Brazilian Portuguese or French (translated text is provisional). Official recordings retain their original language; translated scripts can be used to make your own recordings.\n\nNo account is required. OCF is designed to keep personal recordings and practice data on your device. Catalog and audio downloads require a connection; once saved, available audio can be played offline. You choose whether to share exported files.",
+      "keywords": "meditation,relaxation,focus,audio,affirmations,breathing,timer,recordings,offline",
+      "whats_new": null,
+      "whats_new_reason": "initial Apple version has no What's New field; rederive for later versions"
+    },
+    "es": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Audio guiado y concentración",
+      "promotional_text": "Personaliza tu práctica con audio guiado, recorridos Focus y tus propias grabaciones. Guarda tus sesiones favoritas para escucharlas sin conexión.",
+      "description": "Dedica tiempo a tu práctica con Open Consciousness Functions (OCF), un proyecto independiente de código abierto de audio para la relajación, la concentración y la exploración personal.\n\nDescubre grabaciones guiadas con guías de lectura, frases de práctica y transcripciones. Guarda grabaciones para escucharlas sin conexión, vuelve a tus favoritas y elige bases de audio Focus o tus propios archivos en la reproducción rápida. Personaliza la preparación de las grabaciones compatibles con Smart Play sin perder el acceso a la grabación original.\n\nCrea sesiones a tu medida. Combina tus grabaciones con bases de audio, organiza bloques reutilizables, ajusta transiciones y fundidos y añade sonidos de fondo opcionales. Explora recorridos Focus con preparación guiada y plantillas de funciones personalizables.\n\nConsulta la aplicación, las guías y los guiones en inglés, español, portugués de Brasil o francés (los textos traducidos son provisionales). Las grabaciones oficiales conservan su idioma original; puedes usar los guiones traducidos para hacer tus propias grabaciones.\n\nNo necesitas una cuenta. OCF está diseñado para mantener tus grabaciones y datos de práctica en tu dispositivo. El catálogo y las descargas requieren conexión; una vez guardado el audio disponible, puedes escucharlo sin conexión. Tú decides si compartes los archivos exportados.",
+      "keywords": "meditación,relajación,atención,concentración,audio,afirmaciones,respiración",
+      "whats_new": null,
+      "whats_new_reason": "initial Apple version has no What's New field; rederive for later versions"
+    },
+    "pt-BR": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Áudio guiado e prática de foco",
+      "promotional_text": "Personalize sua prática com áudio guiado, jornadas Focus e suas próprias gravações. Salve sessões favoritas e ouça offline depois de baixar.",
+      "description": "Reserve um tempo para sua prática com Open Consciousness Functions (OCF), um projeto independente e de código aberto de áudio para relaxamento, foco e exploração pessoal.\n\nDescubra gravações guiadas com guias, frases de prática e transcrições. Salve gravações para ouvir offline, volte às favoritas e escolha bases de áudio Focus ou seus próprios arquivos na reprodução rápida. Personalize a preparação de gravações compatíveis com Smart Play sem perder o acesso à gravação original.\n\nCrie sessões que combinam com você. Combine suas gravações com bases sonoras, organize blocos reutilizáveis na linha do tempo, ajuste transições e fades e adicione sons de fundo opcionais. Explore jornadas Focus com preparação guiada e modelos de funções personalizáveis.\n\nLeia o aplicativo, guias e roteiros em inglês, espanhol, português do Brasil ou francês (os textos traduzidos são provisórios). As gravações oficiais mantêm o idioma original; os roteiros traduzidos podem ser usados para fazer suas próprias gravações.\n\nNão é necessário criar uma conta. OCF foi projetado para manter gravações e dados de prática no dispositivo. O catálogo e os downloads exigem conexão; depois de salvar os áudios disponíveis, você pode ouvi-los offline. Você escolhe se deseja compartilhar os arquivos exportados.",
+      "keywords": "meditação,relaxamento,foco,áudio,afirmações,respiração,temporizador,offline",
+      "whats_new": null,
+      "whats_new_reason": "initial Apple version has no What's New field; rederive for later versions"
+    },
+    "fr": {
+      "name": "Open Consciousness Functions",
+      "subtitle": "Audio guidé et concentration",
+      "promotional_text": "Personnalisez votre pratique avec des audios guidés, des parcours Focus et vos propres enregistrements. Gardez vos favoris pour une écoute hors ligne.",
+      "description": "Prenez du temps pour votre pratique avec Open Consciousness Functions (OCF), un projet audio indépendant et open source consacré à la relaxation, à la concentration et à l'exploration personnelle.\n\nDécouvrez des enregistrements guidés, avec des guides de lecture, des phrases de pratique et des transcriptions. Enregistrez les audios pour les écouter hors ligne, retrouvez vos favoris et choisissez des fonds sonores Focus ou vos propres fichiers dans la lecture rapide. Personnalisez la préparation des enregistrements compatibles avec Smart Play tout en conservant l'accès à l'enregistrement original.\n\nCréez des séances à votre mesure. Associez vos enregistrements à des fonds sonores, organisez des blocs réutilisables, ajustez les transitions et les fondus, puis ajoutez des sons de fond facultatifs. Explorez des parcours Focus avec préparation guidée et des modèles de fonctions personnalisables.\n\nLisez l'application, les guides et les scripts en anglais, espagnol, portugais du Brésil ou français (les textes traduits sont provisoires). Les enregistrements officiels conservent leur langue d'origine ; les scripts traduits peuvent servir à réaliser vos propres enregistrements.\n\nAucun compte n'est nécessaire. OCF est conçu pour garder vos enregistrements et vos données de pratique sur votre appareil. Le catalogue et les téléchargements nécessitent une connexion ; après avoir enregistré les fichiers audio disponibles, vous pouvez les écouter hors ligne. Vous choisissez de partager ou non les fichiers exportés.",
+      "keywords": "méditation,relaxation,concentration,audio,affirmations,respiration,minuteur",
+      "whats_new": null,
+      "whats_new_reason": "initial Apple version has no What's New field; rederive for later versions"
+    }
+  },
+  "claim_gates": {
+    "guided_catalog_favorites_offline": "source/unsigned native and shared tests, actual installed Apple feature route and network/cold verification required",
+    "quick_play_smart_play": "source and shared tests, no exact signed device/mac user flow/wired/BT audio verification",
+    "timeline_custom_focus_templates": "source/native paced-null tests; actual installed Apple role and playback routes still require physical/Store acceptance",
+    "local_recordings_file_sharing": "actual older production native guards and normal untraced scoped iOS synthetic Files+clock and denied mic; positive recording, complete provider/export/restore UI and physical device pending",
+    "languages": "exact staged four-language package/older marked runtime and four-language cold persistence passed; final FR→EN reset observation failed. Actual new standard production receipt and runtime mandatory",
+    "privacy": "local design and source audit; exact SDK binary, network and owner retention facts before declaring or publishing"
+  },
+  "never_claim_without_native_verification": [
+    "ProjectM / measured visualizer / Eyes Open Apple renderer",
+    "Android-only native reminders",
+    "direct APK updater",
+    "Labs / cinematic meditation engine",
+    "therapeutic efficacy, medical treatment or health data integration",
+    "complete offline operation without network",
+    "signed or publicly installed Apple availability"
+  ],
+  "listing_assets": {
+    "approved_source_master_icon_sha256": "8f05188a1752422744d10a57712e7e6314b9d47142a8c6c784d90d653cb95c94",
+    "public_store_screenshots_count": 0,
+    "reason": "actual prior iOS QA runs contain no screenshot artifact; .286 candidate pinned Preview package/launch has distinct identity, not public production screenshots. Capture exact higher standard eligible candidate with actual production UI and reviewed parity only."
+  },
+  "policy_dependencies": {
+    "app_privacy_audit_pr": 469,
+    "app_legal_route_pr": 472,
+    "website_repo": "ocfproject-org/open-consciousness-functions-audio",
+    "website_review_pr": 142,
+    "status": "all held drafts; owner factual confirmation, effective date/covered production source, actual public HTTPS routes and readback required"
+  },
+  "owner_required_facts": [
+    "actual current draft category, version/territories and price/tax category",
+    "legal contact and monitored support mailbox",
+    "actual support retention/access/deletion schedule and public-host logs/CDN/analytics retention/access",
+    "actual Apple analytics/crash/testflight feedback access and use, transitive SDK/privacy review",
+    "third-party content rights, age-rating and export/encryption declarations based on actual product and jurisdiction",
+    "regulated medical status if applicable, EU trader/other regional declarations as facts",
+    "review contact and any actual access prerequisites; no invented demo credentials"
+  ]
+}
