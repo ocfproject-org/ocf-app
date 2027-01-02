@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import XCTest
+import CoreGraphics
 #if OCF_TV_GUIDED_TEST
 import UIKit
 #endif
@@ -16,38 +17,96 @@ final class TVRemoteTests: XCTestCase {
         XCTAssertTrue(element.hasFocus, file: file, line: line)
     }
 
+    // Read identity, focus and geometry from one immutable accessibility
+    // hierarchy snapshot. XCUIElement positional queries are not references:
+    // a D-pad move can scroll a lazy grid and invalidate its previous index.
+    // XCUIElementSnapshot provides the actual current attributes and children.
+    // https://developer.apple.com/documentation/xcuiautomation/xcuielementsnapshot
+    private func focusedButtonSnapshot() throws -> (identifier: String, frame: CGRect)? {
+        var matches: [(identifier: String, frame: CGRect)] = []
+        @MainActor func collect(_ node: any XCUIElementSnapshot) {
+            if node.elementType == .button && node.hasFocus {
+                matches.append((node.identifier, node.frame))
+            }
+            for child in node.children { collect(child) }
+        }
+        collect(try app.snapshot())
+        guard matches.count <= 1 else {
+            XCTFail("Ambiguous native focused buttons: \(matches.map { $0.identifier })")
+            return nil
+        }
+        return matches.first
+    }
+
+    private func focusDirectionPlan(dx: CGFloat, dy: CGFloat, preferVertical: Bool,
+                                    firstVisit: Bool) -> (primary: XCUIRemote.Button, fallback: XCUIRemote.Button?) {
+        let horizontal: XCUIRemote.Button = dx >= 0 ? .right : .left
+        let vertical: XCUIRemote.Button = dy > 0 ? .down : .up
+        if preferVertical && firstVisit && abs(dy) > 20 {
+            return (vertical, abs(dx) > 20 ? horizontal : nil)
+        } else if abs(dx) > 110 || (preferVertical && !firstVisit && abs(dx) > 20) {
+            return (horizontal, abs(dy) > 20 ? vertical : nil)
+        } else if abs(dy) > 20 {
+            return (vertical, abs(dx) > 20 ? horizontal : nil)
+        }
+        return (horizontal, nil)
+    }
+
+    // The exact pre-fix AX centers (New 391/392, Item 540/476,
+    // tray-11 643.5/308) reproduced the vertical two-node oscillation.
+    // This is deterministic direction-policy evidence, NOT simulator focus.
+    private func assertBoxFocusDirectionRegression() {
+        let item = focusDirectionPlan(dx: -149, dy: -84, preferVertical: true, firstVisit: true)
+        XCTAssertEqual(item.primary, .up)
+        let tray = focusDirectionPlan(dx: -252.5, dy: 84, preferVertical: true, firstVisit: true)
+        XCTAssertEqual(tray.primary, .down)
+        let revisit = focusDirectionPlan(dx: -149, dy: -84, preferVertical: true, firstVisit: false)
+        XCTAssertEqual(revisit.primary, .left)
+        XCTAssertEqual(revisit.fallback, .up)
+    }
+
     // Native focus after navigation may follow the previous spatial position.
     // Move using the simulated Siri Remote, not a test-only app route or tap.
     private func focusViaRemote(_ target: XCUIElement, preferVertical: Bool = false) {
-        XCTAssertTrue(target.waitForExistence(timeout: 8))
-        for _ in 0..<12 {
-            if target.hasFocus { return }
-            let focused = app.buttons.allElementsBoundByIndex.first(where: { $0.hasFocus })
-            guard let current = focused else {
-                XCTFail("No native Settings focusable button")
-                return
+        let appeared = target.waitForExistence(timeout: 8)
+        XCTAssertTrue(appeared)
+        guard appeared else { return }
+        do {
+            var visited = Set<String>()
+            for _ in 0..<12 {
+                guard target.exists else { XCTFail("Native focus target disappeared"); return }
+                if target.hasFocus { return }
+                guard let current = try focusedButtonSnapshot(), !current.identifier.isEmpty else {
+                    XCTFail("No identified native focused button")
+                    return
+                }
+                let firstVisit = visited.insert(current.identifier).inserted
+                let targetFrame = target.frame
+                let dx = targetFrame.midX - current.frame.midX
+                let dy = targetFrame.midY - current.frame.midY
+                print("OCF native focus route: \(current.identifier) -> \(target.identifier)")
+                // Align columns first when the target is far to one side. Then
+                // navigate vertically with the remote through the real layout.
+                // The catalog header and pager have different horizontal centers.
+                // Traverse the intervening card rows first for that real route;
+                // horizontal-only alignment otherwise oscillates between the two
+                // header arrows, as observed in native attempt 4.
+                // In the box editor, Up from Item reached tray-11 and Down
+                // returned to Item when New was offset left of both. Change
+                // axis on revisits instead of repeating that vertical cycle.
+                // After each press, inspect a fresh snapshot, never dereference
+                // a button captured before the accessibility hierarchy changed.
+                let plan = focusDirectionPlan(dx: dx, dy: dy, preferVertical: preferVertical, firstVisit: firstVisit)
+                remote.press(plan.primary)
+                if let fallback = plan.fallback,
+                   try focusedButtonSnapshot()?.identifier == current.identifier {
+                    remote.press(fallback)
+                }
             }
-            let dx = target.frame.midX - current.frame.midX
-            let dy = target.frame.midY - current.frame.midY
-            print("OCF native focus route: \(current.identifier) -> \(target.identifier)")
-            // Align columns first when the target is far to one side. Then
-            // navigate vertically with the remote through the real layout.
-            // The catalog header and pager have different horizontal centers.
-            // Traverse the intervening card rows first for that real route;
-            // horizontal-only alignment otherwise oscillates between the two
-            // header arrows, as observed in native attempt 4.
-            if preferVertical && abs(dy) > 20 {
-                remote.press(dy > 0 ? .down : .up)
-                if current.hasFocus && abs(dx) > 20 { remote.press(dx > 0 ? .right : .left) }
-            } else if abs(dx) > 110 {
-                remote.press(dx > 0 ? .right : .left)
-                if current.hasFocus && abs(dy) > 20 { remote.press(dy > 0 ? .down : .up) }
-            } else if abs(dy) > 20 {
-                remote.press(dy > 0 ? .down : .up)
-                if current.hasFocus && abs(dx) > 20 { remote.press(dx > 0 ? .right : .left) }
-            } else { remote.press(dx >= 0 ? .right : .left) }
+            waitFocus(target)
+        } catch {
+            XCTFail("Unable to capture actual native focus: \(error)")
         }
-        waitFocus(target)
     }
 
     private func waitLabel(_ element: XCUIElement, _ label: String) {
@@ -481,6 +540,7 @@ final class TVRemoteTests: XCTestCase {
     }
     func testHeldGuidedOriginalSceneRemoteSmoke() {
         continueAfterFailure = false
+        assertBoxFocusDirectionRegression()
         app.launch()
         let open=app.buttons["openManualDetailedVisual"]
         XCTAssertTrue(open.waitForExistence(timeout:12),"Exact staged guided data must expose the native practice route")
@@ -549,7 +609,11 @@ final class TVRemoteTests: XCTestCase {
             screenshot("guided-native-manual-mode-\(i)-playing-paused")
             if i==5 {
                 let editor=app.buttons["manualDetailedChooseBoxSymbols"];focusViaRemote(editor,preferVertical:true);remote.press(.select)
-                let add=app.buttons["boxEditor-new"];XCTAssertTrue(add.waitForExistence(timeout:8));focusViaRemote(add,preferVertical:true);remote.press(.select)
+                let add=app.buttons["boxEditor-new"],duplicate=app.buttons["boxEditor-duplicate"]
+                XCTAssertTrue(add.waitForExistence(timeout:8));XCTAssertTrue(duplicate.exists);XCTAssertFalse(duplicate.isEnabled)
+                focusViaRemote(add,preferVertical:true);waitFocus(add)
+                XCTAssertFalse(duplicate.hasFocus,"Disabled Duplicate must not capture native remote focus")
+                screenshot("guided-native-box-new-focus");remote.press(.select)
                 let field=app.textFields["boxEditor-name"];XCTAssertTrue(field.waitForExistence(timeout:8))
                 // Native menu must escape the focused field without closing
                 // the whole visual route; source user report was a focus trap.

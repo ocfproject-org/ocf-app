@@ -10,6 +10,47 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[3]
 class GuidedRoute(unittest.TestCase):
+    def test_native_box_focus_uses_fresh_hierarchy_not_stale_positional_element(self):
+        source=(ROOT/'tvos/product/Tests/TVRemoteTests.swift').read_text()
+        snapshot=source.split('private func focusedButtonSnapshot()',1)[1].split('private func focusDirectionPlan(',1)[0]
+        plan=source.split('private func focusDirectionPlan(',1)[1].split('private func assertBoxFocusDirectionRegression()',1)[0]
+        deterministic=source.split('private func assertBoxFocusDirectionRegression()',1)[1].split('private func focusViaRemote(',1)[0]
+        helper=source.split('private func focusViaRemote(',1)[1].split('private func waitLabel(',1)[0]
+        self.assertIn('node.elementType == .button && node.hasFocus',snapshot)
+        self.assertIn('matches.append((node.identifier, node.frame))',snapshot)
+        self.assertIn('for child in node.children { collect(child) }',snapshot)
+        self.assertIn('collect(try app.snapshot())',snapshot)
+        self.assertIn('guard matches.count <= 1',snapshot)
+        self.assertNotIn('allElementsBoundByIndex',helper)
+        self.assertNotIn('current.hasFocus',helper)
+        self.assertIn('for _ in 0..<12',helper)
+        self.assertIn('let firstVisit = visited.insert(current.identifier).inserted',helper)
+        self.assertIn('if preferVertical && firstVisit && abs(dy) > 20',plan)
+        self.assertIn('else if abs(dx) > 110 || (preferVertical && !firstVisit && abs(dx) > 20)',plan)
+        self.assertIn('target.waitForExistence(timeout: 8)',helper)
+        self.assertIn('guard appeared else { return }',helper)
+        self.assertIn('guard target.exists else { XCTFail',helper)
+        self.assertIn('if target.hasFocus { return }',helper)
+        self.assertIn('remote.press(plan.primary)',helper)
+        self.assertIn('try focusedButtonSnapshot()?.identifier == current.identifier',helper)
+        self.assertIn('remote.press(fallback)',helper)
+        self.assertIn('guard let current = try focusedButtonSnapshot(), !current.identifier.isEmpty',helper)
+        self.assertIn('XCTAssertEqual(item.primary, .up)',deterministic)
+        self.assertIn('XCTAssertEqual(tray.primary, .down)',deterministic)
+        self.assertIn('XCTAssertEqual(revisit.primary, .left)',deterministic)
+        self.assertIn('waitFocus(target)',helper)
+        self.assertIn('XCTFail("Unable to capture actual native focus:',helper)
+        test=source.split('func testHeldGuidedOriginalSceneRemoteSmoke()',1)[1]
+        self.assertIn('assertBoxFocusDirectionRegression()\n        app.launch()',test)
+        self.assertIn('XCTAssertFalse(duplicate.isEnabled)',test)
+        self.assertIn('focusViaRemote(add,preferVertical:true);waitFocus(add)',test)
+        self.assertIn('XCTAssertFalse(duplicate.hasFocus',test)
+        self.assertIn('screenshot("guided-native-box-new-focus");remote.press(.select)',test)
+        self.assertIn('remote.press(.menu);waitFocus(app.buttons["boxEditor-commit"])',test)
+        self.assertIn('guided-box-synthetic-personal-object-return',test)
+        self.assertIn('guided-native-mode-return-after-done',test)
+        self.assertIn('guided-native-mode-return-after-menu',test)
+
     def test_official_bed_catalog_equals_ordinary_pins_and_uses_real_picker(self):
         transfer=(ROOT/'tvos/product/TVRecordingTransfer.swift').read_text()
         native=(ROOT/'tvos/product/TVGuidedNativeData.swift').read_text()
