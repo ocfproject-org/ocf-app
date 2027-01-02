@@ -1795,7 +1795,19 @@ def gh(path):
     # metadata paths. The protected plan has Actions read only; native builds
     # never receive this token. Avoid shared anonymous runner-rate exhaustion.
     require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*|runs/[1-9][0-9]*/artifacts\?per_page=100|workflows/(?:app-ui-regression|app-feature-docs|guided-android-runtime-qualification)\.yml/runs\?branch=main&event=push&head_sha=[a-f0-9]{40}&per_page=100)|pulls/[1-9][0-9]*|git/commits/[a-f0-9]{40}|git/ref/tags/v0\.1\.0-alpha\.384|compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}',path), 'Unexpected hosted metadata path')
-    raw=subprocess.check_output(['gh','api','--hostname','github.com',f'repos/{REPO}/{path}'],stderr=subprocess.DEVNULL,timeout=30)
+    # Read-only metadata may briefly return a gateway/server failure while
+    # another exact job is finishing. Never retry an authorization error,
+    # malformed successful response, missing proof, or any mutation.
+    args=['gh','api','--hostname','github.com',f'repos/{REPO}/{path}']
+    for attempt in range(3):
+        try:
+            raw=subprocess.check_output(args,stderr=subprocess.PIPE,timeout=30)
+            break
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as exc:
+            transient=isinstance(exc,subprocess.TimeoutExpired) or bool(re.search(rb'\bHTTP (?:500|502|503|504)\b',exc.stderr or b''))
+            if not transient or attempt==2:
+                raise ValueError('Hosted proof metadata read unavailable') from None
+            time.sleep((5,15)[attempt])
     require(0<len(raw)<=2<<20,'Unexpected hosted proof metadata bounds')
     return json.loads(raw,object_pairs_hook=unique)
 
