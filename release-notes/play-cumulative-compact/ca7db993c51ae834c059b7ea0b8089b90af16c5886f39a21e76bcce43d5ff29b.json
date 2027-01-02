@@ -1,0 +1,38 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• ARM64 direct Preview only: own MEGA folders, local bookmarks, paths, file preview, Focus tags, lossless FLAC import/optional trim.",
+        "es": "• Solo Preview ARM64 directa: carpetas MEGA propias, marcadores locales, rutas, preescucha, Focus, importar FLAC sin pérdida/recorte opc.",
+        "fr": "• Préversion ARM64 directe seule : dossiers MEGA perso, favoris locaux, fil d’Ariane, préécoute, Focus, import FLAC sans perte/coupe facult.",
+        "pt-BR": "• Só Preview ARM64 direta: pastas MEGA próprias, favoritos locais, caminhos, prévia, Focus, import. FLAC sem perdas/corte opc.",
+        "zh-Hans": "• 仅 ARM64 直装预览：自选 MEGA 文件夹、本地书签、路径导航、试听、Focus 元数据及无损 FLAC 导入/可选裁剪。"
+      },
+      "id": "reviewed-feature-android-arm64-audio-sources",
+      "source": {
+        "en-US": "• Android ARM64 direct Preview adds user-supplied MEGA folders, local bookmarks, breadcrumb browsing, selected-file previews, Focus metadata and lossless FLAC import with optional trimming. Other device builds do not yet support MEGA browsing.",
+        "es": "• La versión Preview directa de Android ARM64 añade carpetas MEGA del usuario, marcadores locales, navegación por rutas, preescucha, metadatos Focus e importación FLAC sin pérdida con recorte opcional. Los demás dispositivos aún no admiten la navegación por MEGA.",
+        "fr": "• La préversion Android ARM64 directe ajoute les dossiers MEGA de l’utilisateur, les favoris locaux, le fil d’Ariane, la préécoute, les métadonnées Focus et l’import FLAC sans perte avec découpe facultative. Les autres appareils ne permettent pas encore de parcourir MEGA.",
+        "pt-BR": "• A versão Preview direta para Android ARM64 adiciona pastas MEGA do usuário, favoritos locais, navegação por caminhos, prévia de áudio, metadados Focus e importação FLAC sem perdas com corte opcional. Outros dispositivos ainda não permitem navegar no MEGA.",
+        "zh-Hans": "• Android ARM64 直接安装的预览版新增用户自选 MEGA 文件夹、本地书签、路径导航、音频试听、Focus 元数据及可选裁剪的无损 FLAC 导入。其他设备版本暂不支持浏览 MEGA。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "c5073f5ff10c8b09711b351ecec9ffa1a1f36e898f50a4bdfd89f711f007108d",
+    "es": "7c89ce125f4bf0e7e9d2ebbe0735cf38dae1c3907d3486c383f14854941a6016",
+    "fr": "85965f349a542416125367990aa6d6dd5d93b82ebd9624ebedeee8ab9a843902",
+    "pt-BR": "cb97a70bbc359d127279a7db9e705914aaaf887307449749119fbb9f4e795463",
+    "zh-Hans": "394bdb23e8489a4800cce453d9e87369d56c9fc8de2c6167fb5536dea487b008"
+  },
+  "references": [
+    {
+      "index": 2,
+      "source": "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c",
+      "source_sha256": "9cd018564cddd476d6a739c396bdec1a681d8ff8778ccab29dd191bd59f99555",
+      "version": "0.1.0-alpha.380"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

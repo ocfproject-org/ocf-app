@@ -1,0 +1,220 @@
+{
+  "excluded": [
+    {
+      "index": 2,
+      "original_sha256": {
+        "en-US": "439425669c56234d46762790dd858da1a65fcde87b9c03b9da5cac6a45f250ed",
+        "es": "4e88499f3454760aa6c0ecd6371321ffc57b28dc4f6a31040ab0cfe8d885fed4",
+        "fr": "d70a7a2bbe68855314ff8750662cd04983eb0aa2365158c6e62ed3d50ddf4e44",
+        "pt-BR": "666262ef6b5870d9028bb191d8110ecac44213b13300c0b722034ece6f1c1498",
+        "zh-Hans": "fba8bd3f51e7dd8cd927ad30b1b42047f2599febc0d15ff29152805ecea528d7"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "fix-apple-direct-store-delivery.txt",
+        "source_sha256": "2d65425d09d191c2329643b9b41c456c867e8950456e769c2d2bf01bf255a450"
+      }
+    },
+    {
+      "index": 3,
+      "original_sha256": {
+        "en-US": "62e629f1c5a3aadc6854cfa39d190ce8285cb671f2e55965138002a86a26c38d",
+        "es": "6434c999de4c0a83a9f4552aea5caea1102e7a7f73eea89eb2ed0c9544d1bdd1",
+        "fr": "c11c3fd11f6be565dd69776c7b7c8077d648a0d18a50577aca12b264919cc482",
+        "pt-BR": "5d337cd1c3bc99a1d7d974080620db1ba6d3f098f100fdf48428d73122309975",
+        "zh-Hans": "709b2cc9a718eedb88294474c52c48774bb5873ead22d1dc4ab2ab225a523a9b"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "fix-apple-exact-native-marketing-version.txt",
+        "source_sha256": "bed2acd96637e72aa9d659cef4cc1a4d75bce6f732838505740e7bfdbd640ae7"
+      }
+    },
+    {
+      "index": 4,
+      "original_sha256": {
+        "en-US": "ffdbe0d25c953acd2cc08b2ad23c5e5a36355afb4077ff308b430a438ba8d645",
+        "es": "bf2f34d5a5d9115b0a32e119d93336742e6ee45d76473216cbbf186c8b3b1db7",
+        "fr": "479d3ab146d0f7ab4e5c98c0b54d0fdb901bc5aaede8265f8f9e23bb8229e094",
+        "pt-BR": "02bf9e8673eab84257c24f24f877df6b083411c8af5b1eda1a74fd9386936fd2",
+        "zh-Hans": "39a7b5ef948dda8f2eb0ce184b712e4f771878514366957b44f0bf9db277e3dd"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "fix-apple-frozen-production-prepare.txt",
+        "source_sha256": "ce8f3717d63b4d37050d0c7971b350df1bfafa13f95026a7004e10712d7ddb9c"
+      }
+    },
+    {
+      "index": 5,
+      "original_sha256": {
+        "en-US": "3766c3c9692e56f98d78a331c2c67c16306c67e3191e28363a6e824856d0b0f6",
+        "es": "3c73e16abea3d8b0c62c0a24b689cc3a30999ca737ca53e8bfed718d3f4e5ccd",
+        "fr": "209799c99417af1f7f340d44e45109e88273a7f7b4bf025af891305544dba8c4",
+        "pt-BR": "da7145866937f609cbcc16835b8cd313a69980c41bf72bb76c8d00837ccdc040",
+        "zh-Hans": "0b945d6ca62d6f0376b4b509bb57cce19be456a1c42101554d449454d4a09a79"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "fix-apple-standing-store-delivery.txt",
+        "source_sha256": "a5077eebac33d43d8be89282bf3314c92bb8da50540f97de9a0c0df2f223eed3"
+      }
+    },
+    {
+      "index": 9,
+      "original_sha256": {
+        "en-US": "eef121dcf31eee985b5301744459bfd72f0540b80bbd8c4ea49c230310c1642a",
+        "es": "fc4d368086e75798f5273b687f475925f21895d8e1f1e7297d46fba28fca46fb",
+        "fr": "c852b5d274c880bd6c660b732682c4948fc34fd59f18cabacdebec1a3e28c6c8",
+        "pt-BR": "5a0ea57dbbd06585041840d2e745f8ca8943118e51aad8cb47327a896d07ca95",
+        "zh-Hans": "eeb29224a056ed8d5cdd24c09d4a4f5af16067d46ee011f92f3c16977e9ebfd3"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-apple-copyright-draft.txt",
+        "source_sha256": "d031bcac763d924faeac8a1defa6d70fd9d2fe964d33bef3260369b10cacbf39"
+      }
+    },
+    {
+      "index": 10,
+      "original_sha256": {
+        "en-US": "10fabf80977acdb8110c23624c29840cbd90c21092e34e8727e07e2c74a54a37",
+        "es": "a5a465746cfee6e5dc8aef039faa44774b849475723bb5e4c3ab8ce1ec609152",
+        "fr": "836b16bfe396f1993e6755f5468476bb00e4577f256865caf8061d5ecd42abea",
+        "pt-BR": "ceaa7f1bc2a3ed2bff663247c6cceef638b919e98f27cbd9d4cc61feb7fbc3d5",
+        "zh-Hans": "5e396c28bc18c8629090df9a6af0d653365783b1d56513f12b13438161131e41"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-apple-public-store-source-control.txt",
+        "source_sha256": "43ed214e28456b79923decd38d86be08c5b8dff0e3e4b966072bda51c161d327"
+      }
+    },
+    {
+      "index": 11,
+      "original_sha256": {
+        "en-US": "4a87c78c8aaa19b6370ac3357af0efd2494c8ab56dc1c54ea8c111cf3ccfafc8",
+        "es": "f3d77586ac42fcc2766228f056a12a58e8ea2eadc4c563bf27ac5e9815c66135",
+        "fr": "bdd5375be1fadad2b08d234ad830dd987dab9c5a82b04e574b3765db32e0e182",
+        "pt-BR": "3d12fb27220db6f487c52c298bafe7c426114810c41723390b50fe4fa0857558",
+        "zh-Hans": "8fbc019b4e36a96fb68b037735f058749861473abac3e2696c4533c181a8c489"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-private-signed-proof.txt",
+        "source_sha256": "eefa7debb56779e5e64c45dcf3750deeb9ef6b5fd202f8cd6b06758e2ae0313c"
+      }
+    },
+    {
+      "index": 12,
+      "original_sha256": {
+        "en-US": "77ae4c3a3015018d1694c0c8ef76b0fb9c84eb0a40fda5d81ad78acc3fcaac66",
+        "es": "a6c9794e2bed288fb59a244fbe082e1211862710c520cd477ae46232f30320b8",
+        "fr": "81f47149a0d86226f6d051437f6332874a9db8634f4a2ba4f5283bc09d65d569",
+        "pt-BR": "6cda783c6fb7f748215680de0306506fa85f9efd7fea878101c928231a9c388c",
+        "zh-Hans": "bddee4a13f41f9c0e03a4222cf9262bde3860b8626f51af3ff5dd20e4cede75f"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-store-preflight-auth-363.txt",
+        "source_sha256": "c7f014588a2dbb73bccdc3e35182accb0382bb1e2a59fca7f74359a0d694012b"
+      }
+    },
+    {
+      "index": 13,
+      "original_sha256": {
+        "en-US": "e84b2154e57dd68344648eb3fd184c4ce8ea25c883b8ac8fe1d593e9b750a67c",
+        "es": "91cf881e225b957d4ae32155b05cf10a590f4d3b85cb616be68755017b62c4b8",
+        "fr": "7f848d0dc7c7a21edb17f25288cae46918bcd4ffd8c965bb8e18da5d22225043",
+        "pt-BR": "874de1f8f8c5a1b1121c4f17fb9c2ba486e7d3475e03d97b8a21fbdf26ea8713",
+        "zh-Hans": "2d36ed6bc07b5b03061def67e5ddb2b224cf864f7ea7abbac094c58fef3c311d"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-store-public-cli-proof-363.txt",
+        "source_sha256": "fa698b77e10b3a53b446141cfd54f7fd4b436cc334d50c87f09dc7bf6c87f0d1"
+      }
+    },
+    {
+      "index": 14,
+      "original_sha256": {
+        "en-US": "b4617179de56c3517147a5af729957999f68070ff870fa275d198392496ce5ec",
+        "es": "ef038ab6107f410f338e3447d9f6029d769829b03b47647fc4a97b136026e0ef",
+        "fr": "9ab520a6f45f701424a1f109118132802ade5cc04f7ebb9586c5bd927628f638",
+        "pt-BR": "5013c5db880a3bdd8c6729adf4761d928d6190661ba6de0bf1efb168b996be4e",
+        "zh-Hans": "d8af5cb2de6b8dd2a90fdca97ed5e4f18ecfe6571b20d658c7136b875e0e4fd7"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-store-recovery-363.txt",
+        "source_sha256": "0edf9780363b8bb4bcbf9a3852fc1ab3eed3dceaa78d8043295b2393f45be345"
+      }
+    },
+    {
+      "index": 15,
+      "original_sha256": {
+        "en-US": "7201dcfb7284d0334a298508f2a4d4d0c53c98133c9204641fa4e24e6c49b45c",
+        "es": "2da8dc0e50372a897ab11d061e797a8f3d42305facb6d88e7c41d59397f20620",
+        "fr": "b02f409e59e191e7eadb8fd4a9733c33a7033aeb5db350b591604ad4cc0e49d8",
+        "pt-BR": "f197cd4047c4eb06aff503627a31d406c102b749421695879157fca0558ebec8",
+        "zh-Hans": "275ce99c27e04e7b91657e9d77adf866b32340e290a701d61f9483cad5b0bce1"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-store-recovery-364.txt",
+        "source_sha256": "aa7f69792f6320fef9fd9fab47884b81b4e1cf28819d64a423c6615c4ea81886"
+      }
+    },
+    {
+      "index": 16,
+      "original_sha256": {
+        "en-US": "64fd0bdf487b55eedec1da32ee56be4edd29a88dafab69532c751f02552c6792",
+        "es": "e02ef4717ebac7bcb3ffb8a387d8a6395d0440fe8958c74653a083e6867c7201",
+        "fr": "31b53785606213650a472e49a4daab77d34b74ebed492ee7331912234e84b59d",
+        "pt-BR": "276320fe607c72ac65cf46da6db4be8998edd39c0355bb010b476ad29382dd2a",
+        "zh-Hans": "83a1fad9f1a6be124912917f5c6db866b1848309592bfcb769e44b8d99ee2753"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-store-upload-362.txt",
+        "source_sha256": "87d206c055374a9b9eda4769b4b6129f2119a145189808b326970bb2fdb4d964"
+      }
+    },
+    {
+      "index": 17,
+      "original_sha256": {
+        "en-US": "28da8ae365bc2005c25c6e74ce4cf5433be5c7f7035808883006e77aa3762b6d",
+        "es": "1bae3c435bc8e6097d88e5ce25d9f32bfea01536f55774de45ce46ecba752f93",
+        "fr": "3a10e0f5edfbf521b3d3c28c595002afea3039744766b45cc0e0592a721e837f",
+        "pt-BR": "2562ba8e67c17dda801d292bdf506b419c341c331bd5f30b5d9c06875b610779",
+        "zh-Hans": "5134918128bc3a97be969f657b83148bfc71d1d473de156482dc524ce588c5b3"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-store-upload-363.txt",
+        "source_sha256": "51d8611c778037d243bf4b36dc0fe79587bcd546bc51db2cc8d4df1364b362ae"
+      }
+    },
+    {
+      "index": 18,
+      "original_sha256": {
+        "en-US": "ac6f39793500e14d848c800ac9d04add2ca55d0e23b64b8685894cac000656d5",
+        "es": "772020b0af5b4be7f62829b2d3a0843187093f092f4b8d7f2fde81ab717e4f5a",
+        "fr": "8f21024c8b56edc0381d20764355a9f3b5f3c31e1ae1cd9ab97708b98137d4e9",
+        "pt-BR": "b020475a93d2042baea99e18137c508900f95ee06b3b64d2af4668b5a65a004e",
+        "zh-Hans": "38815c9842cfc241f5f7f3fd770384ab0b9c0cb57e3abe6cd684446e0e37025a"
+      },
+      "reason": "apple-only",
+      "source_fragment": {
+        "name": "install-tvos-store-upload-364.txt",
+        "source_sha256": "7f3c9b886ac607b99963bece99da04b07cd9c6a90beee5628345439e8c050af9"
+      }
+    }
+  ],
+  "previous": "548f10a2c9c5435357e1c8f3b89cc8282fb9c1e2",
+  "schema": 1,
+  "scope": "reviewed-historical-apple-only-play-not-embedded",
+  "source": "cc9e718b54310b6b5128740a0347ab3253715cf8",
+  "source_sha256": "df4abc901a362defb92febd2f373593619a360a5733f2fe621491439ce12f8c9",
+  "version": "0.1.0-alpha.379"
+}

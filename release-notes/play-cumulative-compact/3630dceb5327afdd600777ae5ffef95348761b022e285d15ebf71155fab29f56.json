@@ -1,0 +1,38 @@
+{
+  "claims": [
+    {
+      "compact": {
+        "en-US": "• TV: folders/audio actions side by side, explicit remote text edit, focused transfer cancel; true FLAC extension; optional MEGA data notice pre-browse.",
+        "es": "• TV: carpetas/acciones audio en paralelo; edición explícita texto/mando, foco en cancelar transf.; extensión FLAC real; aviso técnico MEGA previo.",
+        "fr": "• TV : dossiers/actions audio côte à côte, saisie explicite télécommande, focus annuler transferts ; extension FLAC réelle ; avis technique MEGA préalable.",
+        "pt-BR": "• TV: pastas/ações áudio lado a lado, edição explícita pelo controle, foco ao cancelar transf.; extensão FLAC real; aviso técnico MEGA prévio.",
+        "zh-Hans": "• 电视来源：文件夹/音频操作并排、遥控显式编辑文字、聚焦取消传输；FLAC 扩展名正确；浏览前说明 MEGA 技术数据。"
+      },
+      "id": "reviewed-fix-sources-tv-remote-and-excerpt-labels",
+      "source": {
+        "en-US": "• Sources TV browsing now keeps folders and audio actions side by side, with explicit remote text editing and focused transfer cancellation. Saved FLAC excerpts use their actual file format in the filename. Sources explains optional MEGA technical metadata before browsing.",
+        "es": "• La navegación de Fuentes en TV mantiene las carpetas y las acciones de audio en paralelo, con edición de texto explícita y cancelación de transferencias enfocada con el mando. Los fragmentos FLAC guardados usan su formato real en el nombre del archivo. Fuentes explica la información técnica de MEGA antes de explorar.",
+        "fr": "• Dans Sources sur TV, les dossiers restent à côté des commandes audio, avec saisie explicite à la télécommande et mise au point sur l’annulation des transferts. Les extraits FLAC enregistrés utilisent leur format réel dans le nom du fichier. Sources présente les données techniques de MEGA avant la navigation.",
+        "pt-BR": "• A navegação em Fontes na TV mantém pastas e ações de áudio lado a lado, com edição explícita pelo controle remoto e foco no cancelamento de transferências. Trechos FLAC salvos usam o formato real no nome do arquivo. Fontes explica os dados técnicos do MEGA antes de navegar.",
+        "zh-Hans": "• 电视端的来源浏览并排保留文件夹和音频操作，支持遥控器显式编辑文字及聚焦取消传输。保存的 FLAC 片段文件名会显示实际文件格式。 浏览前，来源功能会说明 MEGA 的技术数据。"
+      }
+    }
+  ],
+  "original_sha256": {
+    "en-US": "2b2b107b5c3cf26d53cbd1babde45bd743febde26aa57a00043246e1fcf12d54",
+    "es": "4f76bc533247df316002573e2d1b465f56a8ff0fc6da299724568b8447b12933",
+    "fr": "c09b4f003b67e751d89fcfa077115d426acf116a5104f54ae1faa5f5b2b77385",
+    "pt-BR": "3f7635cbd716caa630bc115b8e168c627ceb3812a4870070f07ae02d95fadb46",
+    "zh-Hans": "a5d91101eb3fb578bbd174180cc0c2ba6da80bf2f99f2a278699f8f1d193d1d8"
+  },
+  "references": [
+    {
+      "index": 4,
+      "source": "3bf1f0387c89dd0f5d0566d0ca9d144892f4a95c",
+      "source_sha256": "9cd018564cddd476d6a739c396bdec1a681d8ff8778ccab29dd191bd59f99555",
+      "version": "0.1.0-alpha.380"
+    }
+  ],
+  "schema": 1,
+  "scope": "reviewed-cumulative-play-bullet-only-not-embedded"
+}

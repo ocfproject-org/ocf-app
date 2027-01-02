@@ -125,6 +125,25 @@ class HistoricalAppleScopeTests(unittest.TestCase):
         self.assertEqual(self.packs, before_packs)
         self.assertIn(APPLE, self.source[V]["blocks"])
 
+    def test_reviewed_fix_apple_selector_still_requires_immutable_proof(self):
+        # An Apple-only fix is eligible for explicit review, never for automatic
+        # omission. The exact source proof still checks its immutable category,
+        # occurrence, complete locale text and reviewed registry bytes.
+        bad = copy.deepcopy(self.manifest)
+        bad["excluded"][0]["source_fragment"]["name"] = "fix-apple-store-signing.txt"
+        with self.assertRaisesRegex(Hold, "category differs"):
+            self.check(bad)
+        bad["excluded"][0]["source_fragment"]["name"] = "fix-android-store-signing.txt"
+        with self.assertRaisesRegex(Hold, "Apple distribution fragment"):
+            self.check(bad)
+        actual = json.loads((a.ROOT / DIRECTORY / "0.1.0-alpha.379.json").read_bytes())
+        rows = actual["excluded"]
+        self.assertEqual(len(rows), 14)
+        self.assertEqual({row["index"] for row in rows}, {2,3,4,5,*range(9,19)})
+        self.assertEqual(sum(row["source_fragment"]["name"].startswith("fix-") for row in rows), 4)
+        self.assertTrue(all(row["reason"] == "apple-only" and
+                            set(row["original_sha256"]) == set(a.LOCALES) for row in rows))
+
     def test_wrong_source_previous_chapter_version_current_target_held(self):
         for field, value in (("source", "d" * 40), ("previous", "d" * 40),
                              ("source_sha256", "d" * 64), ("version", "0.1.0-alpha.9990")):
