@@ -246,6 +246,30 @@ PYCODE
   grep -F 'ocf_tv_transfer_review' "$evidence/$platform-product-symbols.txt"
   if [[ "$platform" == appletvsimulator ]]; then
     stage=simulator-storage-proof
+    # The actual unsigned test app returned errSecMissingEntitlement (-34018)
+    # on the production Keychain lookup. Give only this fresh simulator app
+    # a test application identity; keep physical-device and distribution
+    # archives unsigned here, and do not change the production bookmark store.
+    test_identity="OCFTEST001.org.ocfproject.ocf.tvos.development"
+    entitlements="$out/simulator-test-identity.plist"
+    python3 - "$app/Info.plist" "$entitlements" "$test_identity" <<'PYCODE'
+import pathlib,plistlib,sys
+info,output,identity=sys.argv[1:]
+assert plistlib.loads(pathlib.Path(info).read_bytes())['CFBundleIdentifier']=='org.ocfproject.ocf.tvos.development'
+assert identity=='OCFTEST001.org.ocfproject.ocf.tvos.development'
+pathlib.Path(output).write_bytes(plistlib.dumps({'application-identifier':identity,'keychain-access-groups':[identity]}))
+PYCODE
+    # The guided resources have already been staged. Seal the exact app once,
+    # using an ad-hoc identity without credentials or provisioning profiles.
+    codesign --force --sign - --timestamp=none --entitlements "$entitlements" "$app" > "$evidence/simulator-test-signing.txt" 2>&1
+    codesign --verify --strict "$app" >> "$evidence/simulator-test-signing.txt" 2>&1
+    codesign --display --entitlements - "$app" > "$evidence/simulator-test-entitlements.plist" 2>> "$evidence/simulator-test-signing.txt"
+    python3 - "$evidence/simulator-test-entitlements.plist" "$entitlements" <<'PYCODE'
+import pathlib,plistlib,sys
+actual,expected=[plistlib.loads(pathlib.Path(p).read_bytes()) for p in sys.argv[1:]]
+assert actual==expected, 'Unexpected simulator test Keychain identity'
+PYCODE
+    test ! -e "$app/embedded.mobileprovision"
     # Fresh TV Simulator; exact app/test target, synthetic fixture only.
     run="$(python3 - "$derived/Build/Products" "$app" <<'PYCODE'
 import pathlib,plistlib,sys
