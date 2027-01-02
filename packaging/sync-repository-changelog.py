@@ -1029,8 +1029,24 @@ def is_exact_play_history_control(git,before,after):
         return False
 
 
+def is_exact_reviewed_play_history_control(git,before,after):
+    # Only this exact known union and independently reviewed control/receipt
+    # topology. This classifier cannot establish release eligibility. Actual
+    # normal PR and prior/current native/CI are independently verified by the
+    # original release-policy path.
+    import guided_android_release_policy as policy
+    if before!=policy.HISTORY_BASE or not re.fullmatch(r'[0-9a-f]{40}',after):return False
+    try:
+        raw=git('show',after+':'+policy.HISTORY_RECEIPT)
+        review=policy.history_control_graph(git,after,raw)
+        # One independently reviewed recovery of the actual failed .384
+        # freeze must take the ordinary protected-main release path instead.
+        return review['scope']==policy.HISTORY_SCOPE
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError):return False
+
+
 def is_no_release(git,before,after):
-    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after) or is_exact_play_history_control(git,before,after)
+    return is_reconciliation(git,before,after) or is_apple_copyright_only(git,before,after) or is_tvos_private_proof_only(git,before,after) or is_exact_tvos_store_upload_control(git,before,after) or is_exact_tvos_363_private_recovery(git,before,after) or is_exact_tvos_363_public_usage_control(git,before,after) or is_exact_tvos_363_store_upload_control(git,before,after) or is_exact_tvos_363_preflight_auth_control(git,before,after) or is_exact_tvos_364_private_recovery(git,before,after) or is_exact_tvos_364_store_upload_control(git,before,after) or is_exact_public_store_source_control(git,before,after) or is_exact_public_store_frozen_prepare_fix(git,before,after) or is_exact_public_store_marketing_fix(git,before,after) or is_exact_public_store_direct_delivery(git,before,after) or is_exact_public_store_standing_delivery(git,before,after) or is_exact_public_store_queue_origin_fix(git,before,after) or is_exact_play_cumulative_control(git,before,after) or is_exact_public_history_capacity(git,before,after) or is_exact_play_history_control(git,before,after) or is_exact_reviewed_play_history_control(git,before,after)
 
 
 def main():

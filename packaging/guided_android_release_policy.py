@@ -501,8 +501,122 @@ def selected_sources_repair(repo,source,raw,_depth):
     records['sources_repair_review']={**r,'anchor':anchor,'head':head,'tree':repair_tree(repo,anchor)}
     return mode,marker,records
 
+# One exact non-product control anchor; no generic successor exemption.
+HISTORY_BASE='ff7156bad23fd247c2536ab3e828e9367910f77b'
+HISTORY_BASE_TREE='50ac47d55daa9dc302b49f4ca7a01937afb346f9'
+HISTORY_UNION='17340c43e64c03af61fa03f841fab94b895f42fc'
+HISTORY_UNION_TREE='b7af9360db8b42bd5377ad29777844e94255c854'
+HISTORY_UNION_DELTA='ced13172f5f06b4d22b725e17452a2ee4e35c4bda42db76c8f3ac86e83b115cc'
+HISTORY_PRIOR_RECEIPT='c4b418c3f47375a8bb94dd19d9e9e24d825fc5ad9b634e2528dbd40ebc51a4d3'
+HISTORY_ORIGINAL_HEADS=('736bc77b997e36c7717e15aaf97bd5f5c1df5245','ff6e901bad3f7c5c545f951a6d562e9e7d054435')
+HISTORY_PR=633
+HISTORY_RECEIPT='packaging/guided-android-reviewed-play-history-control.json'
+HISTORY_SCOPE='exact-reviewed-inactive-play-history-control'
+HISTORY_RECOVERY_SCOPE='exact-reviewed-384-public-history-freeze-recovery'
+HISTORY_RECOVERY_TAG='v0.1.0-alpha.384'
+HISTORY_RECOVERY_RUN=53219469010
+HISTORY_RECOVERY_JOBS={
+    164806411616:('plan','success'),
+    164813502778:('tag','success'),
+    164813502873:('Wait for exact protected-main Play readiness','success'),
+    164813505445:('Freeze a no-publish changelog fixture','skipped'),
+    164813540387:('Freeze the release notes before building','failure'),
+    164813719560:('Android unsigned ${{ matrix.format }} signing input','skipped'),
+    164813719767:('Linux amd64 Debian package','skipped'),
+    164813720180:('Windows x64 portable ZIP','skipped'),
+    164813720223:('Verify hosted desktop packages for promotion','skipped'),
+    164813720578:('Publish only verified desktop installers from main','skipped'),
+    164813721049:('Windows per-user Setup from verified same-run ZIP','skipped'),
+    164813721167:('Confirm complete immutable published history','skipped'),
+    164813721923:('Append only verified Windows Setup to the existing public release','skipped'),
+}
+HISTORY_CONTROL_PATHS=frozenset({ROLLING_POLICY,ROLLING_TEST,'packaging/sync-repository-changelog.py'})
+
+
+def history_receipt(raw):
+    r=decode(raw)
+    require(isinstance(r,dict) and set(r)=={'schema','scope','base','union','union_tree','union_delta_sha256',
+            'prior_repair_sha256','pr','platforms','reviewed_control','control_delta_sha256'} and
+            type(r['schema']) is int and r['schema']==1 and r['scope'] in (HISTORY_SCOPE,HISTORY_RECOVERY_SCOPE) and
+            r['base']==HISTORY_BASE and r['union']==HISTORY_UNION and r['union_tree']==HISTORY_UNION_TREE and
+            r['union_delta_sha256']==HISTORY_UNION_DELTA and r['prior_repair_sha256']==HISTORY_PRIOR_RECEIPT and
+            type(r['pr']) is int and r['pr']==HISTORY_PR and r['platforms']==SOURCES_ALL and
+            isinstance(r['reviewed_control'],str) and SHA.fullmatch(r['reviewed_control']) and
+            digest(r['control_delta_sha256']),'Invalid exact Play/history control receipt')
+    return r
+
+
+def history_control_graph(git,anchor,raw):
+    """Exact local object binding, not a release admission or a remote review."""
+    r=history_receipt(raw)
+    def parents(rev):
+        row=git('rev-list','--parents','-n','1',rev).decode().split()
+        require(bool(row) and row[0]==rev and all(SHA.fullmatch(x) for x in row),'Invalid exact history ancestry')
+        return row[1:]
+    def tree(rev):
+        value=git('rev-parse',rev+'^{tree}').decode().strip()
+        require(SHA.fullmatch(value),'Invalid exact history tree')
+        return value
+    def data(rev,path):
+        row=git('ls-tree','-z',rev,'--',path)
+        if not row:return None
+        item=re.fullmatch(rb'100644 blob ([a-f0-9]{40})\t'+re.escape(path.encode())+rb'\0',row)
+        require(item is not None,'Unexpected mode in exact history control: '+path)
+        return git('cat-file','blob',item[1].decode())
+    def delta(base,head):
+        paths=set(git('diff','--no-renames','--name-only','-z',base,head).decode().strip('\0').split('\0'))-{''}
+        return {p:{'before':None if (a:=data(base,p)) is None else sha(a),
+                   'after':None if (b:=data(head,p)) is None else sha(b)} for p in sorted(paths)}
+    require(tree(HISTORY_BASE)==HISTORY_BASE_TREE and tree(HISTORY_UNION)==HISTORY_UNION_TREE,
+            'Known exact history union tree differs')
+    for prior in (HISTORY_BASE,*HISTORY_ORIGINAL_HEADS):
+        require(git('merge-base',prior,HISTORY_UNION).decode().strip()==prior,'Known history union ancestry differs')
+    known=delta(HISTORY_BASE,HISTORY_UNION)
+    require(len(known)==29 and sources_change_digest(known)==HISTORY_UNION_DELTA,'Known exact history union delta differs')
+    control=r['reviewed_control']; ps=parents(anchor)
+    require(len(ps)==2 and ps[0]==HISTORY_BASE,'Exact history normal merge base differs')
+    head=ps[1]
+    require(parents(control)==[HISTORY_UNION] and parents(head)==[control] and tree(anchor)==tree(head),
+            'Exact reviewed history control/head/merge topology differs')
+    changes=delta(HISTORY_UNION,control)
+    require(set(changes)==HISTORY_CONTROL_PATHS and all(v['before'] and v['after'] and v['before']!=v['after'] for v in changes.values())
+            and sources_change_digest(changes)==r['control_delta_sha256'],'Unreviewed or altered history control changes')
+    require(delta(control,head)=={HISTORY_RECEIPT:{'before':None,'after':sha(raw)}} and
+            data(anchor,HISTORY_RECEIPT)==data(head,HISTORY_RECEIPT)==raw,
+            'Exact history receipt-only head required')
+    require(data(anchor,SOURCES_REPAIR)==data(HISTORY_BASE,SOURCES_REPAIR) and
+            sha(data(anchor,SOURCES_REPAIR))==HISTORY_PRIOR_RECEIPT,'Prior exact repair receipt differs')
+    return {**r,'anchor':anchor,'head':head,'tree':tree(anchor)}
+
+
+def selected_history_control(repo,source,raw,_depth):
+    require(_depth<32,'History review chain exceeds reviewed bound')
+    anchor=command(repo,'log','--first-parent','-1','--format=%H',source,'--',HISTORY_RECEIPT).decode().strip()
+    require(SHA.fullmatch(anchor) and (anchor==source or ancestor(repo,anchor,source)),'Exact history anchor missing')
+    r=history_control_graph(lambda *args:command(repo,*args),anchor,raw)
+    mode,marker,records=selected(repo,HISTORY_BASE,_depth+1)
+    require(mode==PENDING and marker is not None and records.get('rolling_native')==HISTORY_BASE and
+            records.get('rolling_current')==HISTORY_BASE and
+            records.get('sources_review',{}).get('expected_platforms')==SOURCES_ALL,
+            'Prior exact all-six repair admission required')
+    for name in (MARKER,SUCCESSOR,ROLLING,SOURCES_BOOTSTRAP,SOURCES_REPAIR,'packaging/android-release-abi-policy.json',
+                 'packaging/android_release_abi.py',*[EVIDENCE+k+'.json' for k in requirement_set(parse_marker(marker))],PLAY_LOG_SNAPSHOT):
+        require(blob(repo,source,name)==blob(repo,HISTORY_BASE,name),'Prior reviewed history activation differs: '+name)
+    native=latest_native_source(repo,anchor,source,sources_delta) if anchor!=source else None
+    # Only the separately reviewed failed-freeze recovery scope may build a
+    # fresh version on this exact normal merge. It must observe actual native
+    # QA on the new source, not reuse the base's installed witness as its own.
+    fallback=anchor if r['scope']==HISTORY_RECOVERY_SCOPE else HISTORY_BASE
+    records['rolling_native']=native if native is not None else fallback
+    records['rolling_current']=source
+    records['history_control_review']=r
+    return mode,marker,records
+
+
 def selected(repo,source,_depth=0):
     require(blob(repo,source,SOURCES_PENDING) is None,'Sources parity is a pending-review draft, not release eligible')
+    history=blob(repo,source,HISTORY_RECEIPT)
+    if history is not None:return selected_history_control(repo,source,history,_depth)
     repair=blob(repo,source,SOURCES_REPAIR)
     if repair is not None:return selected_sources_repair(repo,source,repair,_depth)
     raw=blob(repo,source,SOURCES_BOOTSTRAP)
@@ -697,6 +811,29 @@ def verify_sources_repair_review(r,read):
     verify_repair_merge(read,630,REPAIR_PRIOR,REPAIR_APPLE_HEAD,REPAIR_APPLE,REPAIR_APPLE_TREE)
     verify_repair_merge(read,REPAIR_PR,REPAIR_APPLE,r['head'],r['anchor'],r['tree'])
 
+def verify_history_recovery(read):
+    """Read-only proof of one actual failed freeze before any package existed."""
+    prefix=f'actions/runs/{HISTORY_RECOVERY_RUN}/attempts/1'
+    run=read(prefix)
+    require((run.get('id'),run.get('run_attempt'),run.get('path'),run.get('event'),run.get('head_branch'),
+             run.get('head_sha'),run.get('status'),run.get('conclusion'))==
+            (HISTORY_RECOVERY_RUN,1,'.github/workflows/app-release-candidates.yml','push','main',HISTORY_BASE,'completed','failure')
+            and run.get('repository',{}).get('full_name')==REPO and run.get('head_repository',{}).get('full_name')==REPO,
+            'Exact failed history freeze recovery run differs')
+    jobs=read(prefix+'/jobs?per_page=100');rows=jobs['jobs']
+    require(jobs['total_count']==len(rows)==len(HISTORY_RECOVERY_JOBS) and
+            {j['id']:(j['name'],j['conclusion']) for j in rows}==HISTORY_RECOVERY_JOBS and
+            all(j.get('run_id')==HISTORY_RECOVERY_RUN and j.get('run_attempt')==1 and
+                j.get('head_sha')==HISTORY_BASE and j.get('status')=='completed' for j in rows),
+            'Exact failed freeze and skipped package jobs differ')
+    art=read(f'actions/runs/{HISTORY_RECOVERY_RUN}/artifacts?per_page=100')
+    require(art.get('total_count')==0 and art.get('artifacts')==[],
+            'Failed history freeze unexpectedly produced artifacts')
+    ref=read('git/ref/tags/'+HISTORY_RECOVERY_TAG)
+    require(ref.get('ref')=='refs/tags/'+HISTORY_RECOVERY_TAG and ref.get('object',{}).get('type')=='commit' and
+            ref['object'].get('sha')==HISTORY_BASE,'Original failed freeze tag is not immutable exact source')
+
+
 def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sleep=time.sleep):
     if read is None:read=gh
     if 'successor' in records:
@@ -722,6 +859,30 @@ def verify_successor_ci(records,read=None,wait=False,monotonic=time.monotonic,sl
                 'Exact prior all-six Sources repair review required')
         require(records.get('rolling_native') is not None and records.get('rolling_current') is not None,
                 'Exact current protected repair CI and installed native proof required')
+    if 'history_control_review' in records:
+        r=records['history_control_review']
+        verify_repair_merge(read,HISTORY_PR,HISTORY_BASE,r['head'],r['anchor'],r['tree'])
+        if r['scope']==HISTORY_RECOVERY_SCOPE:
+            verify_history_recovery(read)
+            require(records.get('rolling_native')!=HISTORY_BASE,'Fresh recovery requires new exact-source native QA')
+        require(records.get('sources_repair_review',{}).get('anchor')==HISTORY_BASE and
+                records.get('rolling_current') is not None and records.get('rolling_native') is not None,
+                'Exact prior/current history qualification required')
+        deadline=monotonic()+ROLLING_WAIT_SECONDS
+        while True:
+            if observe_rolling_ci(HISTORY_BASE,read) is not None:break
+            require(wait and monotonic()<deadline,'Prior exact history CI incomplete')
+            sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+        if records['rolling_current']!=r['anchor']:
+            deadline=monotonic()+ROLLING_WAIT_SECONDS
+            while True:
+                if observe_rolling_ci(r['anchor'],read) is not None:break
+                require(wait and monotonic()<deadline,'Exact history control merge CI incomplete')
+                sleep(min(ROLLING_POLL_SECONDS,max(0,deadline-monotonic())))
+        if records['rolling_native']!=HISTORY_BASE:
+            metadata=observe_normal_native(HISTORY_BASE,read)
+            require(metadata is not None,'Prior exact history installed native QA incomplete')
+            verify_normal_native_archive(HISTORY_BASE,metadata)
     native=records.get('rolling_native')
     if native is not None:
         deadline=monotonic()+ROLLING_WAIT_SECONDS
@@ -745,7 +906,7 @@ def gh(path):
     # Use the existing authenticated read-only GitHub client on fixed public
     # metadata paths. The protected plan has Actions read only; native builds
     # never receive this token. Avoid shared anonymous runner-rate exhaustion.
-    require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*|runs/[1-9][0-9]*/artifacts\?per_page=100|workflows/(?:app-ui-regression|app-feature-docs|guided-android-runtime-qualification)\.yml/runs\?branch=main&event=push&head_sha=[a-f0-9]{40}&per_page=100)|pulls/[1-9][0-9]*|git/commits/[a-f0-9]{40}|compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}',path), 'Unexpected hosted metadata path')
+    require(re.fullmatch(r'actions/(?:runs/[1-9][0-9]*/attempts/1(?:/jobs\?per_page=100)?|artifacts/[1-9][0-9]*|runs/[1-9][0-9]*/artifacts\?per_page=100|workflows/(?:app-ui-regression|app-feature-docs|guided-android-runtime-qualification)\.yml/runs\?branch=main&event=push&head_sha=[a-f0-9]{40}&per_page=100)|pulls/[1-9][0-9]*|git/commits/[a-f0-9]{40}|git/ref/tags/v0\.1\.0-alpha\.384|compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}',path), 'Unexpected hosted metadata path')
     raw=subprocess.check_output(['gh','api','--hostname','github.com',f'repos/{REPO}/{path}'],stderr=subprocess.DEVNULL,timeout=30)
     require(0<len(raw)<=2<<20,'Unexpected hosted proof metadata bounds')
     return json.loads(raw,object_pairs_hook=unique)
@@ -873,6 +1034,9 @@ def archive_binding(repo,source,product,mode,marker):
     require(not rp.is_symlink() and ((rolling is None and not rp.exists()) or (rp.is_file() and rp.read_bytes()==rolling)),'Product archive rolling review differs')
     sources=blob(repo,source,SOURCES_BOOTSTRAP); sp=product/SOURCES_BOOTSTRAP
     require(not sp.is_symlink() and ((sources is None and not sp.exists()) or (sp.is_file() and sp.read_bytes()==sources)),'Product archive Sources review differs')
+    history=blob(repo,source,HISTORY_RECEIPT); hp=product/HISTORY_RECEIPT
+    require(not hp.is_symlink() and ((history is None and not hp.exists()) or
+            (hp.is_file() and hp.read_bytes()==history)),'Product archive history control review differs')
     repair=blob(repo,source,SOURCES_REPAIR); pp=product/SOURCES_REPAIR
     require(not pp.is_symlink() and ((repair is None and not pp.exists()) or
             (pp.is_file() and pp.read_bytes()==repair)),'Product archive repair review differs')
@@ -900,9 +1064,19 @@ def archive_binding(repo,source,product,mode,marker):
             require((repo/'packaging'/rel).read_bytes()==(product/'packaging'/rel).read_bytes(),'Control/product guided content verifier differs: '+rel)
 
 
+def require_product_candidate(source,records):
+    # The exact control merge can retain historical qualification for later
+    # candidates, but is itself never a new package/release source.
+    history=records.get('history_control_review',{})
+    require(history.get('anchor')!=source or
+            (history.get('scope')==HISTORY_RECOVERY_SCOPE and records.get('rolling_native')==source),
+            'Exact Play/history control merge is not a product release candidate')
+
+
 def stage(repo,source,product,channel):
     require(channel in ('github-preview','play'),'Unexpected guided production route')
     mode,marker,records=selected(repo,source);require(mode in GUIDED_MODES,'Held source cannot stage a guided candidate')
+    require_product_candidate(source,records)
     protected_env(source)
     require(command(repo,'rev-parse','HEAD').decode().strip()==source and not command(repo,'status','--porcelain','--untracked-files=no'),'Clean exact protected product checkout required')
     require(not (product/'.git').exists(),'Use an exact fresh product archive')
@@ -935,7 +1109,7 @@ def verify_package(repo,source,product,package,channel,version,build,frozen,arch
     with ZipFile(package) as archive:
         require(not any(n.endswith('/ocf-sources-local-qualification.txt') for n in archive.namelist()),
                 'Local Sources qualification cannot be signed or released')
-    mode,marker,records=selected(repo,source);archive_binding(repo,source,product,mode,marker)
+    mode,marker,records=selected(repo,source);require_product_candidate(source,records);archive_binding(repo,source,product,mode,marker)
     if blob(repo,source,MARKER) is None:return mode
     if mode in GUIDED_MODES and not verified_release_plan(source,mode):
         verify_successor_ci(records)
@@ -1005,6 +1179,7 @@ def main():
             print(mode)
         else:
             mode,_,records=selected(ROOT,a.source)
+            require_product_candidate(a.source,records)
             if mode in GUIDED_MODES:
                 require(a.protected_build,'Qualified source must use protected original production route')
                 protected_env(a.source);verify_successor_ci(records,wait=True);hosted=records['hosted_android'];hosted_archive(hosted,hosted_metadata(hosted))
