@@ -249,4 +249,174 @@ class SourcesReview(unittest.TestCase):
             self.assertRaises(ValueError,P.verify_sources_package,root,apk,True,'play',None)
             self.assertRaises(ValueError,P.verify_sources_package,root,apk,True,'github-preview','arm64')
 
+class ExactSdkRepairReview(unittest.TestCase):
+    """Synthetic future control/repair topology; no active receipt or provider mutation."""
+    def setUp(self):
+        self.control='a'*40;self.head='b'*40;self.anchor='c'*40;self.tree='d'*40
+        self.control_delta={p:{'before':'a'*64,'after':'b'*64} for p in P.REPAIR_CONTROL_PATHS}
+        self.r={'schema':1,'scope':P.REPAIR_SCOPE,'prior_anchor':P.REPAIR_PRIOR,
+                'apple_control_merge':P.REPAIR_APPLE,'repair_pr':P.REPAIR_PR,
+                'reviewed_feature':P.REPAIR_FEATURE,'expected_platforms':list(P.SOURCES_ALL),
+                'apple_delta_sha256':P.REPAIR_APPLE_DELTA,'repair_delta_sha256':P.REPAIR_FEATURE_DELTA,
+                'reviewed_control':self.control,'control_delta_sha256':P.sources_change_digest(self.control_delta)}
+        self.old={'sources_review':{'anchor':P.REPAIR_PRIOR,'expected_platforms':list(P.SOURCES_ALL)},
+                  'sources_reviews':[{'prior':'untouched'}],'old_proof':'retained'}
+
+    def test_actual_known_graph_and_inactive_control_still_refused(self):
+        # The normal checkout includes the exact already reviewed historical
+        # Git objects. An unmerged feature without its new receipt stays held.
+        P.verify_repair_known_graph(P.ROOT)
+        old=P.selected(P.ROOT,P.REPAIR_PRIOR)[2]
+        self.assertEqual(old['sources_review']['expected_platforms'],P.SOURCES_ALL)
+        self.assertIsNone(P.blob(P.ROOT,P.REPAIR_FEATURE,P.SOURCES_REPAIR))
+        self.assertRaisesRegex(ValueError,'independently reviewed',P.selected,P.ROOT,P.REPAIR_FEATURE)
+
+    def test_known_graph_rejects_altered_historical_or_sdk_bytes(self):
+        original=P.changed_bytes
+        for target in (P.REPAIR_PRIOR,P.REPAIR_APPLE):
+            def tampered(repo,base,head):
+                d=original(repo,base,head)
+                if base==target:d[next(iter(d))]['after']='f'*64
+                return d
+            with self.subTest(target=target),patch.object(P,'changed_bytes',tampered):
+                self.assertRaises(ValueError,P.verify_repair_known_graph,P.ROOT)
+
+    def test_wrong_pr_anchor_scope_feature_or_digest_rejected(self):
+        self.assertEqual(P.repair_receipt(raw(self.r)),self.r)
+        for field,value in (('repair_pr',636),('prior_anchor','0'*40),
+            ('apple_control_merge','0'*40),('reviewed_feature','1'*40),
+            ('scope','ordinary'),('expected_platforms',P.SOURCES_ARM64),
+            ('expected_platforms',P.SOURCES_ALL+['other:arm64']),
+            ('apple_delta_sha256','1'*64),('repair_delta_sha256','2'*64),
+            ('reviewed_control','invalid'),('control_delta_sha256','0'*64)):
+            with self.subTest(field=field):
+                bad=copy.deepcopy(self.r);bad[field]=value
+                self.assertRaises(ValueError,P.repair_receipt,raw(bad))
+
+    def inspect(self,r=None,parents=None,trees=None,control_delta=None,receipt_delta=None,blobs=None):
+        r=self.r if r is None else r; data=raw(r)
+        parents=parents or {self.anchor:[P.REPAIR_APPLE,self.head],self.control:[P.REPAIR_FEATURE],
+                            self.head:[self.control]}
+        trees=trees or {self.anchor:self.tree,self.head:self.tree}
+        control_delta=self.control_delta if control_delta is None else control_delta
+        receipt_delta={P.SOURCES_REPAIR:{'before':None,'after':P.sha(data)}} if receipt_delta is None else receipt_delta
+        changes={(P.REPAIR_FEATURE,self.control):control_delta,(self.control,self.head):receipt_delta}
+        # These are deliberately synthetic future source fixtures, not a
+        # fabricated production approval. The real PR still has no receipt.
+        def blob(_repo,src,path):
+            if path==P.SOURCES_REPAIR:
+                return data
+            return b'identical original proof'
+        with patch.object(P,'verify_repair_known_graph'),patch.object(P,'repair_parents',
+                side_effect=lambda _repo,src:parents[src]),patch.object(P,'repair_tree',
+                side_effect=lambda _repo,src:trees[src]),patch.object(P,'command',return_value=self.anchor.encode()), \
+             patch.object(P,'changed_bytes',side_effect=lambda _repo,x,y:changes[(x,y)]), \
+             patch.object(P,'blob',side_effect=blob if blobs is None else blobs), \
+             patch.object(P,'requirement_set',return_value={'old-proof'}),patch.object(P,'parse_marker'), \
+             patch.object(P,'selected',return_value=(P.PENDING,b'original marker',copy.deepcopy(self.old))):
+            return P.selected_sources_repair(P.ROOT,self.anchor,data,0)
+
+    def test_future_exact_graph_keeps_old_proofs_and_demands_new_native(self):
+        mode,marker,records=self.inspect()
+        self.assertEqual(mode,P.PENDING);self.assertEqual(marker,b'original marker')
+        self.assertEqual(records['sources_review'],self.old['sources_review'])
+        self.assertEqual(records['sources_reviews'],self.old['sources_reviews'])
+        self.assertEqual(records['old_proof'],'retained')
+        self.assertEqual(records['rolling_native'],self.anchor)
+        self.assertEqual(records['rolling_current'],self.anchor)
+        self.assertEqual(records['sources_repair_review']['head'],self.head)
+        self.assertFalse(P.sources_delta(P.REPAIR_SCRIPT_PATHS))
+
+    def test_future_wrong_parent_tree_receipt_or_control_bytes_refused(self):
+        parents={self.anchor:[P.REPAIR_APPLE,self.head],self.control:[P.REPAIR_FEATURE],self.head:[self.control]}
+        for key in parents:
+            bad=copy.deepcopy(parents);bad[key][0]='f'*40
+            with self.subTest(key=key):self.assertRaises(ValueError,self.inspect,parents=bad)
+        bad=copy.deepcopy(parents);bad[self.anchor].append('e'*40)
+        self.assertRaises(ValueError,self.inspect,parents=bad)
+        self.assertRaises(ValueError,self.inspect,trees={self.anchor:self.tree,self.head:'f'*40})
+        self.assertRaises(ValueError,self.inspect,blobs=lambda *_:None)
+        bad=copy.deepcopy(self.control_delta);bad[next(iter(bad))]['after']='f'*64
+        self.assertRaises(ValueError,self.inspect,control_delta=bad)
+        bad=copy.deepcopy(self.control_delta);bad['packaging/audio-sources/verify-mega-android.py']={'before':'a'*64,'after':'b'*64}
+        r=copy.deepcopy(self.r);r['control_delta_sha256']=P.sources_change_digest(bad)
+        self.assertRaises(ValueError,self.inspect,r=r,control_delta=bad)
+        extra={P.SOURCES_REPAIR:{'before':None,'after':P.sha(raw(self.r))},
+               'packaging/android_release_abi.py':{'before':'b'*64,'after':'c'*64}}
+        self.assertRaises(ValueError,self.inspect,receipt_delta=extra)
+
+    def provider(self,number,base,head,anchor,tree):
+        repo={'full_name':P.REPO}
+        return {f'pulls/{number}':{'number':number,'merged':True,'draft':False,'state':'closed',
+                    'merge_commit_sha':anchor,'base':{'sha':base,'ref':'main','repo':repo},
+                    'head':{'sha':head,'repo':repo}},
+                f'git/commits/{anchor}':{'sha':anchor,'tree':{'sha':tree},
+                    'parents':[{'sha':base,'url':'fixture'},{'sha':head,'url':'fixture'}]},
+                f'git/commits/{head}':{'sha':head,'tree':{'sha':tree}}}
+
+    def repair_provider(self):
+        rows=self.provider(630,P.REPAIR_PRIOR,P.REPAIR_APPLE_HEAD,P.REPAIR_APPLE,P.REPAIR_APPLE_TREE)
+        rows.update(self.provider(P.REPAIR_PR,P.REPAIR_APPLE,self.head,self.anchor,self.tree))
+        return rows
+
+    def test_actual_pr_tree_model_wrong_identity_or_draft_refused(self):
+        r=self.inspect()[2]['sources_repair_review'];rows=self.repair_provider()
+        P.verify_sources_repair_review(r,lambda k:rows[k])
+        for key,field,value in (('pulls/630','number',635),('pulls/630','merged',False),
+            ('pulls/635','draft',True),('pulls/635','merged',False),
+            ('pulls/635','merge_commit_sha',P.REPAIR_FEATURE),
+            ('git/commits/'+self.anchor,'parents',[{'sha':P.REPAIR_FEATURE},{'sha':self.head}]),
+            ('git/commits/'+P.REPAIR_APPLE_HEAD,'tree',{'sha':P.REPAIR_FEATURE_TREE}),
+            ('git/commits/'+self.head,'tree',{'sha':P.REPAIR_FEATURE_TREE})):
+            bad=copy.deepcopy(rows);bad[key][field]=value
+            with self.subTest(key=key,field=field):
+                self.assertRaises(ValueError,P.verify_sources_repair_review,r,lambda k:bad[k])
+
+    def test_new_merge_review_cannot_substitute_for_native_current_ci(self):
+        r=self.inspect()[2]['sources_repair_review'];rows=self.repair_provider()
+        records={'sources_repair_review':r,'sources_review':copy.deepcopy(self.old['sources_review']),
+                 'rolling_native':self.anchor,'rolling_current':self.anchor}
+        wrong=copy.deepcopy(records);wrong['sources_review']['expected_platforms']=P.SOURCES_ARM64
+        self.assertRaisesRegex(ValueError,'prior all-six',P.verify_successor_ci,wrong,lambda k:rows[k])
+        for field in ('rolling_native','rolling_current'):
+            bad=copy.deepcopy(records);bad.pop(field)
+            self.assertRaisesRegex(ValueError,'current protected repair',P.verify_successor_ci,bad,lambda k:rows[k])
+        # Exact actual provider proof is still required; neither a review nor
+        # a synthetic fixture can make the normal native or UI/docs check pass.
+        with patch.object(P,'observe_normal_native',return_value=None):
+            self.assertRaisesRegex(ValueError,'installed Android QA incomplete',
+                P.verify_successor_ci,records,lambda k:rows[k])
+        with patch.object(P,'observe_normal_native',return_value={'synthetic':True}), \
+             patch.object(P,'verify_normal_native_archive'),patch.object(P,'observe_rolling_ci',return_value=None):
+            self.assertRaisesRegex(ValueError,'current protected main CI incomplete',
+                P.verify_successor_ci,records,lambda k:rows[k])
+
+    def test_archive_requires_exact_repair_receipt_and_both_sdk_scripts(self):
+        with tempfile.TemporaryDirectory() as d:
+            product=Path(d);receipt=raw(self.r); scripts={p:b'exact script' for p in P.REPAIR_SCRIPT_PATHS}
+            write(product,P.SOURCES_REPAIR,receipt)
+            for p,data in scripts.items():write(product,p,data)
+            def blob(_repo,_src,path):
+                return receipt if path==P.SOURCES_REPAIR else scripts.get(path)
+            with patch.object(P,'blob',side_effect=blob):
+                P.archive_binding(P.ROOT,self.anchor,product,P.ORDINARY,None)
+                for p in scripts:
+                    write(product,p,b'altered');
+                    self.assertRaisesRegex(ValueError,'reviewed SDK build script differs',
+                        P.archive_binding,P.ROOT,self.anchor,product,P.ORDINARY,None)
+                    write(product,p,scripts[p])
+                write(product,P.SOURCES_REPAIR,b'altered')
+                self.assertRaisesRegex(ValueError,'repair review differs',P.archive_binding,
+                    P.ROOT,self.anchor,product,P.ORDINARY,None)
+
+    def test_same_all_six_scope_retains_existing_package_checks(self):
+        records=self.inspect()[2]
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);apk=root/'candidate.apk'
+            with ZipFile(apk,'w') as z:z.writestr('lib/arm64-v8a/libmega.so','fixture')
+            platforms=records['sources_review']['expected_platforms']
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,platforms,'github-preview','x64')
+            self.assertRaises(ValueError,P.verify_sources_package,root,apk,platforms,'play',None)
+
+
 if __name__=='__main__':unittest.main()

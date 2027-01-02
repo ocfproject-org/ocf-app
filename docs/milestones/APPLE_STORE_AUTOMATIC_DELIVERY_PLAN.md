@@ -168,3 +168,58 @@ no automatic reviewer impersonation. Activation requires repository switches
 and exact protected-control merge. Uncertainty or delayed processing blocks
 only its platform; never send the same consumed identity again. Further
 native acceptance and App Review submission are separate from upload.
+
+
+## Alpha.379 publication-origin correction and current product parity hold
+
+The exact original main push run 53193046959, source
+`cc9e718b54310b6b5128740a0347ab3253715cf8`, published release 506880554
+(`v0.1.0-alpha.379`) with verified desktop assets and frozen notes. Its final
+`Confirm complete immutable published history` job 164737373915 was skipped:
+the ordinary release graph contains intentionally skipped optional/fixture
+jobs, and this final job lacked an explicit status condition to avoid implicit
+`success()` ancestor propagation. Actual read-only replay of the protected
+Apple planner rejected the origin as `Ordinary published release proof
+missing`. Queue 53197927419 failed its enqueue step; all three exact `Send
+exact queued Store workflow once` steps were skipped. No dispatch, allocation
+or provider upload is implied by the successful dispatcher job conclusions.
+
+The final history job now uses the same non-cancelled explicit dependency
+status pattern as ordinary desktop publication, requiring actual successful
+plan, freeze and publication. It still rechecks the exact current published
+receipt and every prior immutable chapter. The queue independently requires
+exact successful original-attempt plan, tag reservation, frozen notes, desktop
+verification, desktop publication and history jobs, exact tag commit and
+public frozen notes. A failed unrelated candidate does not block an already
+verified ordinary publication. Cancelled/retried origins or a failed, missing,
+skipped, foreign or ambiguous required job are not accepted. A metadata-only
+no-release reconciliation remains a no-op. The old skipped .379 origin is not
+retroactively treated as successful by this source change.
+
+The earlier first Apple upload receipts and standing authorization are distinct
+from feature-complete product qualification. All three per-platform
+`product_parity` anchors in the standing policy deliberately remain null
+(held). The owner's current request is to complete ordinary guided
+visualization and approved audio Sources parity before further Apple review;
+no older deficient Apple package is to be queued or uploaded automatically.
+For each platform independently, one protected reviewed activation after actual
+native/product acceptance must set `qualified_source` to the genuine exact
+qualified first-parent product, `minimum_build` to its actual first eligible
+published release build whose exact lightweight tag resolves that qualified
+source (not an estimate), and `receipt_sha256` to the actual
+reviewed parity evidence. Preserve the earlier exclusive uploader authority
+and minimum bound. No synthetic or guessed activation record. Every eligible
+subsequent ordinary release on that verified first-parent lineage is then
+automatically considered without new per-build user approval. Applicable
+platform-native package, signed hash, provider eligibility and immutable
+one-use allocation checks remain mandatory; a successful origin alone does
+not authorize signing, an uploader bypass or review submission. A held
+platform does not block another qualified one. Catch-up never queries or
+allocates old deficient builds below the reviewed platform parity floor, so an
+older unqualified/skipped origin cannot poison the eligible queue.
+
+This patch is source-only release control; the existing exact no-release
+control classifier scope is extended solely to these reviewed bytes. Reconcile
+its exact base against any intervening main release-control changes before
+protected merge; never repin, sign or upload a deficient prior release to work
+around a history failure.
