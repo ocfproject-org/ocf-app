@@ -1,0 +1,67 @@
+name: iOS ProjectM native feasibility
+on:
+  pull_request:
+    paths:
+      - 'native/tests/ios_projectm_probe/**'
+      - '.github/workflows/ios-projectm-native-feasibility.yml'
+permissions:
+  contents: read
+jobs:
+  native-simulator-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build exact pinned ProjectM for iOS Simulator
+        shell: bash
+        run: |
+          set -euxo pipefail
+          src="$RUNNER_TEMP/projectm-ios-proof-source"
+          build="$RUNNER_TEMP/projectm-ios-proof-build"
+          git clone --no-checkout https://github.com/projectM-visualizer/projectm.git "$src"
+          git -C "$src" checkout --detach 4967dc003e5206d7df3ff447287f7609c47d2343
+          git -C "$src" submodule update --init --recursive
+          python3 native/tests/ios_projectm_probe/prepare-pinned-source.py "$src"
+          git -C "$src/vendor/projectm-eval" ls-files --error-unmatch projectm-eval/Scanner.c projectm-eval/Scanner.h projectm-eval/Compiler.c projectm-eval/Compiler.h
+          # Xcode's CMake object-library aggregation loses its disambiguated
+          # Factory.cpp object paths. Ninja preserves the two original paths.
+          command -v ninja
+          cmake -S native/tests/ios_projectm_probe -B "$build" -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE \
+            -DPROJECTM_SOURCE="$src"
+          cmake --build "$build" --parallel 3
+          git -C "$src/vendor/projectm-eval" diff --exit-code
+      - name: Verify live rendered frame changes on disposable iPhone Simulator
+        shell: bash
+        run: |
+          set -euxo pipefail
+          app="$(find "$RUNNER_TEMP/projectm-ios-proof-build" -type d -name ocf_ios_projectm_probe.app -print)"
+          test -d "$app"
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/ocf-runtimes.json"
+          runtime="$(python3 -c 'import json,sys; rows=[r for r in json.load(open(sys.argv[1]))["runtimes"] if r["isAvailable"] and "iOS" in r["name"]]; print(rows[-1]["identifier"])' "$RUNNER_TEMP/ocf-runtimes.json")"
+          xcrun simctl list devicetypes -j > "$RUNNER_TEMP/ocf-devicetypes.json"
+          type="$(python3 -c 'import json,sys; rows=[r for r in json.load(open(sys.argv[1]))["devicetypes"] if r["name"] == "iPhone 16"]; print(rows[0]["identifier"])' "$RUNNER_TEMP/ocf-devicetypes.json")"
+          device="$(xcrun simctl create OCF-ProjectM-Disposable "$type" "$runtime")"
+          trap 'xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device" || true' EXIT
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          bundle=org.ocfproject.visualizer-native-probe
+          xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/ocf-probe.stdout" --stderr="$RUNNER_TEMP/ocf-probe.stderr" "$device" "$bundle"
+          data="$(xcrun simctl get_app_container "$device" "$bundle" data)"
+          marker="$data/Documents/probe-result.txt"
+          for i in $(seq 1 45); do
+            test ! -f "$marker" || break
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/ocf-probe.stdout" "$RUNNER_TEMP/ocf-probe.stderr" || true
+          test -f "$marker"
+          cat "$marker"
+          grep -Fx 'PASS: actual ProjectM rendered changing nonuniform pixels' "$marker"
