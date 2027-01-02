@@ -302,3 +302,33 @@ paths, content or error descriptions.
 This is a lifecycle correction justified by the real source and failure
 location, not proof that the simulator stall has been resolved. Actual
 same-source marked and unmarked native qualification remains required.
+
+### macOS marked native process termination before navigation
+
+Actual exact source `4bed02d579f8887409d4c39af258df105923b4c6`,
+run `53218962986`: the unmarked phase passed, but the marked native
+WebKit process terminated immediately after issuing the first real model
+navigation (attached window, positive bounds, non-nil navigation).
+The built immutable assets and offline rule preparation passed. No action,
+response, exact scheme callback, document finish, initialization or pixel
+witness was seen. This is not the earlier iOS load deadline, and it is not
+evidence of an unsupported renderer or a confirmed entitlement cause.
+Marked compact diagnostic artifact `18433222170` SHA-256
+`e570193ec037901c2739bb9a3fde5a328a95dfb99d191849f4df3b8ba4487507`.
+
+The actual host uses the sandboxed Debug/Profile application. Its prior
+entitlement file omitted `com.apple.security.network.client`, which the
+unchanged Release app already uses for its ordinary network features.
+Flutter's [macOS entitlement guidance](https://docs.flutter.dev/platform-integration/macos/building)
+recommends matching capabilities across configurations, apart from development
+driver needs. A [WebKit maintainer explanation](https://bugs.webkit.org/show_bug.cgi?id=219632#c6)
+describes how WebContent launch can require the app entitlement for networking
+service lookup. This is a grounded hypothesis for the immediate process death,
+not a confirmed root cause on the hosted macOS runner. Align the existing
+Debug/Profile entitlement with Release, verify the exact ad-hoc debug app's
+signed entitlement dictionary, and retain all actual native host checks.
+The app sandbox, immutable exact offline scheme, CSP, denied network/file
+schemes, existing navigation predicates and bounded deadline are unchanged.
+There are no external network/resource requests in the guided scene proof.
+The actual marked native pixels and aggregate remain unverified until a
+successful exact host run; no distribution is authorized by this change.

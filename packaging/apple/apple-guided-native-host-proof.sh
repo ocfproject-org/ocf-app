@@ -192,6 +192,11 @@ PY
     codesign --verify --deep --strict "$app"
     codesign --display --verbose=4 "$app" 2> "$tmp/signature-$phase.txt"
     grep -Fx 'Signature=adhoc' "$tmp/signature-$phase.txt"
+    # Check the signed debug artifact, not merely the project entitlement file.
+    # Never print raw entitlements or signature identities. The renderer still
+    # uses its immutable local scheme, CSP and native request-deny rules.
+    codesign -d --entitlements :- "$app" > "$tmp/entitlements-$phase.plist" 2>/dev/null
+    python3 packaging/apple/verify-guided-macos-host-entitlements.py "$tmp/entitlements-$phase.plist"
     python3 packaging/prepare-apple-guided-visual.py "$work" --verify-flutter-assets "$app/Contents/Frameworks/App.framework/Resources/flutter_assets" "${assetargs[@]}"
     binary_before=$(shasum -a 256 "$macapp")
     driver_checkpoint start
